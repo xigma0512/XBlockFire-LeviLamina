@@ -105,7 +105,7 @@
         "awp_aim": {
           "transitions": [
             {
-              "awp_fire": "!query.is_using_item && query.property('player:predict_gun') == 'awp'"
+              "awp_fire": "!query.is_using_item && query.is_alive && query.get_equipped_item_name == 'spyglass'"
             },
             {
               "default": "!query.is_using_item"
