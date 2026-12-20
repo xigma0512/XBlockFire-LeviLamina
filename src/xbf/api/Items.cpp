@@ -38,7 +38,13 @@ std::string typeOf(ItemStack const& item) { return isEmpty(item) ? std::string{}
 int         amountOf(ItemStack const& item) { return isEmpty(item) ? 0 : (int)item.mCount; }
 void        setAmount(ItemStack& item, int amount) { item.set(amount); }
 
-void setLockMode(ItemStack& item, ItemLockMode mode) { ItemLockHelper::setItemLockMode(item, mode); }
+// BDS 26.60 no longer exports ItemLockHelper::setItemLockMode; lock mode lives in the
+// "minecraft:item_lock" byte tag (same tag ItemLockHelper::getItemLockMode reads).
+void setLockMode(ItemStack& item, ItemLockMode mode) {
+    if (!item.mUserData) item.setUserData(std::make_unique<CompoundTag>());
+    if (mode == ItemLockMode::None) item.mUserData->erase("minecraft:item_lock");
+    else item.mUserData->putByte("minecraft:item_lock", static_cast<uchar>(mode));
+}
 
 ItemLockMode lockModeOf(ItemStack const& item) { return ItemLockHelper::getItemLockMode(item); }
 

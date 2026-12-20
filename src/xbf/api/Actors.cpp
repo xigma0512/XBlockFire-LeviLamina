@@ -134,8 +134,18 @@ std::optional<bool> getPropertyBool(Actor const& actor, std::string const& name)
 bool setProperty(Actor& actor, std::string const& name, PropertyValue const& value) {
     auto* props = propsOf(actor);
     if (!props) return false;
-    std::variant<int, float, bool, std::string> v = std::visit([](auto&& x) -> std::variant<int, float, bool, std::string> { return x; }, value);
-    return ActorPropertyUtils::tryQueueVariantValue(*props, actor, HashedString::computeHash(name), v);
+    // BDS 26.60 no longer exports tryQueueVariantValue; dispatch to the typed setters.
+    auto hash = HashedString::computeHash(name);
+    return std::visit(
+        [&](auto&& x) -> bool {
+            using T = std::decay_t<decltype(x)>;
+            if constexpr (std::is_same_v<T, bool>) return ActorPropertyUtils::tryQueueBoolValue(*props, actor, hash, x);
+            else if constexpr (std::is_same_v<T, int>) return ActorPropertyUtils::tryQueueIntValue(*props, actor, hash, x);
+            else if constexpr (std::is_same_v<T, float>) return ActorPropertyUtils::tryQueueFloatValue(*props, actor, hash, x);
+            else return ActorPropertyUtils::tryQueueEnumIndexValueByString(*props, actor, hash, std::string(x));
+        },
+        value
+    );
 }
 
 // ---- dynamic ------------------------------------------------------------------

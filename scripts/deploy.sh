@@ -36,10 +36,12 @@ sed -i "s/^level-name=.*/level-name=$WORLD_NAME/" "$P"
 sed -i "s/^texturepack-required=.*/texturepack-required=true/" "$P"
 sed -i "s/^content-log-console-output-enabled=.*/content-log-console-output-enabled=true/" "$P"
 
-# plugin
+# mod (LeviLamina >= 26.60 loads from mods/, older versions from plugins/)
+MOD_DIR="mods"
+if [ ! -d "$SERVER/mods" ] && [ -d "$SERVER/plugins" ]; then MOD_DIR="plugins"; fi
 if [ -d "$ROOT/bin/xblockfire" ]; then
-  mkdir -p "$SERVER/plugins/xblockfire"
-  cp -r "$ROOT/bin/xblockfire/." "$SERVER/plugins/xblockfire/"
+  mkdir -p "$SERVER/$MOD_DIR/xblockfire"
+  cp -r "$ROOT/bin/xblockfire/." "$SERVER/$MOD_DIR/xblockfire/"
 else
   echo "warning: bin/xblockfire not found, run xmake first" >&2
 fi

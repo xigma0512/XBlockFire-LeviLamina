@@ -248,7 +248,7 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     auto result = origin(source, damage, params);
     if (result) {
         float applied = damage;
-        if (std::holds_alternative<float>(*result.mHurtOrDamage)) applied = std::get<float>(*result.mHurtOrDamage);
+        if (result.mDamageAmount->has_value()) applied = **result.mDamageAmount;
         events::actorHurt().emit(*this, events::damagingEntity(source), applied);
     }
     return result;

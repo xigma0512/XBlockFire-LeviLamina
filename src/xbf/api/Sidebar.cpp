@@ -46,7 +46,7 @@ void setSidebar(std::string const& title, std::vector<std::string> const& lines)
     auto& sb  = lv->getScoreboard();
     auto* obj = ensureObjective(sb, title);
     if (!obj) return;
-    sb.setDisplayObjective(Scoreboard::DISPLAY_SLOT_SIDEBAR(), *obj, ObjectiveSortOrder::Descending);
+    sb.setDisplayObjective(std::string("sidebar"), *obj, ObjectiveSortOrder::Descending);
 
     // Desired: line text -> score (first line highest). Duplicate lines collapse (later one wins).
     std::unordered_map<std::string, int> desired;

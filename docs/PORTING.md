@@ -108,7 +108,7 @@ src/xbf/xray/           隊伍透視（另行實作，遊戲模組只需呼叫�
 
 ```bash
 cd D:/MELON/Projects/MCBE/XBlockFire/leviLamina
-export PATH="/c/Users/xigma0512/llvm/bin:$PATH"
+export PATH="/c/Users/xigma0512/llvm22/bin:$PATH"
 xmake -y            # 必須輸出 build ok
 ```
 
