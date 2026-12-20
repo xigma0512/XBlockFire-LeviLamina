@@ -271,6 +271,10 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
         bh.hitPos       = hit.mPos;
         bh.faceLocation = Vec3{hit.mPos.x - (float)hit.mBlock.x, hit.mPos.y - (float)hit.mBlock.y, hit.mPos.z - (float)hit.mBlock.z};
         Vec3 hitVector  = owner.getPosDelta();
+        // A projectile can hit a block on its first tick, before the end-of-tick spawn poll has
+        // emitted actorSpawn for it (Script fires entitySpawn on creation). Poll now so spawn
+        // subscribers (e.g. grenade handlers) exist before the hit is handled.
+        events::pollActors();
         if (events::gProjectileHandler(owner, bh, hitVector)) return;
     }
     origin(owner, hit);

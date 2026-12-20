@@ -134,6 +134,14 @@ void init(std::function<Team(Player&)> team, std::function<bool(Player&)> alive)
 }
 
 void shutdown() {
+    // Clear every marker still shown on clients so nothing lingers after a disable/reload.
+    if (level()) {
+        for (auto const& [key, mark] : gShown) {
+            auto* viewer = findPlayer(key.first);
+            auto* target = findPlayer(key.second);
+            if (viewer && target) sendMark(*viewer, *target, 0);
+        }
+    }
     scheduler().clearRun(gTask);
     gTask = kNoTask;
     events::playerLeave().unsubscribe(gLeaveSub);
