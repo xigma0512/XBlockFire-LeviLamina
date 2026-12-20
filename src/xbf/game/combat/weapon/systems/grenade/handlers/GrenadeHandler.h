@@ -1,5 +1,9 @@
 #pragma once
 
+#include "xbf/api/Server.h"
+
+#include <optional>
+
 #include "xbf/game/combat/weapon/actors/entity/grenade/GrenadeActors.h"
 
 #include <memory>
@@ -13,6 +17,9 @@ public:
     virtual ~GrenadeHandler() = default;
 
     const std::shared_ptr<GrenadeEntityActor> entityActor;
+
+    // Player who threw the grenade (credited with kills). Set by GrenadeSystem when the grenade spawns.
+    std::optional<PlayerId> ownerId;
 
     // Throw sound at the entity location.
     void spawn();

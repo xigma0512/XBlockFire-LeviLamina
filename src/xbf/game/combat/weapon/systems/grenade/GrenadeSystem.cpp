@@ -3,9 +3,11 @@
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Events.h"
+#include "xbf/api/Math.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeBounce.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeRegistry.h"
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
@@ -31,6 +33,26 @@ std::optional<GrenadeTypeEnum> grenadeTypeFromId(std::string const& typeId) {
     if (typeId == "xblockfire:incendiary_grenade") return GrenadeTypeEnum::IncendiaryGrenade;
     return std::nullopt;
 }
+// The grenade is spawned by the thrower's minecraft:spawn_entity component at the thrower's position, which sets
+// no projectile owner: fall back to the closest living room member within a few blocks of the spawn point.
+std::optional<PlayerId> findThrower(Actor& grenade) {
+    if (auto* owner = grenade.getPlayerOwner()) return idOf(*owner);
+    constexpr double MAX_DISTANCE = 3.0;
+    Vec3    at      = location(grenade);
+    Player* best    = nullptr;
+    double  bestDst = MAX_DISTANCE;
+    for (auto* p : MemberManager::getPlayers({.is_alive = true})) {
+        if (dimensionOf(*p) != dimensionOf(grenade)) continue;
+        double d = math::distance(location(*p), at);
+        if (d <= bestDst) {
+            bestDst = d;
+            best    = p;
+        }
+    }
+    if (!best) return std::nullopt;
+    return idOf(*best);
+}
+
 } // namespace
 
 void init() {
@@ -48,6 +70,7 @@ void init() {
         int throwingType = prop::nativeInt(grenade, prop::kGrenadeThrowingType).value_or(0);
         auto handler     = createGrenadeHandler(*type, id, throwingType);
         if (!handler) return;
+        handler->ownerId = findThrower(grenade);
         setHandler(id, handler);
 
         // The thrower's spawn_entity fires set_overhand / set_underhand right after the spawn: read

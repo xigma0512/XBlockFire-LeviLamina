@@ -104,7 +104,10 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     auto deadName = nameOf(*deadPlayer);
     setVariable(deadName + ".deaths", variableNumber(deadName + ".deaths", 0) + 1);
 
-    if (attacker && attacker != deadPlayer) {
+    // Grenade fire / explosions hit everyone, so the credited thrower can be a teammate: no kill for team kills.
+    bool teamKill = attacker && MemberManager::includePlayer(*attacker)
+                 && MemberManager::getPlayerTeam(*attacker) == MemberManager::getPlayerTeam(*deadPlayer);
+    if (attacker && attacker != deadPlayer && !teamKill) {
         showDeathMessage(*deadPlayer, *attacker);
         auto attackerName = nameOf(*attacker);
         setVariable(attackerName + ".kills", variableNumber(attackerName + ".kills", 0) + 1);

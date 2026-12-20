@@ -24,6 +24,7 @@ void IncendiaryGrenadeHandler::trigger() {
         .radius         = 3,
         .damageInterval = 10, // 0.5 seconds
         .damagePerTick  = 5,
+        .sourcePlayer   = ownerId, // PORT-FIX: credit the thrower (the original passed no source: no kill feed)
     });
 
     GrenadeHandler::execute();
