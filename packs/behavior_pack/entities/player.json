@@ -49,6 +49,12 @@
                     "client_sync": true,
                     "type": "bool",
                     "default": false
+                },
+                "player:predict_gun": {
+                    "client_sync": true,
+                    "type": "enum",
+                    "values": ["none", "glock17", "deagle", "ak47", "m4a4", "awp", "p90", "sg200"],
+                    "default": "none"
                 }
             }
         },

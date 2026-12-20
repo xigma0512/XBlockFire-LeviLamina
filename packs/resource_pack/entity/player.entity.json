@@ -44,7 +44,10 @@
           "variable.riding_y_offset = query.is_riding_any_entity_of_type('minecraft:minecart', 'minecraft:boat', 'minecraft:chest_boat', 'minecraft:strider') ? -3.0 : 0.0;"
         ],
         "animate": [
-          "root"
+          "root",
+          {
+            "xbf_predicted_fire": "query.is_local_player"
+          }
         ],
         "variables": {
           "variable.fp_melee_spear_use_attachable_rotation_z": "public",
@@ -128,7 +131,9 @@
         "third_person_melee_spear_use": "animation.humanoid.melee_spear_use",
         "third_person_melee_spear_hold": "animation.humanoid.melee_spear_hold",
         "third_person_melee_spear_attack": "animation.player.melee_spear_attack",
-        "third_person_melee_spear_controller": "controller.animation.player.melee_spear"
+        "third_person_melee_spear_controller": "controller.animation.player.melee_spear",
+        "xbf_predicted_fire": "controller.animation.xbf.predicted_fire",
+        "xbf_fire_kick": "animation.xbf.fire_kick"
       },
       "render_controllers": [
         {
@@ -153,7 +158,16 @@
           "controller.render.player.xbf_outline": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.mark_variant == 2"
         }
       ],
-      "enable_attachables": true
+      "enable_attachables": true,
+      "sound_effects": {
+        "xbf_fire_glock17": "xblockfire.fire.glock17",
+        "xbf_fire_deagle": "xblockfire.fire.deagle",
+        "xbf_fire_ak47": "xblockfire.fire.ak47",
+        "xbf_fire_m4a4": "xblockfire.fire.m4a4",
+        "xbf_fire_awp": "xblockfire.fire.awp",
+        "xbf_fire_p90": "xblockfire.fire.p90",
+        "xbf_fire_sg200": "xblockfire.fire.sg200"
+      }
     }
   }
 }

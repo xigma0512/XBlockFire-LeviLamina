@@ -28,15 +28,14 @@ void emitGunFired(Player& player, FireModeEnum fireMode, int fireRate) {
     gameEvents::gunFired().emit(GunFiredEvent{idOf(player), fireMode, (double)fireRate});
 }
 
-bool fire(Player& player, std::shared_ptr<ItemActor> const& gunActor) {
+bool fire(Player& player, std::shared_ptr<ItemActor> const& gunActor, bool firstOfPress) {
     auto* magazineComp = gunActor->getComponent<GunMagazineComponent>();
     if (!magazineComp) return false;
 
-    PlayerId id = idOf(player);
+    // PORT-FIX (latency): the original deferred the feedback below with system.run because Script API before-events
+    // are read-only. Native listeners may act at once, so everything runs in the same tick as the trigger.
     if (magazineComp->ammo <= 0) {
-        scheduler().run([id] {
-            if (auto* p = findPlayer(id)) Sound::playTo("xblockfire.empty_gun", *p);
-        });
+        Sound::playTo("xblockfire.empty_gun", player);
         return false;
     }
 
@@ -44,9 +43,7 @@ bool fire(Player& player, std::shared_ptr<ItemActor> const& gunActor) {
     auto* gunFireComp = gunActor->getComponent<GunFireComponent>();
     for (int i = 0; i < gunFireComp->bullet_spread; ++i) BulletSystem::shoot(player, gunActor);
 
-    scheduler().run([id, gunActor] {
-        if (auto* p = findPlayer(id)) GunAnimations::playGunFireAnimation(*p, *gunActor);
-    });
+    GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress);
     return true;
 }
 
@@ -64,7 +61,7 @@ void fullAutoFire(Player& player, std::shared_ptr<ItemActor> const& actor) {
     auto* gunFireComp = actor->getComponent<GunFireComponent>();
     int   fireRate    = gunFireComp->fire_rate;
 
-    fire(player, actor);
+    fire(player, actor, true);
     auto  taskIdHolder = std::make_shared<TaskId>(kNoTask);
     *taskIdHolder      = scheduler().runInterval(
         [id, actor, taskIdHolder] {
@@ -74,7 +71,7 @@ void fullAutoFire(Player& player, std::shared_ptr<ItemActor> const& actor) {
                 gunRuntimeState().stopFiring(id);
                 return;
             }
-            fire(*p, actor);
+            fire(*p, actor, false);
         },
         fireRate
     );
@@ -96,7 +93,7 @@ void semiAutoFire(Player& player, std::shared_ptr<ItemActor> const& actor) {
     if (!GunRaiseSystem::isRaised(player)) return;
     if (gunRuntimeState().isFireCoolingDown(id)) return;
 
-    if (fire(player, actor)) emitGunFired(player, gunFireComp->fire_mode, fireRate);
+    if (fire(player, actor, true)) emitGunFired(player, gunFireComp->fire_mode, fireRate);
     startFireCooldownFor(id, fireRate);
 }
 } // namespace
@@ -164,7 +161,7 @@ void startFiring(Player& player, std::shared_ptr<ItemActor> const& gunActor) {
     }
 }
 
-bool fireFromRelease(Player& player, std::shared_ptr<ItemActor> const& actor) { return fire(player, actor); }
+bool fireFromRelease(Player& player, std::shared_ptr<ItemActor> const& actor) { return fire(player, actor, true); }
 
 void emitGunFiredFromRelease(Player& player, FireModeEnum fireMode, int fireRate) { emitGunFired(player, fireMode, fireRate); }
 

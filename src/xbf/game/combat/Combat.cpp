@@ -5,6 +5,7 @@
 #include "xbf/game/combat/weapon/systems/bullet/BulletSystem.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeBounce.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
+#include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
 #include "xbf/game/combat/weapon/systems/gun/GunFireSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunReloadSystem.h"
@@ -31,6 +32,7 @@ void init() {
     GrenadeBounce::init();
     GrenadeSystem::init();
     GunFireSystem::init();
+    FirePrediction::init();
     GunRaiseSystem::init();
     GunReloadSystem::init();
     GunWeight::init();
@@ -40,6 +42,7 @@ void shutdown() {
     GunWeight::shutdown();
     GunReloadSystem::shutdown();
     GunRaiseSystem::shutdown();
+    FirePrediction::shutdown();
     GunFireSystem::shutdown();
     GrenadeSystem::shutdown();
     GrenadeBounce::shutdown();

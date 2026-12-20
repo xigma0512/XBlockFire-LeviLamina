@@ -4,11 +4,12 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/combat/weapon/components/gun/GunRecoilComponent.h"
+#include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
 #include "xbf/game/ui/media/Sound.h"
 
 namespace xbf::game::GunAnimations {
 
-void playGunFireAnimation(Player& owner, ItemActor const& gunActor) {
+void playGunFireAnimation(Player& owner, ItemActor const& gunActor, bool firstOfPress) {
     auto* recoilComp = gunActor.getComponent<GunRecoilComponent>();
     if (recoilComp) {
         // camerashake add @s <level> <duration> rotational
@@ -24,7 +25,9 @@ void playGunFireAnimation(Player& owner, ItemActor const& gunActor) {
     Sound::playPerspective(PerspectiveSoundRequest{
         .owner     = owner,
         .listeners = Targets(),
-        .self      = sound,
+        // The shooter's client already played the first shot of a press the moment the trigger was pressed
+        // (FirePrediction); later full-auto shots keep the server sound, which is tick-exact.
+        .self      = firstOfPress && FirePrediction::predictsFor(owner) ? std::string() : sound,
         .world     = sound + ".3d",
         .location  = location(owner),
         .options   = SoundOptions{.volume = 4.0f},
