@@ -11,6 +11,7 @@
 #include "ll/api/event/player/PlayerDieEvent.h"
 #include "ll/api/event/player/PlayerDisconnectEvent.h"
 #include "ll/api/event/player/PlayerJoinEvent.h"
+#include "ll/api/event/player/PlayerPickUpItemEvent.h"
 #include "ll/api/event/player/PlayerRespawnEvent.h"
 #include "ll/api/event/player/PlayerUseItemEvent.h"
 #include "ll/api/event/world/ServerLevelTickEvent.h"
@@ -72,6 +73,7 @@ namespace {
 bool                      gInstalled = false;
 ProjectileHitBlockHandler gProjectileHandler;
 PlayerDropHandler         gDropHandler;
+PlayerPickUpHandler       gPickUpHandler;
 std::vector<std::function<void()>> gAfterPacket;
 
 std::vector<ll::event::ListenerPtr> gListeners;
@@ -194,6 +196,7 @@ void watchPlayerProperty(std::string const& name) {
 
 void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler) { gProjectileHandler = std::move(handler); }
 void setPlayerDropHandler(PlayerDropHandler handler) { gDropHandler = std::move(handler); }
+void setPlayerPickUpHandler(PlayerPickUpHandler handler) { gPickUpHandler = std::move(handler); }
 void runAfterPacket(std::function<void()> fn) { gAfterPacket.push_back(std::move(fn)); }
 void flushAfterPacket() {
     while (!gAfterPacket.empty()) {
@@ -344,6 +347,10 @@ void install() {
     auto& bus  = ll::event::EventBus::getInstance();
 
     gListeners.push_back(bus.emplaceListener<ll::event::ServerLevelTickEvent>([](ll::event::ServerLevelTickEvent&) { onTick(); }));
+
+    gListeners.push_back(bus.emplaceListener<ll::event::PlayerPickUpItemEvent>([](ll::event::PlayerPickUpItemEvent& ev) {
+        if (gPickUpHandler && gPickUpHandler(ev.self(), ev.itemActor())) ev.cancel();
+    }));
 
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerUseItemEvent>([](ll::event::PlayerUseItemEvent& ev) {
         ItemUse e{ev.self(), ev.item()};

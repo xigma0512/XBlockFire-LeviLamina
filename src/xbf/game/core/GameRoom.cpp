@@ -1,5 +1,6 @@
 #include "xbf/game/core/GameRoom.h"
 
+#include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/game/core/GameModeRegistry.h"
 
 namespace xbf::game {
@@ -17,6 +18,7 @@ GameRoom::GameRoom(GameModeEnum gameMode, int gameMapId)
 
 void GameRoom::close() {
     if (mIsClosed) return;
+    DroppedWeapons::clearAll();
 
     for (auto taskId : mModeTaskIds) scheduler().clearRun(taskId);
     mModeTaskIds.clear();

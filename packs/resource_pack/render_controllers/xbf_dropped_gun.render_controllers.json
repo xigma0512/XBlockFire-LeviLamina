@@ -1,0 +1,18 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.xbf_dropped_gun": {
+      "arrays": {
+        "geometries": {
+          "Array.geos": ["Geometry.glock17", "Geometry.deagle", "Geometry.ak47", "Geometry.m4a4", "Geometry.awp", "Geometry.p90", "Geometry.sg200"]
+        },
+        "textures": {
+          "Array.texs": ["Texture.glock17", "Texture.deagle", "Texture.ak47", "Texture.m4a4", "Texture.awp", "Texture.p90", "Texture.sg200"]
+        }
+      },
+      "geometry": "Array.geos[q.property('xblockfire:gun_index') - 1]",
+      "materials": [{ "*": "Material.default" }],
+      "textures": ["Array.texs[q.property('xblockfire:gun_index') - 1]"]
+    }
+  }
+}

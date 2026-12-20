@@ -1,5 +1,6 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchMode.h"
 
+#include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Items.h"
@@ -41,6 +42,7 @@ std::vector<TaskId> DeathmatchMode::setupModeTasks() {
 }
 
 void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker) {
+    DroppedWeapons::dropOnDeath(deadPlayer, 30 * 20); // despawns after 30 s so spawn areas do not fill up
     xbf::clearInventory(deadPlayer);
     xbf::setGameMode(deadPlayer, xbf::GameMode::Spectator);
 

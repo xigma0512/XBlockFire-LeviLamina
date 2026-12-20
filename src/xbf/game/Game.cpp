@@ -1,5 +1,6 @@
 #include "xbf/game/Game.h"
 
+#include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/xray/TeamXray.h"
 #include "xbf/api/Actors.h"
 #include "xbf/game/player/MemberManager.h"
@@ -44,6 +45,7 @@ void init() {
     // GunWeight) + hotbarWeaponHooks(); GunFireCooldownView is imported by GunRaiseSystem in the original.
     Combat::init();
     GunFireCooldownView::init();
+    DroppedWeapons::init();
 
     // ---- modules/core ----
     // GameModeRegistry static initialiser (BombPlant, Deathmatch); must run before the first gameroom() call
@@ -105,6 +107,7 @@ void shutdown() {
     Ui::shutdown();
     CommandRegistry::shutdown();
     GunFireCooldownView::shutdown();
+    DroppedWeapons::shutdown(); // before Combat: removes the dropped guns' ItemActors
     Combat::shutdown();
     InvincibilitySystem::shutdown();
     Performance::shutdown();

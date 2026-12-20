@@ -19,6 +19,7 @@
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/GameType.h"
 #include "mc/world/level/Level.h"
+#include "mc/world/level/Spawner.h"
 #include "mc/world/phys/AABB.h"
 
 #include <format>
@@ -66,6 +67,15 @@ Actor* spawnEntity(int dimId, std::string const& type, Vec3 const& pos) {
     if (!bs) return nullptr;
     ActorUniqueID id{};
     return CommandUtils::spawnEntityAt(*bs, pos, ActorDefinitionIdentifier(type), id, nullptr);
+}
+
+Actor* spawnItem(int dimId, ItemStack const& item, Vec3 const& pos, int pickupDelay) {
+    auto* bs = blockSource(dimId);
+    auto* lv = level();
+    if (!bs || !lv) return nullptr;
+    auto* entity = lv->getSpawner().spawnItem(*bs, item, nullptr, pos, 0);
+    if (entity) entity->mPickupDelay = pickupDelay;
+    return entity;
 }
 
 void removeEntity(Actor& actor) {

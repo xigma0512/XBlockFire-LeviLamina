@@ -1,0 +1,49 @@
+{
+    "format_version": "1.21.0",
+    "minecraft:entity": {
+        "description": {
+            "identifier": "xblockfire:dropped_gun",
+            "is_spawnable": false,
+            "is_summonable": true,
+            "is_experimental": false,
+            "properties": {
+                "xblockfire:gun_index": {
+                    "type": "int",
+                    "range": [0, 7],
+                    "default": 0,
+                    "client_sync": true
+                }
+            }
+        },
+        "component_groups": {},
+        "components": {
+            "minecraft:type_family": {
+                "family": ["dropped_gun"]
+            },
+            "minecraft:pushable": {
+                "is_pushable": false,
+                "is_pushable_by_piston": false
+            },
+            "minecraft:collision_box": {
+                "width": 0.8,
+                "height": 0.4
+            },
+            "minecraft:knockback_resistance": {
+                "value": 100,
+                "max": 100
+            },
+            "minecraft:damage_sensor": {
+                "triggers": {
+                    "cause": "all",
+                    "deals_damage": false,
+                    "damage_modifier": -100
+                }
+            },
+            "minecraft:physics": {
+                "has_gravity": true,
+                "has_collision": true
+            }
+        },
+        "events": {}
+    }
+}

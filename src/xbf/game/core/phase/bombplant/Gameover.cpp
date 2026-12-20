@@ -1,5 +1,6 @@
 #include "xbf/game/core/phase/bombplant/Gameover.h"
 
+#include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/deps/core/math/Vec3.h"
@@ -53,6 +54,7 @@ void GameOverPhase::on_running() {
 }
 
 void GameOverPhase::on_exit() {
+    DroppedWeapons::clearAll();
     resetC4ToIdle();
     respawnPlayers();
     showScoreboard();

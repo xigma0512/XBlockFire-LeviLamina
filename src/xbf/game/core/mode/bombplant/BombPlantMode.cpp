@@ -1,5 +1,6 @@
 #include "xbf/game/core/mode/bombplant/BombPlantMode.h"
 
+#include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Items.h"
@@ -41,6 +42,7 @@ void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/) {
     if (xbf::findItem(deadPlayer, "xblockfire:c4")) {
         C4Manager::updateState(std::make_unique<C4DroppedState>(xbf::location(deadPlayer)));
     }
+    DroppedWeapons::dropOnDeath(deadPlayer, std::nullopt); // stays until the round resets
     xbf::clearInventory(deadPlayer);
     xbf::setGameMode(deadPlayer, xbf::GameMode::Spectator);
 }

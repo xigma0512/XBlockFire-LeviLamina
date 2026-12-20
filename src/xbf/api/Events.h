@@ -80,6 +80,11 @@ void setPlayerDropHandler(PlayerDropHandler handler);
 // action or auth input) has been fully applied, i.e. still before entities tick; at the latest on the next tick.
 void runAfterPacket(std::function<void()> fn);
 
+// Vanilla touch pickup of an item entity (Player::take). Return true to cancel: the entity stays where it is (the
+// handler may change its stack or remove it itself).
+using PlayerPickUpHandler = std::function<bool(Player& player, Actor& itemEntity)>;
+void setPlayerPickUpHandler(PlayerPickUpHandler handler);
+
 // Internal lifecycle.
 void flushAfterPacket();
 void install();

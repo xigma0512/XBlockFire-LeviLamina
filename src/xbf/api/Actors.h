@@ -48,6 +48,8 @@ bool               removeTag(Actor& actor, std::string const& tag);
 
 // ---- spawning / removal -----------------------------------------------------
 Actor* spawnEntity(int dimId, std::string const& type, Vec3 const& pos);
+// A vanilla item entity holding `item`; players can touch-pick it up after `pickupDelay` ticks.
+Actor* spawnItem(int dimId, ItemStack const& item, Vec3 const& pos, int pickupDelay = 10);
 // Script entity.remove(): despawn immediately.
 void removeEntity(Actor& actor);
 
