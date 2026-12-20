@@ -15,7 +15,6 @@ public:
 
     void onPlayerDeath(Player& deadPlayer, Player* attacker) override;
     std::optional<int> getShopPointLimit(int attackerScore, int defenderScore) override;
-    void onAlliesMarkerUpdate(Player& viewer, std::vector<Player*> const& groupPlayers) override;
     void openShop(Player& player) override;
     void applyLoadout(Player& player) override;
 };

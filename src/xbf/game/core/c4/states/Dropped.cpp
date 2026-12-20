@@ -21,7 +21,6 @@ namespace xbf::game {
 namespace {
 constexpr const char* DROPPED_C4_ENTITY_ID = "xblockfire:dropped_c4";
 constexpr const char* C4_ITEM_ID           = "xblockfire:c4";
-constexpr float       ROTATION_SPEED       = 7.5f;
 } // namespace
 
 void C4DroppedState::on_entry() {
@@ -45,10 +44,8 @@ void C4DroppedState::on_running() {
         C4Manager::updateState(std::make_unique<C4IdleState>());
         return;
     }
-
-    Vec2 rot = rotation(*entity); // x = pitch, y = yaw
-    rot.y    = std::fmod(rot.y + ROTATION_SPEED, 360.0f);
-    setRotation(*entity, rot);
+    // The spin is a client animation (resource pack animation.c4.dropped_spin): server-side yaw changes stopped
+    // reaching clients once the entity came to rest, so the C4 spun for about a second and then froze.
 }
 
 void C4DroppedState::on_exit() {

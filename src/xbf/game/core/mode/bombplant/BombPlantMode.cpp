@@ -19,7 +19,6 @@
 #include "xbf/game/core/phase/bombplant/Idle.h"
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
 #include "xbf/game/core/phase/bombplant/RoundEnd.h"
-#include "xbf/game/player/MarkerUtils.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/shop/BombPlantShop.h"
 #include "xbf/game/util/FormatCode.h"
@@ -32,8 +31,9 @@ std::unique_ptr<IPhaseHandler> BombPlantMode::createIdlePhase() { return std::ma
 std::unique_ptr<IPhaseHandler> BombPlantMode::createForceStartPhase() { return std::make_unique<PreRoundStartPhase>(); }
 
 std::vector<TaskId> BombPlantMode::setupModeTasks() {
-    // AlliesMarker.updateMark() every 3 ticks (teammate particles dropped; mode hook only).
-    return {scheduler().runInterval([] { MarkerUtils::updateMark(); }, 3)};
+    // The original AlliesMarker loop (teammate particles + an arrow over the dropped C4) was removed: teammates and
+    // the C4 are shown by xbf::xray instead.
+    return {};
 }
 
 void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/) {
@@ -47,24 +47,6 @@ void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/) {
 
 std::optional<int> BombPlantMode::getShopPointLimit(int attackerScore, int defenderScore) {
     return EquipmentPointManager::getPointLimit(attackerScore, defenderScore);
-}
-
-void BombPlantMode::onAlliesMarkerUpdate(Player& viewer, std::vector<Player*> const& /*groupPlayers*/) {
-    auto team = MemberManager::getPlayerTeam(viewer);
-    if (team != TeamEnum::Attacker) return;
-
-    auto& c4state = C4Manager::getHandler();
-    if (c4state.stateTag() != C4StateEnum::Dropped || !c4state.entityId()) return;
-
-    Actor* entity = xbf::findActor(*c4state.entityId());
-    if (!entity || !xbf::isValid(entity)) return;
-
-    Vec3 targetLoc  = math::add(xbf::location(*entity), math::v3(0, 2.3, 0));
-    auto transform  = MarkerUtils::getMarkerTransform(viewer, targetLoc);
-    if (!transform) return;
-
-    auto varMap = MarkerUtils::getVarMap(transform->size, MarkerUtils::kBlue);
-    xbf::spawnParticleFor(viewer, "xblockfire:allies_mark", transform->location, varMap);
 }
 
 void BombPlantMode::openShop(Player& player) {

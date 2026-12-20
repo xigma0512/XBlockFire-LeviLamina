@@ -18,7 +18,15 @@
         {
           "controller.render.xbf_c4_xray": "query.mark_variant == 1"
         }
-      ]
+      ],
+      "animations": {
+        "spin": "animation.c4.dropped_spin"
+      },
+      "scripts": {
+        "animate": [
+          "spin"
+        ]
+      }
     }
   }
 }

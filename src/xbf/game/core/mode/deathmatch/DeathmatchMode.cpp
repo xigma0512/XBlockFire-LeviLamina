@@ -14,7 +14,6 @@
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
 #include "xbf/game/core/phase/deathmatch/Idle.h"
 #include "xbf/game/core/phase/deathmatch/PreStart.h"
-#include "xbf/game/player/MarkerUtils.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/shop/DeathmatchShop.h"
 #include "xbf/game/util/FormatCode.h"
@@ -37,8 +36,8 @@ std::unique_ptr<IPhaseHandler> DeathmatchMode::createForceStartPhase() {
 }
 
 std::vector<TaskId> DeathmatchMode::setupModeTasks() {
-    // AlliesMarker.updateMark() every 3 ticks (teammate particles dropped; Deathmatch has no marker hook).
-    return {scheduler().runInterval([] { MarkerUtils::updateMark(); }, 3)};
+    // The original AlliesMarker loop was removed (teammates are shown by xbf::xray).
+    return {};
 }
 
 void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker) {

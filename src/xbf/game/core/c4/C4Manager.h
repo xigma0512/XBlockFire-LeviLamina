@@ -14,7 +14,7 @@ namespace xbf::game {
 // Replaced handlers are kept alive until the next tick, so updateState() is safe to call from inside the
 // current handler's on_running() or event listeners.
 //
-// Accessors for BombPlantMode::onAlliesMarkerUpdate (dropped-C4 marker): getHandler().stateTag() == C4StateEnum::Dropped
+// Accessors for the current C4 state: getHandler().stateTag() == C4StateEnum::Dropped
 // and getHandler().entityId() -> xbf::findActor().
 namespace C4Manager {
 

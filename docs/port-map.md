@@ -108,7 +108,7 @@
 | `modules/core/gamephase/deathmatch/Idle.ts` | `game/core/phase/deathmatch/Idle.h/cpp` |
 | `modules/core/gamephase/deathmatch/PreStart.ts` | `game/core/phase/deathmatch/PreStart.h/cpp` |
 | `modules/core/index.ts` | (empty file) game/Game.cpp registers modes + core inits |
-| `modules/player/AlliesMarker.ts` | game/player/MarkerUtils.h/.cpp (helpers + updateMark loop without teammate particles; teammate particles replaced by xbf::xray, NOT ported) |
+| `modules/player/AlliesMarker.ts` | 已移除：隊友粒子與掉落 C4 上方的箭頭皆由 `src/xbf/xray`（隊友描邊／透視、進攻方 C4 透視）取代 |
 | `modules/player/LobbyInventory.ts` | `game/player/LobbyInventory.h/cpp` |
 | `modules/player/MemberManager.ts` | `game/player/MemberManager.h/cpp` |
 | `modules/player/PlayerDeathHandler.ts` | `game/player/PlayerDeathHandler.h/cpp` |
