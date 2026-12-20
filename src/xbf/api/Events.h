@@ -1,0 +1,78 @@
+#pragma once
+
+#include "xbf/api/Raycast.h"
+#include "xbf/api/Server.h"
+#include "xbf/api/Signal.h"
+
+#include "mc/world/item/ItemStack.h"
+
+#include <functional>
+#include <string>
+
+class Actor;
+class Player;
+
+namespace xbf::events {
+
+// world.beforeEvents.itemUse — set `cancel = true` to cancel the use.
+struct ItemUse {
+    Player&          player;
+    ItemStack const& item;
+    bool             cancel = false;
+};
+Signal<ItemUse&>& itemUse();
+
+// afterEvents.itemReleaseUse / itemStopUse / itemCompleteUse (charged/food-style items).
+// Order on release: itemReleaseUse -> itemStopUse. On completion: itemCompleteUse -> itemStopUse.
+// `item` is a copy of the item that was being used; useDuration = remaining use ticks.
+Signal<Player&, ItemStack const&, int>& itemReleaseUse();
+Signal<Player&, ItemStack const&, int>& itemStopUse();
+Signal<Player&, ItemStack const&, int>& itemCompleteUse();
+
+// afterEvents.playerSpawn with initialSpawn == true (player fully joined the world).
+Signal<Player&>& playerJoin();
+// Player respawned after death (playerSpawn with initialSpawn == false).
+Signal<Player&>& playerRespawn();
+// beforeEvents.playerLeave — the Player is still valid during the callback.
+Signal<Player&>& playerLeave();
+
+// afterEvents.entityDie for players. killer = damaging entity (may be nullptr).
+Signal<Player&, Actor*>& playerDie();
+// afterEvents.entityDie for non-player mobs.
+Signal<Actor&, Actor*>& mobDie();
+
+// afterEvents.entityHurt — fires only when damage was actually applied.
+// attacker = damaging entity (nullptr for environmental damage).
+Signal<Actor&, Actor*, float>& actorHurt();
+
+// afterEvents.entityHitEntity for player melee hits (fires even when a damage_sensor negates damage).
+Signal<Player&, Actor&>& playerAttack();
+
+// afterEvents.entitySpawn (detected at the end of the tick the actor appeared; players excluded).
+Signal<Actor&>& actorSpawn();
+// beforeEvents.entityRemove equivalent: actor id + type id after it disappeared from the world.
+Signal<ActorId, std::string const&>& actorRemoved();
+
+// afterEvents.playerHotbarSelectedSlotChange (previousSlot, newSlot).
+Signal<Player&, int, int>& hotbarSlotChange();
+
+// Change of a watched data-driven actor property on a player (value rendered as string:
+// enum -> its value, bool -> "true"/"false", numbers -> std::to_string). See watchPlayerProperty().
+Signal<Player&, std::string const&, std::string const&, std::string const&>& playerPropertyChange();
+void watchPlayerProperty(std::string const& name);
+
+// Runs every server tick after the Scheduler has run its tasks.
+Signal<>& tick();
+// afterEvents.worldLoad — fired once when the plugin is enabled and the level exists.
+Signal<>& worldLoad();
+
+// projectileHitBlock for projectiles. Return true when handled: the vanilla on-hit behaviour
+// (e.g. stick_in_ground) is then skipped for this hit. hitVector = projectile velocity at impact.
+using ProjectileHitBlockHandler = std::function<bool(Actor& projectile, BlockHit const& hit, Vec3 const& hitVector)>;
+void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler);
+
+// Internal lifecycle.
+void install();
+void uninstall();
+
+} // namespace xbf::events

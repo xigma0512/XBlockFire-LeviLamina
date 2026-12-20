@@ -1,0 +1,148 @@
+#include "xbf/api/Output.h"
+
+#include "xbf/api/Server.h"
+
+#include "mc/deps/core/string/HashedString.h"
+#include "mc/network/MinecraftPacketIds.h"
+#include "mc/network/MinecraftPackets.h"
+#include "mc/network/packet/PlaySoundPacket.h"
+#include "mc/network/packet/SetTitlePacket.h"
+#include "mc/network/packet/SpawnParticleEffectPacket.h"
+#include "mc/network/packet/StopSoundPacket.h"
+#include "mc/util/MolangScriptArg.h"
+#include "mc/util/MolangVariableMap.h"
+#include "mc/world/actor/player/Player.h"
+#include "mc/world/level/BlockPos.h"
+
+#include <cmath>
+#include <format>
+#include <memory>
+
+namespace xbf {
+
+void sendMessage(Player& player, std::string const& text) { player.sendMessage(text); }
+
+namespace {
+std::shared_ptr<SetTitlePacket> newTitlePacket() {
+    return std::static_pointer_cast<SetTitlePacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetTitle));
+}
+
+void sendTitlePart(Player& player, SetTitlePacketPayload::TitleType type, std::string const& text) {
+    auto pkt        = newTitlePacket();
+    pkt->mType      = type;
+    pkt->mTitleText = text;
+    pkt->sendTo(player);
+}
+} // namespace
+
+void setActionBar(Player& player, std::string const& text) {
+    sendTitlePart(player, SetTitlePacketPayload::TitleType::Actionbar, text);
+}
+
+void setTitle(Player& player, std::string const& title, std::string const& subtitle, int fadeIn, int stay, int fadeOut) {
+    auto times          = newTitlePacket();
+    times->mType        = SetTitlePacketPayload::TitleType::Times;
+    times->mFadeInTime  = fadeIn;
+    times->mStayTime    = stay;
+    times->mFadeOutTime = fadeOut;
+    times->sendTo(player);
+    sendTitlePart(player, SetTitlePacketPayload::TitleType::Subtitle, subtitle);
+    sendTitlePart(player, SetTitlePacketPayload::TitleType::Title, title);
+}
+
+namespace {
+void sendSound(Player& player, std::string const& id, Vec3 const& pos, float volume, float pitch) {
+    auto  base           = MinecraftPackets::createPacket(MinecraftPacketIds::PlaySound);
+    auto& pkt            = static_cast<PlaySoundPacket&>(*base);
+    pkt.mName            = id;
+    // Network position is stored as block-pos * 8.
+    pkt.mPos             = BlockPos{(int)std::floor(pos.x * 8.0f), (int)std::floor(pos.y * 8.0f), (int)std::floor(pos.z * 8.0f)};
+    pkt.mVolume          = volume;
+    pkt.mPitch           = pitch;
+    pkt.mLoopCount       = 0;
+    pkt.mBypassListenerRangeCheck = false;
+    pkt.sendTo(player);
+}
+} // namespace
+
+void playSound(Player& player, std::string const& id, SoundOptions const& options) {
+    Vec3 pos = options.location ? *options.location : player.getHeadPos();
+    sendSound(player, id, pos, options.volume, options.pitch);
+}
+
+void playSoundAt(int dimId, std::string const& id, Vec3 const& location, float volume, float pitch) {
+    for (auto* p : playersInDimension(dimId)) sendSound(*p, id, location, volume, pitch);
+}
+
+void stopSound(Player& player, std::string const& id) {
+    auto  base            = MinecraftPackets::createPacket(MinecraftPacketIds::StopSound);
+    auto& pkt             = static_cast<StopSoundPacket&>(*base);
+    pkt.mName             = id;
+    pkt.mStopAll          = false;
+    pkt.mStopMusicLegacy  = false;
+    pkt.sendTo(player);
+}
+
+namespace {
+// MolangVariableMap's default constructor is not exported by BDS. An empty map is two empty
+// std::vectors + false, which is all-zero bytes with MSVC's release STL, so copy from a zeroed image.
+MolangVariableMap const& emptyMolangMap() {
+    alignas(MolangVariableMap) static unsigned char storage[sizeof(MolangVariableMap)] = {};
+    return *reinterpret_cast<MolangVariableMap const*>(storage);
+}
+
+std::shared_ptr<SpawnParticleEffectPacket>
+makeParticle(int dimId, std::string const& id, Vec3 const& pos, MolangFloats const& vars) {
+    auto pkt = std::static_pointer_cast<SpawnParticleEffectPacket>(
+        MinecraftPackets::createPacket(MinecraftPacketIds::SpawnParticleEffect)
+    );
+    pkt->mVanillaDimensionId = (uchar)dimId;
+    pkt->mActorId            = ActorUniqueID{};
+    pkt->mActorId->rawID     = -1;
+    pkt->mPos                = pos;
+    pkt->mEffectName         = id;
+    if (!vars.empty()) {
+        pkt->mMolangVariables->emplace(emptyMolangMap());
+        for (auto const& [name, value] : vars)
+            (*pkt->mMolangVariables)->setMolangVariable(HashedString(name), MolangScriptArg(value));
+    }
+    return pkt;
+}
+} // namespace
+
+void spawnParticle(int dimId, std::string const& id, Vec3 const& pos, MolangFloats const& vars) {
+    auto pkt = makeParticle(dimId, id, pos, vars);
+    for (auto* p : playersInDimension(dimId)) pkt->sendTo(*p);
+}
+
+void spawnParticleFor(Player& player, std::string const& id, Vec3 const& pos, MolangFloats const& vars) {
+    auto pkt = makeParticle((int)player.getDimensionId(), id, pos, vars);
+    pkt->sendTo(player);
+}
+
+void cameraShake(Player& player, float intensity, float seconds, bool rotational) {
+    runCommand(std::format("camerashake add {} {} {} {}", target(player), intensity, seconds, rotational ? "rotational" : "positional"));
+}
+
+void cameraFade(Player& player, float fadeIn, float hold, float fadeOut, float r, float g, float b) {
+    runCommand(std::format(
+        "camera {} fade time {} {} {} color {} {} {}",
+        target(player),
+        fadeIn,
+        hold,
+        fadeOut,
+        (int)std::lround(r * 255.0f),
+        (int)std::lround(g * 255.0f),
+        (int)std::lround(b * 255.0f)
+    ));
+}
+
+void setCameraPreset(Player& player, std::string const& preset) {
+    runCommand(std::format("camera {} set {}", target(player), preset));
+}
+
+void hideHudElements(Player& player, std::vector<std::string> const& elements) {
+    for (auto const& e : elements) runCommand(std::format("hud {} hide {}", target(player), e));
+}
+
+} // namespace xbf

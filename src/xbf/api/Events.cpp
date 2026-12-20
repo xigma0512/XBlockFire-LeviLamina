@@ -1,0 +1,336 @@
+#include "xbf/api/Events.h"
+
+#include "xbf/api/Actors.h"
+#include "xbf/api/Items.h"
+#include "xbf/api/Scheduler.h"
+
+#include "ll/api/event/EventBus.h"
+#include "ll/api/event/ListenerBase.h"
+#include "ll/api/event/entity/MobDieEvent.h"
+#include "ll/api/event/player/PlayerAttackEvent.h"
+#include "ll/api/event/player/PlayerDieEvent.h"
+#include "ll/api/event/player/PlayerDisconnectEvent.h"
+#include "ll/api/event/player/PlayerJoinEvent.h"
+#include "ll/api/event/player/PlayerRespawnEvent.h"
+#include "ll/api/event/player/PlayerUseItemEvent.h"
+#include "ll/api/event/world/ServerLevelTickEvent.h"
+#include "ll/api/memory/Hook.h"
+
+#include "mc/entity/components_json_legacy/ProjectileComponent.h"
+#include "mc/server/ServerPlayer.h"
+#include "mc/world/actor/Actor.h"
+#include "mc/world/actor/ActorDamageSource.h"
+#include "mc/world/actor/ActorHurtResult.h"
+#include "mc/world/actor/HurtParameters.h"
+#include "mc/world/actor/Mob.h"
+#include "mc/world/actor/player/Player.h"
+#include "mc/world/actor/player/PlayerItemInUse.h"
+#include "mc/world/level/Level.h"
+#include "mc/world/phys/HitResult.h"
+
+#include <optional>
+#include <set>
+#include <unordered_map>
+#include <unordered_set>
+
+namespace xbf::events {
+
+#define XBF_SIGNAL(name, ...)                                                                                          \
+    Signal<__VA_ARGS__>& name() {                                                                                      \
+        static Signal<__VA_ARGS__> s;                                                                                  \
+        return s;                                                                                                      \
+    }
+
+XBF_SIGNAL(itemUse, ItemUse&)
+XBF_SIGNAL(itemReleaseUse, Player&, ItemStack const&, int)
+XBF_SIGNAL(itemStopUse, Player&, ItemStack const&, int)
+XBF_SIGNAL(itemCompleteUse, Player&, ItemStack const&, int)
+XBF_SIGNAL(playerJoin, Player&)
+XBF_SIGNAL(playerRespawn, Player&)
+XBF_SIGNAL(playerLeave, Player&)
+XBF_SIGNAL(playerDie, Player&, Actor*)
+XBF_SIGNAL(mobDie, Actor&, Actor*)
+XBF_SIGNAL(actorHurt, Actor&, Actor*, float)
+XBF_SIGNAL(playerAttack, Player&, Actor&)
+XBF_SIGNAL(actorSpawn, Actor&)
+XBF_SIGNAL(actorRemoved, ActorId, std::string const&)
+XBF_SIGNAL(hotbarSlotChange, Player&, int, int)
+XBF_SIGNAL(playerPropertyChange, Player&, std::string const&, std::string const&, std::string const&)
+XBF_SIGNAL(tick)
+XBF_SIGNAL(worldLoad)
+
+#undef XBF_SIGNAL
+
+namespace {
+
+bool                      gInstalled = false;
+ProjectileHitBlockHandler gProjectileHandler;
+
+std::vector<ll::event::ListenerPtr> gListeners;
+
+// ---- polling state ----------------------------------------------------------
+std::unordered_map<ActorId, std::string>                                       gKnownActors; // id -> type
+bool                                                                           gActorsPrimed = false;
+std::unordered_map<PlayerId, int>                                              gSlots;
+std::vector<std::string>                                                       gWatchedProps;
+std::unordered_map<PlayerId, std::unordered_map<std::string, std::string>>     gPropValues;
+
+// ---- item use bookkeeping --------------------------------------------------------
+int                      gCompleting = 0;
+std::optional<ItemStack> gDeferredStopItem;
+int                      gDeferredStopDuration = 0;
+
+std::string propToString(PropertyValue const& v) {
+    return std::visit(
+        [](auto&& x) -> std::string {
+            using T = std::decay_t<decltype(x)>;
+            if constexpr (std::is_same_v<T, std::string>) return x;
+            else if constexpr (std::is_same_v<T, bool>) return x ? "true" : "false";
+            else return std::to_string(x);
+        },
+        v
+    );
+}
+
+Actor* damagingEntity(ActorDamageSource const& source) {
+    if (!source.isEntitySource()) return nullptr;
+    ActorUniqueID uid = source.isChildEntitySource() ? source.getEntityUniqueID() : source.getDamagingEntityUniqueID();
+    if (uid.rawID == -1 || uid.rawID == 0) uid = source.getEntityUniqueID();
+    auto* lv = level();
+    return lv ? lv->fetchEntity(uid, false) : nullptr;
+}
+
+ItemStack const* itemInUse(Player& player) {
+    ItemStack& inUse = *player.mItemInUse->mItem;
+    return isEmpty(inUse) ? nullptr : &inUse;
+}
+
+void pollActors() {
+    auto* lv = level();
+    if (!lv) return;
+    std::unordered_set<ActorId> present;
+    std::vector<Actor*>         spawned;
+    for (auto* a : lv->getRuntimeActorList()) {
+        if (!a || a->isPlayer()) continue;
+        ActorId id = actorIdOf(*a);
+        present.insert(id);
+        if (!gKnownActors.contains(id)) {
+            gKnownActors.emplace(id, a->getTypeName());
+            if (gActorsPrimed && !static_cast<bool>(a->mRemoved)) spawned.push_back(a);
+        }
+    }
+    std::vector<std::pair<ActorId, std::string>> removed;
+    for (auto it = gKnownActors.begin(); it != gKnownActors.end();) {
+        if (!present.contains(it->first)) {
+            removed.emplace_back(it->first, it->second);
+            it = gKnownActors.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    gActorsPrimed = true;
+    for (auto& [id, type] : removed) {
+        clearDynamic(id);
+        actorRemoved().emit(id, type);
+    }
+    for (auto* a : spawned) {
+        if (isValid(a)) actorSpawn().emit(*a);
+    }
+}
+
+void pollPlayers() {
+    for (auto* p : allPlayers()) {
+        PlayerId id   = idOf(*p);
+        int      slot = p->getSelectedItemSlot();
+        auto     it   = gSlots.find(id);
+        if (it == gSlots.end()) {
+            gSlots[id] = slot;
+        } else if (it->second != slot) {
+            int prev   = it->second;
+            it->second = slot;
+            hotbarSlotChange().emit(*p, prev, slot);
+        }
+        if (gWatchedProps.empty()) continue;
+        auto& values = gPropValues[id];
+        for (auto const& name : gWatchedProps) {
+            auto v = getProperty(*p, name);
+            if (!v) continue;
+            std::string now  = propToString(*v);
+            auto        prev = values.find(name);
+            if (prev == values.end()) {
+                values[name] = now;
+            } else if (prev->second != now) {
+                std::string old = prev->second;
+                prev->second    = now;
+                playerPropertyChange().emit(*p, name, old, now);
+            }
+        }
+    }
+}
+
+void onTick() {
+    Scheduler::get().tick();
+    pollPlayers();
+    pollActors();
+    tick().emit();
+}
+
+} // namespace
+
+void watchPlayerProperty(std::string const& name) {
+    for (auto const& n : gWatchedProps)
+        if (n == name) return;
+    gWatchedProps.push_back(name);
+}
+
+void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler) { gProjectileHandler = std::move(handler); }
+
+} // namespace xbf::events
+
+// ---- hooks (outside namespace for macro friendliness) -------------------------------
+
+LL_AUTO_TYPE_INSTANCE_HOOK(XbfReleaseUsingItemHook, HookPriority::Normal, Player, &Player::releaseUsingItem, void) {
+    using namespace xbf;
+    std::optional<ItemStack> item;
+    int                      duration = 0;
+    if (auto const* it = events::itemInUse(*this)) {
+        item     = *it;
+        duration = this->getItemUseDuration();
+        events::itemReleaseUse().emit(*this, *item, duration);
+    }
+    origin();
+}
+
+LL_AUTO_TYPE_INSTANCE_HOOK(XbfStopUsingItemHook, HookPriority::Normal, Player, &Player::stopUsingItem, void) {
+    using namespace xbf;
+    std::optional<ItemStack> item;
+    int                      duration = 0;
+    if (auto const* it = events::itemInUse(*this)) {
+        item     = *it;
+        duration = this->getItemUseDuration();
+    }
+    origin();
+    if (!item) return;
+    if (events::gCompleting > 0) {
+        events::gDeferredStopItem     = std::move(item);
+        events::gDeferredStopDuration = duration;
+        return;
+    }
+    events::itemStopUse().emit(*this, *item, duration);
+}
+
+LL_AUTO_TYPE_INSTANCE_HOOK(XbfCompleteUsingItemHook, HookPriority::Normal, Player, &Player::completeUsingItem, void) {
+    using namespace xbf;
+    std::optional<ItemStack> item;
+    if (auto const* it = events::itemInUse(*this)) item = *it;
+    ++events::gCompleting;
+    origin();
+    --events::gCompleting;
+    if (item) events::itemCompleteUse().emit(*this, *item, 0);
+    if (events::gCompleting == 0 && events::gDeferredStopItem) {
+        auto stopItem = std::move(*events::gDeferredStopItem);
+        events::gDeferredStopItem.reset();
+        events::itemStopUse().emit(*this, stopItem, events::gDeferredStopDuration);
+    }
+}
+
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfActorHurtHook,
+    HookPriority::Normal,
+    Actor,
+    &Actor::hurt,
+    ActorHurtResult,
+    ActorDamageSource const& source,
+    float                    damage,
+    HurtParameters const&    params
+) {
+    using namespace xbf;
+    auto result = origin(source, damage, params);
+    if (result) {
+        float applied = damage;
+        if (std::holds_alternative<float>(*result.mHurtOrDamage)) applied = std::get<float>(*result.mHurtOrDamage);
+        events::actorHurt().emit(*this, events::damagingEntity(source), applied);
+    }
+    return result;
+}
+
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfProjectileHitHook,
+    HookPriority::Normal,
+    ProjectileComponent,
+    &ProjectileComponent::onHit,
+    void,
+    Actor&           owner,
+    HitResult const& hit
+) {
+    using namespace xbf;
+    if (hit.mType == HitResultType::Tile && events::gProjectileHandler) {
+        BlockHit bh;
+        bh.block        = hit.mBlock;
+        bh.face         = static_cast<BlockFace>(std::min<int>(hit.mFacing, 5));
+        bh.hitPos       = hit.mPos;
+        bh.faceLocation = Vec3{hit.mPos.x - (float)hit.mBlock.x, hit.mPos.y - (float)hit.mBlock.y, hit.mPos.z - (float)hit.mBlock.z};
+        Vec3 hitVector  = owner.getPosDelta();
+        if (events::gProjectileHandler(owner, bh, hitVector)) return;
+    }
+    origin(owner, hit);
+}
+
+namespace xbf::events {
+
+void install() {
+    if (gInstalled) return;
+    gInstalled = true;
+    auto& bus  = ll::event::EventBus::getInstance();
+
+    gListeners.push_back(bus.emplaceListener<ll::event::ServerLevelTickEvent>([](ll::event::ServerLevelTickEvent&) { onTick(); }));
+
+    gListeners.push_back(bus.emplaceListener<ll::event::PlayerUseItemEvent>([](ll::event::PlayerUseItemEvent& ev) {
+        ItemUse e{ev.self(), ev.item()};
+        itemUse().emit(e);
+        if (e.cancel) ev.cancel();
+    }));
+
+    gListeners.push_back(bus.emplaceListener<ll::event::PlayerJoinEvent>([](ll::event::PlayerJoinEvent& ev) {
+        Player& p = ev.self();
+        gSlots[idOf(p)] = p.getSelectedItemSlot();
+        playerJoin().emit(p);
+    }));
+
+    gListeners.push_back(bus.emplaceListener<ll::event::PlayerRespawnEvent>([](ll::event::PlayerRespawnEvent& ev) {
+        playerRespawn().emit(ev.self());
+    }));
+
+    gListeners.push_back(bus.emplaceListener<ll::event::PlayerDisconnectEvent>([](ll::event::PlayerDisconnectEvent& ev) {
+        Player& p  = ev.self();
+        PlayerId id = idOf(p);
+        playerLeave().emit(p);
+        gSlots.erase(id);
+        gPropValues.erase(id);
+        clearDynamic(id);
+    }));
+
+    gListeners.push_back(bus.emplaceListener<ll::event::PlayerDieEvent>([](ll::event::PlayerDieEvent& ev) {
+        playerDie().emit(ev.self(), damagingEntity(ev.source()));
+    }));
+
+    gListeners.push_back(bus.emplaceListener<ll::event::MobDieEvent>([](ll::event::MobDieEvent& ev) {
+        if (ev.self().isPlayer()) return;
+        mobDie().emit(ev.self(), damagingEntity(ev.source()));
+    }));
+
+    gListeners.push_back(bus.emplaceListener<ll::event::PlayerAttackEvent>([](ll::event::PlayerAttackEvent& ev) {
+        playerAttack().emit(ev.self(), ev.target());
+    }));
+}
+
+void uninstall() {
+    if (!gInstalled) return;
+    auto& bus = ll::event::EventBus::getInstance();
+    for (auto& l : gListeners) bus.removeListener(l);
+    gListeners.clear();
+    gInstalled = false;
+    Scheduler::get().clearAll();
+}
+
+} // namespace xbf::events

@@ -1,0 +1,50 @@
+#pragma once
+
+#include "mc/deps/core/math/Vec3.h"
+
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+class Player;
+
+namespace xbf {
+
+// ---- text -----------------------------------------------------------------
+void sendMessage(Player& player, std::string const& text);
+void setActionBar(Player& player, std::string const& text);
+// Sends title + subtitle with explicit times (ticks). Mirrors onScreenDisplay.setTitle(title, {subtitle, fadeIn, stay, fadeOut}).
+void setTitle(Player& player, std::string const& title, std::string const& subtitle, int fadeIn, int stay, int fadeOut);
+
+// ---- sound ----------------------------------------------------------------
+struct SoundOptions {
+    float               volume = 1.0f;
+    float               pitch  = 1.0f;
+    std::optional<Vec3> location; // empty = at the player's own position (2D-ish)
+};
+// player.playSound(id, options)
+void playSound(Player& player, std::string const& id, SoundOptions const& options = {});
+// dimension.playSound(id, location, {volume, pitch}) -> every player in that dimension
+void playSoundAt(int dimId, std::string const& id, Vec3 const& location, float volume = 1.0f, float pitch = 1.0f);
+// player.stopSound(id)
+void stopSound(Player& player, std::string const& id);
+
+// ---- particles ------------------------------------------------------------
+using MolangFloats = std::vector<std::pair<std::string, float>>; // e.g. {"variable.width", 0.2f}
+// dimension.spawnParticle(id, pos) -> every player in that dimension
+void spawnParticle(int dimId, std::string const& id, Vec3 const& pos, MolangFloats const& vars = {});
+// player.spawnParticle(id, pos) -> only this player
+void spawnParticleFor(Player& player, std::string const& id, Vec3 const& pos, MolangFloats const& vars = {});
+
+// ---- camera / client ------------------------------------------------------
+// camerashake add <player> <intensity> <seconds> rotational|positional
+void cameraShake(Player& player, float intensity, float seconds, bool rotational = true);
+// camera <player> fade time <in> <hold> <out> color r g b  (seconds, colour 0..1)
+void cameraFade(Player& player, float fadeIn, float hold, float fadeOut, float r, float g, float b);
+// camera <player> set <preset>
+void setCameraPreset(Player& player, std::string const& preset);
+// hud <player> hide <element> for each element (armor, air_bubbles, status_effects, hunger, item_text, ...)
+void hideHudElements(Player& player, std::vector<std::string> const& elements);
+
+} // namespace xbf
