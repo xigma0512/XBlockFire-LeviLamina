@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Deploy XBlockFire (plugin + packs + world) to a local LeviLamina BDS.
+# Usage: scripts/deploy.sh [server_dir]   (default D:/MELON/Projects/MCBE/server)
+set -euo pipefail
+ROOT="${XBF_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+SERVER="${1:-D:/MELON/Projects/MCBE/server}"
+WORLD_NAME="xblockfire"
+WORLD_SRC="${WORLD_SRC:-}"
+WORLD_DIR="$SERVER/worlds/$WORLD_NAME"
+
+if [ ! -d "$WORLD_DIR" ]; then
+  if [ -z "$WORLD_SRC" ]; then echo "world missing: set WORLD_SRC to an extracted xblockfire.mcworld folder" >&2; exit 1; fi
+  mkdir -p "$SERVER/worlds"
+  cp -r "$WORLD_SRC" "$WORLD_DIR"
+fi
+
+# packs (world-scoped)
+rm -rf "$WORLD_DIR/behavior_packs/xblockfire" "$WORLD_DIR/resource_packs/xblockfire"
+mkdir -p "$WORLD_DIR/behavior_packs" "$WORLD_DIR/resource_packs"
+cp -r "$ROOT/packs/behavior_pack" "$WORLD_DIR/behavior_packs/xblockfire"
+cp -r "$ROOT/packs/resource_pack" "$WORLD_DIR/resource_packs/xblockfire"
+cat > "$WORLD_DIR/world_behavior_packs.json" <<'JSON'
+[
+  { "pack_id": "3adbd2b2-161a-40f3-95e5-cecd2c636643", "version": [2, 0, 0] }
+]
+JSON
+cat > "$WORLD_DIR/world_resource_packs.json" <<'JSON'
+[
+  { "pack_id": "c0b3637a-e214-4d7e-881b-6b2ecf9b209b", "version": [2, 0, 0] }
+]
+JSON
+
+# server.properties
+P="$SERVER/server.properties"
+sed -i "s/^level-name=.*/level-name=$WORLD_NAME/" "$P"
+sed -i "s/^texturepack-required=.*/texturepack-required=true/" "$P"
+sed -i "s/^content-log-console-output-enabled=.*/content-log-console-output-enabled=true/" "$P"
+
+# plugin
+if [ -d "$ROOT/bin/xblockfire" ]; then
+  mkdir -p "$SERVER/plugins/xblockfire"
+  cp -r "$ROOT/bin/xblockfire/." "$SERVER/plugins/xblockfire/"
+else
+  echo "warning: bin/xblockfire not found, run xmake first" >&2
+fi
+echo "deployed to $SERVER"
