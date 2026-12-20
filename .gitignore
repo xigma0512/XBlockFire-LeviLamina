@@ -1,0 +1,21 @@
+# xmake
+.xmake/
+build/
+bin/
+vsxmake*/
+compile_commands.json
+.cache/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# Compiled
+*.obj
+*.pdb
+*.dll
+*.lib
+*.exe
+*.ilk
+*.exp
