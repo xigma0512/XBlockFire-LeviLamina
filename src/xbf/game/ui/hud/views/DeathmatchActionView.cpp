@@ -5,7 +5,7 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/components/DebugInfo.h"
-#include "xbf/game/ui/hud/components/MatchScore.h"
+#include "xbf/game/ui/hud/components/TopBar.h"
 #include "xbf/game/ui/hud/components/PlayerList.h"
 #include "xbf/game/ui/hud/components/RoomInfo.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
@@ -27,32 +27,26 @@ void DeathmatchActionView::update() {
 void DeathmatchActionView::updateTitle() {
     auto& phase      = PhaseManager::getPhase();
     int   totalTicks = phase.currentTick();
-    int   seconds    = std::max(0, (int)std::floor(totalTicks / 20.0));
+    bool  lastSecs   = totalTicks < 15 * 20;
 
-    std::string timeStr;
-    if (seconds < 15) {
-        char buf[64];
-        std::snprintf(buf, sizeof(buf), "%.2f", seconds + (totalTicks % 20) * 0.05);
-        timeStr = cat(FC::Red, buf);
-    } else {
-        char buf[32];
-        std::snprintf(buf, sizeof(buf), "%d:%02d", seconds / 60, seconds % 60);
-        timeStr = cat(FC::White, buf);
-    }
-
-    auto scores = DeathmatchState::getScores();
-    auto title  = MatchScore::format(scores.attacker, timeStr, scores.defender);
+    std::string time   = TopBar::formatTime(totalTicks, lastSecs);
+    auto        scores = DeathmatchState::getScores();
 
     for (auto* player : MemberManager::getPlayers()) {
-        auto finalTitle = title;
+        bool attacker = MemberManager::getPlayerTeam(*player) == TeamEnum::Attacker;
 
-        auto notify = UiStateManager::getNotifyMessage(*player);
-        if (notify && !notify->empty()) finalTitle += "\n" + *notify;
+        TopBar::Data bar;
+        bar.ownScore       = attacker ? scores.attacker : scores.defender;
+        bar.enemyScore     = attacker ? scores.defender : scores.attacker;
+        bar.time           = time;
+        bar.timeRed        = lastSecs;
+        bar.viewerAttacker = attacker;
+        bar.showSurvival   = false; // respawning mode: no survival pips
 
-        auto extra = UiStateManager::getRoundEndMessage(*player);
-        if (extra && !extra->empty()) finalTitle += "\n" + *extra;
+        if (auto notify = UiStateManager::getNotifyMessage(*player)) bar.extraLines.push_back(*notify);
+        if (auto extra = UiStateManager::getRoundEndMessage(*player)) bar.extraLines.push_back(*extra);
 
-        HudDriver::pushTitle(*player, finalTitle, 2, "game_status");
+        HudDriver::pushTitle(*player, TopBar::format(bar), 2, "game_status");
     }
 }
 

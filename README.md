@@ -14,26 +14,42 @@ src/xbf/api/             平台抽象層：Script API 對應的排程、事件 h
 src/xbf/game/            遊戲邏輯（武器、手榴彈、C4、經濟/裝備、遊戲階段、模式、HUD、表單、指令）
 src/xbf/xray/            隊伍透視
 packs/behavior_pack/     行為包（已移除腳本模組，其餘與原版相同）
-packs/resource_pack/     資源包（新增透視材質、渲染控制器與 player.entity.json）
+packs/resource_pack/     資源包（新增透視/描邊材質、渲染控制器、player.entity.json 與頂部計分列）
 scripts/deploy.sh        部署到本機 BDS
 ```
 
-## 隊伍透視
+## 隊伍透視與描邊
 
-玩家可以隔著方塊看到**自己隊友**的半透明輪廓（防守方藍色、進攻方橘色），敵方完全看不到。
+不論在哪一隊，**隊友永遠顯示為綠色**，敵方看不到：
 
-原理：伺服器每 2 tick 從每位觀看者的眼睛對每位存活隊友的頭、胸、腳做射線檢測。若隊友被完全遮擋，就**只對該觀看者**送出 `SetActorDataPacket`，把該隊友的 `MarkVariant` 設成隊伍顏色編號；隊友可見時再設回 0。
-伺服器端真正的 `MarkVariant` 永遠是 0，所以敵方客戶端不會收到標記。資源包的 `controller.render.player.xbf_xray` 在 `query.mark_variant > 0` 時，用 `depthFunc: Always`、不寫入深度的材質疊畫一層隊伍色輪廓。
+- 隊友被方塊完全擋住：綠色半透明輪廓，隔著牆也看得到。
+- 隊友沒被擋住：綠色描邊（外框）。
+- 進攻方另外可以隔著牆看到 C4（安裝後與掉落在地上都會顯示）。
+
+原理：伺服器每 2 tick 從每位觀看者的眼睛對每位存活隊友的頭、胸、腳做射線檢測，**只對該觀看者**送出 `SetActorDataPacket` 設定隊友的 `MarkVariant`（1 = 被遮擋、2 = 可見）。伺服器端真正的 `MarkVariant` 永遠是 0，所以敵方客戶端不會收到。資源包依標記值選擇渲染方式：
+
+- `controller.render.player.xbf_xray`（標記 1）：`depthFunc: Always`、不寫入深度的材質，疊畫綠色輪廓。
+- `controller.render.player.xbf_outline`（標記 2）：`geometry.xbf_outline` 是放大過的玩家骨架（骨頭名稱與原版相同，所以會跟著動作擺動），用 `InvertCulling` 只畫背面，形成外框。
+- C4 實體：`controller.render.xbf_c4_xray`（標記 1）以 `depthFunc: Always` 加橘色疊色顯示。
 
 設定檔：`mods/xblockfire/config/xray.json`
 
 | 欄位 | 預設 | 說明 |
 |---|---|---|
 | `enabled` | `true` | 開關 |
-| `mode` | `"los"` | `los`：伺服器判斷遮擋，只在被擋住時顯示（建議）。`greater`：一律標記，由客戶端 `depthFunc: Greater` 只畫被遮住的部分（取決於客戶端是否支援）。`always`：一律疊畫 |
+| `mode` | `"los"` | `los`：伺服器判斷遮擋，被擋住顯示輪廓、看得到顯示描邊（建議）。`always`：一律疊畫輪廓 |
+| `outline` | `true` | `los` 模式下是否顯示看得到的隊友描邊 |
 | `updateInterval` | `2` | 遮擋檢測間隔（tick） |
 | `refreshInterval` | `20` | 重送標記的間隔（tick），用於處理隊友重新進入視距時被重置的情形 |
-| `maxDistance` | `160` | 超過此距離的隊友不標記 |
+| `maxDistance` | `160` | 超過此距離不標記 |
+
+## 頂部計分列
+
+比賽中畫面上方顯示：左邊永遠是自己的隊伍（綠色），右邊是敵方（紅色），各自標示進攻方／防守方、比分與存活點數（亮色存活、灰色陣亡），中間是回合時間（最後 15 秒與 C4 安裝後轉紅，C4 安裝後下方顯示 C4 圖示），回合結果等通知顯示在計分列下方。
+
+伺服器把資料以固定格式（`xbfhud:` 開頭）放在標題送出，由資源包 `ui/hud_screen.json` 的 `xbf_top_bar` 解析繪製，格式見 `src/xbf/game/ui/hud/components/TopBar.h`。
+
+`ui/hud_screen.json` 以 26.60 原版為基礎，保留原本的客製化（聊天欄位置、標題樣式等）。
 
 ## 建置
 

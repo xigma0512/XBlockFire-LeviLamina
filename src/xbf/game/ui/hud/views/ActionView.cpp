@@ -6,10 +6,9 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/ui/hud/components/DebugInfo.h"
-#include "xbf/game/ui/hud/components/MatchScore.h"
 #include "xbf/game/ui/hud/components/PlayerList.h"
 #include "xbf/game/ui/hud/components/RoomInfo.h"
-#include "xbf/game/ui/hud/components/SurvivalIcons.h"
+#include "xbf/game/ui/hud/components/TopBar.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/util/FormatCode.h"
@@ -32,63 +31,40 @@ void ActionView::update() {
 void ActionView::updateTitle() {
     auto& phase      = PhaseManager::getPhase();
     int   totalTicks = phase.currentTick();
-    int   seconds    = std::max(0, (int)std::floor(totalTicks / 20.0));
+    bool  action     = phase.phaseId() == BombPlantPhaseEnum::Action;
+    bool  lastSecs   = action && totalTicks < 15 * 20;
 
-    std::string timeStr;
+    std::string time = TopBar::formatTime(totalTicks, lastSecs);
 
-    if (seconds < 15 && phase.phaseId() == BombPlantPhaseEnum::Action) {
-        double subSeconds     = (totalTicks % 20) * 0.05;
-        double displaySeconds = seconds + subSeconds;
-
-        char buf[64];
-        std::snprintf(buf, sizeof(buf), "%.2f", displaySeconds);
-        timeStr = cat(FC::Red, buf);
-    } else {
-        char buf[32];
-        std::snprintf(buf, sizeof(buf), "%d:%02d", seconds / 60, seconds % 60);
-        timeStr = cat(FC::White, buf);
-    }
-
-    // Get data for both teams
     int attackerTotal = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker}).size();
     int attackerAlive = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker, .is_alive = true}).size();
     int defenderTotal = (int)MemberManager::getPlayers({.team = TeamEnum::Defender}).size();
     int defenderAlive = (int)MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true}).size();
-
-    int maxPlayers = std::max({attackerTotal, defenderTotal, 1});
+    int aScore        = (int)variableNumber("attacker_score", 0);
+    int dScore        = (int)variableNumber("defender_score", 0);
+    bool bomb         = phase.phaseId() == BombPlantPhaseEnum::C4Planted;
 
     for (auto* player : MemberManager::getPlayers()) {
-        auto team = MemberManager::getPlayerTeam(*player);
+        // Perspective: the viewer's own team is always on the left (green), the enemy on the right (red).
+        bool attacker = MemberManager::getPlayerTeam(*player) == TeamEnum::Attacker;
 
-        std::string leftIcons, rightIcons;
-        int         leftScore, rightScore;
-        int         aScore = (int)variableNumber("attacker_score", 0);
-        int         dScore = (int)variableNumber("defender_score", 0);
+        TopBar::Data bar;
+        bar.ownScore       = attacker ? aScore : dScore;
+        bar.enemyScore     = attacker ? dScore : aScore;
+        bar.time           = time;
+        bar.timeRed        = lastSecs || bomb;
+        bar.ownAlive       = attacker ? attackerAlive : defenderAlive;
+        bar.ownTotal       = attacker ? attackerTotal : defenderTotal;
+        bar.enemyAlive     = attacker ? defenderAlive : attackerAlive;
+        bar.enemyTotal     = attacker ? defenderTotal : attackerTotal;
+        bar.viewerAttacker = attacker;
+        bar.bombPlanted    = bomb;
+        bar.showSurvival   = true;
 
-        if (team == TeamEnum::Attacker) {
-            leftScore  = aScore;
-            rightScore = dScore;
+        if (auto notify = UiStateManager::getNotifyMessage(*player)) bar.extraLines.push_back(*notify);
+        if (auto extra = UiStateManager::getRoundEndMessage(*player)) bar.extraLines.push_back(*extra);
 
-            leftIcons  = "[T] " + SurvivalIcons::format(attackerTotal, attackerAlive, true, maxPlayers);
-            rightIcons = SurvivalIcons::format(defenderTotal, defenderAlive, false, maxPlayers) + "[CT] ";
-        } else {
-            leftScore  = dScore;
-            rightScore = aScore;
-
-            leftIcons  = "[T] " + SurvivalIcons::format(defenderTotal, defenderAlive, true, maxPlayers);
-            rightIcons = SurvivalIcons::format(attackerTotal, attackerAlive, false, maxPlayers) + "[CT] ";
-        }
-
-        auto matchLine  = MatchScore::format(leftScore, timeStr, rightScore);
-        auto finalTitle = cat(FC::MaterialEmerald, leftIcons, matchLine, FC::MaterialRedstone, rightIcons);
-
-        auto notify = UiStateManager::getNotifyMessage(*player);
-        if (notify && !notify->empty()) finalTitle += "\n" + *notify;
-
-        auto extra = UiStateManager::getRoundEndMessage(*player);
-        if (extra && !extra->empty()) finalTitle += "\n" + *extra;
-
-        HudDriver::pushTitle(*player, finalTitle, 2, "game_status");
+        HudDriver::pushTitle(*player, TopBar::format(bar), 2, "game_status");
     }
 }
 

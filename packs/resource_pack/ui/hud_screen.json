@@ -58,6 +58,32 @@
     ]
   },
 
+  "hotbar_slots_renderer": {
+    "type": "custom",
+    "renderer": "hotbar_slots_renderer",
+    // Width 0: this control paints the slots itself at absolute offsets and must not
+    // contribute to the "100%c" (sum of children) width of the frames that contain it.
+    "size": [ 0, 22 ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "layer": 1,
+    "bindings": [
+      {
+        "binding_name": "#hotbar_visible",
+        "binding_name_override": "#visible"
+      }
+    ]
+  },
+
+  "hotbar_grid_frame": {
+    "type": "panel",
+    "size": [ "100%c", 22 ],
+    "controls": [
+      { "hotbar_slots@hud.hotbar_slots_renderer": {} },
+      { "hotbar_grid@hud.hotbar_grid": {} }
+    ]
+  },
+
   "cooldown_renderer": {
     "type": "custom",
     "renderer": "hotbar_cooldown_renderer",
@@ -1011,7 +1037,8 @@
               "chat_text@chat_label": {
                 "anchor_from": "top_left",
                 "anchor_to": "top_left",
-                "offset": [ 2, 0 ]
+                "offset": [ 2, 0 ],
+                "size": [ "100% - 5px", "default" ]
               }
             }
           ]
@@ -1128,6 +1155,7 @@
                 "text_alignment": "center",
                 "anchor_from": "center",
                 "anchor_to": "center",
+                "enable_profanity_filter": false,
                 "anims": [
                   "@hud.anim_subtitle_txt_wait"
                 ]
@@ -1217,7 +1245,6 @@
     "$storage_bar_required|default": true,
     "controls": [
       { "hotbar_slot_selected_image@hotbar_slot_selected_image": {} },
-      { "hotbar_renderer@hotbar_renderer": {} },
       {
         "hotbar_parent": {
           "type": "panel",
@@ -1750,7 +1777,7 @@
     "controls": [
       { "hotbar_start_cap@hud.hotbar_start_cap": {} },
       { "hotbar_elipses_panel_left@hud.hotbar_elipses_panel_left_content": {} },
-      { "hotbar_grid@hud.hotbar_grid": {} },
+      { "hotbar_grid_frame@hud.hotbar_grid_frame": {} },
       { "hotbar_elipses_panel_right@hud.hotbar_elipses_panel_right_content": {} },
       { "hotbar_end_cap@hud.hotbar_end_cap": {} }
     ]
@@ -1887,14 +1914,23 @@
   },
 
   "edu_hotbar_grid": {
-    "type": "grid",
-    "grid_item_template": "hud.gui_hotbar_grid_item",
-    "grid_dimension_binding": "#hotbar_grid_dimensions",
-    "collection_name": "$hotbar_collection_name",
-    "bindings": [
+    "type": "panel",
+    "size": [ "100%c", 22 ],
+    "controls": [
+      { "hotbar_slots@hud.hotbar_slots_renderer": {} },
       {
-        "binding_name": "#hotbar_grid_dimensions",
-        "binding_type": "global"
+        "hotbar_grid": {
+          "type": "grid",
+          "grid_item_template": "hud.gui_hotbar_grid_item",
+          "grid_dimension_binding": "#hotbar_grid_dimensions",
+          "collection_name": "$hotbar_collection_name",
+          "bindings": [
+            {
+              "binding_name": "#hotbar_grid_dimensions",
+              "binding_type": "global"
+            }
+          ]
+        }
       }
     ]
   },
@@ -1952,6 +1988,8 @@
 
     "$show_text_background|default": false,
 
+    "$localize|default": true,
+
     "$text_color|default": "$tool_tip_text",
     "$text_binding|default": "#item_text",
 
@@ -1988,6 +2026,7 @@
                       "layer": 31,
                       "color": "$text_color",
                       "text": "#text",
+                      "localize": "$localize",
                       "alpha": "@hud.anim_item_name_text_alpha_in",
                       "shadow": true,
                       // Disable profanity filter for this control so that
@@ -2259,6 +2298,1155 @@
     "end_event": "hud_subtitle_text_complete"
   },
 
+  // XBlockFire top bar: rendered from the "xbfhud:" title payload (see ui/hud/components/TopBar.cpp).
+  "xbf_top_bar": {
+    "type": "panel",
+    "size": [
+      240,
+      60
+    ],
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "offset": [
+      0,
+      4
+    ],
+    "layer": 30,
+    "bindings": [
+      {
+        "binding_name": "#hud_title_text_string",
+        "binding_type": "global"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(('%.7s' * #hud_title_text_string) = 'xbfhud:')",
+        "target_property_name": "#visible"
+      }
+    ],
+    "controls": [
+      {
+        "timer_bg": {
+          "type": "image",
+          "texture": "textures/ui/Black",
+          "size": [
+            54,
+            20
+          ],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            0,
+            0
+          ],
+          "layer": 30,
+          "alpha": 0.75
+        }
+      },
+      {
+        "timer_white": {
+          "type": "label",
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            0,
+            6
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "layer": 32,
+          "font_type": "smooth",
+          "shadow": true,
+          "localize": false,
+          "text_alignment": "center",
+          "font_scale_factor": 1.15,
+          "text": "#text",
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * (#hud_title_text_string - ('%.11s' * #hud_title_text_string)))",
+              "target_property_name": "#text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.21s' * #hud_title_text_string))) = 'w')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "timer_red": {
+          "type": "label",
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            0,
+            6
+          ],
+          "color": [
+            1.0,
+            0.36,
+            0.36
+          ],
+          "layer": 32,
+          "font_type": "smooth",
+          "shadow": true,
+          "localize": false,
+          "text_alignment": "center",
+          "font_scale_factor": 1.15,
+          "text": "#text",
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * (#hud_title_text_string - ('%.11s' * #hud_title_text_string)))",
+              "target_property_name": "#text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.21s' * #hud_title_text_string))) = 'r')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "bomb_icon": {
+          "type": "image",
+          "texture": "textures/items/c4",
+          "size": [
+            12,
+            12
+          ],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            0,
+            22
+          ],
+          "layer": 31,
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.22s' * #hud_title_text_string))) = '1')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "own_bg": {
+          "type": "image",
+          "texture": "textures/ui/white_background",
+          "size": [
+            40,
+            20
+          ],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            -49,
+            0
+          ],
+          "layer": 30,
+          "color": [
+            0.1,
+            0.42,
+            0.18
+          ],
+          "alpha": 0.85
+        }
+      },
+      {
+        "own_score": {
+          "type": "label",
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            -49,
+            5
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "layer": 32,
+          "font_type": "smooth",
+          "shadow": true,
+          "localize": false,
+          "text_alignment": "center",
+          "font_scale_factor": 1.3,
+          "text": "#text",
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.2s' * (#hud_title_text_string - ('%.7s' * #hud_title_text_string)))",
+              "target_property_name": "#text"
+            }
+          ]
+        }
+      },
+      {
+        "own_side_attacker": {
+          "type": "label",
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            -92,
+            6
+          ],
+          "color": [
+            0.33,
+            0.9,
+            0.42
+          ],
+          "layer": 32,
+          "font_type": "smooth",
+          "shadow": true,
+          "localize": false,
+          "text_alignment": "center",
+          "font_scale_factor": 0.9,
+          "text": "進攻方",
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.20s' * #hud_title_text_string))) = 'A')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "own_side_defender": {
+          "type": "label",
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            -92,
+            6
+          ],
+          "color": [
+            0.33,
+            0.9,
+            0.42
+          ],
+          "layer": 32,
+          "font_type": "smooth",
+          "shadow": true,
+          "localize": false,
+          "text_alignment": "center",
+          "font_scale_factor": 0.9,
+          "text": "防守方",
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (('%.1s' * (#hud_title_text_string - ('%.20s' * #hud_title_text_string))) = 'A'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "own_pips": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            40,
+            6
+          ],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            -49,
+            22
+          ],
+          "controls": [
+            {
+              "slot0": {
+                "type": "panel",
+                "size": [
+                  8,
+                  6
+                ],
+                "controls": [
+                  {
+                    "alive": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.33,
+                        0.9,
+                        0.42
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dead": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.32,
+                        0.32,
+                        0.32
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '0'))))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "slot1": {
+                "type": "panel",
+                "size": [
+                  8,
+                  6
+                ],
+                "controls": [
+                  {
+                    "alive": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.33,
+                        0.9,
+                        0.42
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dead": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.32,
+                        0.32,
+                        0.32
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '1'))))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "slot2": {
+                "type": "panel",
+                "size": [
+                  8,
+                  6
+                ],
+                "controls": [
+                  {
+                    "alive": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.33,
+                        0.9,
+                        0.42
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '2')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dead": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.32,
+                        0.32,
+                        0.32
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '2')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '2'))))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "slot3": {
+                "type": "panel",
+                "size": [
+                  8,
+                  6
+                ],
+                "controls": [
+                  {
+                    "alive": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.33,
+                        0.9,
+                        0.42
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '3')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dead": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.32,
+                        0.32,
+                        0.32
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '3')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '3'))))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "slot4": {
+                "type": "panel",
+                "size": [
+                  8,
+                  6
+                ],
+                "controls": [
+                  {
+                    "alive": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.33,
+                        0.9,
+                        0.42
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '3') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '4')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dead": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.32,
+                        0.32,
+                        0.32
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '3') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '4')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '3') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '4'))))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.23s' * #hud_title_text_string))) = 'B')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "enemy_bg": {
+          "type": "image",
+          "texture": "textures/ui/white_background",
+          "size": [
+            40,
+            20
+          ],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            49,
+            0
+          ],
+          "layer": 30,
+          "color": [
+            0.5,
+            0.11,
+            0.11
+          ],
+          "alpha": 0.85
+        }
+      },
+      {
+        "enemy_score": {
+          "type": "label",
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            49,
+            5
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "layer": 32,
+          "font_type": "smooth",
+          "shadow": true,
+          "localize": false,
+          "text_alignment": "center",
+          "font_scale_factor": 1.3,
+          "text": "#text",
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.2s' * (#hud_title_text_string - ('%.9s' * #hud_title_text_string)))",
+              "target_property_name": "#text"
+            }
+          ]
+        }
+      },
+      {
+        "enemy_side_defender": {
+          "type": "label",
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            92,
+            6
+          ],
+          "color": [
+            1.0,
+            0.36,
+            0.36
+          ],
+          "layer": 32,
+          "font_type": "smooth",
+          "shadow": true,
+          "localize": false,
+          "text_alignment": "center",
+          "font_scale_factor": 0.9,
+          "text": "防守方",
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.20s' * #hud_title_text_string))) = 'A')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "enemy_side_attacker": {
+          "type": "label",
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            92,
+            6
+          ],
+          "color": [
+            1.0,
+            0.36,
+            0.36
+          ],
+          "layer": 32,
+          "font_type": "smooth",
+          "shadow": true,
+          "localize": false,
+          "text_alignment": "center",
+          "font_scale_factor": 0.9,
+          "text": "進攻方",
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (('%.1s' * (#hud_title_text_string - ('%.20s' * #hud_title_text_string))) = 'A'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "enemy_pips": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            40,
+            6
+          ],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            49,
+            22
+          ],
+          "controls": [
+            {
+              "slot0": {
+                "type": "panel",
+                "size": [
+                  8,
+                  6
+                ],
+                "controls": [
+                  {
+                    "alive": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        1.0,
+                        0.36,
+                        0.36
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dead": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.32,
+                        0.32,
+                        0.32
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '0'))))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "slot1": {
+                "type": "panel",
+                "size": [
+                  8,
+                  6
+                ],
+                "controls": [
+                  {
+                    "alive": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        1.0,
+                        0.36,
+                        0.36
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dead": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.32,
+                        0.32,
+                        0.32
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '1'))))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "slot2": {
+                "type": "panel",
+                "size": [
+                  8,
+                  6
+                ],
+                "controls": [
+                  {
+                    "alive": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        1.0,
+                        0.36,
+                        0.36
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '2')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dead": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.32,
+                        0.32,
+                        0.32
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '2')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '2'))))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "slot3": {
+                "type": "panel",
+                "size": [
+                  8,
+                  6
+                ],
+                "controls": [
+                  {
+                    "alive": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        1.0,
+                        0.36,
+                        0.36
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '3')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dead": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.32,
+                        0.32,
+                        0.32
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '3')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '3'))))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "slot4": {
+                "type": "panel",
+                "size": [
+                  8,
+                  6
+                ],
+                "controls": [
+                  {
+                    "alive": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        1.0,
+                        0.36,
+                        0.36
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '3') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '4')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dead": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "color": [
+                        0.32,
+                        0.32,
+                        0.32
+                      ],
+                      "layer": 31,
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '3') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '4')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '3') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '4'))))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.23s' * #hud_title_text_string))) = 'B')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "notify": {
+          "type": "label",
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            0,
+            38
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "layer": 32,
+          "font_type": "smooth",
+          "shadow": true,
+          "localize": false,
+          "text_alignment": "center",
+          "font_scale_factor": 1.0,
+          "text": "#text",
+          "size": [
+            "default",
+            "default"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - ('%.24s' * #hud_title_text_string))",
+              "target_property_name": "#text"
+            }
+          ]
+        }
+      }
+    ]
+  },
+
   "hud_title_text": {
     "type": "panel",
     "size": [ "100%", "100%" ],
@@ -2266,6 +3454,7 @@
     "alpha": "@hud.anim_title_text_alpha_in",
     "propagate_alpha": true,
     "controls": [
+      { "xbf_top_bar@hud.xbf_top_bar": {} },
       {
         "title_frame": {
           "type": "panel",
@@ -2280,7 +3469,11 @@
                 "type": "image",
                 "size": [ "100%sm + 4px", "100%sm + 2px" ],
                 "texture": "textures/ui/hud_tip_text_background",
-                "alpha": "@hud.anim_title_background_alpha_in"
+                "alpha": "@hud.anim_title_background_alpha_in",
+                "bindings": [
+                  { "binding_name": "#hud_title_text_string", "binding_type": "global" },
+                  { "binding_type": "view", "source_property_name": "(not (('%.7s' * #hud_title_text_string) = 'xbfhud:'))", "target_property_name": "#visible" }
+                ]
               }
             },
             {
@@ -2313,7 +3506,8 @@
                     "binding_name": "#hud_title_text_string",
                     "binding_name_override": "#text",
                     "binding_type": "global"
-                  }
+                  },
+                  { "binding_type": "view", "source_property_name": "(not (('%.7s' * #text) = 'xbfhud:'))", "target_property_name": "#visible" }
                 ]
               }
             }
@@ -3004,28 +4198,28 @@
               "emote_tip_0@hud.emote_tip": {
                 "$keyboard_keyname": "keyboard.keyname.1",
                 "$emote_tip_description": "#button_emote_0_description",
-                "$gamepad_helper_button_name": "common.gamepad_helper_y"
+                "$gamepad_helper_button_name": "common.gamepad_helper_face_up"
               }
             },
             {
               "emote_tip_1@hud.emote_tip": {
                 "$keyboard_keyname": "keyboard.keyname.2",
                 "$emote_tip_description": "#button_emote_1_description",
-                "$gamepad_helper_button_name": "common.gamepad_helper_b"
+                "$gamepad_helper_button_name": "common.gamepad_helper_face_right"
               }
             },
             {
               "emote_tip_2@hud.emote_tip": {
                 "$keyboard_keyname": "keyboard.keyname.3",
                 "$emote_tip_description": "#button_emote_2_description",
-                "$gamepad_helper_button_name": "common.gamepad_helper_a"
+                "$gamepad_helper_button_name": "common.gamepad_helper_face_down"
               }
             },
             {
               "emote_tip_3@hud.emote_tip": {
                 "$keyboard_keyname": "keyboard.keyname.4",
                 "$emote_tip_description": "#button_emote_3_description",
-                "$gamepad_helper_button_name": "common.gamepad_helper_x"
+                "$gamepad_helper_button_name": "common.gamepad_helper_face_left"
               }
             }
           ]
@@ -3441,16 +4635,6 @@
       },
       { "vignette_rend@vignette_renderer": {} },
       {
-        "curor_rend@cursor_renderer": {
-          "bindings": [
-            {
-              "binding_name": "#show_cursor",
-              "binding_name_override": "#visible"
-            }
-          ]
-        }
-      },
-      {
         "game_tip@game_tip.game_tip_factory": {}
       },
       {
@@ -3483,8 +4667,16 @@
                 "size": [ "100%", 50 ],
                 "bindings": [
                   {
-                    "binding_name": "#paper_doll_visible",
-                    "binding_name_override": "#visible"
+                    "binding_name": "#paper_doll_visible"
+                  },
+                  {
+                    "binding_name": "#editor_chat_layout_active",
+                    "binding_condition": "always"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#paper_doll_visible and not #editor_chat_layout_active)",
+                    "target_property_name": "#visible"
                   }
                 ]
               }
@@ -3496,8 +4688,16 @@
                 "bindings": [
                   {
                     "binding_name": "#hud_visible_not_centered",
-                    "binding_name_override": "#visible",
                     "binding_type": "global"
+                  },
+                  {
+                    "binding_name": "#editor_chat_layout_active",
+                    "binding_condition": "always"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#hud_visible_not_centered and not #editor_chat_layout_active)",
+                    "target_property_name": "#visible"
                   }
                 ]
               }
@@ -3508,6 +4708,13 @@
               "game_tip@game_tip.game_tip_chat_stack_factory": {
                 "size": [ "100%", "100%c" ]
               }
+            }
+          ],
+          "bindings": [
+            {
+              "binding_name": "#editor_chat_offset",
+              "binding_name_override": "#offset",
+              "binding_condition": "always"
             }
           ]
         }
