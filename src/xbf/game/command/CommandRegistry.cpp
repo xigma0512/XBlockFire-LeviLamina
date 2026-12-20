@@ -1,0 +1,12 @@
+#include "xbf/game/command/CommandRegistry.h"
+
+#include "xbf/game/command/handlers/Rooms.h"
+
+namespace xbf::game::CommandRegistry {
+
+void init() { RoomCommand::registerCommands(); }
+
+// Commands owned by the mod are disabled by LeviLamina when the mod is disabled.
+void shutdown() {}
+
+} // namespace xbf::game::CommandRegistry

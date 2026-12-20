@@ -3,6 +3,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/Combat.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
+#include "xbf/game/command/CommandRegistry.h"
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/c4/C4Manager.h"
@@ -13,7 +14,7 @@
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
-#include "xbf/game/ui/hud/views/WeaponView.h"
+#include "xbf/game/ui/Ui.h"
 #include "xbf/game/util/Performance.h"
 #include "xbf/game/util/Variable.h"
 #include "xbf/game/world/WorldSetup.h"
@@ -50,8 +51,8 @@ void init() {
     WorldSetup::init();
 
     // ---- command / ui ----
-    WeaponView::init();
-    // [later stages] CommandRegistry, shops, lobby menu listener
+    CommandRegistry::init();
+    Ui::init(); // shop listener, lobby menu listener, WeaponView
 }
 
 void shutdown() {
@@ -63,7 +64,8 @@ void shutdown() {
     LoadoutManager::shutdown();
     resetGameRoom();
     GameModeRegistry::clear();
-    WeaponView::shutdown();
+    Ui::shutdown();
+    CommandRegistry::shutdown();
     GunFireCooldownView::shutdown();
     Combat::shutdown();
     InvincibilitySystem::shutdown();

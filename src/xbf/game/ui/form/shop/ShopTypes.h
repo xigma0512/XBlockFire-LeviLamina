@@ -12,6 +12,24 @@ namespace xbf::game {
 enum class ShopCategoryId { Primary, Secondary, Throwable, Armor };
 enum class ArmorTier { None, Light, Heavy };
 
+// Category id strings used as TabbedActionForm tab ids: 'primary' | 'secondary' | 'throwable' | 'armor'.
+inline char const* toString(ShopCategoryId category) {
+    switch (category) {
+    case ShopCategoryId::Primary: return "primary";
+    case ShopCategoryId::Secondary: return "secondary";
+    case ShopCategoryId::Throwable: return "throwable";
+    case ShopCategoryId::Armor: return "armor";
+    }
+    return "primary";
+}
+inline ShopCategoryId parseShopCategory(std::string const& s, ShopCategoryId fallback = ShopCategoryId::Secondary) {
+    if (s == "primary") return ShopCategoryId::Primary;
+    if (s == "secondary") return ShopCategoryId::Secondary;
+    if (s == "throwable") return ShopCategoryId::Throwable;
+    if (s == "armor") return ShopCategoryId::Armor;
+    return fallback;
+}
+
 // The TS BaseShopProduct / ItemShopProduct / ArmorShopProduct union is flattened into one struct:
 //  - item products (primary/secondary/throwable) use slot, maxAmount and itemActor / itemStackTypeId;
 //  - armor products use armorTier.
