@@ -6,14 +6,15 @@
 namespace xbf::game::TopBar {
 
 // Top-of-screen match bar. The text is sent as the title and parsed by the resource pack (ui/hud_screen.json,
-// control "xbf_top_bar"), which draws the score boxes, timer, survival pips and C4 icon. Fixed-width ASCII payload:
+// control "xbf_top_bar"), which draws the score boxes, timer, survival pips and C4 icon. ASCII payload:
 //
-//   "xbfhud:" OWN(2) ENEMY(2) TIME(5) OWN_ALIVE OWN_TOTAL ENEMY_ALIVE ENEMY_TOTAL SIDE TIME_COLOR BOMB MODE [extra]
-//    0..6     7     9        11       16        17        18          19          20   21         22   23    24..
+//   "xbfhud:" 'Q' OWN(2) ENEMY(2) 'R' TIME(5) TIME_COLOR 'S' OWN_ALIVE OWN_TOTAL ENEMY_ALIVE ENEMY_TOTAL SIDE BOMB MODE
+//   [extra lines]
 //
-// SIDE 'A' = viewer is attacker, 'D' otherwise; TIME_COLOR 'w' / 'r'; BOMB '1' = C4 planted; MODE 'B' shows the
-// survival pips, 'D' (deathmatch) hides them. Anything after the fixed part (notifications) is shown under the bar.
-// Keep the offsets in sync with the resource pack.
+// Q / R / S start the three fixed-width segments; the UI drops each segment by its length, and the delimiter keeps
+// those removals unique (see gen_rp / hud_screen.json). TIME_COLOR 'w' / 'r'; SIDE 'A' = viewer is attacker, 'D'
+// otherwise; BOMB '1' = C4 planted; MODE 'B' shows the survival pips, 'D' (deathmatch) hides them. Anything after
+// the fixed part (notifications) is shown under the bar. Keep the layout in sync with the resource pack.
 struct Data {
     int                      ownScore   = 0;
     int                      enemyScore = 0;

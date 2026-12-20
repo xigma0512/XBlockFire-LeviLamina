@@ -2314,8 +2314,7 @@
     "layer": 30,
     "bindings": [
       {
-        "binding_name": "#hud_title_text_string",
-        "binding_type": "global"
+        "binding_name": "#hud_title_text_string"
       },
       {
         "binding_type": "view",
@@ -2364,19 +2363,80 @@
           "text_alignment": "center",
           "font_scale_factor": 1.15,
           "text": "#text",
+          "property_bag": {
+            "#b1_p": "",
+            "#b1": "",
+            "#b2_p": "",
+            "#b2": "",
+            "#time_p": "",
+            "#time_t": "",
+            "#time": "",
+            "#tc_p": "",
+            "#tc_t": "",
+            "#tc": ""
+          },
           "bindings": [
             {
-              "binding_name": "#hud_title_text_string",
-              "binding_type": "global"
+              "binding_name": "#hud_title_text_string"
             },
             {
               "binding_type": "view",
-              "source_property_name": "('%.5s' * (#hud_title_text_string - ('%.11s' * #hud_title_text_string)))",
+              "source_property_name": "('%.7s' * #hud_title_text_string)",
+              "target_property_name": "#b1_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - #b1_p)",
+              "target_property_name": "#b1"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b1)",
+              "target_property_name": "#b2_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b1 - #b2_p)",
+              "target_property_name": "#b2"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.1s' * #b2)",
+              "target_property_name": "#time_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b2 - #time_p)",
+              "target_property_name": "#time_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #time_t)",
+              "target_property_name": "#time"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.6s' * #b2)",
+              "target_property_name": "#tc_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b2 - #tc_p)",
+              "target_property_name": "#tc_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.1s' * #tc_t)",
+              "target_property_name": "#tc"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "#time",
               "target_property_name": "#text"
             },
             {
               "binding_type": "view",
-              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.21s' * #hud_title_text_string))) = 'w')",
+              "source_property_name": "(#tc = 'w')",
               "target_property_name": "#visible"
             }
           ]
@@ -2403,19 +2463,80 @@
           "text_alignment": "center",
           "font_scale_factor": 1.15,
           "text": "#text",
+          "property_bag": {
+            "#b1_p": "",
+            "#b1": "",
+            "#b2_p": "",
+            "#b2": "",
+            "#time_p": "",
+            "#time_t": "",
+            "#time": "",
+            "#tc_p": "",
+            "#tc_t": "",
+            "#tc": ""
+          },
           "bindings": [
             {
-              "binding_name": "#hud_title_text_string",
-              "binding_type": "global"
+              "binding_name": "#hud_title_text_string"
             },
             {
               "binding_type": "view",
-              "source_property_name": "('%.5s' * (#hud_title_text_string - ('%.11s' * #hud_title_text_string)))",
+              "source_property_name": "('%.7s' * #hud_title_text_string)",
+              "target_property_name": "#b1_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - #b1_p)",
+              "target_property_name": "#b1"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b1)",
+              "target_property_name": "#b2_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b1 - #b2_p)",
+              "target_property_name": "#b2"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.1s' * #b2)",
+              "target_property_name": "#time_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b2 - #time_p)",
+              "target_property_name": "#time_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #time_t)",
+              "target_property_name": "#time"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.6s' * #b2)",
+              "target_property_name": "#tc_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b2 - #tc_p)",
+              "target_property_name": "#tc_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.1s' * #tc_t)",
+              "target_property_name": "#tc"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "#time",
               "target_property_name": "#text"
             },
             {
               "binding_type": "view",
-              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.21s' * #hud_title_text_string))) = 'r')",
+              "source_property_name": "(#tc = 'r')",
               "target_property_name": "#visible"
             }
           ]
@@ -2437,14 +2558,69 @@
           ],
           "layer": 31,
           "keep_ratio": false,
+          "property_bag": {
+            "#b1_p": "",
+            "#b1": "",
+            "#b2_p": "",
+            "#b2": "",
+            "#b3_p": "",
+            "#b3": "",
+            "#bomb_p": "",
+            "#bomb_t": "",
+            "#bomb": ""
+          },
           "bindings": [
             {
-              "binding_name": "#hud_title_text_string",
-              "binding_type": "global"
+              "binding_name": "#hud_title_text_string"
             },
             {
               "binding_type": "view",
-              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.22s' * #hud_title_text_string))) = '1')",
+              "source_property_name": "('%.7s' * #hud_title_text_string)",
+              "target_property_name": "#b1_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - #b1_p)",
+              "target_property_name": "#b1"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b1)",
+              "target_property_name": "#b2_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b1 - #b2_p)",
+              "target_property_name": "#b2"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.7s' * #b2)",
+              "target_property_name": "#b3_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b2 - #b3_p)",
+              "target_property_name": "#b3"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.6s' * #b3)",
+              "target_property_name": "#bomb_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b3 - #bomb_p)",
+              "target_property_name": "#bomb_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.1s' * #bomb_t)",
+              "target_property_name": "#bomb"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#bomb = '1')",
               "target_property_name": "#visible"
             }
           ]
@@ -2495,14 +2671,45 @@
           "text_alignment": "center",
           "font_scale_factor": 1.3,
           "text": "#text",
+          "property_bag": {
+            "#b1_p": "",
+            "#b1": "",
+            "#own_p": "",
+            "#own_t": "",
+            "#own": ""
+          },
           "bindings": [
             {
-              "binding_name": "#hud_title_text_string",
-              "binding_type": "global"
+              "binding_name": "#hud_title_text_string"
             },
             {
               "binding_type": "view",
-              "source_property_name": "('%.2s' * (#hud_title_text_string - ('%.7s' * #hud_title_text_string)))",
+              "source_property_name": "('%.7s' * #hud_title_text_string)",
+              "target_property_name": "#b1_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - #b1_p)",
+              "target_property_name": "#b1"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.1s' * #b1)",
+              "target_property_name": "#own_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b1 - #own_p)",
+              "target_property_name": "#own_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.2s' * #own_t)",
+              "target_property_name": "#own"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "#own",
               "target_property_name": "#text"
             }
           ]
@@ -2529,14 +2736,69 @@
           "text_alignment": "center",
           "font_scale_factor": 0.9,
           "text": "進攻方",
+          "property_bag": {
+            "#b1_p": "",
+            "#b1": "",
+            "#b2_p": "",
+            "#b2": "",
+            "#b3_p": "",
+            "#b3": "",
+            "#side_p": "",
+            "#side_t": "",
+            "#side": ""
+          },
           "bindings": [
             {
-              "binding_name": "#hud_title_text_string",
-              "binding_type": "global"
+              "binding_name": "#hud_title_text_string"
             },
             {
               "binding_type": "view",
-              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.20s' * #hud_title_text_string))) = 'A')",
+              "source_property_name": "('%.7s' * #hud_title_text_string)",
+              "target_property_name": "#b1_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - #b1_p)",
+              "target_property_name": "#b1"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b1)",
+              "target_property_name": "#b2_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b1 - #b2_p)",
+              "target_property_name": "#b2"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.7s' * #b2)",
+              "target_property_name": "#b3_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b2 - #b3_p)",
+              "target_property_name": "#b3"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b3)",
+              "target_property_name": "#side_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b3 - #side_p)",
+              "target_property_name": "#side_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.1s' * #side_t)",
+              "target_property_name": "#side"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#side = 'A')",
               "target_property_name": "#visible"
             }
           ]
@@ -2563,14 +2825,69 @@
           "text_alignment": "center",
           "font_scale_factor": 0.9,
           "text": "防守方",
+          "property_bag": {
+            "#b1_p": "",
+            "#b1": "",
+            "#b2_p": "",
+            "#b2": "",
+            "#b3_p": "",
+            "#b3": "",
+            "#side_p": "",
+            "#side_t": "",
+            "#side": ""
+          },
           "bindings": [
             {
-              "binding_name": "#hud_title_text_string",
-              "binding_type": "global"
+              "binding_name": "#hud_title_text_string"
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not (('%.1s' * (#hud_title_text_string - ('%.20s' * #hud_title_text_string))) = 'A'))",
+              "source_property_name": "('%.7s' * #hud_title_text_string)",
+              "target_property_name": "#b1_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - #b1_p)",
+              "target_property_name": "#b1"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b1)",
+              "target_property_name": "#b2_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b1 - #b2_p)",
+              "target_property_name": "#b2"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.7s' * #b2)",
+              "target_property_name": "#b3_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b2 - #b3_p)",
+              "target_property_name": "#b3"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b3)",
+              "target_property_name": "#side_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b3 - #side_p)",
+              "target_property_name": "#side_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.1s' * #side_t)",
+              "target_property_name": "#side"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#side = 'D')",
               "target_property_name": "#visible"
             }
           ]
@@ -2614,14 +2931,69 @@
                         0.42
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#la_p": "",
+                        "#la_t": "",
+                        "#la": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0')))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #b3)",
+                          "target_property_name": "#la_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #la_p)",
+                          "target_property_name": "#la_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #la_t)",
+                          "target_property_name": "#la"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((#la * 1) > 0)",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -2642,14 +3014,87 @@
                         0.32
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#la_p": "",
+                        "#la_t": "",
+                        "#la": "",
+                        "#lt_p": "",
+                        "#lt_t": "",
+                        "#lt": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '0'))))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #b3)",
+                          "target_property_name": "#la_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #la_p)",
+                          "target_property_name": "#la_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #la_t)",
+                          "target_property_name": "#la"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.2s' * #b3)",
+                          "target_property_name": "#lt_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #lt_p)",
+                          "target_property_name": "#lt_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #lt_t)",
+                          "target_property_name": "#lt"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(((#la * 1) < 1) and ((#lt * 1) > 0))",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -2681,14 +3126,69 @@
                         0.42
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#la_p": "",
+                        "#la_t": "",
+                        "#la": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1')))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #b3)",
+                          "target_property_name": "#la_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #la_p)",
+                          "target_property_name": "#la_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #la_t)",
+                          "target_property_name": "#la"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((#la * 1) > 1)",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -2709,14 +3209,87 @@
                         0.32
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#la_p": "",
+                        "#la_t": "",
+                        "#la": "",
+                        "#lt_p": "",
+                        "#lt_t": "",
+                        "#lt": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '1'))))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #b3)",
+                          "target_property_name": "#la_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #la_p)",
+                          "target_property_name": "#la_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #la_t)",
+                          "target_property_name": "#la"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.2s' * #b3)",
+                          "target_property_name": "#lt_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #lt_p)",
+                          "target_property_name": "#lt_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #lt_t)",
+                          "target_property_name": "#lt"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(((#la * 1) < 2) and ((#lt * 1) > 1))",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -2748,14 +3321,69 @@
                         0.42
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#la_p": "",
+                        "#la_t": "",
+                        "#la": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '2')))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #b3)",
+                          "target_property_name": "#la_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #la_p)",
+                          "target_property_name": "#la_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #la_t)",
+                          "target_property_name": "#la"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((#la * 1) > 2)",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -2776,14 +3404,87 @@
                         0.32
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#la_p": "",
+                        "#la_t": "",
+                        "#la": "",
+                        "#lt_p": "",
+                        "#lt_t": "",
+                        "#lt": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '2')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '2'))))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #b3)",
+                          "target_property_name": "#la_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #la_p)",
+                          "target_property_name": "#la_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #la_t)",
+                          "target_property_name": "#la"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.2s' * #b3)",
+                          "target_property_name": "#lt_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #lt_p)",
+                          "target_property_name": "#lt_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #lt_t)",
+                          "target_property_name": "#lt"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(((#la * 1) < 3) and ((#lt * 1) > 2))",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -2815,14 +3516,69 @@
                         0.42
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#la_p": "",
+                        "#la_t": "",
+                        "#la": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '3')))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #b3)",
+                          "target_property_name": "#la_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #la_p)",
+                          "target_property_name": "#la_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #la_t)",
+                          "target_property_name": "#la"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((#la * 1) > 3)",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -2843,14 +3599,87 @@
                         0.32
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#la_p": "",
+                        "#la_t": "",
+                        "#la": "",
+                        "#lt_p": "",
+                        "#lt_t": "",
+                        "#lt": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '3')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '3'))))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #b3)",
+                          "target_property_name": "#la_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #la_p)",
+                          "target_property_name": "#la_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #la_t)",
+                          "target_property_name": "#la"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.2s' * #b3)",
+                          "target_property_name": "#lt_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #lt_p)",
+                          "target_property_name": "#lt_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #lt_t)",
+                          "target_property_name": "#lt"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(((#la * 1) < 4) and ((#lt * 1) > 3))",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -2882,14 +3711,69 @@
                         0.42
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#la_p": "",
+                        "#la_t": "",
+                        "#la": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '3') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '4')))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #b3)",
+                          "target_property_name": "#la_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #la_p)",
+                          "target_property_name": "#la_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #la_t)",
+                          "target_property_name": "#la"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((#la * 1) > 4)",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -2910,14 +3794,87 @@
                         0.32
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#la_p": "",
+                        "#la_t": "",
+                        "#la": "",
+                        "#lt_p": "",
+                        "#lt_t": "",
+                        "#lt": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '3') or (('%.1s' * (#hud_title_text_string - ('%.16s' * #hud_title_text_string))) = '4')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '3') or (('%.1s' * (#hud_title_text_string - ('%.17s' * #hud_title_text_string))) = '4'))))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #b3)",
+                          "target_property_name": "#la_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #la_p)",
+                          "target_property_name": "#la_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #la_t)",
+                          "target_property_name": "#la"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.2s' * #b3)",
+                          "target_property_name": "#lt_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #lt_p)",
+                          "target_property_name": "#lt_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #lt_t)",
+                          "target_property_name": "#lt"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(((#la * 1) < 5) and ((#lt * 1) > 4))",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -2927,14 +3884,69 @@
               }
             }
           ],
+          "property_bag": {
+            "#b1_p": "",
+            "#b1": "",
+            "#b2_p": "",
+            "#b2": "",
+            "#b3_p": "",
+            "#b3": "",
+            "#mode_p": "",
+            "#mode_t": "",
+            "#mode": ""
+          },
           "bindings": [
             {
-              "binding_name": "#hud_title_text_string",
-              "binding_type": "global"
+              "binding_name": "#hud_title_text_string"
             },
             {
               "binding_type": "view",
-              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.23s' * #hud_title_text_string))) = 'B')",
+              "source_property_name": "('%.7s' * #hud_title_text_string)",
+              "target_property_name": "#b1_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - #b1_p)",
+              "target_property_name": "#b1"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b1)",
+              "target_property_name": "#b2_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b1 - #b2_p)",
+              "target_property_name": "#b2"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.7s' * #b2)",
+              "target_property_name": "#b3_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b2 - #b3_p)",
+              "target_property_name": "#b3"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.7s' * #b3)",
+              "target_property_name": "#mode_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b3 - #mode_p)",
+              "target_property_name": "#mode_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.1s' * #mode_t)",
+              "target_property_name": "#mode"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#mode = 'B')",
               "target_property_name": "#visible"
             }
           ]
@@ -2985,14 +3997,45 @@
           "text_alignment": "center",
           "font_scale_factor": 1.3,
           "text": "#text",
+          "property_bag": {
+            "#b1_p": "",
+            "#b1": "",
+            "#enemy_p": "",
+            "#enemy_t": "",
+            "#enemy": ""
+          },
           "bindings": [
             {
-              "binding_name": "#hud_title_text_string",
-              "binding_type": "global"
+              "binding_name": "#hud_title_text_string"
             },
             {
               "binding_type": "view",
-              "source_property_name": "('%.2s' * (#hud_title_text_string - ('%.9s' * #hud_title_text_string)))",
+              "source_property_name": "('%.7s' * #hud_title_text_string)",
+              "target_property_name": "#b1_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - #b1_p)",
+              "target_property_name": "#b1"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.3s' * #b1)",
+              "target_property_name": "#enemy_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b1 - #enemy_p)",
+              "target_property_name": "#enemy_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.2s' * #enemy_t)",
+              "target_property_name": "#enemy"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "#enemy",
               "target_property_name": "#text"
             }
           ]
@@ -3019,14 +4062,69 @@
           "text_alignment": "center",
           "font_scale_factor": 0.9,
           "text": "防守方",
+          "property_bag": {
+            "#b1_p": "",
+            "#b1": "",
+            "#b2_p": "",
+            "#b2": "",
+            "#b3_p": "",
+            "#b3": "",
+            "#side_p": "",
+            "#side_t": "",
+            "#side": ""
+          },
           "bindings": [
             {
-              "binding_name": "#hud_title_text_string",
-              "binding_type": "global"
+              "binding_name": "#hud_title_text_string"
             },
             {
               "binding_type": "view",
-              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.20s' * #hud_title_text_string))) = 'A')",
+              "source_property_name": "('%.7s' * #hud_title_text_string)",
+              "target_property_name": "#b1_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - #b1_p)",
+              "target_property_name": "#b1"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b1)",
+              "target_property_name": "#b2_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b1 - #b2_p)",
+              "target_property_name": "#b2"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.7s' * #b2)",
+              "target_property_name": "#b3_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b2 - #b3_p)",
+              "target_property_name": "#b3"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b3)",
+              "target_property_name": "#side_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b3 - #side_p)",
+              "target_property_name": "#side_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.1s' * #side_t)",
+              "target_property_name": "#side"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#side = 'A')",
               "target_property_name": "#visible"
             }
           ]
@@ -3053,14 +4151,69 @@
           "text_alignment": "center",
           "font_scale_factor": 0.9,
           "text": "進攻方",
+          "property_bag": {
+            "#b1_p": "",
+            "#b1": "",
+            "#b2_p": "",
+            "#b2": "",
+            "#b3_p": "",
+            "#b3": "",
+            "#side_p": "",
+            "#side_t": "",
+            "#side": ""
+          },
           "bindings": [
             {
-              "binding_name": "#hud_title_text_string",
-              "binding_type": "global"
+              "binding_name": "#hud_title_text_string"
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not (('%.1s' * (#hud_title_text_string - ('%.20s' * #hud_title_text_string))) = 'A'))",
+              "source_property_name": "('%.7s' * #hud_title_text_string)",
+              "target_property_name": "#b1_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - #b1_p)",
+              "target_property_name": "#b1"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b1)",
+              "target_property_name": "#b2_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b1 - #b2_p)",
+              "target_property_name": "#b2"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.7s' * #b2)",
+              "target_property_name": "#b3_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b2 - #b3_p)",
+              "target_property_name": "#b3"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b3)",
+              "target_property_name": "#side_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b3 - #side_p)",
+              "target_property_name": "#side_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.1s' * #side_t)",
+              "target_property_name": "#side"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#side = 'D')",
               "target_property_name": "#visible"
             }
           ]
@@ -3104,14 +4257,69 @@
                         0.36
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#ra_p": "",
+                        "#ra_t": "",
+                        "#ra": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0')))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.3s' * #b3)",
+                          "target_property_name": "#ra_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #ra_p)",
+                          "target_property_name": "#ra_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #ra_t)",
+                          "target_property_name": "#ra"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((#ra * 1) > 0)",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -3132,14 +4340,87 @@
                         0.32
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#ra_p": "",
+                        "#ra_t": "",
+                        "#ra": "",
+                        "#rt_p": "",
+                        "#rt_t": "",
+                        "#rt": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '0'))))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.3s' * #b3)",
+                          "target_property_name": "#ra_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #ra_p)",
+                          "target_property_name": "#ra_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #ra_t)",
+                          "target_property_name": "#ra"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.4s' * #b3)",
+                          "target_property_name": "#rt_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #rt_p)",
+                          "target_property_name": "#rt_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #rt_t)",
+                          "target_property_name": "#rt"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(((#ra * 1) < 1) and ((#rt * 1) > 0))",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -3171,14 +4452,69 @@
                         0.36
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#ra_p": "",
+                        "#ra_t": "",
+                        "#ra": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1')))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.3s' * #b3)",
+                          "target_property_name": "#ra_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #ra_p)",
+                          "target_property_name": "#ra_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #ra_t)",
+                          "target_property_name": "#ra"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((#ra * 1) > 1)",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -3199,14 +4535,87 @@
                         0.32
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#ra_p": "",
+                        "#ra_t": "",
+                        "#ra": "",
+                        "#rt_p": "",
+                        "#rt_t": "",
+                        "#rt": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '1'))))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.3s' * #b3)",
+                          "target_property_name": "#ra_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #ra_p)",
+                          "target_property_name": "#ra_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #ra_t)",
+                          "target_property_name": "#ra"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.4s' * #b3)",
+                          "target_property_name": "#rt_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #rt_p)",
+                          "target_property_name": "#rt_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #rt_t)",
+                          "target_property_name": "#rt"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(((#ra * 1) < 2) and ((#rt * 1) > 1))",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -3238,14 +4647,69 @@
                         0.36
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#ra_p": "",
+                        "#ra_t": "",
+                        "#ra": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '2')))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.3s' * #b3)",
+                          "target_property_name": "#ra_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #ra_p)",
+                          "target_property_name": "#ra_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #ra_t)",
+                          "target_property_name": "#ra"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((#ra * 1) > 2)",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -3266,14 +4730,87 @@
                         0.32
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#ra_p": "",
+                        "#ra_t": "",
+                        "#ra": "",
+                        "#rt_p": "",
+                        "#rt_t": "",
+                        "#rt": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '2')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '2'))))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.3s' * #b3)",
+                          "target_property_name": "#ra_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #ra_p)",
+                          "target_property_name": "#ra_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #ra_t)",
+                          "target_property_name": "#ra"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.4s' * #b3)",
+                          "target_property_name": "#rt_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #rt_p)",
+                          "target_property_name": "#rt_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #rt_t)",
+                          "target_property_name": "#rt"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(((#ra * 1) < 3) and ((#rt * 1) > 2))",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -3305,14 +4842,69 @@
                         0.36
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#ra_p": "",
+                        "#ra_t": "",
+                        "#ra": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '3')))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.3s' * #b3)",
+                          "target_property_name": "#ra_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #ra_p)",
+                          "target_property_name": "#ra_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #ra_t)",
+                          "target_property_name": "#ra"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((#ra * 1) > 3)",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -3333,14 +4925,87 @@
                         0.32
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#ra_p": "",
+                        "#ra_t": "",
+                        "#ra": "",
+                        "#rt_p": "",
+                        "#rt_t": "",
+                        "#rt": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '3')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '3'))))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.3s' * #b3)",
+                          "target_property_name": "#ra_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #ra_p)",
+                          "target_property_name": "#ra_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #ra_t)",
+                          "target_property_name": "#ra"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.4s' * #b3)",
+                          "target_property_name": "#rt_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #rt_p)",
+                          "target_property_name": "#rt_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #rt_t)",
+                          "target_property_name": "#rt"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(((#ra * 1) < 4) and ((#rt * 1) > 3))",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -3372,14 +5037,69 @@
                         0.36
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#ra_p": "",
+                        "#ra_t": "",
+                        "#ra": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "(not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '3') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '4')))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.3s' * #b3)",
+                          "target_property_name": "#ra_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #ra_p)",
+                          "target_property_name": "#ra_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #ra_t)",
+                          "target_property_name": "#ra"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((#ra * 1) > 4)",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -3400,14 +5120,87 @@
                         0.32
                       ],
                       "layer": 31,
+                      "property_bag": {
+                        "#b1_p": "",
+                        "#b1": "",
+                        "#b2_p": "",
+                        "#b2": "",
+                        "#b3_p": "",
+                        "#b3": "",
+                        "#ra_p": "",
+                        "#ra_t": "",
+                        "#ra": "",
+                        "#rt_p": "",
+                        "#rt_t": "",
+                        "#rt": ""
+                      },
                       "bindings": [
                         {
-                          "binding_name": "#hud_title_text_string",
-                          "binding_type": "global"
+                          "binding_name": "#hud_title_text_string"
                         },
                         {
                           "binding_type": "view",
-                          "source_property_name": "((not (not ((('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '3') or (('%.1s' * (#hud_title_text_string - ('%.18s' * #hud_title_text_string))) = '4')))) and (not ((('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '0') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '1') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '2') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '3') or (('%.1s' * (#hud_title_text_string - ('%.19s' * #hud_title_text_string))) = '4'))))",
+                          "source_property_name": "('%.7s' * #hud_title_text_string)",
+                          "target_property_name": "#b1_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#hud_title_text_string - #b1_p)",
+                          "target_property_name": "#b1"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.5s' * #b1)",
+                          "target_property_name": "#b2_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b1 - #b2_p)",
+                          "target_property_name": "#b2"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.7s' * #b2)",
+                          "target_property_name": "#b3_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b2 - #b3_p)",
+                          "target_property_name": "#b3"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.3s' * #b3)",
+                          "target_property_name": "#ra_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #ra_p)",
+                          "target_property_name": "#ra_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #ra_t)",
+                          "target_property_name": "#ra"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.4s' * #b3)",
+                          "target_property_name": "#rt_p"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#b3 - #rt_p)",
+                          "target_property_name": "#rt_t"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "('%.1s' * #rt_t)",
+                          "target_property_name": "#rt"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(((#ra * 1) < 5) and ((#rt * 1) > 4))",
                           "target_property_name": "#visible"
                         }
                       ]
@@ -3417,14 +5210,69 @@
               }
             }
           ],
+          "property_bag": {
+            "#b1_p": "",
+            "#b1": "",
+            "#b2_p": "",
+            "#b2": "",
+            "#b3_p": "",
+            "#b3": "",
+            "#mode_p": "",
+            "#mode_t": "",
+            "#mode": ""
+          },
           "bindings": [
             {
-              "binding_name": "#hud_title_text_string",
-              "binding_type": "global"
+              "binding_name": "#hud_title_text_string"
             },
             {
               "binding_type": "view",
-              "source_property_name": "(('%.1s' * (#hud_title_text_string - ('%.23s' * #hud_title_text_string))) = 'B')",
+              "source_property_name": "('%.7s' * #hud_title_text_string)",
+              "target_property_name": "#b1_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - #b1_p)",
+              "target_property_name": "#b1"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b1)",
+              "target_property_name": "#b2_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b1 - #b2_p)",
+              "target_property_name": "#b2"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.7s' * #b2)",
+              "target_property_name": "#b3_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b2 - #b3_p)",
+              "target_property_name": "#b3"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.7s' * #b3)",
+              "target_property_name": "#mode_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b3 - #mode_p)",
+              "target_property_name": "#mode_t"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.1s' * #mode_t)",
+              "target_property_name": "#mode"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#mode = 'B')",
               "target_property_name": "#visible"
             }
           ]
@@ -3455,14 +5303,63 @@
             "default",
             "default"
           ],
+          "property_bag": {
+            "#b1_p": "",
+            "#b1": "",
+            "#b2_p": "",
+            "#b2": "",
+            "#b3_p": "",
+            "#b3": "",
+            "#rest_p": "",
+            "#rest": ""
+          },
           "bindings": [
             {
-              "binding_name": "#hud_title_text_string",
-              "binding_type": "global"
+              "binding_name": "#hud_title_text_string"
             },
             {
               "binding_type": "view",
-              "source_property_name": "(#hud_title_text_string - ('%.24s' * #hud_title_text_string))",
+              "source_property_name": "('%.7s' * #hud_title_text_string)",
+              "target_property_name": "#b1_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - #b1_p)",
+              "target_property_name": "#b1"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.5s' * #b1)",
+              "target_property_name": "#b2_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b1 - #b2_p)",
+              "target_property_name": "#b2"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.7s' * #b2)",
+              "target_property_name": "#b3_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b2 - #b3_p)",
+              "target_property_name": "#b3"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.8s' * #b3)",
+              "target_property_name": "#rest_p"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#b3 - #rest_p)",
+              "target_property_name": "#rest"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "#rest",
               "target_property_name": "#text"
             }
           ]
