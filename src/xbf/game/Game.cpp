@@ -1,6 +1,7 @@
 #include "xbf/game/Game.h"
 
 #include "xbf/xray/TeamXray.h"
+#include "xbf/api/Actors.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/util/Property.h"
@@ -76,7 +77,17 @@ void init() {
             default: return xray::Team::None;
             }
         },
-        [](Player& p) { return prop::isAlive(p).value_or(false); }
+        [](Player& p) { return prop::isAlive(p).value_or(false); },
+        // Attackers see the planted / dropped C4 through walls.
+        [](Player& viewer) {
+            std::vector<Actor*> c4;
+            if (!MemberManager::includePlayer(viewer) || MemberManager::getPlayerTeam(viewer) != TeamEnum::Attacker)
+                return c4;
+            int dim = dimensionOf(viewer);
+            for (auto* a : actorsOfType(dim, "xblockfire:planted_c4")) c4.push_back(a);
+            for (auto* a : actorsOfType(dim, "xblockfire:dropped_c4")) c4.push_back(a);
+            return c4;
+        }
     );
 }
 

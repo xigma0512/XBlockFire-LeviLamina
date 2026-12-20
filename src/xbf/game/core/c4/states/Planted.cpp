@@ -117,10 +117,8 @@ void C4PlantedState::on_running() {
     {
         double totalTime = COUNTDOWN_TIME;
 
-        if (entity) {
-            std::string bar = progressBar(totalTime, currentTick, 30);
-            setNameTag(*entity, "| " + bar + " |");
-        }
+        // The countdown bar that used to sit above the planted C4 (name tag) was removed on request; attackers
+        // now see the C4 through walls instead (TeamXray extra targets).
 
         int soundPlayInterval;
         if (currentTick > totalTime * (1.0 / 2)) soundPlayInterval = 20;
