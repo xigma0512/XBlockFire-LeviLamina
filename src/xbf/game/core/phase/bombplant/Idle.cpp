@@ -6,7 +6,7 @@
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/core/phase/bombplant/Buying.h"
+#include "xbf/game/core/phase/bombplant/PreRoundStart.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Config.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
@@ -96,7 +96,11 @@ void IdlePhase::on_exit() {
 }
 
 void IdlePhase::transitions() {
-    if (mCurrentTick <= 0) PhaseManager::updatePhase(std::make_unique<BuyingPhase>());
+    // PORT-FIX: the original went Idle -> Buying, skipping PreRoundStart (teleport to spawns, is_alive,
+    // team tags, freeze) for round 1. Script dynamic properties persisted in the world and hid this;
+    // here round 1 would end instantly with "Defender-Eliminated". Go through PreRoundStart like
+    // forcestart (createForceStartPhase) and every later round do; it switches to Buying next tick.
+    if (mCurrentTick <= 0) PhaseManager::updatePhase(std::make_unique<PreRoundStartPhase>());
 }
 
 } // namespace xbf::game
