@@ -19,6 +19,8 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"game.switch_side.title", ">> 攻守互換 <<"},
         {"game.player_eliminated", "%1 %2 淘汰了 %3 %4"},
         {"game.killed_you", "%1 擊殺了你"},
+        {"game.player_suicide", "%1 %2 §7被自己的投擲物擊殺"},
+        {"game.player_team_killed", "%1 %2 §7誤殺了隊友 %3 %4"},
 
         {"round.end.win", "[ 回合勝利 ]"},
         {"round.end.loss", "[ 回合失敗 ]"},

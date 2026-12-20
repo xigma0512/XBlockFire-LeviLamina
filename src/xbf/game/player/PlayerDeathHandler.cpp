@@ -54,13 +54,31 @@ std::optional<ActorId> getRecentAttacker(PlayerId deadPlayer) {
     return actorIdOf(*attacker);
 }
 
+std::string teamPrefix(TeamEnum team) { return team == TeamEnum::Attacker ? cat(FC::Red, "[A]") : cat(FC::Aqua, "[D]"); }
+
+// Grenade fire / explosions hit everyone, so a thrower can kill themselves or a teammate. These are announced to
+// everyone in chat, without the kill feed (kill icon subtitle, kill sound) and without counting a kill.
+void showFriendlyDeathMessage(Player& deadPlayer, Player& attacker) {
+    auto deadTeam = MemberManager::getPlayerTeam(deadPlayer);
+    if (&attacker == &deadPlayer) {
+        HudDriver::chat(cat(FC::Bold, L::translate("game.player_suicide", teamPrefix(deadTeam), nameOf(deadPlayer))));
+        return;
+    }
+    HudDriver::chat(cat(
+        FC::Bold,
+        L::translate(
+            "game.player_team_killed",
+            teamPrefix(MemberManager::getPlayerTeam(attacker)),
+            nameOf(attacker),
+            teamPrefix(deadTeam),
+            nameOf(deadPlayer)
+        )
+    ));
+}
+
 void showDeathMessage(Player& deadPlayer, Player& attacker) {
     auto deadPlayerTeam = MemberManager::getPlayerTeam(deadPlayer);
     auto attackerTeam   = MemberManager::getPlayerTeam(attacker);
-
-    auto teamPrefix = [](TeamEnum team) {
-        return team == TeamEnum::Attacker ? cat(FC::Red, "[A]") : cat(FC::Aqua, "[D]");
-    };
 
     auto deadName     = nameOf(deadPlayer);
     auto attackerName = nameOf(attacker);
@@ -104,10 +122,14 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     auto deadName = nameOf(*deadPlayer);
     setVariable(deadName + ".deaths", variableNumber(deadName + ".deaths", 0) + 1);
 
-    // Grenade fire / explosions hit everyone, so the credited thrower can be a teammate: no kill for team kills.
-    bool teamKill = attacker && MemberManager::includePlayer(*attacker)
-                 && MemberManager::getPlayerTeam(*attacker) == MemberManager::getPlayerTeam(*deadPlayer);
-    if (attacker && attacker != deadPlayer && !teamKill) {
+    // Grenade fire / explosions hit everyone (bullets skip the shooter and teammates), so the credited thrower can
+    // be the dead player or a teammate: announce it, but no kill feed and no kill.
+    bool friendly = attacker && MemberManager::includePlayer(*attacker)
+                 && (attacker == deadPlayer
+                     || MemberManager::getPlayerTeam(*attacker) == MemberManager::getPlayerTeam(*deadPlayer));
+    if (friendly) {
+        showFriendlyDeathMessage(*deadPlayer, *attacker);
+    } else if (attacker && attacker != deadPlayer) {
         showDeathMessage(*deadPlayer, *attacker);
         auto attackerName = nameOf(*attacker);
         setVariable(attackerName + ".kills", variableNumber(attackerName + ".kills", 0) + 1);
