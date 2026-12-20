@@ -102,4 +102,9 @@ bool predictsFor(Player& player) {
     return true;
 }
 
+void suppress(Player& player) {
+    if (prop::nativeString(player, kPredictGun).value_or(kNone) != kNone) prop::setNative(player, kPredictGun, std::string(kNone));
+    gHistory.erase(idOf(player));
+}
+
 } // namespace xbf::game::FirePrediction

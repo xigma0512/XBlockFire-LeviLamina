@@ -13,6 +13,7 @@
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
+#include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
@@ -49,7 +50,6 @@ public:
         if (!handItem) return;
         auto actor = ActorManager::getActor(*handItem);
         if (!actor || !actor->hasComponent(ComponentId::Gun)) return;
-        if (player->getItemUseDuration() > 0) return; // using the item (e.g. scoped AWP): the release must still fire
         if (!canReload(*player, *actor)) return;
         startReload(*player, actor);
     }
@@ -166,6 +166,12 @@ bool onPlayerDrop(Player& player, ItemStack const& item) {
             setSlot(*p, target, copy);
             refreshInventory(*p);
         }
+        // Q also interrupts: stop full-auto fire, disarm a scoped AWP (a later release must not fire), end the item
+        // use, and stop the client predicting a shot for the gun that is about to reload.
+        gunRuntimeState().stopFiring(id);
+        gunRuntimeState().clearPendingReleaseFire(id);
+        if (p->getItemUseDuration() > 0) p->stopUsingItem();
+        FirePrediction::suppress(*p);
         PlayerReload(id).requestReload(); // no-op while already reloading
     });
     return true;

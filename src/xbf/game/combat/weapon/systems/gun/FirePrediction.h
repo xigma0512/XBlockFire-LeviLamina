@@ -26,4 +26,7 @@ void shutdown();
 // Whether the shooter's own client played the sound of the first shot of the press that is being fired now.
 bool predictsFor(Player& player);
 
+// Publish "none" right away (before the next tick's update) and forget the history: used when Q interrupts firing.
+void suppress(Player& player);
+
 } // namespace xbf::game::FirePrediction
