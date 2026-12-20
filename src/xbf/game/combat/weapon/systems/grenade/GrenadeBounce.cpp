@@ -60,8 +60,8 @@ bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hi
         }
     }
 
-    // Original formula kept verbatim: block origin + faceLocation (already on the surface) + offset, where the
-    // positive faces add 1 + offsetValue (so the grenade is placed up to a block off the surface).
+    // block origin + faceLocation (the true hit point, already on the surface) + a small push off the face.
+    // PORT-FIX: positive faces no longer add a whole block (see BulletAnimation::spawnBulletHole).
     Vec3 blockOrigin = math::v3(hit.block.x, hit.block.y, hit.block.z);
     teleport(projectile, math::add(math::add(blockOrigin, hit.faceLocation), getGrenadeTeleportOffset(face)));
 
@@ -84,11 +84,11 @@ bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hi
 
 Vec3 getGrenadeTeleportOffset(GrenadeBounceFace face) {
     switch (face) {
-    case GrenadeBounceFace::Up: return math::v3(0, 1 + offsetValue, 0);
+    case GrenadeBounceFace::Up: return math::v3(0, offsetValue, 0);
     case GrenadeBounceFace::Down: return math::v3(0, -offsetValue, 0);
-    case GrenadeBounceFace::South: return math::v3(0, 0, 1 + offsetValue);
+    case GrenadeBounceFace::South: return math::v3(0, 0, offsetValue);
     case GrenadeBounceFace::North: return math::v3(0, 0, -offsetValue);
-    case GrenadeBounceFace::East: return math::v3(1 + offsetValue, 0, 0);
+    case GrenadeBounceFace::East: return math::v3(offsetValue, 0, 0);
     default: return math::v3(-offsetValue, 0, 0); // West
     }
 }

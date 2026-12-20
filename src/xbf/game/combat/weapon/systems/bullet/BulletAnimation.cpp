@@ -80,7 +80,7 @@ void spawnBulletHole(int dimId, BlockHit const& raycast) {
     char const* particle = "xblockfire:bullet_hole_xz";
     switch (raycast.face) {
     case BlockFace::Up:
-        offset   = math::v3(0, 1 + offsetValue, 0);
+        offset   = math::v3(0, offsetValue, 0);
         particle = "xblockfire:bullet_hole_xz";
         break;
     case BlockFace::Down:
@@ -88,7 +88,7 @@ void spawnBulletHole(int dimId, BlockHit const& raycast) {
         particle = "xblockfire:bullet_hole_xz";
         break;
     case BlockFace::South:
-        offset   = math::v3(0, 0, 1 + offsetValue);
+        offset   = math::v3(0, 0, offsetValue);
         particle = "xblockfire:bullet_hole_xy";
         break;
     case BlockFace::North:
@@ -96,7 +96,7 @@ void spawnBulletHole(int dimId, BlockHit const& raycast) {
         particle = "xblockfire:bullet_hole_xy";
         break;
     case BlockFace::East:
-        offset   = math::v3(1 + offsetValue, 0, 0);
+        offset   = math::v3(offsetValue, 0, 0);
         particle = "xblockfire:bullet_hole_yz";
         break;
     case BlockFace::West:
@@ -105,7 +105,8 @@ void spawnBulletHole(int dimId, BlockHit const& raycast) {
         break;
     }
 
-    // Original formula kept: block origin + faceLocation + per-face offset (positive faces add a full block + 0.02).
+    // PORT-FIX: faceLocation here is the true hit point relative to the block (a positive face already reads 1 on its
+    // axis), unlike the Script API value the original formula added a whole block to: only nudge off the surface.
     Vec3 blockOrigin   = math::v3(raycast.block.x, raycast.block.y, raycast.block.z);
     Vec3 hitLocation   = math::add(blockOrigin, raycast.faceLocation);
     Vec3 spawnLocation = math::add(hitLocation, offset);
