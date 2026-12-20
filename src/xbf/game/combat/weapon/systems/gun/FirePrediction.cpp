@@ -4,6 +4,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
+#include "xbf/game/combat/weapon/components/gun/GunFireComponent.h"
 #include "xbf/game/combat/weapon/components/gun/GunMagazineComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
@@ -46,6 +47,9 @@ std::string fireableGun(Player& player) {
     if (!handItem) return kNone;
     auto actor = ActorManager::getActor(*handItem);
     if (!actor || !actor->hasComponent(ComponentId::Gun)) return kNone;
+    // Release-to-fire (AWP) is not predicted: the client could not reliably tell a scoped release from the server's
+    // shot, so the shooter gets the server's sound.
+    if (auto* fire = actor->getComponent<GunFireComponent>(); !fire || fire->release_to_fire) return kNone;
     auto* magazine = actor->getComponent<GunMagazineComponent>();
     if (!magazine || magazine->ammo <= 0) return kNone;
     if (!GunRaiseSystem::isRaised(player)) return kNone;
