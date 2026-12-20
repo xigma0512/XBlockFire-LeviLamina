@@ -1,6 +1,7 @@
 #include "xbf/game/Game.h"
 
 #include "xbf/api/Scheduler.h"
+#include "xbf/game/combat/Combat.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/GameRoom.h"
@@ -8,6 +9,8 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
+#include "xbf/game/ui/hud/views/GunFireCooldownView.h"
+#include "xbf/game/ui/hud/views/WeaponView.h"
 #include "xbf/game/util/Performance.h"
 #include "xbf/game/util/Variable.h"
 #include "xbf/game/world/WorldSetup.h"
@@ -23,8 +26,10 @@ void init() {
 
     // ---- modules/combat ----
     InvincibilitySystem::init();
-    // [stage 2+] weapon systems: BulletSystem, GrenadeBounce, GrenadeSystem, GunFireSystem, GunRaiseSystem,
-    //            GunReloadSystem, GunWeight (also fill hotbarWeaponHooks())
+    // weapon systems (BulletSystem, GrenadeBounce, GrenadeSystem, GunFireSystem, GunRaiseSystem, GunReloadSystem,
+    // GunWeight) + hotbarWeaponHooks(); GunFireCooldownView is imported by GunRaiseSystem in the original.
+    Combat::init();
+    GunFireCooldownView::init();
 
     // ---- modules/core ----
     // [stage 5] GameModeRegistry::registerMode(...) for BombPlant / Deathmatch must happen here, before the first
@@ -39,7 +44,8 @@ void init() {
     WorldSetup::init();
 
     // ---- command / ui ----
-    // [later stages] CommandRegistry, shops, lobby menu listener, GunFireCooldownView, WeaponView
+    WeaponView::init();
+    // [later stages] CommandRegistry, shops, lobby menu listener
 }
 
 void shutdown() {
@@ -48,6 +54,9 @@ void shutdown() {
     PhaseManager::shutdown();
     resetGameRoom();
     GameModeRegistry::clear();
+    WeaponView::shutdown();
+    GunFireCooldownView::shutdown();
+    Combat::shutdown();
     InvincibilitySystem::shutdown();
     Performance::shutdown();
     HudDriver::shutdown();

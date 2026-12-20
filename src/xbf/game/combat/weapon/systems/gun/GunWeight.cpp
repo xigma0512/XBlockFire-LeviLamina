@@ -1,0 +1,33 @@
+#include "xbf/game/combat/weapon/systems/gun/GunWeight.h"
+
+#include "xbf/api/Actors.h"
+#include "mc/world/actor/player/Player.h"
+#include "xbf/api/Events.h"
+#include "xbf/api/Items.h"
+#include "xbf/game/combat/weapon/components/ItemWeightComponent.h"
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/util/Lifetime.h"
+
+namespace xbf::game::GunWeight {
+
+namespace {
+Subs gSubs;
+}
+
+void init() {
+    gSubs.add(events::hotbarSlotChange(), [](Player& player, int, int newSlot) {
+        float weight = defaultMovementSpeed(player);
+
+        auto const& item = getSlot(player, newSlot);
+        if (!isEmpty(item)) {
+            if (auto actor = ActorManager::getActor(item)) {
+                if (auto* weightComp = actor->getComponent<ItemWeightComponent>()) weight = (float)weightComp->weight;
+            }
+        }
+        setMovementSpeed(player, weight);
+    });
+}
+
+void shutdown() { gSubs.clear(); }
+
+} // namespace xbf::game::GunWeight
