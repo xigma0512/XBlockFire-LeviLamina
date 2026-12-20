@@ -1,0 +1,47 @@
+{
+    "resource_pack_name": "XBlockFire",
+    "texture_name": "atlas.items",
+    "texture_data": {
+        "flashbang_item": {
+            "textures": "textures/items/grenade/flashbang_item"
+        },
+        "smoke_grenade_item": {
+            "textures": "textures/items/grenade/smoke_grenade_item"
+        },
+        "fragmentation_item": {
+            "textures": "textures/items/grenade/flashbang_item"
+        },
+        "incendiary_grenade_item": {
+            "textures": "textures/items/grenade/flashbang_item"
+        },
+
+        "spyglass": {
+            "textures": "textures/items/gun/awp"
+        },
+        "ak47": {
+            "textures": "textures/items/gun/ak47"
+        },
+        "sg200": {
+            "textures": "textures/items/gun/sg200"
+        },
+        "m4a4": {
+            "textures": "textures/items/gun/m4a4"
+        },
+        "glock17": {
+            "textures": "textures/items/gun/glock17"
+        },
+        "deagle": {
+            "textures": "textures/items/gun/deagle"
+        },
+        "p90": {
+            "textures": "textures/items/gun/p90"
+        },
+
+        "defuser": {
+            "textures": "textures/items/defuser"
+        },
+        "c4": {
+            "textures": "textures/items/c4"
+        }
+    }
+}

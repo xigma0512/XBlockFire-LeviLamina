@@ -1,0 +1,600 @@
+{
+    "format_version": "1.14.0",
+    "sound_definitions": {
+
+        // game
+        "xblockfire.30_sec_left": {
+            "sounds": [
+                {
+                    "name": "sounds/game/30_sec_left",
+                    "is3D": false
+                } 
+            ],
+            "category": "block"
+        },
+
+        // c4
+        "xblockfire.c4_planted": {
+            "sounds": [
+                {
+                    "name": "sounds/c4/c4_planted",
+                    "is3D": false
+                } 
+            ],
+            "category": "block"
+        },
+        "xblockfire.c4_defused": {
+            "sounds": [
+                {
+                    "name": "sounds/c4/c4_defused",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.c4_explosion": {
+            "sounds": [
+                {
+                    "name": "sounds/c4/c4_explosion",
+                    "volume": 5
+                }
+            ],
+            "category": "block",
+            "max_distance": 256
+        },
+        "xblockfire.defusing": {
+            "sounds": [
+                {
+                    "name": "sounds/c4/defusing",
+                    "volume": 5
+                }
+            ],
+            "category": "block",
+            "max_distance": 256
+        },
+        "xblockfire.planting.broadcast": {
+            "sounds": [
+                {
+                    "name": "sounds/c4/defusing",
+                    "volume": 5
+                }
+            ],
+            "category": "block",
+            "max_distance": 256
+        },
+        "xblockfire.planting.self": {
+            "sounds": [
+                {
+                    "name": "sounds/c4/planting",
+                    "is3D": false
+                }
+            ],
+            "category": "block",
+            "max_distance": 256
+        },
+        "xblockfire.c4_beep": {
+            "sounds": [
+                {
+                    "name": "sounds/c4/c4_beep",
+                    "volume": 5
+                } 
+            ],
+            "category": "block",
+            "max_distance": 256
+        },
+
+        // grenades
+        "xblockfire.smoke_explode": {
+            "sounds": [
+                {
+                    "name": "sounds/grenade/smoke_explode",
+                    "volume": 5
+                } 
+            ],
+            "category": "block",
+            "max_distance": 256
+        },
+        "xblockfire.throwing_smoke": {
+            "sounds": [
+                {
+                    "name": "sounds/grenade/throwing_smoke",
+                    "volume": 2
+                }
+            ],
+            "category": "block",
+            "max_distance": 32
+        },
+        "xblockfire.smoke_bounce": {
+            "sounds": [
+                {
+                    "name": "sounds/grenade/smoke_bounce",
+                    "volume": 2
+                }
+            ],
+            "category": "block",
+            "max_distance": 32
+        },
+        "xblockfire.flash_explode": {
+            "sounds": [
+                {
+                    "name": "sounds/grenade/flash_explode",
+                    "volume": 5
+                }
+            ],
+            "category": "block",
+            "max_distance": 256
+        },
+        "xblockfire.throwing_flash": {
+            "sounds": [
+                {
+                    "name": "sounds/grenade/throwing_flash",
+                    "volume": 2
+                }
+            ],
+            "category": "block",
+            "max_distance": 32
+        },
+        "xblockfire.flash_bounce": {
+            "sounds": [
+                {
+                    "name": "sounds/grenade/flash_bounce",
+                    "volume": 2
+                }
+            ],
+            "category": "block",
+            "max_distance": 32
+        },
+        "xblockfire.frag_explode": {
+            "sounds": [
+                {
+                    "name": "sounds/grenade/frag_explode",
+                    "volume": 2
+                }
+            ],
+            "category": "block",
+            "max_distance": 32
+        },
+        "xblockfire.throwing_frag": {
+            "sounds": [
+                {
+                    "name": "sounds/grenade/throwing_frag",
+                    "volume": 2
+                }
+            ],
+            "category": "block",
+            "max_distance": 32
+        },
+        "xblockfire.frag_bounce": {
+            "sounds": [
+                {
+                    "name": "sounds/grenade/frag_bounce",
+                    "volume": 2
+                }
+            ],
+            "category": "block",
+            "max_distance": 32
+        },
+        "xblockfire.inc_explode": {
+            "sounds": [
+                {
+                    "name": "sounds/grenade/inc_explode",
+                    "volume": 5
+                }
+            ],
+            "category": "block",
+            "max_distance": 256
+        },
+        "xblockfire.throwing_inc": {
+            "sounds": [
+                {
+                    "name": "sounds/grenade/throwing_inc",
+                    "volume": 2
+                }
+            ],
+            "category": "block",
+            "max_distance": 32
+        },
+        "xblockfire.inc_bounce": {
+            "sounds": [
+                {
+                    "name": "sounds/grenade/inc_bounce",
+                    "volume": 2
+                }
+            ],
+            "category": "block",
+            "max_distance": 32
+        },
+
+        // guns
+        "xblockfire.empty_gun": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/empty_gun",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+
+
+        "xblockfire.fire.awp": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/awp",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.awp": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/awp",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.awp": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/awp",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.fire.ak47": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/ak47",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.ak47": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/ak47",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.ak47": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/ak47",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.fire.m4a4": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/m4a4",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.m4a4": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/m4a4",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.m4a4": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/m4a4",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.fire.sg200": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/sg200",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.sg200": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/sg200",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.sg200": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/sg200",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.fire.p90": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/p90",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.p90": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/p90",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.p90": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/p90",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.fire.glock17": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/glock17",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.glock17": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/glock17",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.glock17": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/glock17",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.fire.deagle": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/deagle",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.deagle": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/deagle",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.deagle": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/deagle",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+
+        "xblockfire.fire.awp.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/awp",
+                    "volume": 5
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.awp.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/awp",
+                    "volume": 2
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.awp.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/awp",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.fire.ak47.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/ak47",
+                    "volume": 5
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.ak47.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/ak47",
+                    "volume": 2
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.ak47.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/ak47",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.fire.m4a4.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/m4a4",
+                    "volume": 5
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.m4a4.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/m4a4",
+                    "volume": 2
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.m4a4.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/m4a4",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.fire.sg200.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/sg200",
+                    "volume": 5
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.sg200.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/sg200",
+                    "volume": 2
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.sg200.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/sg200",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.fire.p90.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/p90",
+                    "volume": 5
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.p90.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/p90",
+                    "volume": 2
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.p90.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/p90",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.fire.glock17.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/glock17",
+                    "volume": 5
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.glock17.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/glock17",
+                    "volume": 2
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.glock17.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/glock17",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.fire.deagle.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/fire/deagle",
+                    "volume": 5
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.reload.deagle.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/reload/deagle",
+                    "volume": 2
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.raise.deagle.3d": {
+            "sounds": [
+                {
+                    "name": "sounds/gun/raise/deagle",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        }
+    }
+}

@@ -1,0 +1,40 @@
+{
+    "format_version": 2,
+    "header": {
+        "name": "XBlockFire",
+        "description": "FPS Game In MCBE!!!",
+        "uuid": "c0b3637a-e214-4d7e-881b-6b2ecf9b209b",
+        "version": [
+            2,
+            0,
+            0
+        ],
+        "min_engine_version": [
+            1,
+            21,
+            80
+        ]
+    },
+    "modules": [
+        {
+            "description": "Resource Pack",
+            "type": "resources",
+            "uuid": "503fe660-142b-46a2-8fec-34a54e944720",
+            "version": [
+                2,
+                0,
+                0
+            ]
+        }
+    ],
+    "dependencies": [
+        {
+            "uuid": "3adbd2b2-161a-40f3-95e5-cecd2c636643",
+            "version": [
+                2,
+                0,
+                0
+            ]
+        }
+    ]
+}
