@@ -5,6 +5,10 @@
 #include "mc/deps/core/string/HashedString.h"
 #include "mc/network/MinecraftPacketIds.h"
 #include "mc/network/MinecraftPackets.h"
+#include "mc/deps/minecraft_camera/CameraShakeAction.h"
+#include "mc/deps/minecraft_camera/CameraShakeType.h"
+#include "mc/network/packet/CameraShakePacket.h"
+#include "mc/network/packet/CameraShakePacketPayload.h"
 #include "mc/network/packet/ClientboundCloseFormPacket.h"
 #include "mc/network/packet/PlaySoundPacket.h"
 #include "mc/network/packet/SetTitlePacket.h"
@@ -122,7 +126,13 @@ void spawnParticleFor(Player& player, std::string const& id, Vec3 const& pos, Mo
 }
 
 void cameraShake(Player& player, float intensity, float seconds, bool rotational) {
-    runCommand(std::format("camerashake add {} {} {} {}", target(player), intensity, seconds, rotational ? "rotational" : "positional"));
+    // Sent directly (was a "camerashake add" command): no command parsing and no player selector per shot.
+    auto pkt = std::static_pointer_cast<CameraShakePacket>(MinecraftPackets::createPacket(MinecraftPacketIds::CameraShake));
+    pkt->mIntensity   = intensity;
+    pkt->mSeconds     = seconds;
+    pkt->mShakeType   = rotational ? CameraShakeType::Rotational : CameraShakeType::Positional;
+    pkt->mShakeAction = CameraShakeAction::Add;
+    pkt->sendTo(player);
 }
 
 void cameraFade(Player& player, float fadeIn, float hold, float fadeOut, float r, float g, float b) {

@@ -4,7 +4,6 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Raycast.h"
-#include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletAnimation.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
@@ -67,28 +66,23 @@ void shoot(Player& owner, std::shared_ptr<ItemActor> const& gunActor) {
 
     auto hitEntity = getHitEntityRaycast(dimId, eyeLocation, shootVector, nameOf(owner), hitBlockDistance);
 
-    PlayerId ownerId = idOf(owner);
-    scheduler().run([=] {
-        auto* shooter = findPlayer(ownerId);
-        if (!shooter) return;
+    // PORT-FIX (latency): effects and damage used to be deferred one tick (Script API system.run); they now happen in
+    // the same tick as the raycast.
+    double finalDistance = hitBlockDistance;
+    if (hitEntity && hitEntity->distance < hitBlockDistance) finalDistance = hitEntity->distance;
 
-        // Determine the actual stopping distance (entity takes precedence if closer)
-        double finalDistance = hitBlockDistance;
-        if (hitEntity && hitEntity->distance < hitBlockDistance) finalDistance = hitEntity->distance;
+    // Exact physical hit location: Start + (Direction * Distance)
+    Vec3 exactHitLocation = math::add(eyeLocation, math::scale(shootVector, finalDistance));
 
-        // Exact physical hit location: Start + (Direction * Distance)
-        Vec3 exactHitLocation = math::add(eyeLocation, math::scale(shootVector, finalDistance));
+    BulletAnimation::spawnBulletEffects(owner, exactHitLocation, hitBlock);
 
-        BulletAnimation::spawnBulletEffects(*shooter, exactHitLocation, hitBlock);
-
-        if (hitEntity && hitEntity->isPlayer) {
-            auto* target = findPlayer(hitEntity->id);
-            if (target) {
-                double hitHeight = eyeLocation.y + shootVector.y * hitEntity->distance;
-                DamageSystem::applyBulletDamage(*shooter, *target, *gunActor, hitHeight);
-            }
+    if (hitEntity && hitEntity->isPlayer) {
+        auto* target = findPlayer(hitEntity->id);
+        if (target && isValid(target)) {
+            double hitHeight = eyeLocation.y + shootVector.y * hitEntity->distance;
+            DamageSystem::applyBulletDamage(owner, *target, *gunActor, hitHeight);
         }
-    });
+    }
 }
 
 } // namespace xbf::game::BulletSystem
