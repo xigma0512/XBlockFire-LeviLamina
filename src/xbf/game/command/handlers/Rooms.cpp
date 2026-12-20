@@ -74,7 +74,9 @@ std::optional<CommandResult> adminSelectTeam(std::vector<Player*> const& players
 
 // ---- command parameter enums: registered under the original enum names ---------------------------------------
 namespace xbf::game::RoomCommand {
-enum class GameModeParam { BombPlant, Deathmatch };
+// PORT-FIX: LL registers enum values in snake_case ("BombPlant" -> "bomb_plant"). "Bombplant" registers as
+// "bombplant", and BDS matches enum values case-insensitively, so the original "BombPlant" input keeps working.
+enum class GameModeParam { Bombplant, Deathmatch };
 enum class TeamParam { Attacker, Defender, Spectator };
 } // namespace xbf::game::RoomCommand
 
@@ -140,7 +142,7 @@ void registerCommands() {
         );
         cmd.overload<SettingGamemodeParam>().required("mode").execute(
             [](CommandOrigin const&, CommandOutput& output, SettingGamemodeParam const& p) {
-                std::string mode = p.mode == GameModeParam::BombPlant ? "BombPlant" : "Deathmatch";
+                std::string mode = p.mode == GameModeParam::Bombplant ? "BombPlant" : "Deathmatch";
                 report(output, settingGamemode(mode));
             }
         );
