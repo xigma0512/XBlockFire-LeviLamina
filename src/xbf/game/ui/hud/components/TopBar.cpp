@@ -7,24 +7,39 @@
 namespace xbf::game::TopBar {
 
 namespace {
-char digit(int v) { return static_cast<char>('0' + std::clamp(v, 0, 9)); }
+// '0'..'9' -> G..P, ' ' -> Q, ':' -> R, '.' -> S (see TopBar.h)
+char enc(char c) {
+    if (c >= '0' && c <= '9') return static_cast<char>('G' + (c - '0'));
+    if (c == ':') return 'R';
+    if (c == '.') return 'S';
+    return 'Q';
+}
+char encDigit(int v) { return enc(static_cast<char>('0' + std::clamp(v, 0, 9))); }
+char flag(bool b) { return b ? 'H' : 'G'; }
+
+std::string encScore(int v) {
+    v = std::clamp(v, 0, 99);
+    std::string s;
+    s += v >= 10 ? enc(static_cast<char>('0' + v / 10)) : 'Q';
+    s += enc(static_cast<char>('0' + v % 10));
+    return s;
+}
 } // namespace
 
 std::string format(Data const& d) {
     std::string out = "xbfhud:";
-    out += 'Q';
-    out += std::format("{:>2}{:>2}", std::clamp(d.ownScore, 0, 99), std::clamp(d.enemyScore, 0, 99));
-    out += 'R';
-    out += std::format("{:>5}", d.time.substr(0, 5));
-    out += d.timeRed ? 'r' : 'w';
-    out += 'S';
-    out += digit(d.ownAlive);
-    out += digit(d.ownTotal);
-    out += digit(d.enemyAlive);
-    out += digit(d.enemyTotal);
-    out += d.viewerAttacker ? 'A' : 'D';
-    out += d.bombPlanted ? '1' : '0';
-    out += d.showSurvival ? 'B' : 'D';
+    out += encScore(d.ownScore);
+    out += encScore(d.enemyScore);
+    std::string time = std::format("{:>5}", d.time.substr(0, 5));
+    for (char c : time) out += enc(c);
+    out += flag(d.timeRed);
+    out += encDigit(d.ownAlive);
+    out += encDigit(d.ownTotal);
+    out += encDigit(d.enemyAlive);
+    out += encDigit(d.enemyTotal);
+    out += flag(!d.viewerAttacker);
+    out += flag(d.bombPlanted);
+    out += flag(!d.showSurvival);
 
     bool first = true;
     for (auto const& line : d.extraLines) {
@@ -39,8 +54,8 @@ std::string format(Data const& d) {
 std::string formatTime(int ticks, bool precise) {
     ticks       = std::max(0, ticks);
     int seconds = ticks / 20;
-    if (precise) return std::format("{:.2f}", seconds + (ticks % 20) * 0.05);
-    return std::format("{}:{:02}", seconds / 60, seconds % 60);
+    if (precise) return std::format("{:05.2f}", std::min(99.99, seconds + (ticks % 20) * 0.05));
+    return std::format("{:02}:{:02}", std::min(99, seconds / 60), seconds % 60);
 }
 
 } // namespace xbf::game::TopBar

@@ -6,15 +6,16 @@
 namespace xbf::game::TopBar {
 
 // Top-of-screen match bar. The text is sent as the title and parsed by the resource pack (ui/hud_screen.json,
-// control "xbf_top_bar"), which draws the score boxes, timer, survival pips and C4 icon. ASCII payload:
+// control "xbf_top_bar", generated): "xbfhud:" + 17 encoded chars + notification lines.
 //
-//   "xbfhud:" 'Q' OWN(2) ENEMY(2) 'R' TIME(5) TIME_COLOR 'S' OWN_ALIVE OWN_TOTAL ENEMY_ALIVE ENEMY_TOTAL SIDE BOMB MODE
-//   [extra lines]
+//   OWN(2) ENEMY(2) TIME(5) TC OWN_ALIVE OWN_TOTAL ENEMY_ALIVE ENEMY_TOTAL SIDE BOMB MODE
 //
-// Q / R / S start the three fixed-width segments; the UI drops each segment by its length, and the delimiter keeps
-// those removals unique (see gen_rp / hud_screen.json). TIME_COLOR 'w' / 'r'; SIDE 'A' = viewer is attacker, 'D'
-// otherwise; BOMB '1' = C4 planted; MODE 'B' shows the survival pips, 'D' (deathmatch) hides them. Anything after
-// the fixed part (notifications) is shown under the bar. Keep the layout in sync with the resource pack.
+// Every char of the fixed part is encoded as a letter G..S ('0'..'9' -> G..P, ' ' -> Q, ':' -> R, '.' -> S; flags
+// G / H): JSON UI cannot cut a string at a computed position, so the pack tests single chars against these letters
+// and recovers the notification text by removing the marker and the letters G..S. Notifications must therefore not
+// contain the capital letters G..S. Scores are "tens units" with a space for no tens; TIME is always 5 chars
+// ("01:45" / "09.85"). TC G = white, H = red; SIDE G = viewer is attacker; BOMB H = planted; MODE G = bombplant
+// (survival pips shown), H = deathmatch.
 struct Data {
     int                      ownScore   = 0;
     int                      enemyScore = 0;
@@ -32,7 +33,7 @@ struct Data {
 
 std::string format(Data const& data);
 
-// "m:ss", or "ss.ss" when `precise` (last seconds), from a tick count.
+// "mm:ss", or "ss.ss" when `precise` (last seconds), from a tick count (always 5 chars).
 std::string formatTime(int ticks, bool precise);
 
 } // namespace xbf::game::TopBar
