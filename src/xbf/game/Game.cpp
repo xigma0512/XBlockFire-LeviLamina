@@ -18,6 +18,7 @@
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/player/BotManager.h"
 #include "xbf/game/player/PlayerDeathHandler.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
@@ -56,6 +57,7 @@ void init() {
     // ---- modules/player ----
     PlayerDeathHandler::init();
     MemberManager::init();
+    BotManager::init(); // test bots (SimulatedPlayers)
 
     // ---- modules/world ----
     WorldSetup::init();
@@ -79,6 +81,7 @@ void init() {
 }
 
 void shutdown() {
+    BotManager::shutdown(); // first: bots leave through the normal leave handlers while they still exist
     xray::shutdown();
     WorldSetup::shutdown();
     MemberManager::shutdown();

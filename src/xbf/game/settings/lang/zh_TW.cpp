@@ -66,6 +66,46 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
 
         {"deathmatch.sudden_death", "驟死賽開始，下一個有效擊殺決定勝負"},
         {"deathmatch.respawn_in", "> 重生倒數 %1 秒 <"},
+
+        // Lobby menu
+        {"team.Attacker", "進攻方"},
+        {"team.Defender", "防守方"},
+        {"team.Spectator", "觀戰"},
+        {"mode.BombPlant", "爆破模式"},
+        {"mode.Deathmatch", "團隊死鬥"},
+        {"menu.title", "遊戲選單"},
+        {"menu.tab.team", "隊伍"},
+        {"menu.tab.map", "地圖"},
+        {"menu.tab.mode", "模式"},
+        {"menu.tab.admin", "管理"},
+        {"menu.tab.bot", "機器人"},
+        {"menu.current", "目前"},
+        {"menu.back", "返回"},
+        {"menu.no_permission", "你沒有權限執行這個操作"},
+        {"menu.admin_only", "（僅管理員可變更）"},
+        {"menu.team.body", "目前隊伍：%1\n§c進攻方 %2 人  §b防守方 %3 人  §7觀戰 %4 人"},
+        {"menu.team.members", "%1 人"},
+        {"menu.map.body", "目前地圖：%1\n§7%2"},
+        {"menu.mode.body", "目前模式：%1"},
+        {"menu.admin.body", "強制開始遊戲，或點選玩家調整他的隊伍。"},
+        {"menu.admin.force_start", "強制開始"},
+        {"menu.admin.force_start.sub", "跳過等待"},
+        {"menu.player.title", "設定玩家隊伍"},
+        {"menu.player.body", "玩家：%1\n目前隊伍：%2"},
+        {"menu.player.gone", "玩家 %1 已離開"},
+        {"menu.bot.body", "測試用機器人：只有實體、不會行動，可被擊殺並自動重生。\n目前 %1 個，點選機器人即可移除。"},
+        {"menu.bot.add", "新增機器人"},
+        {"menu.bot.clear", "全部移除"},
+
+        // Test bots
+        {"bot.too_many", "一次最多新增 %1 個機器人"},
+        {"bot.add_failed", "無法產生機器人"},
+        {"bot.added", "已新增 %1 個%2機器人：%3"},
+        {"bot.not_found", "找不到機器人 %1"},
+        {"bot.removed", "已移除機器人 %1"},
+        {"bot.cleared", "已移除 %1 個機器人"},
+        {"bot.list_empty", "目前沒有機器人"},
+        {"bot.list_header", "機器人（%1 個）："},
     };
     return dict;
 }

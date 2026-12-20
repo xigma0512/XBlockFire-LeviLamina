@@ -52,8 +52,9 @@ public:
         mBody = std::move(body);
         return *this;
     }
-    TabbedActionForm& tab(std::string const& id, std::string const& label) {
-        if (!findTab(id)) mTabs.push_back(Tab{id, label, {}});
+    // `body` (optional) replaces the form body while this tab is selected.
+    TabbedActionForm& tab(std::string const& id, std::string const& label, std::string body = {}) {
+        if (!findTab(id)) mTabs.push_back(Tab{id, label, std::move(body), {}});
         return *this;
     }
     
@@ -72,6 +73,7 @@ private:
     struct Tab {
         std::string                       id;
         std::string                       label;
+        std::string                       body;
         std::vector<TabbedButton<TAction>> buttons;
     };
 
@@ -103,13 +105,20 @@ private:
         }
         Tab const& tab = self->mTabs[tabIdx];
 
-        ll::form::SimpleForm form{std::string(TABBED_FORM_TITLE_MARKER) + self->mTitle, self->mBody};
+        ll::form::SimpleForm form{
+            std::string(TABBED_FORM_TITLE_MARKER) + self->mTitle,
+            tab.body.empty() ? self->mBody : tab.body
+        };
         for (auto const& b : tab.buttons) {
             if (b.iconPath.empty()) form.appendButton(b.text);
             else form.appendButton(b.text, b.iconPath, "path");
         }
         for (auto const& candidate : self->mTabs) {
-            form.appendButton(std::string(TABBED_FORM_CATEGORY_MARKER) + " " + candidate.label);
+            // The selected tab is highlighted (the marker's trailing §8 colours the other labels dark grey).
+            bool selected = &candidate == &tab;
+            form.appendButton(
+                std::string(TABBED_FORM_CATEGORY_MARKER) + " " + (selected ? "§e" : "") + candidate.label
+            );
         }
 
         form.sendTo(
