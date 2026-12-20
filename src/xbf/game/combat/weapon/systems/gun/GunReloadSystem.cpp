@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Events.h"
+#include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
@@ -12,6 +13,8 @@
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
+#include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
+#include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/util/Entity.h"
@@ -54,6 +57,19 @@ public:
     }
 
     void cancelActiveReload() { cancelReload(); }
+
+    // Drop key: start a reload when possible, otherwise do nothing (no "fail" feedback for a plain key press).
+    void requestReload() {
+        auto* player = findPlayer(mPlayerId);
+        if (!player) return;
+        auto const* handItem = getPlayerHandItem(*player);
+        if (!handItem) return;
+        auto actor = ActorManager::getActor(*handItem);
+        if (!actor || !actor->hasComponent(ComponentId::Gun)) return;
+        if (player->getItemUseDuration() > 0) return; // using the item (e.g. scoped AWP): the release must still fire
+        if (!canReload(*player, *actor)) return;
+        startReload(*player, actor);
+    }
 
 private:
     void startReload(Player& player, std::shared_ptr<ItemActor> const& actor) {
@@ -135,9 +151,46 @@ private:
 
     PlayerId mPlayerId;
 };
+bool holdsActor(Player& player, std::string const& uuid) {
+    for (int slot = 0, n = inventorySize(player); slot < n; ++slot) {
+        auto actor = ActorManager::getActor(getSlot(player, slot));
+        if (actor && actor->uuid == uuid) return true;
+    }
+    return false;
+}
+
+// Drop key reload: Player::drop of a gun is cancelled (nothing spawns) and turned into a reload. The client's drop
+// request takes the gun out of its slot as part of the same packet, so it is put back right after that packet (no
+// tick sees the hand empty: the behavior pack would fail a running reload, the raise system would see a switch).
+bool onPlayerDrop(Player& player, ItemStack const& item) {
+    if (!WeaponSettings::get().dropKeyReload || !player.isAlive()) return false;
+    auto actor = ActorManager::getActor(item);
+    if (!actor || !actor->hasComponent(ComponentId::Gun)) return false;
+
+    PlayerId id   = idOf(player);
+    int      from = selectedSlot(player);
+    events::runAfterPacket([id, from, copy = item, uuid = actor->uuid] {
+        auto* p = findPlayer(id);
+        if (!p || !p->isAlive()) return;                    // died meanwhile: the death handler owns the inventory
+        if (!ActorManager::getActor(copy)) return;           // re-created meanwhile (round reset): this copy is stale
+        if (!holdsActor(*p, uuid)) {
+            int target = -1;
+            if (auto home = GunSlotGuard::homeSlot(copy); home && isEmpty(getSlot(*p, *home))) target = *home;
+            else if (isEmpty(getSlot(*p, from))) target = from;
+            for (int s = 0, n = inventorySize(*p); s < n && target < 0; ++s)
+                if (isEmpty(getSlot(*p, s))) target = s;
+            if (target < 0) return; // no room at all (cannot happen with a 36-slot inventory holding < 36 items)
+            setSlot(*p, target, copy);
+            refreshInventory(*p);
+        }
+        PlayerReload(id).requestReload(); // no-op while already reloading
+    });
+    return true;
+}
 } // namespace
 
 void init() {
+    events::setPlayerDropHandler(onPlayerDrop);
     // world.afterEvents.dataDrivenEntityTrigger (property:state.reload.pre_reload / .fail)
     events::watchPlayerProperty(prop::kStateReload);
     gSubs.add(
@@ -157,6 +210,9 @@ void init() {
     );
 }
 
-void shutdown() { gSubs.clear(); }
+void shutdown() {
+    events::setPlayerDropHandler({});
+    gSubs.clear();
+}
 
 } // namespace xbf::game::GunReloadSystem

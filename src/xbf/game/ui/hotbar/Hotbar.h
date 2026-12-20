@@ -20,6 +20,7 @@ struct IHotbar {
 struct HotbarWeaponHooks {
     std::function<std::optional<ItemStack>(ItemStack const&)> resetActorItem;
     std::function<ItemStack()>                                createSpawnSidearm;
+    std::function<void(ItemStack&)>                           prepareItem; // applied to every item sent
 };
 HotbarWeaponHooks& hotbarWeaponHooks();
 

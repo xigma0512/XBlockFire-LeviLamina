@@ -17,6 +17,12 @@
 #include "ll/api/memory/Hook.h"
 
 #include "mc/entity/components_json_legacy/ProjectileComponent.h"
+#include "mc/network/NetworkIdentifier.h"
+#include "mc/network/ServerNetworkHandler.h"
+#include "mc/network/packet/InventoryTransactionPacket.h"
+#include "mc/network/packet/ItemStackRequestPacket.h"
+#include "mc/network/packet/PlayerActionPacket.h"
+#include "mc/network/packet/PlayerAuthInputPacket.h"
 #include "mc/server/ServerPlayer.h"
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/ActorDamageSource.h"
@@ -65,6 +71,8 @@ namespace {
 
 bool                      gInstalled = false;
 ProjectileHitBlockHandler gProjectileHandler;
+PlayerDropHandler         gDropHandler;
+std::vector<std::function<void()>> gAfterPacket;
 
 std::vector<ll::event::ListenerPtr> gListeners;
 
@@ -169,6 +177,7 @@ void pollPlayers() {
 }
 
 void onTick() {
+    flushAfterPacket();
     Scheduler::get().tick();
     pollPlayers();
     pollActors();
@@ -184,10 +193,57 @@ void watchPlayerProperty(std::string const& name) {
 }
 
 void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler) { gProjectileHandler = std::move(handler); }
+void setPlayerDropHandler(PlayerDropHandler handler) { gDropHandler = std::move(handler); }
+void runAfterPacket(std::function<void()> fn) { gAfterPacket.push_back(std::move(fn)); }
+void flushAfterPacket() {
+    while (!gAfterPacket.empty()) {
+        auto batch = std::move(gAfterPacket);
+        gAfterPacket.clear();
+        for (auto& fn : batch) fn();
+    }
+}
 
 } // namespace xbf::events
 
 // ---- hooks (outside namespace for macro friendliness) -------------------------------
+
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfPlayerDropHook,
+    HookPriority::Normal,
+    Player,
+    &Player::$drop,
+    bool,
+    ItemStack const& item,
+    bool const       randomly
+) {
+    using namespace xbf;
+    if (events::gDropHandler && events::gDropHandler(*this, item)) return true;
+    return origin(item, randomly);
+}
+
+// Flush runAfterPacket() work once each packet that can move items has been handled.
+#define XBF_AFTER_PACKET_HOOK(NAME, PACKET_PARAM)                                                                     \
+    LL_AUTO_TYPE_INSTANCE_HOOK(                                                                                        \
+        NAME,                                                                                                          \
+        HookPriority::Normal,                                                                                          \
+        ServerNetworkHandler,                                                                                          \
+        static_cast<void (ServerNetworkHandler::*)(NetworkIdentifier const&, PACKET_PARAM)>(                           \
+            &ServerNetworkHandler::$handle                                                                             \
+        ),                                                                                                             \
+        void,                                                                                                          \
+        NetworkIdentifier const& source,                                                                               \
+        PACKET_PARAM             packet                                                                                \
+    ) {                                                                                                                \
+        origin(source, std::move(packet));                                                                             \
+        xbf::events::flushAfterPacket();                                                                               \
+    }
+
+XBF_AFTER_PACKET_HOOK(XbfAfterInventoryTransactionHook, std::shared_ptr<InventoryTransactionPacket>)
+XBF_AFTER_PACKET_HOOK(XbfAfterItemStackRequestHook, ItemStackRequestPacket const&)
+XBF_AFTER_PACKET_HOOK(XbfAfterPlayerActionHook, PlayerActionPacket const&)
+XBF_AFTER_PACKET_HOOK(XbfAfterPlayerAuthInputHook, PlayerAuthInputPacket const&)
+
+#undef XBF_AFTER_PACKET_HOOK
 
 LL_AUTO_TYPE_INSTANCE_HOOK(XbfReleaseUsingItemHook, HookPriority::Normal, Player, &Player::releaseUsingItem, void) {
     using namespace xbf;

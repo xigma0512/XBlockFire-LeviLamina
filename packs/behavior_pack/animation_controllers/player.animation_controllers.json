@@ -11,6 +11,9 @@
 					"transitions": [
                         {
                             "pre_reload": "q.is_sneaking&&v.attack_time&&q.is_alive&&q.property('player:state.reload') != 'reloading'&&q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:secondary_weapon')"
+                        },
+                        {
+                            "reloading": "q.property('player:state.reload') == 'reloading'&&q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:secondary_weapon')"
                         }
 					]
 				},
@@ -59,7 +62,10 @@
                     ],
                     "transitions": [
                         {
-                            "idle": "!v.attack_time"
+                            "reloading": "q.property('player:state.reload') == 'reloading'&&q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:secondary_weapon')"
+                        },
+                        {
+                            "idle": "!v.attack_time&&q.property('player:state.reload') != 'reloading'"
                         }
                     ]
                 }
@@ -78,6 +84,9 @@
                         },
                         {
                             "pre_reload": "q.is_sneaking&&v.attack_time&&q.is_alive&&q.property('player:state.reload') != 'reloading'&&q.is_item_name_any('slot.weapon.mainhand', 0, 'minecraft:spyglass')"
+                        },
+                        {
+                            "reloading": "q.property('player:state.reload') == 'reloading'&&(q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:main_weapon')||q.is_item_name_any('slot.weapon.mainhand', 0, 'minecraft:spyglass'))"
                         }
 					]
 				},
@@ -126,7 +135,10 @@
                     ],
                     "transitions": [
                         {
-                            "idle": "!v.attack_time"
+                            "reloading": "q.property('player:state.reload') == 'reloading'&&(q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:main_weapon')||q.is_item_name_any('slot.weapon.mainhand', 0, 'minecraft:spyglass'))"
+                        },
+                        {
+                            "idle": "!v.attack_time&&q.property('player:state.reload') != 'reloading'"
                         }
                     ]
                 }

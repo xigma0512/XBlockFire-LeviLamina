@@ -9,12 +9,17 @@
 #include "xbf/game/combat/weapon/systems/gun/GunFireSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunReloadSystem.h"
+#include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
 #include "xbf/game/combat/weapon/systems/gun/GunWeight.h"
+#include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
+#include "xbf/api/Items.h"
+#include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
 
 namespace xbf::game::Combat {
 
 void init() {
+    WeaponSettings::load();
     ActorManager::init();
 
     // Hotbar.ts seams: clone actors when the hotbar is re-created, default Glock17 sidearm for slot 1.
@@ -27,6 +32,12 @@ void init() {
         return clone->item;
     };
     hotbarWeaponHooks().createSpawnSidearm = [] { return createGunActor<Glock17>()->item; };
+    // Drop key reload: a locked item is never dropped by the client, so guns go out unlocked.
+    hotbarWeaponHooks().prepareItem = [](ItemStack& item) {
+        if (!WeaponSettings::get().dropKeyReload) return;
+        auto actor = ActorManager::getActor(item);
+        if (actor && actor->hasComponent(ComponentId::Gun)) setLockMode(item, ItemLockMode::None);
+    };
 
     BulletSystem::init();
     GrenadeBounce::init();
@@ -36,9 +47,11 @@ void init() {
     GunRaiseSystem::init();
     GunReloadSystem::init();
     GunWeight::init();
+    GunSlotGuard::init();
 }
 
 void shutdown() {
+    GunSlotGuard::shutdown();
     GunWeight::shutdown();
     GunReloadSystem::shutdown();
     GunRaiseSystem::shutdown();

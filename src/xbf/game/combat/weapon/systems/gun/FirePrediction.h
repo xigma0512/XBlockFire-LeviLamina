@@ -18,17 +18,10 @@ namespace xbf::game::FirePrediction {
 // predicted (a held trigger does not fire on the server either). The server mutes the shooter's own copy of the
 // sound only when the per-tick history shows the client saw the gun as fireable at press time (see predictsFor).
 //
-// config/weapon.json: { "clientPredictedFire": true } (false = old behaviour: server-driven sound for everyone).
-
-struct Config {
-    int  version             = 1;
-    bool clientPredictedFire = true;
-};
+// config/weapon.json "clientPredictedFire" (WeaponSettings; false = server-driven sound for everyone).
 
 void init();
 void shutdown();
-
-Config const& config();
 
 // Whether the shooter's own client played the sound of the first shot of the press that is being fired now.
 bool predictsFor(Player& player);

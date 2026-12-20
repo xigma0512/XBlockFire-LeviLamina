@@ -71,7 +71,17 @@ Signal<>& worldLoad();
 using ProjectileHitBlockHandler = std::function<bool(Actor& projectile, BlockHit const& hit, Vec3 const& hitVector)>;
 void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler);
 
+// Player::drop (drop key, dragging out of the inventory screen, ...). Return true to cancel: nothing is spawned.
+// The item has usually already left the player's container by then; the handler must give it back if it wants.
+using PlayerDropHandler = std::function<bool(Player& player, ItemStack const& item)>;
+void setPlayerDropHandler(PlayerDropHandler handler);
+
+// Runs `fn` right after the client packet being handled now (inventory transaction, item stack request, player
+// action or auth input) has been fully applied, i.e. still before entities tick; at the latest on the next tick.
+void runAfterPacket(std::function<void()> fn);
+
 // Internal lifecycle.
+void flushAfterPacket();
 void install();
 void uninstall();
 

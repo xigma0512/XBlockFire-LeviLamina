@@ -1,6 +1,5 @@
 #include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
 
-#include "xbf/XBlockFire.h"
 #include "xbf/api/Actors.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
@@ -9,12 +8,11 @@
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
+#include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/Property.h"
 
-#include "ll/api/Config.h"
-#include "ll/api/io/Logger.h"
 #include "mc/network/NetworkPeer.h"
 #include "mc/world/actor/player/Player.h"
 
@@ -28,7 +26,7 @@ namespace {
 constexpr const char* kPredictGun = "player:predict_gun"; // enum: "none" or the gun type id (ak47, awp, ...)
 constexpr const char* kNone       = "none";
 
-Config gConfig;
+bool   enabled() { return WeaponSettings::get().clientPredictedFire; }
 TaskId gTask = kNoTask;
 
 // Per player, whether player:predict_gun was set (not "none") at each of the last kHistory ticks.
@@ -58,7 +56,7 @@ std::string fireableGun(Player& player) {
 
 void update() {
     for (auto* player : allPlayers()) {
-        std::string gun = gConfig.clientPredictedFire && MemberManager::includePlayer(*player) ? fireableGun(*player) : kNone;
+        std::string gun = enabled() && MemberManager::includePlayer(*player) ? fireableGun(*player) : kNone;
         if (prop::nativeString(*player, kPredictGun).value_or(kNone) != gun) prop::setNative(*player, kPredictGun, gun);
         auto  now = scheduler().currentTick();
         auto& h   = gHistory[idOf(*player)];
@@ -69,9 +67,6 @@ void update() {
 } // namespace
 
 void init() {
-    auto path = XBlockFire::getInstance().getSelf().getConfigDir() / "weapon.json";
-    if (!ll::config::loadConfig(gConfig, path)) ll::config::saveConfig(gConfig, path);
-    logger().info("Weapon: client-predicted fire={}", gConfig.clientPredictedFire);
     gTask = scheduler().runInterval(update, 1);
 }
 
@@ -82,10 +77,8 @@ void shutdown() {
     gHistory.clear();
 }
 
-Config const& config() { return gConfig; }
-
 bool predictsFor(Player& player) {
-    if (!gConfig.clientPredictedFire) return false;
+    if (!enabled()) return false;
     // The client decided with the value it had when the trigger went down. A press reaching the server now was made
     // about half a round trip ago, against a value the server published about half a round trip before that (+ the
     // tick it takes to sync). The shot was predicted for sure only if the value was set over that whole window, with

@@ -17,7 +17,13 @@ IHotbar getPlayerHotbar(Player& player) {
     return hotbar;
 }
 
-void sendHotbar(Player& player, IHotbar const& hotbar) { xbf::sendHotbar(player, hotbar.items); }
+void sendHotbar(Player& player, IHotbar const& hotbar) {
+    auto items = hotbar.items;
+    if (auto const& prepare = hotbarWeaponHooks().prepareItem)
+        for (auto& item : items)
+            if (!isEmpty(item)) prepare(item);
+    xbf::sendHotbar(player, items);
+}
 
 IHotbar& resetItems(IHotbar& hotbar) {
     for (int index = 0; index < kHotbarSize; ++index) {
