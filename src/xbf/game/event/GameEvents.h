@@ -1,0 +1,32 @@
+#pragma once
+
+#include "xbf/api/Server.h"
+#include "xbf/api/Signal.h"
+#include "xbf/game/combat/weapon/WeaponEnum.h"
+
+#include <optional>
+
+namespace xbf::game {
+
+// event/GameEvent.ts payloads. Players/entities are referenced by id (resolve with xbf::findPlayer /
+// xbf::findActor at handling time; either may no longer exist).
+struct PlayerDiedEvent {
+    PlayerId                deadPlayer;
+    std::optional<ActorId>  attacker; // any entity (player, projectile owner, grenade...). Consumers keep Players only.
+};
+
+struct GunFiredEvent {
+    PlayerId     shooter;
+    FireModeEnum fireMode;
+    double       fireRate;
+};
+
+// event/EventEmitter.ts `gameEvents`: typed synchronous bus built on xbf::Signal.
+//   auto id = gameEvents::playerDied().subscribe([](PlayerDiedEvent const& ev) { ... });
+//   gameEvents::playerDied().emit(PlayerDiedEvent{...});
+namespace gameEvents {
+Signal<PlayerDiedEvent const&>& playerDied();
+Signal<GunFiredEvent const&>&   gunFired();
+} // namespace gameEvents
+
+} // namespace xbf::game

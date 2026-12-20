@@ -34,6 +34,10 @@ void                      setLockMode(ItemStack& item, ItemLockMode mode);
 void                      setKeepOnDeath(ItemStack& item, bool keep);
 void                      setNameTag(ItemStack& item, std::optional<std::string> const& name);
 void                      setLore(ItemStack& item, std::vector<std::string> const& lore);
+// Getters (empty optional / empty list / false when unset).
+[[nodiscard]] std::optional<std::string> nameTagOf(ItemStack const& item);
+[[nodiscard]] std::vector<std::string>   loreOf(ItemStack const& item);
+[[nodiscard]] bool                       keepOnDeathOf(ItemStack const& item);
 
 // Custom string data stored in the item's user NBT (survives copies of the stack).
 [[nodiscard]] std::optional<std::string> getItemData(ItemStack const& item, std::string const& key);

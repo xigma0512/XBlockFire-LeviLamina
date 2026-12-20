@@ -1,0 +1,21 @@
+#pragma once
+
+#include <string_view>
+
+namespace xbf::game {
+
+// modules/core/gamephase/IPhaseHandler.d.ts
+// A phase owns its own HUD view (if any); PhaseManager only calls the lifecycle methods.
+class IPhaseHandler {
+public:
+    virtual ~IPhaseHandler() = default;
+
+    [[nodiscard]] virtual std::string_view phaseId() const     = 0; // e.g. "bombplant.idle"
+    [[nodiscard]] virtual int              currentTick() const = 0; // remaining ticks, -1 when not timed
+
+    virtual void on_entry()   = 0;
+    virtual void on_running() = 0; // once per tick while active
+    virtual void on_exit()    = 0;
+};
+
+} // namespace xbf::game

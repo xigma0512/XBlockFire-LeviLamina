@@ -55,6 +55,23 @@ void setNameTag(ItemStack& item, std::optional<std::string> const& name) {
 
 void setLore(ItemStack& item, std::vector<std::string> const& lore) { item.setCustomLore(lore); }
 
+std::optional<std::string> nameTagOf(ItemStack const& item) {
+    if (isEmpty(item)) return std::nullopt;
+    auto name = item.getCustomName();
+    if (name.empty()) return std::nullopt;
+    return name;
+}
+
+std::vector<std::string> loreOf(ItemStack const& item) {
+    if (isEmpty(item)) return {};
+    return item.getCustomLore();
+}
+
+bool keepOnDeathOf(ItemStack const& item) {
+    if (isEmpty(item) || !item.mUserData) return false;
+    return item.mUserData->get("minecraft:keep_on_death") != nullptr;
+}
+
 std::optional<std::string> getItemData(ItemStack const& item, std::string const& key) {
     if (isEmpty(item) || !item.mUserData) return std::nullopt;
     auto const* tag = item.mUserData->get(key);
