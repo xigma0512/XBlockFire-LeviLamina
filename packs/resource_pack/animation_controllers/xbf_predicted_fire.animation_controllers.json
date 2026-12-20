@@ -26,6 +26,19 @@
             },
             {
               "sg200_fire": "query.is_using_item && query.property('player:predict_gun') == 'sg200'"
+            },
+            {
+              "held": "query.is_using_item"
+            }
+          ]
+        },
+        "held": {
+          "transitions": [
+            {
+              "awp_aim": "query.property('player:predict_gun') == 'awp'"
+            },
+            {
+              "default": "!query.is_using_item"
             }
           ]
         },

@@ -8,13 +8,19 @@
 #include "xbf/game/combat/weapon/components/gun/GunMagazineComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
+#include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/Property.h"
 
 #include "ll/api/Config.h"
 #include "ll/api/io/Logger.h"
+#include "mc/network/NetworkPeer.h"
 #include "mc/world/actor/player/Player.h"
+
+#include <algorithm>
+#include <array>
+#include <unordered_map>
 
 namespace xbf::game::FirePrediction {
 
@@ -24,6 +30,14 @@ constexpr const char* kNone       = "none";
 
 Config gConfig;
 TaskId gTask = kNoTask;
+
+// Per player, whether player:predict_gun was set (not "none") at each of the last kHistory ticks.
+constexpr std::uint64_t kHistory = 64;
+struct History {
+    std::array<bool, kHistory>          fireable{};
+    std::array<std::uint64_t, kHistory> tick{};
+};
+std::unordered_map<PlayerId, History> gHistory;
 
 // The gun a trigger press would fire right now, or "none".
 std::string fireableGun(Player& player) {
@@ -37,6 +51,7 @@ std::string fireableGun(Player& player) {
     auto* magazine = actor->getComponent<GunMagazineComponent>();
     if (!magazine || magazine->ammo <= 0) return kNone;
     if (!GunRaiseSystem::isRaised(player)) return kNone;
+    if (gunRuntimeState().isFireCoolingDown(idOf(player))) return kNone;
 
     return actor->typeId;
 }
@@ -45,6 +60,10 @@ void update() {
     for (auto* player : allPlayers()) {
         std::string gun = gConfig.clientPredictedFire && MemberManager::includePlayer(*player) ? fireableGun(*player) : kNone;
         if (prop::nativeString(*player, kPredictGun).value_or(kNone) != gun) prop::setNative(*player, kPredictGun, gun);
+        auto  now = scheduler().currentTick();
+        auto& h   = gHistory[idOf(*player)];
+        h.fireable[now % kHistory] = gun != kNone;
+        h.tick[now % kHistory]     = now;
     }
 }
 } // namespace
@@ -60,12 +79,30 @@ void shutdown() {
     if (gTask != kNoTask) scheduler().clearRun(gTask);
     gTask = kNoTask;
     for (auto* player : allPlayers()) prop::setNative(*player, kPredictGun, std::string(kNone));
+    gHistory.clear();
 }
 
 Config const& config() { return gConfig; }
 
 bool predictsFor(Player& player) {
-    return gConfig.clientPredictedFire && prop::nativeString(player, kPredictGun).value_or(kNone) != kNone;
+    if (!gConfig.clientPredictedFire) return false;
+    // The client decided with the value it had when the trigger went down. A press reaching the server now was made
+    // about half a round trip ago, against a value the server published about half a round trip before that (+ the
+    // tick it takes to sync). The shot was predicted for sure only if the value was set over that whole window, with
+    // a tick of slack each way; at a state edge the server plays the sound itself (at worst doubled, never silent).
+    auto it = gHistory.find(idOf(player));
+    if (it == gHistory.end()) return false;
+    long long pingMs = 0;
+    if (auto status = player.getNetworkStatus()) pingMs = status->mAveragePing->count();
+    auto now     = scheduler().currentTick();
+    auto rttTick = static_cast<std::uint64_t>((pingMs + 25) / 50);
+    // back 0 = this tick: not recorded yet when the press is handled, and never seen by the client anyway
+    for (std::uint64_t back = std::max<std::uint64_t>(rttTick, 1); back <= rttTick + 2; ++back) {
+        if (back >= kHistory || back > now) return false;
+        auto t = now - back;
+        if (it->second.tick[t % kHistory] != t || !it->second.fireable[t % kHistory]) return false;
+    }
+    return true;
 }
 
 } // namespace xbf::game::FirePrediction

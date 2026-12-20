@@ -46,7 +46,7 @@
         "animate": [
           "root",
           {
-            "xbf_predicted_fire": "query.is_local_player"
+            "xbf_predicted_fire": "query.is_local_player && !variable.is_paperdoll && !variable.map_face_icon"
           }
         ],
         "variables": {
