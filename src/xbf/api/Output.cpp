@@ -5,6 +5,7 @@
 #include "mc/deps/core/string/HashedString.h"
 #include "mc/network/MinecraftPacketIds.h"
 #include "mc/network/MinecraftPackets.h"
+#include "mc/network/packet/ClientboundCloseFormPacket.h"
 #include "mc/network/packet/PlaySoundPacket.h"
 #include "mc/network/packet/SetTitlePacket.h"
 #include "mc/network/packet/SpawnParticleEffectPacket.h"
@@ -143,6 +144,16 @@ void setCameraPreset(Player& player, std::string const& preset) {
 
 void hideHudElements(Player& player, std::vector<std::string> const& elements) {
     for (auto const& e : elements) runCommand(std::format("hud {} hide {}", target(player), e));
+}
+
+} // namespace xbf
+
+namespace xbf {
+
+void closeAllForms(Player& player) {
+    // ClientboundCloseFormPacket is registered as packet id ClientboundCloseScreen (310).
+    auto pkt = MinecraftPackets::createPacket(MinecraftPacketIds::ClientboundCloseScreen);
+    if (pkt) pkt->sendTo(player);
 }
 
 } // namespace xbf

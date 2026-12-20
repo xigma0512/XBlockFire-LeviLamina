@@ -1,0 +1,202 @@
+#include "xbf/game/core/phase/deathmatch/Action.h"
+
+#include "xbf/api/Actors.h"
+#include "mc/world/actor/player/Player.h"
+#include "xbf/api/Events.h"
+#include "xbf/game/combat/InvincibilitySystem.h"
+#include "xbf/game/core/GameModeEnum.h"
+#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/mode/deathmatch/DeathmatchLoadout.h"
+#include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
+#include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
+#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/phase/deathmatch/Gameover.h"
+#include "xbf/game/player/MemberManager.h"
+#include "xbf/game/ui/hud/drivers/HudDriver.h"
+#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/util/FormatCode.h"
+#include "xbf/game/util/Lang.h"
+#include "xbf/game/util/Property.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace xbf::game {
+
+namespace {
+constexpr const char* SUDDEN_DEATH_START_SOUND_ID = "mob.wither.spawn";
+} // namespace
+
+DeathmatchActionPhase::~DeathmatchActionPhase() { cleanup(); }
+
+void DeathmatchActionPhase::on_entry() {
+    mCurrentTick    = DeathmatchConfig::ACTION_TIME;
+    mPlayerLeaveSub = events::playerLeave().subscribe([this](Player& player) { cancelRespawn(xbf::idOf(player)); });
+    mThrowableRestockTaskId = scheduler().runInterval(
+        [] {
+            for (auto* player : MemberManager::getPlayers()) {
+                if (!xbf::isValid(player)) continue;
+                if (!prop::isAlive(*player).value_or(false)) continue;
+
+                DeathmatchLoadout::restockThrowables(*player);
+            }
+        },
+        DeathmatchConfig::THROWABLE_RESTOCK_INTERVAL
+    );
+
+    for (auto* player : MemberManager::getPlayers()) {
+        if (prop::isAlive(*player).value_or(false)) {
+            xbf::setInputPermission(*player, "lateral_movement", true);
+            prop::setNative(*player, prop::kCanUseItem, true);
+
+            scheduleClearShopItem(xbf::idOf(*player));
+        }
+    }
+}
+
+void DeathmatchActionPhase::on_running() {
+    if (!DeathmatchState::isSuddenDeath()) mCurrentTick--;
+    mHud.update();
+    transitions();
+}
+
+void DeathmatchActionPhase::on_exit() { cleanup(); }
+
+void DeathmatchActionPhase::cleanup() {
+    if (mPlayerLeaveSub) {
+        events::playerLeave().unsubscribe(mPlayerLeaveSub);
+        mPlayerLeaveSub = 0;
+    }
+
+    for (auto const& [id, task] : mRespawnTasks) clearRespawnTask(task);
+    mRespawnTasks.clear();
+
+    for (auto taskId : mClearShopItemTasks) scheduler().clearRun(taskId);
+    mClearShopItemTasks.clear();
+
+    if (mThrowableRestockTaskId != kNoTask) {
+        scheduler().clearRun(mThrowableRestockTaskId);
+        mThrowableRestockTaskId = kNoTask;
+    }
+}
+
+void DeathmatchActionPhase::scheduleClearShopItem(PlayerId playerId) {
+    mClearShopItemTasks.push_back(scheduler().runTimeout(
+        [playerId] {
+            Player* p = xbf::findPlayer(playerId);
+            if (p && xbf::isValid(p)) DeathmatchLoadout::clearShopItem(*p);
+        },
+        200
+    ));
+}
+
+void DeathmatchActionPhase::queueRespawn(Player& player) {
+    PlayerId playerId = xbf::idOf(player);
+    if (mRespawnTasks.contains(playerId)) return;
+
+    std::uint64_t startTick = scheduler().currentTick();
+    showRespawnCountdown(player, DeathmatchConfig::RESPAWN_DELAY);
+
+    TaskId countdownTaskId = scheduler().runInterval(
+        [this, playerId, startTick] {
+            Player* p = xbf::findPlayer(playerId);
+            if (!p || !xbf::isValid(p)) return;
+
+            int remainingTicks = DeathmatchConfig::RESPAWN_DELAY - (int)(scheduler().currentTick() - startTick);
+            if (remainingTicks <= 0) return;
+
+            showRespawnCountdown(*p, remainingTicks);
+        },
+        20
+    );
+
+    TaskId respawnTaskId = scheduler().runTimeout(
+        [this, playerId] {
+            auto it = mRespawnTasks.find(playerId);
+            if (it != mRespawnTasks.end()) {
+                scheduler().clearRun(it->second.countdownTaskId);
+                mRespawnTasks.erase(it);
+            }
+            respawn(playerId);
+        },
+        DeathmatchConfig::RESPAWN_DELAY
+    );
+
+    mRespawnTasks[playerId] = RespawnTask{countdownTaskId, respawnTaskId};
+}
+
+void DeathmatchActionPhase::cancelRespawn(PlayerId playerId) {
+    auto it = mRespawnTasks.find(playerId);
+    if (it == mRespawnTasks.end()) return;
+
+    clearRespawnTask(it->second);
+    mRespawnTasks.erase(it);
+}
+
+void DeathmatchActionPhase::clearRespawnTask(RespawnTask const& task) {
+    scheduler().clearRun(task.countdownTaskId);
+    scheduler().clearRun(task.respawnTaskId);
+}
+
+void DeathmatchActionPhase::showRespawnCountdown(Player& player, int remainingTicks) {
+    int remainingSeconds = std::max(1, (int)std::ceil(remainingTicks / 20.0));
+    HudDriver::pushActionbar(player, L::translate("deathmatch.respawn_in", remainingSeconds), 20, "deathmatch_respawn");
+}
+
+void DeathmatchActionPhase::respawn(PlayerId playerId) {
+    Player* player = xbf::findPlayer(playerId);
+    if (!player) return;
+    if (!xbf::isValid(player)) return;
+    if (gameroom().gameMode() != GameModeEnum::Deathmatch) return;
+    if (&PhaseManager::getPhase() != this) return;
+    if (!MemberManager::includePlayer(*player)) return;
+    if (prop::isAlive(*player).value_or(false)) return;
+
+    auto team = MemberManager::getPlayerTeam(*player);
+    if (team != TeamEnum::Attacker && team != TeamEnum::Defender) return;
+
+    xbf::teleport(*player, DeathmatchSpawn::randomSpawn(team).toVec3());
+    xbf::setGameMode(*player, xbf::GameMode::Adventure);
+    xbf::setInputPermission(*player, "lateral_movement", true);
+    prop::setAlive(*player, true);
+    prop::setNative(*player, prop::kCanUseItem, true);
+    xbf::addEffect(*player, "regeneration", 40, 255, false);
+    xbf::addEffect(*player, "saturation", 20, 5, false);
+    InvincibilitySystem::setInvincible(*player, 100);
+
+    xbf::resetHealthToMax(*player);
+
+    gameroom().activeMode().applyLoadout(*player);
+
+    scheduleClearShopItem(playerId);
+}
+
+void DeathmatchActionPhase::transitions() {
+    auto scores = DeathmatchState::getScores();
+
+    int attackerCount = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker}).size();
+    int defenderCount = (int)MemberManager::getPlayers({.team = TeamEnum::Defender}).size();
+
+    if (attackerCount == 0) return finish(TeamEnum::Defender);
+    if (defenderCount == 0) return finish(TeamEnum::Attacker);
+
+    if (scores.attacker >= DeathmatchConfig::WINNING_SCORE) return finish(TeamEnum::Attacker);
+    if (scores.defender >= DeathmatchConfig::WINNING_SCORE) return finish(TeamEnum::Defender);
+
+    if (mCurrentTick > 0) return;
+    if (scores.attacker > scores.defender) return finish(TeamEnum::Attacker);
+    if (scores.defender > scores.attacker) return finish(TeamEnum::Defender);
+
+    if (!DeathmatchState::isSuddenDeath()) {
+        DeathmatchState::startSuddenDeath();
+        Sound::playTo(SUDDEN_DEATH_START_SOUND_ID);
+        HudDriver::chat(cat(FC::Red, L::translate("deathmatch.sudden_death")));
+    }
+}
+
+void DeathmatchActionPhase::finish(TeamEnum winner) {
+    DeathmatchState::setWinner(winner);
+    PhaseManager::updatePhase(std::make_unique<DeathmatchGameOverPhase>());
+}
+
+} // namespace xbf::game

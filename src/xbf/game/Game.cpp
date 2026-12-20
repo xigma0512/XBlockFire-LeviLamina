@@ -7,6 +7,8 @@
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/mode/bombplant/BombPlantMode.h"
+#include "xbf/game/core/mode/deathmatch/DeathmatchMode.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/MemberManager.h"
@@ -36,8 +38,10 @@ void init() {
     GunFireCooldownView::init();
 
     // ---- modules/core ----
-    // [stage 5] GameModeRegistry::registerMode(...) for BombPlant / Deathmatch must happen here, before the first
-    //           gameroom() call (first PhaseManager tick).
+    // GameModeRegistry static initialiser (BombPlant, Deathmatch); must run before the first gameroom() call
+    // (first PhaseManager tick). BombPlant also wires the C4 -> bomb-plant phase hooks.
+    registerBombPlantMode();
+    registerDeathmatchMode();
     // LoadoutManager (armor reduction hook) and the C4 state machine (created on first import in the original).
     LoadoutManager::init();
     C4Manager::init();

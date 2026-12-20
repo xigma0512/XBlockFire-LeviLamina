@@ -37,6 +37,9 @@ void spawnParticle(int dimId, std::string const& id, Vec3 const& pos, MolangFloa
 // player.spawnParticle(id, pos) -> only this player
 void spawnParticleFor(Player& player, std::string const& id, Vec3 const& pos, MolangFloats const& vars = {});
 
+// player.onScreenDisplay / @minecraft/server-ui uiManager.closeAllForms(player): closes any open form on the client.
+void closeAllForms(Player& player);
+
 // ---- camera / client ------------------------------------------------------
 // camerashake add <player> <intensity> <seconds> rotational|positional
 void cameraShake(Player& player, float intensity, float seconds, bool rotational = true);
