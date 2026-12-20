@@ -4,9 +4,12 @@
 #include "xbf/game/combat/Combat.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/core/GameModeRegistry.h"
+#include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/player/PlayerDeathHandler.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
@@ -34,10 +37,13 @@ void init() {
     // ---- modules/core ----
     // [stage 5] GameModeRegistry::registerMode(...) for BombPlant / Deathmatch must happen here, before the first
     //           gameroom() call (first PhaseManager tick).
+    // LoadoutManager (armor reduction hook) and the C4 state machine (created on first import in the original).
+    LoadoutManager::init();
+    C4Manager::init();
     PhaseManager::init();
 
     // ---- modules/player ----
-    // [later stage] PlayerDeathHandler::init()
+    PlayerDeathHandler::init();
     MemberManager::init();
 
     // ---- modules/world ----
@@ -51,7 +57,10 @@ void init() {
 void shutdown() {
     WorldSetup::shutdown();
     MemberManager::shutdown();
+    PlayerDeathHandler::shutdown();
     PhaseManager::shutdown();
+    C4Manager::shutdown();
+    LoadoutManager::shutdown();
     resetGameRoom();
     GameModeRegistry::clear();
     WeaponView::shutdown();
