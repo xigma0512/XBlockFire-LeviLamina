@@ -1,5 +1,11 @@
 #include "xbf/game/Game.h"
 
+#include "xbf/xray/TeamXray.h"
+#include "xbf/game/player/MemberManager.h"
+#include "xbf/game/player/TeamEnum.h"
+#include "xbf/game/util/Property.h"
+#include "mc/world/actor/player/Player.h"
+
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/Combat.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
@@ -57,9 +63,23 @@ void init() {
     // ---- command / ui ----
     CommandRegistry::init();
     Ui::init(); // shop listener, lobby menu listener, WeaponView
+
+    // Team x-ray (replaces the AlliesMarker teammate particles).
+    xray::init(
+        [](Player& p) {
+            if (!MemberManager::includePlayer(p)) return xray::Team::None;
+            switch (MemberManager::getPlayerTeam(p)) {
+            case TeamEnum::Attacker: return xray::Team::Attacker;
+            case TeamEnum::Defender: return xray::Team::Defender;
+            default: return xray::Team::None;
+            }
+        },
+        [](Player& p) { return prop::isAlive(p).value_or(false); }
+    );
 }
 
 void shutdown() {
+    xray::shutdown();
     WorldSetup::shutdown();
     MemberManager::shutdown();
     PlayerDeathHandler::shutdown();
