@@ -1,0 +1,19 @@
+{
+    "format_version": "1.8.0",
+    "render_controllers": {
+        "controller.render.player.xbf_xray": {
+            "arrays": {
+                "materials": {
+                    "Array.xbf_xray_material": ["Material.xbf_xray_always", "Material.xbf_xray_greater"]
+                },
+                "textures": {
+                    "Array.xbf_xray_texture": ["Texture.xbf_xray_defender", "Texture.xbf_xray_attacker"]
+                }
+            },
+            "geometry": "Geometry.default",
+            "materials": [{ "*": "Array.xbf_xray_material[query.mark_variant > 2 ? 1 : 0]" }],
+            "textures": ["Array.xbf_xray_texture[math.mod(query.mark_variant - 1, 2)]"],
+            "part_visibility": [{ "*": true }]
+        }
+    }
+}
