@@ -2,8 +2,8 @@
 
 namespace xbf::game {
 
-// systems/gun/GunReloadSystem.ts: reload driven by the player:state.reload animation-controller state machine
-// (sneak + attack), plus the drop key (Q) when WeaponSettings dropKeyReload is on.
+// Reload on the drop key (Q): Player::drop of a gun is cancelled and starts a reload (the original Script API version
+// used sneak + attack). player:state.reload carries the state; the behavior pack fails it on weapon switch / death.
 namespace GunReloadSystem {
 void init();
 void shutdown();

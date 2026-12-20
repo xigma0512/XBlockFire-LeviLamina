@@ -34,7 +34,6 @@ void init() {
     hotbarWeaponHooks().createSpawnSidearm = [] { return createGunActor<Glock17>()->item; };
     // Drop key reload: a locked item is never dropped by the client, so guns go out unlocked.
     hotbarWeaponHooks().prepareItem = [](ItemStack& item) {
-        if (!WeaponSettings::get().dropKeyReload) return;
         auto actor = ActorManager::getActor(item);
         if (actor && actor->hasComponent(ComponentId::Gun)) setLockMode(item, ItemLockMode::None);
     };

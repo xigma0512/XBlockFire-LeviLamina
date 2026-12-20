@@ -15,11 +15,7 @@ Config gConfig;
 void load() {
     auto path = XBlockFire::getInstance().getSelf().getConfigDir() / "weapon.json";
     if (!ll::config::loadConfig(gConfig, path)) ll::config::saveConfig(gConfig, path);
-    xbf::logger().info(
-        "Weapon: client-predicted fire={}, drop key reload={}",
-        gConfig.clientPredictedFire,
-        gConfig.dropKeyReload
-    );
+    xbf::logger().info("Weapon: client-predicted fire={}", gConfig.clientPredictedFire);
 }
 
 Config const& get() { return gConfig; }

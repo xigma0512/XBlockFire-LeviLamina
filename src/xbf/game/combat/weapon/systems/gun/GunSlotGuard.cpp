@@ -5,7 +5,6 @@
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
-#include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 
 #include "mc/world/actor/player/Player.h"
@@ -48,7 +47,6 @@ std::optional<int> homeSlot(ItemStack const& item) {
 void init() {
     gTask = scheduler().runInterval(
         [] {
-            if (!WeaponSettings::get().dropKeyReload) return;
             for (auto* player : allPlayers())
                 if (player->isAlive()) guard(*player);
         },

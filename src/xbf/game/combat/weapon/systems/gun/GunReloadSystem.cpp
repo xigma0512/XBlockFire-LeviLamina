@@ -14,7 +14,6 @@
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
-#include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/util/Entity.h"
@@ -39,22 +38,6 @@ class PlayerReload {
 public:
     explicit PlayerReload(Player& player) : mPlayerId(idOf(player)) {}
     explicit PlayerReload(PlayerId id) : mPlayerId(id) {}
-
-    void playerReload() {
-        auto* player = findPlayer(mPlayerId);
-        if (!player) return;
-
-        // try { ... } catch { return this.cancelReload(); }  ->  explicit checks.
-        auto const* handItem = getPlayerHandItem(*player);
-        if (!handItem) return cancelReload();
-
-        auto actor = ActorManager::getActor(*handItem);
-        if (!actor) return cancelReload();
-
-        if (!canReload(*player, *actor)) return cancelReload();
-
-        startReload(*player, actor);
-    }
 
     void cancelActiveReload() { cancelReload(); }
 
@@ -163,7 +146,7 @@ bool holdsActor(Player& player, std::string const& uuid) {
 // request takes the gun out of its slot as part of the same packet, so it is put back right after that packet (no
 // tick sees the hand empty: the behavior pack would fail a running reload, the raise system would see a switch).
 bool onPlayerDrop(Player& player, ItemStack const& item) {
-    if (!WeaponSettings::get().dropKeyReload || !player.isAlive()) return false;
+    if (!player.isAlive()) return false;
     auto actor = ActorManager::getActor(item);
     if (!actor || !actor->hasComponent(ComponentId::Gun)) return false;
 
@@ -191,17 +174,12 @@ bool onPlayerDrop(Player& player, ItemStack const& item) {
 
 void init() {
     events::setPlayerDropHandler(onPlayerDrop);
-    // world.afterEvents.dataDrivenEntityTrigger (property:state.reload.pre_reload / .fail)
+    // the behavior pack fails a running reload on weapon switch / death (property:state.reload.fail)
     events::watchPlayerProperty(prop::kStateReload);
     gSubs.add(
         events::playerPropertyChange(),
         [](Player& player, std::string const& name, std::string const&, std::string const& value) {
             if (name != prop::kStateReload) return;
-
-            if (value == GunReloadState::PreReload) {
-                PlayerReload(player).playerReload();
-                return;
-            }
 
             if (value == GunReloadState::Fail) {
                 PlayerReload(player).cancelActiveReload();

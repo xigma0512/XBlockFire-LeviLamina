@@ -21,12 +21,12 @@ cp -r "$ROOT/packs/behavior_pack" "$WORLD_DIR/behavior_packs/xblockfire"
 cp -r "$ROOT/packs/resource_pack" "$WORLD_DIR/resource_packs/xblockfire"
 cat > "$WORLD_DIR/world_behavior_packs.json" <<'JSON'
 [
-  { "pack_id": "3adbd2b2-161a-40f3-95e5-cecd2c636643", "version": [2, 1, 2] }
+  { "pack_id": "3adbd2b2-161a-40f3-95e5-cecd2c636643", "version": [2, 1, 3] }
 ]
 JSON
 cat > "$WORLD_DIR/world_resource_packs.json" <<'JSON'
 [
-  { "pack_id": "c0b3637a-e214-4d7e-881b-6b2ecf9b209b", "version": [2, 2, 4] }
+  { "pack_id": "c0b3637a-e214-4d7e-881b-6b2ecf9b209b", "version": [2, 2, 5] }
 ]
 JSON
 
