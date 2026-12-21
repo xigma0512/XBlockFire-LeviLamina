@@ -74,7 +74,7 @@ XBF_SIGNAL(worldLoad)
 
 namespace {
 
-bool                      gInstalled = false;
+std::atomic<bool>         gInstalled = false; // the tick does nothing while false
 ProjectileHitBlockHandler gProjectileHandler;
 PlayerDropHandler         gDropHandler;
 PlayerPickUpHandler       gPickUpHandler;
@@ -184,12 +184,11 @@ void pollPlayers() {
 
 // ---- runOnTickThread ----------------------------------------------------------
 std::atomic<std::thread::id> gTickThread;
-std::mutex                   gHandoffMutex;
+std::mutex                   gTickMutex; // also guards gHandoff
 std::condition_variable      gHandoffDone;
 std::function<void()>        gHandoff;
 
 void takeHandoff() {
-    std::lock_guard lock(gHandoffMutex); // held while the job runs: the other thread waits for all of it
     if (!gHandoff) return;
     std::exchange(gHandoff, nullptr)();
     gHandoffDone.notify_all();
@@ -197,7 +196,9 @@ void takeHandoff() {
 
 void onTick() {
     gTickThread = std::this_thread::get_id();
+    std::lock_guard lock(gTickMutex); // for the whole tick: runOnTickThread() returns only between two ticks
     takeHandoff();
+    if (!gInstalled) return;
     flushAfterPacket();
     Scheduler::get().tick();
     pollPlayers();
@@ -212,10 +213,10 @@ void runOnTickThread(std::function<void()> fn) {
         fn();
         return;
     }
-    std::unique_lock lock(gHandoffMutex);
+    std::unique_lock lock(gTickMutex);
     gHandoff = std::move(fn);
-    if (gHandoffDone.wait_for(lock, std::chrono::seconds(1), [] { return !gHandoff; })) return;
-    std::exchange(gHandoff, nullptr)(); // no tick for a second: the level has stopped, nothing runs at the same time
+    if (gHandoffDone.wait_for(lock, std::chrono::seconds(5), [] { return !gHandoff; })) return;
+    std::exchange(gHandoff, nullptr)(); // no tick for 5 s: the level has stopped ticking
 }
 
 void watchPlayerProperty(std::string const& name) {
@@ -418,12 +419,13 @@ void install() {
     }));
 }
 
+void stopTicking() { gInstalled = false; }
+
 void uninstall() {
-    if (!gInstalled) return;
+    stopTicking();
     auto& bus = ll::event::EventBus::getInstance();
     for (auto& l : gListeners) bus.removeListener(l);
     gListeners.clear();
-    gInstalled = false;
 }
 
 } // namespace xbf::events
