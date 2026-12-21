@@ -74,7 +74,7 @@ void init() {
         setHandler(id, handler);
 
         // The thrower's spawn_entity fires set_overhand / set_underhand right after the spawn: read
-        // grenade:throwing_type lazily one tick later (see docs/port-spec/grenades-effects.md section 3), then arm the fuse.
+        // grenade:throwing_type lazily one tick later (see docs/porting/spec/grenades-effects.md section 3), then arm the fuse.
         scheduler().run([id] {
             auto h = getHandler(id);
             if (!h) return;

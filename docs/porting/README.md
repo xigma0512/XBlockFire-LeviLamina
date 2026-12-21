@@ -1,53 +1,29 @@
-# XBlockFire：Script API → LeviLamina 移植約定
+# 移植資料（歷史）
 
-本文件是移植工作的共同約定。所有移植程式碼都必須遵守。
+[← 回到 README](../../README.md)
 
-## 來源與規格
+本專案是從 Script API 版本（`scripts_addon`）移植成 LeviLamina 插件。這個資料夾保存移植當時的約定與規格，供查閱原版行為與 `PORT-FIX` 註解的由來；**現在的行為與結構以程式碼和[開發文件](../DEVELOPMENT.md)為準**。
 
-- 原始 TypeScript：`D:/MELON/Projects/MCBE/XBlockFire/scripts_addon/scripts/**`（唯讀，**禁止修改**）
-- 行為規格（逐模組整理，含常數、字串、流程、quirks）：`docs/port-spec/*.md`
-  - `core-modes.md`、`phases.md`、`c4.md`、`guns.md`、`grenades-effects.md`、`player-world-cmd-utils.md`、`ui.md`
-  - LL API 筆記：`ll-api-framework.md`（指令、表單、事件、排程）、`ll-api-packets.md`、`ll-api-world.md`
-- 規格與原始碼衝突時，以**原始碼**為準。
-- 行為包／資源包已在 `packs/` 內（腳本模組已移除，其餘 JSON 不變）。C++ 端依賴的資料驅動行為（item JSON、player.json 屬性、動畫控制器）都還在。
+| 文件 | 內容 |
+|---|---|
+| 本頁 | 移植原則、Script API 與平台層的對照 |
+| [port-map.md](port-map.md) | TypeScript 檔案與 C++ 檔案的對照，以及移植後新增的模組 |
+| [spec/](spec/) | 原版各模組的行為規格（`core-modes`、`phases`、`c4`、`guns`、`grenades-effects`、`player-world-cmd-utils`、`ui`），以及 LeviLamina API 筆記（`ll-api-*`） |
+
+規格與原始碼衝突時，以原始碼為準。
 
 ## 原則
 
 1. **忠實移植**：每個功能、常數、字串（含 § 色碼與中文）、音效 id、時序（tick 數）、順序都要和原版一致。
    規格標示的 quirks 預設保留；只有在原版行為會造成崩潰、無限洩漏或懸空指標時才修正，並在程式碼註解 `// PORT-FIX:` 說明。
-2. **不移植**：`AlliesMarker` 的隊友綠色粒子（改由新的隊伍透視 `xbf::xray` 取代）、`PlayerGhostManager`、`scripts/test*`。
-   但 `AlliesMarker.getMarkerTransform` / `getVarMap` 仍需保留成 helper（`game/player/MarkerUtils.*`），因為 BombPlant 的「掉落 C4 藍色標記（只有攻擊方看得到）」要用；
-   原本呼叫 `AlliesMarker.updateMark()` 的地方改成：對每個 viewer 只呼叫 `activeMode.onAlliesMarkerUpdate(viewer, groupPlayers)`（不再畫隊友粒子）。
+2. **不移植**：`AlliesMarker`（隊友粒子與掉落 C4 的箭頭，由隊伍透視 `xbf::xray` 取代）、`PlayerGhostManager`、`scripts/test*`。
 3. 只透過平台層 `src/xbf/api/*`（命名空間 `xbf`）呼叫遊戲世界；需要平台層沒有的功能時，可以在 `src/xbf/api/` 新增小型 helper，但不得破壞既有簽名。
-   LL 的表單（`ll/api/form/*`）與指令（`ll/api/command/*`）可以直接使用，用法見 `docs/port-spec/ll-api-framework.md`。
+   LL 的表單（`ll/api/form/*`）與指令（`ll/api/command/*`）可以直接使用，用法見 [`spec/ll-api-framework.md`](spec/ll-api-framework.md)。
 4. 所有程式碼都在 server thread 上執行，不需要鎖。
 
-## 目錄與命名
+## 命名與寫法
 
-```
-src/xbf/api/            平台層（已完成）
-src/xbf/game/           遊戲邏輯，命名空間 xbf::game
-  Game.cpp              init()/shutdown()：依序呼叫各模組的 init
-  util/                 FormatCode、Format、Lang、Variable、Common、ItemStackFactory 對應
-  settings/             Config、GameMaps、lang zh_TW
-  event/                GameEvents（playerDied、gunFired）
-  player/               TeamEnum、MemberManager、PlayerDeathHandler、LobbyInventory、MarkerUtils
-  world/                MapRegister、WorldSetup
-  core/                 GameRoom、GameModeEnum、IGameMode、GameModeRegistry、LoadoutManager
-  core/phase/           IPhaseHandler、PhaseManager、BlankPhaseHandler
-  core/phase/bombplant/ Idle、PreRoundStart、Buying、Action、C4Planted、RoundEnd、Gameover
-  core/phase/deathmatch/ Idle、PreStart、Action、Gameover
-  core/mode/bombplant/  BombPlantMode、BombPlantConfig、EconomyManager、EquipmentPointManager
-  core/mode/deathmatch/ DeathmatchMode、Config、Loadout、Spawn、State、ThrowableRestock
-  core/c4/              C4Manager、C4StateEnum、IC4StateHandler、states/{Idle,Planting,Planted,Dropped}
-  combat/               InvincibilitySystem、ItemManager、explosion/、area_effect/
-  combat/weapon/        WeaponEnum、WeaponTypes、actors/、components/、config/、systems/{gun,bullet,grenade}
-  ui/                   hud/{drivers,state,views,components}、hotbar/、media/Sound、form/{common,lobby,shop}
-  command/              CommandRegistry、handlers/Rooms
-src/xbf/xray/           隊伍透視（另行實作，遊戲模組只需呼叫其公開 API）
-```
-
-- TS 檔案 `a/b/Foo.ts` 對應 `src/xbf/game/a/b/Foo.h/.cpp`（目錄依上表）。類別名稱保持一致；TS 的 static class 可改為 namespace + 自由函式或保持 static class。
+- TS 檔案 `a/b/Foo.ts` 對應 `src/xbf/game/a/b/Foo.h/.cpp`（實際對照見 [port-map.md](port-map.md)）。類別名稱保持一致；TS 的 static class 可改為 namespace + 自由函式或保持 static class。
 - 以 `PlayerId`（`xbf::idOf(player)`）為 key 存玩家狀態，**不要**長期保存 `Player*`；需要時用 `xbf::findPlayer(id)` 取回（可能為 nullptr）。實體同理用 `ActorId` / `findActor`。
 - Script 用 `player.name` 當 key 的地方（Variable store、lastDamage 等），C++ 用 `xbf::nameOf(player)`。
 - 標頭使用 `#pragma once`，引用路徑用 `"xbf/..."`。C++20，不使用例外（`set_exceptions("none")`），不要 `throw`/`try`。原版 `try/catch` 吞錯的地方，改成事前檢查（例如 `isValid`）。
@@ -103,16 +79,3 @@ src/xbf/xray/           隊伍透視（另行實作，遊戲模組只需呼叫�
 | `Math.random()` / `Math.round` | `xbf::math::random()` / `xbf::math::jsRound()` |
 
 `player.getItemCooldown/startItemCooldown`：如原版有使用，自行以 tick 時間戳在 C++ 端模擬，或用 `runCommand`；在註解說明。
-
-## 建置與提交
-
-```bash
-cd D:/MELON/Projects/MCBE/XBlockFire/leviLamina
-export PATH="/c/Users/xigma0512/llvm22/bin:$PATH"
-xmake -y            # 必須輸出 build ok
-```
-
-- 每個階段完成且建置通過後提交一次。提交訊息格式（參考原專案 git log）：`type(scope): 中文描述`，可附條列 body，最後一行必須是
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`。type 用 feat/fix/refactor/docs/chore。
-- 不要提交 `build/`、`bin/`、`.xmake/`（已在 .gitignore）。
-- `/W4` 警告可接受，但不要有錯誤；新增 `.cpp` 會被 `src/**.cpp` 自動納入。

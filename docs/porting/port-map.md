@@ -1,4 +1,6 @@
-# XBlockFire 移植對照表 (TS -> C++)
+# 移植對照表（TS → C++）
+
+[← 回到移植資料](README.md)
 
 `scripts_addon/scripts/**` 每個 .ts 檔對應的 `leviLamina/src/xbf/**` C++ 檔案（`test*` 不移植）。
 
@@ -10,7 +12,7 @@
 | `event/GameEvent.ts` | `game/event/GameEvents.h` |
 | `main.ts` | `XBlockFire.cpp`<br>game/Game.cpp (init order) |
 | `modules/combat/InvincibilitySystem.ts` | `game/combat/InvincibilitySystem.h/cpp` |
-| `modules/combat/ItemManager.ts` | `game/combat/ItemManager.h/cpp` |
+| `modules/combat/ItemManager.ts` | 已移除：由 `game/combat/TeamArmor.h/cpp` 取代（直接產生染色皮革甲，不再需要存放裝甲的箱子） |
 | `modules/combat/area_effect/AreaEffectSystem.ts` | `game/combat/area_effect/AreaEffectSystem.h/cpp` |
 | `modules/combat/explosion/ExplosionDamage.ts` | `game/combat/explosion/ExplosionDamage.h` |
 | `modules/combat/explosion/ExplosionSystem.ts` | `game/combat/explosion/ExplosionSystem.h/cpp` |
@@ -133,10 +135,10 @@
 | `ui/form/shop/ShopTypes.d.ts` | `game/ui/form/shop/ShopTypes.h` |
 | `ui/hotbar/Hotbar.ts` | `game/ui/hotbar/Hotbar.h/cpp` |
 | `ui/hud/components/DebugInfo.ts` | `game/ui/hud/components/DebugInfo.h/cpp` |
-| `ui/hud/components/MatchScore.ts` | `game/ui/hud/components/MatchScore.h/cpp` |
+| `ui/hud/components/MatchScore.ts` | 已移除：由 `game/ui/hud/components/TopBar.h/cpp`（頂部計分列）取代 |
 | `ui/hud/components/PlayerList.ts` | `game/ui/hud/components/PlayerList.h/cpp` |
 | `ui/hud/components/RoomInfo.ts` | `game/ui/hud/components/RoomInfo.h/cpp` |
-| `ui/hud/components/SurvivalIcons.ts` | `game/ui/hud/components/SurvivalIcons.h/cpp` |
+| `ui/hud/components/SurvivalIcons.ts` | 已移除：存活人數改由頂部計分列（`TopBar`）顯示 |
 | `ui/hud/drivers/HudDriver.ts` | `game/ui/hud/drivers/HudDriver.h/cpp` |
 | `ui/hud/state/UiState.ts` | `game/ui/hud/state/UiState.h/cpp` |
 | `ui/hud/views/ActionView.ts` | `game/ui/hud/views/ActionView.h/cpp` |
@@ -156,10 +158,32 @@
 | `utils/others/Format.ts` | `game/util/Format.h/.cpp` |
 | `utils/others/Performance.ts` | `game/util/Performance.h/.cpp` |
 
+## 移植後新增的模組
+
+沒有對應的 TS 檔案：
+
+| C++ 檔案 | 內容 |
+|---|---|
+| `xray/TeamXray.h/cpp` | 隊伍透視與 C4 外框 |
+| `game/combat/TeamArmor.h/cpp` | 隊伍染色皮革甲 |
+| `game/combat/weapon/systems/gun/FirePrediction.h/cpp` | 客戶端預測開火 |
+| `game/combat/weapon/systems/gun/GunSlotGuard.h/cpp` | 把槍保持在固定格子（Q 換彈） |
+| `game/combat/weapon/systems/gun/WeaponSettings.h/cpp` | 設定檔 `weapon.json` |
+| `game/combat/weapon/systems/knife/KnifeSystem.h/cpp` | 近戰刀 |
+| `game/core/drops/DroppedWeapons.h/cpp` | 死亡掉落 |
+| `game/core/stats/MatchStats.h/cpp` | 戰績統計 |
+| `game/player/BotManager.h/cpp` | 測試機器人 |
+| `game/player/PlayerChat.h/cpp` | 聊天隊伍標示 |
+| `game/ui/form/shop/ShopForm.h/cpp` | 單頁商店 |
+| `game/ui/form/results/MatchResults.h/cpp` | 比賽結算頁面 |
+| `game/ui/hud/components/TopBar.h/cpp` | 頂部計分列 |
+| `game/ui/hud/components/KillFeed.h/cpp` | 擊殺訊息 |
+| `game/command/handlers/Bots.h/cpp`、`DebugWeapons.h/cpp` | 機器人與測試武器指令 |
+
 ## 備註
 
-- 未移植（依 PORTING.md 原則 2）：`AlliesMarker` 隊友綠色粒子迴圈（由 `src/xbf/xray` 取代）、`PlayerGhostManager`、`scripts/test*`。
+- 未移植（見[移植原則](README.md#原則)第 2 點）：`AlliesMarker`（由 `src/xbf/xray` 取代）、`PlayerGhostManager`、`scripts/test*`。
 - `modules/core/index.ts` 為空檔；模式註冊與 C4 階段 hook 在 `Game.cpp init()`（`registerBombPlantMode()` / `registerDeathmatchMode()`）。
-- 原版保留的行為：BombPlant 第一回合由 Idle 直接進入 Buying（跳過 PreRoundStart 的傳送、is_alive、隊伍 tag、護甲初始化），與 TS 一致；若遊戲內驗證確認為上游 bug，可在 `bombplant/Idle.cpp::on_exit` 補上同樣初始化。
+- PORT-FIX：原版第一回合由 Idle 直接進入 Buying，跳過傳送與存活狀態的初始化；現在和其他回合一樣先經過 PreRoundStart。
 - PORT-FIX：PreRoundStart 的 `saturation` 延遲效果以 PlayerId 重新取得玩家；空的出生點清單略過傳送；Deathmatch Action 的重生／清除商店物品計時器以 PlayerId 為 key 並於 on_exit／解構時全數清除。
 - 平台層新增：`xbf::closeAllForms(Player&)`（`api/Output.h`），對應 `uiManager.closeAllForms`。

@@ -19,7 +19,7 @@ export PATH="<LLVM 22 安裝目錄>/bin:$PATH"
 xmake -y
 ```
 
-看到 `build ok` 即完成，輸出在 `bin/xblockfire/`（`xblockfire.dll` 與 `manifest.json`）。
+xmake 選項 `target_type` 使用預設的 `server` 即可。看到 `build ok` 即完成，輸出在 `bin/xblockfire/`（`xblockfire.dll` 與 `manifest.json`）。
 
 ## 部署
 
@@ -27,10 +27,10 @@ xmake -y
 WORLD_SRC=<解壓後的 xblockfire.mcworld 目錄> scripts/deploy.sh <伺服器目錄>
 ```
 
-腳本會做以下事情：
+省略 `<伺服器目錄>` 時使用腳本內的預設路徑。腳本會做以下事情：
 
 1. 世界不存在時，把 `WORLD_SRC` 複製到 `worlds/xblockfire`（已存在就不動，只有第一次需要 `WORLD_SRC`）。
-2. 把 `packs/behavior_pack`、`packs/resource_pack` 安裝到世界內，並寫入 `world_behavior_packs.json`／`world_resource_packs.json`。
+2. 把 `packs/behavior_pack`、`packs/resource_pack` 安裝到世界內，並覆寫 `world_behavior_packs.json`／`world_resource_packs.json`（世界原本啟用的其他包會被取代）。
 3. 修改 `server.properties`：`level-name=xblockfire`、`texturepack-required=true`、`content-log-console-output-enabled=true`。
 4. 把 `bin/xblockfire/` 複製到 `mods/xblockfire`（舊版 LeviLamina 為 `plugins/xblockfire`）。
 
@@ -49,13 +49,16 @@ WORLD_SRC=<解壓後的 xblockfire.mcworld 目錄> scripts/deploy.sh <伺服器�
 src/xbf/XBlockFire.*        插件進入點（load / enable / disable）
 src/xbf/api/                平台抽象層：排程、事件 hook、封包、物品、實體、射線、側邊欄
 src/xbf/xray/               隊伍透視
-src/xbf/game/
-  combat/                   武器（槍、子彈、手榴彈、刀）、爆炸、燃燒區域、無敵時間
+src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關閉順序）
+  combat/                   武器（槍、子彈、投擲物、刀）、爆炸、燃燒區域、隊伍裝甲、無敵時間
   core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、死亡掉落、戰績統計
-  player/                   隊伍成員、死亡處理、大廳物品、測試機器人
+  player/                   隊伍成員、死亡處理、聊天、大廳物品、測試機器人
   ui/                       HUD、頂部計分列、擊殺訊息、快捷欄、表單（商店、比賽結算、大廳選單）
   command/                  指令
+  event/                    遊戲事件（玩家死亡、開槍）
+  world/                    地圖註冊、世界規則
   settings/                 遊戲常數、地圖、語言
+  util/                     格式、語言、屬性等共用工具
 packs/behavior_pack/        行為包（原附加包的行為包，已移除腳本模組）
 packs/resource_pack/        資源包
 tools/rp/                   資源包產生工具
@@ -63,7 +66,7 @@ scripts/deploy.sh           部署到本機 BDS
 docs/                       文件
 ```
 
-`src/xbf/api/` 把 LeviLamina／BDS 的 API 包裝成接近 Script API 的介面（例如 `events::itemUse()`、`scheduler().runInterval()`），遊戲邏輯只依賴這一層。
+`src/xbf/api/` 把 LeviLamina／BDS 的 API 包裝成接近 Script API 的介面（例如 `events::itemUse()`、`scheduler().runInterval()`），遊戲邏輯只依賴這一層。各功能的運作方式見[技術說明](TECHNICAL.md)，可調整的數值見[設定說明](CONFIGURATION.md)。
 
 ## 資源包產生工具
 
@@ -73,7 +76,7 @@ docs/                       文件
 |---|---|
 | `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、擊殺訊息）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火與揮刀的動畫控制器 |
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫：`animations/xbf_gun.animation.json`、`animation_controllers/xbf_gun_fpp…`、`attachables/gun/*.json`，並在 `models/entity/gun/*.geo.json` 加上外層骨架 |
-| `gen_grenades.py` | 破片手雷與燃燒彈的模型、貼圖、圖示、實體與手持設定（模型為本專案原創，沒有使用外部素材） |
+| `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖） |
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店與比賽結算頁面（`xbf_shop_*`） |
 | `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換） |
 
@@ -81,7 +84,7 @@ docs/                       文件
 # 在專案根目錄執行
 python tools/rp/gen_rp.py
 python tools/rp/gen_gun_anim.py
-python tools/rp/gen_grenades.py
+python tools/rp/gen_item_models.py
 python tools/rp/gen_shop_form.py
 python tools/rp/gen_dropped_gun.py packs/resource_pack
 ```
@@ -98,6 +101,8 @@ python tools/rp/gen_dropped_gun.py packs/resource_pack
 ### 測試機器人
 
 `/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。它們不會移動或攻擊，死亡 1 秒後自動重生（比賽中會和玩家一樣觀戰到下一回合）。插件停用或伺服器關閉時會自動移除。
+
+一次最多新增 16 個，名稱依序為 `Bot1`、`Bot2`…；`bot.list` 列出、`bot.remove <名稱>` 移除、`bot.clear` 全部移除。完整指令見 [README · 指令](../README.md#指令)。
 
 ### 在比賽外測試武器
 
@@ -140,8 +145,4 @@ type(scope): 中文描述
 
 ## 移植資料
 
-本專案是從 Script API 版本（`scripts_addon`）移植而來：
-
-- [移植約定](PORTING.md)：移植時遵守的原則（忠實移植、`PORT-FIX` 註解等）。
-- [移植對照](port-map.md)：TypeScript 檔案與 C++ 檔案的對照。
-- [`port-spec/`](port-spec/)：原版各模組的行為規格，以及 LeviLamina API 筆記。
+本專案是從 Script API 版本（`scripts_addon`）移植而來。移植原則、API 對照、檔案對照與原版規格都放在 [`docs/porting/`](porting/README.md)，屬於歷史資料，現況以程式碼為準。
