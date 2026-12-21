@@ -77,7 +77,7 @@ void despawn(ActorId id, bool removeActor) {
 }
 
 // false when nothing could be put on the ground
-bool dropGun(ItemStack const& gunItem, Vec3 const& pos, std::optional<int> despawnTicks) {
+bool dropGun(ItemStack const& gunItem, Vec3 const& pos, float yaw, std::optional<int> despawnTicks) {
     auto actor = ActorManager::getActor(gunItem);
     if (!actor) return false;
     int index = 0;
@@ -90,6 +90,7 @@ bool dropGun(ItemStack const& gunItem, Vec3 const& pos, std::optional<int> despa
         xbf::logger().error("DroppedWeapons: failed to spawn {}", kGunEntity);
         return false;
     }
+    setRotation(*entity, Vec2{0.0f, yaw}); // lies still on the ground, pointing where it fell
     setProperty(*entity, kGunIndex, index);
     gGround[actorIdOf(*entity)] = Ground{gunItem, expiryFor(despawnTicks)};
     return true;
@@ -133,7 +134,7 @@ void tryPickupGun(Player& player, ActorId entityId) {
     if (GunSlotGuard::homeSlot(hotbar.items[*home])) {
         std::optional<int> ttl;
         if (expire) ttl = static_cast<int>(expire > scheduler().currentTick() ? expire - scheduler().currentTick() : 1);
-        if (!dropGun(hotbar.items[*home], location(player), ttl)) return;
+        if (!dropGun(hotbar.items[*home], location(player), rotation(player).y, ttl)) return;
     }
     despawn(entityId, false);
     hotbar.items[*home] = gunItem;
@@ -207,7 +208,7 @@ void dropOnDeath(Player& deadPlayer, std::optional<int> despawnTicks) {
     // one gun: the primary, else the secondary
     for (int slot : {0, 1}) {
         if (GunSlotGuard::homeSlot(hotbar.items[slot])) {
-            dropGun(hotbar.items[slot], pos, despawnTicks);
+            dropGun(hotbar.items[slot], pos, rotation(deadPlayer).y, despawnTicks);
             break;
         }
     }

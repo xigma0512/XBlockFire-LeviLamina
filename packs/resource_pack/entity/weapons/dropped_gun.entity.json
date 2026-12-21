@@ -3,7 +3,9 @@
   "minecraft:client_entity": {
     "description": {
       "identifier": "xblockfire:dropped_gun",
-      "materials": { "default": "entity_alphatest" },
+      "materials": {
+        "default": "entity_alphatest"
+      },
       "textures": {
         "glock17": "textures/models/gun/glock17",
         "deagle": "textures/models/gun/deagle",
@@ -22,13 +24,13 @@
         "p90": "geometry.dropped_p90",
         "sg200": "geometry.dropped_sg200"
       },
-      "animations": { "spin": "animation.dropped_gun.spin" },
       "scripts": {
-        "scale": "q.property('xblockfire:gun_index') == 1 ? 0.35 : (q.property('xblockfire:gun_index') == 2 ? 1.3 : (q.property('xblockfire:gun_index') == 3 ? 1.2 : (q.property('xblockfire:gun_index') == 4 ? 0.55 : (q.property('xblockfire:gun_index') == 5 ? 0.7 : (q.property('xblockfire:gun_index') == 6 ? 1.1 : 1.2)))))",
-        "animate": ["spin"]
+        "scale": "q.property('xblockfire:gun_index') == 1 ? 0.35 : (q.property('xblockfire:gun_index') == 2 ? 1.3 : (q.property('xblockfire:gun_index') == 3 ? 1.2 : (q.property('xblockfire:gun_index') == 4 ? 0.55 : (q.property('xblockfire:gun_index') == 5 ? 0.7 : (q.property('xblockfire:gun_index') == 6 ? 1.1 : 1.2)))))"
       },
       "render_controllers": [
-        { "controller.render.xbf_dropped_gun": "q.property('xblockfire:gun_index') > 0" }
+        {
+          "controller.render.xbf_dropped_gun": "q.property('xblockfire:gun_index') > 0"
+        }
       ]
     }
   }
