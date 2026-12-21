@@ -29,6 +29,7 @@ XBlockFire 的設定分成兩種：
 | 欄位 | 預設 | 說明 |
 |---|---|---|
 | `clientPredictedFire` | `true` | 自動武器與霰彈槍的第一發槍聲由客戶端立即播放。`false` 時所有槍聲都由伺服器送出 |
+| `preciseTiming` | `true` | 射速、舉槍、換彈與揮刀以 0.01 秒為單位計時。如果伺服器卡頓可改成 `false`，回到每 tick（0.05 秒）計算一次；數值設定不用改 |
 | `knife.damage` | `13` | 刀每一下的傷害（套用護甲前；玩家血量 40），最小 0 |
 | `knife.range` | `1.5` | 刀的攻擊距離（從眼睛到對方碰撞箱，格），可設定 0.5–4 |
 | `knife.attacksPerSecond` | `2.0` | 按住右鍵時每秒攻擊次數，可設定 0.5–20 |
@@ -70,16 +71,16 @@ XBlockFire 的設定分成兩種：
 
 | 檔案 | 內容 |
 |---|---|
-| `src/xbf/game/settings/Config.h` | 自動開始的最少人數（`AUTO_START_MIN_PLAYER`，10）、語言、除錯模式（`DEBUG`，預設開啟：在側邊欄顯示 TPS 與 MSPT） |
+| `src/xbf/game/settings/Config.h` | 自動開始的最少人數（`AUTO_START_MIN_PLAYER`，10）、語言、除錯模式（`DEBUG`，預設開啟：在側邊欄顯示 TPS、MSPT 與槍械時鐘的 Hz，正常為 100） |
 | `src/xbf/game/combat/TeamArmor.cpp` | 兩隊皮革裝甲的染色（進攻方 `#FBAC2D`、防守方 `#3AB3DA`） |
 | `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（大廳等待 20 秒、購買 10 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 6 秒）、勝利回合數（5）與換邊回合（第 4 回合後） |
 | `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 10、20、33、40；4:4 決勝局為 40（見下方說明） |
 | `src/xbf/game/core/mode/deathmatch/DeathmatchConfig.h` | 死鬥時間（10 分鐘）、勝利擊殺數（50）、重生等待（5 秒）、投擲物補充間隔（30 秒）、護甲等級 |
 | `src/xbf/game/ui/form/shop/ShopCatalog.cpp` | 商店商品：點數價格、放置格子、投擲物攜帶上限 |
-| `src/xbf/game/combat/weapon/systems/ItemRaise.cpp` | 投擲物、刀、C4 的舉起時間（`RAISE_TICKS`，8 tick） |
+| `src/xbf/game/combat/weapon/systems/ItemRaise.cpp` | 投擲物、刀、C4 的舉起時間（`RAISE_MS`，400 毫秒） |
 | `src/xbf/game/combat/weapon/config/gun/GunConfigs.cpp` | 槍械數值：重量（移動速度）、舉槍時間、彈匣、射擊模式與射速、後座力、各距離各部位傷害、換彈時間、擴散 |
 
-時間單位都是 tick（1 秒 = 20 tick）。
+時間單位是 tick（1 秒 = 20 tick）；`GunConfigs.cpp` 與 `ItemRaise.cpp` 例外，單位是毫秒，以 10 為一格。
 
 ### 商店價格（點數）
 
@@ -117,10 +118,10 @@ XBlockFire 的設定分成兩種：
 | Deagle | 遠 | 1.20／1.20／1.20 | 1.20／1.20／1.20 | 身體 3 發、爆頭 2 發；移動時很不準 |
 | AK47 | 均衡 | 0.60／0.75／2.70 | 0.60／0.60／0.60 | 爆頭 3 發（遠距離 4 發） |
 | M4A4 | 均衡 | 0.60／0.60／2.20 | 0.60／0.60／0.70 | 比 AK47 準，單發傷害較低 |
-| MDR | 均衡 | 0.60／0.60／1.60 | 0.60／0.60／0.60 | 三連發，至少要按兩次才能擊殺 |
-| M249 | 均衡 | 0.40／0.90／4.70 | 0.40／0.40／0.50 | 100 發；移動最慢、舉槍 1.2 秒、換彈 4.5 秒，站著掃射不準 |
+| MDR | 均衡 | 0.56／0.56／1.56 | 0.56／0.56／0.56 | 三連發，至少要按兩次才能擊殺 |
+| M249 | 均衡 | 0.44／0.99／5.28 | 0.44／0.44／0.55 | 100 發；移動最慢、舉槍 1.2 秒、換彈 4.5 秒，站著掃射不準 |
 | UMP45 | 近 | 0.45／1.20／– | 0.45／1.05／3.60 | 身體 4 發 |
-| P90 | 近 | 0.40／0.90／– | 0.40／0.90／3.50 | 50 發，移動中仍然準 |
+| P90 | 近 | 0.40／1.04／– | 0.40／1.04／– | 50 發，移動中仍然準 |
 | SG200 | 近 | 0.80／–／– | 0／–／– | 蹲下貼近時一發（有護甲要 2 發），6 發彈匣 |
 | Sawed-off | 近 | 0.40／–／– | 0.40／–／– | 只有 2 發，兩發都要命中才能擊殺，移動快 |
 | SSG 08 | 遠 | 1.20／1.20／1.20 | 同左 | 爆頭一發（重型護甲也是），身體 2 發；移動中不準 |

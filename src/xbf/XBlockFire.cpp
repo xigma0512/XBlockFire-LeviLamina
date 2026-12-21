@@ -1,6 +1,7 @@
 #include "xbf/XBlockFire.h"
 
 #include "xbf/api/Events.h"
+#include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/Game.h"
 
@@ -30,6 +31,7 @@ bool XBlockFire::enable() {
 bool XBlockFire::disable() {
     events::runOnTickThread([] {
         game::shutdown();
+        preciseClock::setFine(false); // gives the 1 ms Windows timer back
         events::stopTicking();
     });
     events::uninstall();

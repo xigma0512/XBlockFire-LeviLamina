@@ -29,7 +29,7 @@ struct GunConfigType {
     } item;
     double       weight;
     GunTypeEnum  gunTypeId;
-    int          raiseTime;
+    int          raiseTime; // ms, like every time below; steps of 10 ms (PreciseClock.h)
     struct {
         int ammo;
         int count;
@@ -39,7 +39,7 @@ struct GunConfigType {
         bool         releaseToFire;
         int          bulletSpread;
         int          rate;
-        int          burstCount    = 1; // Burst mode: shots per press, `burstInterval` ticks apart
+        int          burstCount    = 1; // Burst mode: shots per press, `burstInterval` ms apart
         int          burstInterval = 0;
         bool         silenced      = false; // quiet shot, no tracer
         bool         customScope   = false; // zoom and overlay by ScopeSystem (the AWP has the vanilla spyglass's)

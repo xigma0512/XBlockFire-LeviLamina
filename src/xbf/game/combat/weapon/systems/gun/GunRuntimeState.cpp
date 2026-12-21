@@ -1,5 +1,7 @@
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 
+#include "xbf/api/PreciseClock.h"
+
 namespace xbf::game {
 
 // Fire
@@ -73,7 +75,7 @@ std::optional<ReloadSession> GunRuntimeState::cancelReload(PlayerId playerId) {
 
     auto session = *state.reloadSession;
     mClearRun(session.timeoutTaskId);
-    mClearRun(session.progressTaskId);
+    mClearTickRun(session.progressTaskId);
     state.reloadSession.reset();
     deleteIfEmpty(playerId);
     return session;
@@ -82,7 +84,7 @@ std::optional<ReloadSession> GunRuntimeState::cancelReload(PlayerId playerId) {
 std::optional<ReloadSession> GunRuntimeState::completeReload(PlayerId playerId) {
     auto& state   = get(playerId);
     auto  session = state.reloadSession;
-    if (session) mClearRun(session->progressTaskId);
+    if (session) mClearTickRun(session->progressTaskId);
 
     state.reloadSession.reset();
     deleteIfEmpty(playerId);
@@ -92,7 +94,7 @@ std::optional<ReloadSession> GunRuntimeState::completeReload(PlayerId playerId) 
 // Raise
 void GunRuntimeState::setRaiseDuration(PlayerId playerId, int duration) { get(playerId).raiseDuration = duration; }
 
-bool GunRuntimeState::isRaiseComplete(PlayerId playerId, int remainingCooldown) {
+bool GunRuntimeState::isRaiseComplete(PlayerId playerId, std::int64_t remainingCooldown) {
     auto& state = get(playerId);
     if (!state.raiseDuration) return true;
     if (remainingCooldown > 0) return false;
@@ -128,7 +130,10 @@ void GunRuntimeState::deleteIfEmpty(PlayerId playerId) {
 }
 
 GunRuntimeState& gunRuntimeState() {
-    static GunRuntimeState state([](TaskId taskId) { scheduler().clearRun(taskId); });
+    static GunRuntimeState state(
+        [](TaskId taskId) { preciseClock::scheduler().clearRun(taskId); },
+        [](TaskId taskId) { scheduler().clearRun(taskId); }
+    );
     return state;
 }
 

@@ -38,6 +38,7 @@ target("xblockfire")
         set_toolchains("clang-cl")
     end
     add_packages("levilamina")
+    add_syslinks("winmm") -- timeBeginPeriod (PreciseClock.cpp)
     set_kind("shared")
     set_languages("c++20")
     set_symbols("debug")

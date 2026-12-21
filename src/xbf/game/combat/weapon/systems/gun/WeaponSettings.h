@@ -11,9 +11,11 @@ struct Knife {
 };
 
 struct Config {
-    int version = 4;
+    int version = 5;
     // Client-predicted fire sound / kick for the first shot of each press (FirePrediction.h).
     bool  clientPredictedFire = true;
+    // Fire rate, raise, reload and knife in steps of 10 ms (PreciseClock.h); false = whole server ticks (50 ms).
+    bool  preciseTiming = true;
     Knife knife{};
 };
 

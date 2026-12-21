@@ -26,7 +26,7 @@ cat > "$WORLD_DIR/world_behavior_packs.json" <<'JSON'
 JSON
 cat > "$WORLD_DIR/world_resource_packs.json" <<'JSON'
 [
-  { "pack_id": "c0b3637a-e214-4d7e-881b-6b2ecf9b209b", "version": [2, 17, 0] }
+  { "pack_id": "c0b3637a-e214-4d7e-881b-6b2ecf9b209b", "version": [2, 17, 1] }
 ]
 JSON
 

@@ -5,6 +5,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
+#include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/components/gun/GunMagazineComponent.h"
@@ -59,21 +60,23 @@ private:
         if (!reloadComp) return cancelReload();
 
         int      reloadTime = reloadComp->reload_time;
-        uint64_t startTick  = scheduler().currentTick();
+        auto     startMs    = preciseClock::nowMs();
         PlayerId id         = mPlayerId;
 
         gunRuntimeState().stopFiring(id);
 
         TaskId progressBarTaskId = scheduler().runInterval(
-            [id, startTick, reloadTime] {
+            [id, startMs, reloadTime] {
                 auto* p = findPlayer(id);
                 if (!p) return;
-                setActionBar(*p, progressBar(reloadTime, (double)(scheduler().currentTick() - startTick), 30));
+                setActionBar(*p, progressBar(reloadTime, (double)(preciseClock::nowMs() - startMs), 30));
             },
             1
         );
 
-        TaskId timeoutTaskId = scheduler().runTimeout([id, actor] { PlayerReload(id).finishReload(actor); }, reloadTime);
+        TaskId timeoutTaskId = preciseClock::scheduler().runTimeout(
+            [id, actor] { PlayerReload(id).finishReload(actor); }, preciseClock::steps(reloadTime)
+        );
 
         gunRuntimeState().setReloadSession(
             id,

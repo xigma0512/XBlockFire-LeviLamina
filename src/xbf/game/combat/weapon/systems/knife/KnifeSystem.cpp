@@ -6,7 +6,7 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Raycast.h"
-#include "xbf/api/Scheduler.h"
+#include "xbf/api/PreciseClock.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
@@ -37,7 +37,7 @@ constexpr const char* kMissSound = "game.player.attack.nodamage";
 
 struct State {
     TaskId holdTask = kNoTask;
-    double nextAt   = 0; // first tick (fractional) the next attack may happen
+    double nextAt   = 0; // first clock step (fractional) the next attack may happen
 };
 
 Subs                                 gSubs;
@@ -120,13 +120,13 @@ bool canAttack(Player& player) {
         && ItemRaise::isRaised(player);
 }
 
-// One swing if the attack interval has passed. Holding keeps a fractional schedule so e.g. 3/s really is 3 per 20
-// ticks (7, 7, 6) instead of rounding every interval up.
+// One swing if the attack interval has passed. Holding keeps a fractional schedule, so e.g. 3/s does not round every
+// interval up.
 void trySwing(Player& player) {
     if (!canAttack(player)) return;
     auto&  state  = gStates[idOf(player)];
-    double now    = (double)scheduler().currentTick();
-    double period = 20.0 / settings().attacksPerSecond;
+    double now    = (double)preciseClock::scheduler().currentTick();
+    double period = 1000.0 / preciseClock::STEP_MS / settings().attacksPerSecond;
     if (now + 1e-6 < state.nextAt) return;
     double base  = now - state.nextAt < 1.0 ? state.nextAt : now;
     state.nextAt = base + period;
@@ -145,7 +145,7 @@ void trySwing(Player& player) {
 void stopHold(PlayerId id) {
     auto it = gStates.find(id);
     if (it == gStates.end() || it->second.holdTask == kNoTask) return;
-    scheduler().clearRun(it->second.holdTask);
+    preciseClock::scheduler().clearRun(it->second.holdTask);
     it->second.holdTask = kNoTask;
 }
 
@@ -153,7 +153,7 @@ void startHold(Player& player) {
     PlayerId id    = idOf(player);
     auto&    state = gStates[id];
     if (state.holdTask != kNoTask) return;
-    state.holdTask = scheduler().runInterval(
+    state.holdTask = preciseClock::scheduler().runInterval(
         [id] {
             Player* p = findPlayer(id);
             if (!p) {
@@ -191,7 +191,7 @@ void init() {
 void shutdown() {
     gSubs.clear();
     for (auto& [id, state] : gStates)
-        if (state.holdTask != kNoTask) scheduler().clearRun(state.holdTask);
+        if (state.holdTask != kNoTask) preciseClock::scheduler().clearRun(state.holdTask);
     gStates.clear();
 }
 

@@ -5,7 +5,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
-#include "xbf/api/Scheduler.h"
+#include "xbf/api/PreciseClock.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/components/gun/GunRaiseComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
@@ -21,21 +21,20 @@
 namespace xbf::game::GunRaiseSystem {
 
 namespace {
-constexpr int DEFAULT_RAISE_TIME = 8;
+constexpr int DEFAULT_RAISE_TIME = 400; // ms
 
 Subs gSubs;
 
 // Simulation of player.startItemCooldown / getItemCooldown for the 'xblockfire:raise_gun' category: no item declares
-// the cooldown component, so the cooldown is purely server tracked (end tick per player).
-std::unordered_map<PlayerId, uint64_t> gRaiseCooldownEnd;
+// the cooldown component, so the cooldown is purely server tracked (end time per player, ms).
+std::unordered_map<PlayerId, int64_t> gRaiseCooldownEnd;
 
-void startItemCooldown(PlayerId id, int ticks) { gRaiseCooldownEnd[id] = scheduler().currentTick() + (uint64_t)ticks; }
+void startItemCooldown(PlayerId id, int ms) { gRaiseCooldownEnd[id] = preciseClock::nowMs() + ms; }
 
-int getItemCooldown(PlayerId id) {
+int64_t getItemCooldown(PlayerId id) {
     auto it = gRaiseCooldownEnd.find(id);
     if (it == gRaiseCooldownEnd.end()) return 0;
-    uint64_t now = scheduler().currentTick();
-    return it->second > now ? (int)(it->second - now) : 0;
+    return std::max<int64_t>(it->second - preciseClock::nowMs(), 0);
 }
 
 int getRaiseTime(ItemActor const& gunActor) {

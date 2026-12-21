@@ -1,6 +1,7 @@
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 
 #include "xbf/XBlockFire.h"
+#include "xbf/api/PreciseClock.h"
 #include "xbf/api/Server.h"
 
 #include "ll/api/Config.h"
@@ -22,9 +23,10 @@ void load() {
     k.range            = std::clamp(k.range, 0.5, 4.0);
     k.attacksPerSecond = std::clamp(k.attacksPerSecond, 0.5, 20.0);
     k.moveSpeed        = std::clamp(k.moveSpeed, 0.01, 1.0);
+    preciseClock::setFine(gConfig.preciseTiming);
     xbf::logger().info(
-        "Weapon: client-predicted fire={}, knife damage={} range={} rate={}/s speed={}", gConfig.clientPredictedFire,
-        k.damage, k.range, k.attacksPerSecond, k.moveSpeed
+        "Weapon: client-predicted fire={}, precise timing={}, knife damage={} range={} rate={}/s speed={}", gConfig.clientPredictedFire,
+        gConfig.preciseTiming, k.damage, k.range, k.attacksPerSecond, k.moveSpeed
     );
 }
 

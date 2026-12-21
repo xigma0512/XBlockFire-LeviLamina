@@ -19,18 +19,21 @@ using ClearRun = std::function<void(TaskId)>;
 struct PendingReleaseFire {
     std::shared_ptr<ItemActor> actor;
     FireModeEnum               fireMode;
-    int                        fireRate;
+    int                        fireRate; // ms
 };
 
 struct ReloadSession {
-    TaskId                     timeoutTaskId;
-    TaskId                     progressTaskId;
+    TaskId                     timeoutTaskId;  // preciseClock::scheduler()
+    TaskId                     progressTaskId; // scheduler()
     std::optional<std::string> reloadSound;
 };
 
+// The tasks run on the precise clock, except the reload's progress bar.
 class GunRuntimeState {
 public:
-    explicit GunRuntimeState(ClearRun clearRun) : mClearRun(std::move(clearRun)) {}
+    GunRuntimeState(ClearRun clearPrecise, ClearRun clearTick)
+    : mClearRun(std::move(clearPrecise)),
+      mClearTickRun(std::move(clearTick)) {}
 
     // Fire
     bool isFireCoolingDown(PlayerId playerId);
@@ -55,7 +58,7 @@ public:
 
     // Raise
     void setRaiseDuration(PlayerId playerId, int duration);
-    bool isRaiseComplete(PlayerId playerId, int remainingCooldown);
+    bool isRaiseComplete(PlayerId playerId, std::int64_t remainingCooldown);
     void clearRaiseDuration(PlayerId playerId);
 
     // State control
@@ -76,6 +79,7 @@ private:
     void            deleteIfEmpty(PlayerId playerId);
 
     ClearRun                                       mClearRun;
+    ClearRun                                       mClearTickRun;
     std::unordered_map<PlayerId, GunPlayerState>   mPlayers;
 };
 

@@ -8,6 +8,7 @@
 #include "xbf/game/util/Property.h"
 #include "mc/world/actor/player/Player.h"
 
+#include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/Combat.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
@@ -123,6 +124,7 @@ void shutdown() {
     UiStateManager::clearState();
     resetVariables();
     scheduler().clearAll();
+    preciseClock::scheduler().clearAll();
 }
 
 } // namespace xbf::game

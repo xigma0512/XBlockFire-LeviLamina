@@ -606,11 +606,11 @@ desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{thir
 
 # Client-predicted gun fire (see src/xbf/game/combat/weapon/systems/gun/FirePrediction.h): the shooter's own client
 # plays the fire sound for the first shot the moment the trigger is pressed. player:predict_gun (server-synced enum)
-# names the gun a press would really fire now, or "none"; timing mirrors GunConfigs (fire mode / rate in ticks).
-GUNS = {  # id: (mode, fire rate ticks)   mode: auto | semi | release
+# names the gun a press would really fire now, or "none"; timing mirrors GunConfigs (fire mode / rate; 1 here = 50 ms).
+GUNS = {  # id: (mode, fire rate in 50 ms)   mode: auto | semi | release
     "glock17": ("server", 3), "deagle": ("server", 12), "ak47": ("auto", 3), "m4a4": ("auto", 2),
-    "awp": ("release", 20), "p90": ("auto", 2), "sg200": ("semi", 16),
-    "ump45": ("auto", 3), "skorpion": ("auto", 2), "m249": ("auto", 2),
+    "awp": ("release", 20), "p90": ("auto", 1.6), "sg200": ("semi", 16),
+    "ump45": ("auto", 3), "skorpion": ("auto", 2), "m249": ("auto", 2.2),
     "usp_s": ("server", 4), "mdr": ("server", 10), "sawed_off": ("server", 8), "ssg08": ("release", 24),
 }
 desc.setdefault("sound_effects", {})

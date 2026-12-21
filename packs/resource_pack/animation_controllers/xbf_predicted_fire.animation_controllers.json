@@ -71,7 +71,7 @@
           ],
           "transitions": [
             {
-              "default": "query.state_time >= 0.1 && !query.is_using_item"
+              "default": "query.state_time >= 0.08 && !query.is_using_item"
             }
           ]
         },
@@ -119,7 +119,7 @@
           ],
           "transitions": [
             {
-              "default": "query.state_time >= 0.1 && !query.is_using_item"
+              "default": "query.state_time >= 0.11 && !query.is_using_item"
             }
           ]
         }

@@ -54,7 +54,7 @@ std::string fireableGun(Player& player) {
     // Guns that are tapped quickly (pistols, burst, Sawed-off) are not predicted either: rapid taps land on the cooldown
     // edge, where the server cannot tell whether the client predicted (doubled or lost sounds), so the shooter gets the
     // server's sound. Keep in step with the "server" guns in tools/rp/gen_rp.py.
-    constexpr int kSlowestTap = 12;
+    constexpr int kSlowestTap = 600; // ms
     if (fire->fire_mode != FireModeEnum::FullyAuto && fire->fire_rate <= kSlowestTap) return kNone;
     auto* magazine = actor->getComponent<GunMagazineComponent>();
     if (!magazine || magazine->ammo <= 0) return kNone;

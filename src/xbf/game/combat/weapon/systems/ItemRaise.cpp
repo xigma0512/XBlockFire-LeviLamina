@@ -4,7 +4,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
-#include "xbf/api/Scheduler.h"
+#include "xbf/api/PreciseClock.h"
 #include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
@@ -20,7 +20,7 @@
 namespace xbf::game::ItemRaise {
 
 namespace {
-constexpr int         RAISE_TICKS            = 8; // like the pistols
+constexpr int         RAISE_MS               = 400; // like the pistols
 constexpr const char* C4_ITEM_ID             = "xblockfire:c4";
 constexpr const char* GRENADE_RAISE_SOUND_ID = "xblockfire.raise.grenade";
 
@@ -45,7 +45,7 @@ void setRaised(Player& player, bool raised) {
 void onSlotChange(Player& player, int newSlot) {
     PlayerId id    = idOf(player);
     auto&    state = gStates[id];
-    if (state.task != kNoTask) scheduler().clearRun(state.task);
+    if (state.task != kNoTask) preciseClock::scheduler().clearRun(state.task);
     state = State{newSlot, kNoTask};
 
     auto const& item    = getSlot(player, newSlot);
@@ -54,14 +54,14 @@ void onSlotChange(Player& player, int newSlot) {
     setRaised(player, !raise);
     if (!raise) return;
 
-    state.task = scheduler().runTimeout(
+    state.task = preciseClock::scheduler().runTimeout(
         [id] {
             gStates[id].task = kNoTask;
             if (auto* p = findPlayer(id)) setRaised(*p, true);
         },
-        RAISE_TICKS
+        preciseClock::steps(RAISE_MS)
     );
-    GunFireCooldownView::startRaise(player, RAISE_TICKS);
+    GunFireCooldownView::startRaise(player, RAISE_MS);
     if (grenade) Sound::playTo(GRENADE_RAISE_SOUND_ID, player);
 }
 } // namespace
@@ -73,7 +73,7 @@ void init() {
     gSubs.add(events::playerLeave(), [](Player& player) {
         auto it = gStates.find(idOf(player));
         if (it == gStates.end()) return;
-        if (it->second.task != kNoTask) scheduler().clearRun(it->second.task);
+        if (it->second.task != kNoTask) preciseClock::scheduler().clearRun(it->second.task);
         gStates.erase(it);
     });
 }
@@ -81,7 +81,7 @@ void init() {
 void shutdown() {
     gSubs.clear();
     for (auto& [id, state] : gStates)
-        if (state.task != kNoTask) scheduler().clearRun(state.task);
+        if (state.task != kNoTask) preciseClock::scheduler().clearRun(state.task);
     gStates.clear();
 }
 

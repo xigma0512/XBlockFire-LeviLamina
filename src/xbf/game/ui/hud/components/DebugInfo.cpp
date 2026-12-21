@@ -1,5 +1,6 @@
 #include "xbf/game/ui/hud/components/DebugInfo.h"
 
+#include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/settings/Config.h"
 #include "xbf/game/util/FormatCode.h"
@@ -29,7 +30,8 @@ std::vector<std::string> format() {
         updatedAt = now;
         line      = cat(
             FC::Gray, "TPS: ", FC::Green, toFixed(Performance::tps(), 1), " ",
-            FC::Gray, "MSPT: ", FC::Yellow, toFixed(Performance::mspt(), 1)
+            FC::Gray, "MSPT: ", FC::Yellow, toFixed(Performance::mspt(), 1), " ",
+            FC::Gray, "Hz: ", FC::Aqua, toFixed(preciseClock::rate(), 0) // weapon clock
         );
     }
     return {"", line}; // spacer first
