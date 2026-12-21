@@ -37,8 +37,8 @@ void stopSound(Player& player, std::string const& id);
 using MolangFloats = std::vector<std::pair<std::string, float>>; // e.g. {"variable.width", 0.2f}
 // dimension.spawnParticle(id, pos) -> every player in that dimension
 void spawnParticle(int dimId, std::string const& id, Vec3 const& pos, MolangFloats const& vars = {});
-// player.spawnParticle(id, pos) -> only this player
-void spawnParticleFor(Player& player, std::string const& id, Vec3 const& pos, MolangFloats const& vars = {});
+// player.spawnParticle(id, pos) -> only these players (one packet object for all: variables are slow to encode)
+void spawnParticleFor(std::vector<Player*> const& players, std::string const& id, Vec3 const& pos, MolangFloats const& vars = {});
 
 // player.onScreenDisplay / @minecraft/server-ui uiManager.closeAllForms(player): closes any open form on the client.
 void closeAllForms(Player& player);
