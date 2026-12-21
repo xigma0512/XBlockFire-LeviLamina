@@ -24,7 +24,7 @@ namespace xbf::game {
 namespace {
 
 constexpr const char* C4_ITEM_ID       = "xblockfire:c4";
-constexpr int         C4_PLANTING_TIME = 4 * 20;
+constexpr int         C4_PLANTING_TIME = 70; // 3.5 s, same as use_duration in items/c4.json
 
 constexpr const char* C4_PLANTED_SOUND_ID          = "xblockfire.c4_planted";
 constexpr const char* PLANTING_SELF_SOUND_ID       = "xblockfire.planting.self";
