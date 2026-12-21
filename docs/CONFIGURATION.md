@@ -68,7 +68,7 @@ XBlockFire 的設定分成兩種：
 |---|---|
 | `src/xbf/game/settings/Config.h` | 自動開始的最少人數（`AUTO_START_MIN_PLAYER`）、語言、除錯模式 |
 | `src/xbf/game/combat/TeamArmor.cpp` | 兩隊皮革裝甲的染色（進攻方 `#FBAC2D`、防守方 `#3AB3DA`） |
-| `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（等待 20 秒、購買 20 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 10 秒）、勝利回合數（5）與換邊回合（第 4 回合後） |
+| `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（大廳等待 20 秒、購買 10 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 10 秒）、勝利回合數（5）與換邊回合（第 4 回合後） |
 | `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 10、20、33、40；4:4 決勝局為 40（見下方說明） |
 | `src/xbf/game/core/mode/deathmatch/DeathmatchConfig.h` | 死鬥時間（10 分鐘）、勝利擊殺數（50）、重生等待（5 秒）、投擲物補充間隔（30 秒）、護甲等級 |
 | `src/xbf/game/ui/form/shop/ShopCatalog.cpp` | 商店商品：點數價格、放置格子、投擲物攜帶上限 |

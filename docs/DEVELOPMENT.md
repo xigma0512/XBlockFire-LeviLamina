@@ -53,7 +53,7 @@ src/xbf/game/
   combat/                   武器（槍、子彈、手榴彈、刀）、爆炸、燃燒區域、無敵時間
   core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、死亡掉落、戰績統計
   player/                   隊伍成員、死亡處理、大廳物品、測試機器人
-  ui/                       HUD、頂部計分列、快捷欄、表單（商店、比賽結算、大廳選單）
+  ui/                       HUD、頂部計分列、擊殺訊息、快捷欄、表單（商店、比賽結算、大廳選單）
   command/                  指令
   settings/                 遊戲常數、地圖、語言
 packs/behavior_pack/        行為包（原附加包的行為包，已移除腳本模組）
@@ -71,7 +71,7 @@ docs/                       文件
 
 | 腳本 | 產生的檔案 |
 |---|---|
-| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火與揮刀的動畫控制器 |
+| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、擊殺訊息）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火與揮刀的動畫控制器 |
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫：`animations/xbf_gun.animation.json`、`animation_controllers/xbf_gun_fpp…`、`attachables/gun/*.json`，並在 `models/entity/gun/*.geo.json` 加上外層骨架 |
 | `gen_grenades.py` | 破片手雷與燃燒彈的模型、貼圖、圖示、實體與手持設定（模型為本專案原創，沒有使用外部素材） |
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店與比賽結算頁面（`xbf_shop_*`） |
