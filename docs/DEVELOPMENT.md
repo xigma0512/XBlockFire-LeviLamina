@@ -99,6 +99,15 @@ python tools/rp/gen_dropped_gun.py packs/resource_pack
 
 `/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。它們不會移動或攻擊，死亡 1 秒後自動重生（比賽中會和玩家一樣觀戰到下一回合）。插件停用或伺服器關閉時會自動移除。
 
+### 在比賽外測試武器
+
+管理員可以不開始比賽就拿到武器：大廳選單（指南針）的「測試武器」分頁，或指令 `/xblockfire:debug.weapon <武器> [玩家]`。
+
+- 武器名稱：`glock17`、`deagle`、`ak47`、`m4a4`、`p90`、`sg200`、`awp`、`smoke_grenade`、`flashbang`、`fragmentation`、`incendiary_grenade`；`clear` 收回所有測試武器。
+- 武器放在比賽中的固定格子，所以主武器與手槍各只能帶一把，再拿一把會取代原本的。
+- 換彈不消耗備彈。大廳中沒有人是「存活」狀態，因此不會造成傷害，傷害請在比賽中用機器人測試。
+- 只能在沒有比賽時使用；比賽開始時裝備會被重設。
+
 ### 伺服器煙霧測試
 
 不進遊戲也能確認插件載入、模式能開始。把指令依序送進伺服器主控台：

@@ -7,6 +7,9 @@ namespace xbf::game {
 namespace GunReloadSystem {
 void init();
 void shutdown();
+
+// Reloading does not use up spare ammo: deathmatch, and outside a match (debug weapons).
+bool hasInfiniteSpareAmmo();
 } // namespace GunReloadSystem
 
 } // namespace xbf::game

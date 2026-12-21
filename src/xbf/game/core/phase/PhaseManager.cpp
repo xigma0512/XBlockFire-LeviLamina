@@ -76,4 +76,9 @@ IPhaseHandler& getPhase() {
 
 bool isPhaseTransitioning() { return isTransitioning; }
 
+bool inLobby() {
+    auto id = getPhase().phaseId();
+    return id.ends_with(".idle") || id == "blank";
+}
+
 } // namespace xbf::game::PhaseManager

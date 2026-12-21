@@ -57,19 +57,6 @@ std::map<PlayerId, PlayerLoadout>& loadouts() {
     return map;
 }
 
-ItemStack createProductItem(ItemShopProduct const& product) {
-    if (product.itemActor) {
-        auto actor = product.itemActor();
-        if (actor) {
-            ItemStack item = actor->item;
-            if (lockModeOf(item) == ItemLockMode::None) setLockMode(item, ItemLockMode::LockInSlot);
-            return item;
-        }
-    }
-
-    return ItemStackFactory::create(ItemStackInfo{.type = product.itemStackTypeId, .lockMode = ItemLockMode::LockInSlot});
-}
-
 void applyHotbar(Player& player) {
     auto& loadout = getLoadout(player);
     auto  hotbar  = HotbarManager::getPlayerHotbar(player);
@@ -112,6 +99,19 @@ void applyHotbar(Player& player) {
 xbf::SubscriptionId gLeaveSub = 0;
 
 } // namespace
+
+ItemStack createProductItem(ItemShopProduct const& product) {
+    if (product.itemActor) {
+        auto actor = product.itemActor();
+        if (actor) {
+            ItemStack item = actor->item;
+            if (lockModeOf(item) == ItemLockMode::None) setLockMode(item, ItemLockMode::LockInSlot);
+            return item;
+        }
+    }
+
+    return ItemStackFactory::create(ItemStackInfo{.type = product.itemStackTypeId, .lockMode = ItemLockMode::LockInSlot});
+}
 
 void init() {
     gLeaveSub = events::playerLeave().subscribe([](Player& player) { remove(idOf(player)); });

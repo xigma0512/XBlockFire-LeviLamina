@@ -17,6 +17,7 @@
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/Format.h"
 #include "xbf/game/util/Lifetime.h"
@@ -29,8 +30,6 @@ namespace xbf::game::GunReloadSystem {
 
 namespace {
 Subs gSubs;
-
-bool isDeathmatchInfiniteAmmoActive() { return gameroom().gameMode() == GameModeEnum::Deathmatch; }
 
 void setReloadState(Player& player, char const* state) { prop::setNative(player, prop::kStateReload, std::string(state)); }
 
@@ -99,7 +98,7 @@ private:
         if (!magazineComp) return false;
 
         return magazineComp->ammo < magazineComp->capacity
-            && (isDeathmatchInfiniteAmmoActive() || magazineComp->storageAmmo > 0);
+            && (hasInfiniteSpareAmmo() || magazineComp->storageAmmo > 0);
     }
 
     void cancelReload() {
@@ -123,7 +122,7 @@ private:
         if (!magazineComp) return cancelReload();
 
         int  ammoNeeded     = magazineComp->capacity - magazineComp->ammo;
-        bool infiniteAmmo   = isDeathmatchInfiniteAmmoActive();
+        bool infiniteAmmo   = hasInfiniteSpareAmmo();
         int  ammoToTransfer = infiniteAmmo ? ammoNeeded : std::min(ammoNeeded, magazineComp->storageAmmo);
 
         magazineComp->ammo += ammoToTransfer;
@@ -197,6 +196,10 @@ void init() {
 void shutdown() {
     events::setPlayerDropHandler({});
     gSubs.clear();
+}
+
+bool hasInfiniteSpareAmmo() {
+    return gameroom().gameMode() == GameModeEnum::Deathmatch || PhaseManager::inLobby();
 }
 
 } // namespace xbf::game::GunReloadSystem

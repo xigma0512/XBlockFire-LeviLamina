@@ -79,6 +79,9 @@ LoadoutDescription describeLoadout(Player& player);
 // nullptr (and a LoadoutError key via the setters) when the product is missing or of another category.
 ItemShopProduct const* requireItemProduct(std::string const& productId, ShopCategoryId category);
 
+// A fresh item for a primary / secondary / throwable (guns get a new, fully loaded weapon actor).
+ItemStack createProductItem(ItemShopProduct const& product);
+
 LoadoutError setPrimaryFree(Player& player, std::string const& productId);
 LoadoutError setSecondaryFree(Player& player, std::string const& productId);
 // Does not touch the hotbar.

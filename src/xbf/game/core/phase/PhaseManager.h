@@ -22,6 +22,9 @@ void updatePhase(std::unique_ptr<IPhaseHandler> newPhase);
 IPhaseHandler& getPhase();
 bool           isPhaseTransitioning();
 
+// No match running: idle (waiting for players) or blank phase.
+bool inLobby();
+
 } // namespace PhaseManager
 
 } // namespace xbf::game

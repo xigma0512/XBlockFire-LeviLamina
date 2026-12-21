@@ -7,8 +7,7 @@
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/components/gun/GunMagazineComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
-#include "xbf/game/core/GameModeEnum.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/combat/weapon/systems/gun/GunReloadSystem.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/FormatCode.h"
@@ -38,7 +37,7 @@ void WeaponView::updateActionbar() {
         if (!magazineComp) continue;
 
         std::string storageAmmoText =
-            gameroom().gameMode() == GameModeEnum::Deathmatch ? "∞" : std::to_string(magazineComp->storageAmmo);
+            GunReloadSystem::hasInfiniteSpareAmmo() ? "∞" : std::to_string(magazineComp->storageAmmo);
         std::string ammoText = std::to_string(magazineComp->ammo) + "/" + storageAmmoText;
         auto        invText  = InvincibilitySystem::getInvincibilityText(*player);
 

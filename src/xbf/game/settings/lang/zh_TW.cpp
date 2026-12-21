@@ -77,6 +77,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"menu.tab.mode", "模式"},
         {"menu.tab.admin", "管理"},
         {"menu.tab.bot", "機器人"},
+        {"menu.tab.debug", "測試武器"},
         {"menu.current", "目前"},
         {"menu.back", "返回"},
         {"menu.no_permission", "你沒有權限執行這個操作"},
@@ -94,6 +95,17 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"menu.bot.body", "測試用機器人：只有實體、不會行動，可被擊殺並自動重生。\n目前 %1 個，點選機器人即可移除。"},
         {"menu.bot.add", "新增機器人"},
         {"menu.bot.clear", "全部移除"},
+
+        {"menu.debug.body", "在比賽外取得武器來測試，備彈無限。\n主武器與手槍各帶一把，比賽開始時會收回。"},
+        {"menu.debug.give", "取得"},
+        {"menu.debug.clear", "收回武器"},
+        {"menu.debug.clear.sub", "清除測試武器"},
+
+        // Debug weapons
+        {"debug.in_match", "比賽進行中，只能在比賽外取得測試武器"},
+        {"debug.no_player", "找不到玩家"},
+        {"debug.given", "已給予 %1：%2"},
+        {"debug.cleared", "已收回 %1 的測試武器"},
 
         // Test bots
         {"bot.too_many", "一次最多新增 %1 個機器人"},

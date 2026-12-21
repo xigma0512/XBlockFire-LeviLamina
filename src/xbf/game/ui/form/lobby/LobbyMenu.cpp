@@ -3,13 +3,16 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/command/handlers/Bots.h"
+#include "xbf/game/command/handlers/DebugWeapons.h"
 #include "xbf/game/command/handlers/Rooms.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/BotManager.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/ui/form/common/TabbedActionForm.h"
+#include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/world/MapRegister.h"
@@ -30,7 +33,7 @@ namespace xbf::game::LobbyMenu {
 
 namespace {
 
-enum class Action { select_team, select_map, select_mode, force_start, edit_player, add_bot, clear_bots, remove_bot };
+enum class Action { select_team, select_map, select_mode, force_start, edit_player, add_bot, clear_bots, remove_bot, give_weapon, clear_weapons };
 
 constexpr std::array<TeamEnum, 3> kAllTeams = {TeamEnum::Attacker, TeamEnum::Defender, TeamEnum::Spectator};
 
@@ -241,6 +244,28 @@ void open(Player& player, std::string const& tabId) {
             }
             form.button("bot", {cat(FC::White, name, "\n", sub), ICON_BOT, Action::remove_bot, name});
         }
+
+        // ---- debug weapons ----
+        if (PhaseManager::inLobby()) {
+            form.tab("debug", L::translate("menu.tab.debug"), L::translate("menu.debug.body"));
+            for (auto const& product : shopCatalog()) {
+                if (product.category == ShopCategoryId::Armor) continue;
+                form.button(
+                    "debug",
+                    {cat(FC::White, product.name, "\n", FC::Gray, L::translate("menu.debug.give")),
+                     product.iconPath,
+                     Action::give_weapon,
+                     product.productId}
+                );
+            }
+            form.button(
+                "debug",
+                {cat(FC::Red, L::translate("menu.debug.clear"), "\n", FC::Gray, L::translate("menu.debug.clear.sub")),
+                 ICON_CLEAR,
+                 Action::clear_weapons,
+                 std::nullopt}
+            );
+        }
     }
 
     form.show(player, tabId, [](Player& p, TabbedActionFormResult<Action> const& r) {
@@ -281,6 +306,13 @@ void open(Player& player, std::string const& tabId) {
         case Action::remove_bot:
             run(p, CommandPermissionLevel::GameDirectors, [&]() { return std::optional{BotCommand::removeBot(value)}; }, true);
             reopen(id, r.tabId);
+            break;
+        // The menu stays closed: the weapon is what the player wants to look at now.
+        case Action::give_weapon:
+            run(p, CommandPermissionLevel::GameDirectors, [&]() { return std::optional{DebugWeaponCommand::give({&p}, value)}; }, true);
+            break;
+        case Action::clear_weapons:
+            run(p, CommandPermissionLevel::GameDirectors, [&]() { return std::optional{DebugWeaponCommand::clear({&p})}; }, true);
             break;
         }
     });

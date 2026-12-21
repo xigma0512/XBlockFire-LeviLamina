@@ -40,12 +40,6 @@ void forget(PlayerId id) {
     std::erase_if(gBots, [id](auto const& e) { return e.second == id; });
 }
 
-// Outside a match (idle / blank phase) nothing resets a player's game mode, and the lobby world is creative.
-bool inLobby() {
-    auto id = PhaseManager::getPhase().phaseId();
-    return id.ends_with(".idle") || id == "blank";
-}
-
 std::string nextName() {
     for (int n = 1;; ++n) {
         std::string name = NAME_PREFIX + std::to_string(n);
@@ -65,8 +59,8 @@ void init() {
                 auto* sim = asSimulated(findPlayer(id));
                 if (!sim || sim->isAlive() || !sim->simulateRespawn()) return;
                 // In a match the game keeps the dead bot a spectator until the next round, exactly like a
-                // player; in the lobby make it killable again.
-                if (inLobby()) setGameMode(*sim, GameMode::Adventure);
+                // player; outside a match nothing resets the mode (the lobby world is creative): make it killable again.
+                if (PhaseManager::inLobby()) setGameMode(*sim, GameMode::Adventure);
                 logger().info("Bot {} respawned", nameOf(*sim));
             },
             RESPAWN_DELAY_TICKS
