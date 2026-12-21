@@ -53,7 +53,7 @@ src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關
   combat/                   武器（槍、子彈、投擲物、刀）、爆炸、燃燒區域、隊伍裝甲、無敵時間
   core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、死亡掉落、戰績統計
   player/                   隊伍成員、死亡處理、聊天、大廳物品、測試機器人
-  ui/                       HUD、頂部計分列、擊殺訊息、快捷欄、表單（商店、比賽結算、大廳選單）
+  ui/                       HUD、頂部計分列、小地圖、擊殺訊息、快捷欄、表單（商店、比賽結算、大廳選單）
   command/                  指令
   event/                    遊戲事件（玩家死亡、開槍）
   world/                    地圖註冊、世界規則
@@ -74,10 +74,11 @@ docs/                       文件
 
 | 腳本 | 產生的檔案 |
 |---|---|
-| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、擊殺訊息）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火與揮刀的動畫控制器 |
+| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火與揮刀的動畫控制器 |
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫：`animations/xbf_gun.animation.json`、`animation_controllers/xbf_gun_fpp…`、`attachables/gun/*.json`，並在 `models/entity/gun/*.geo.json` 加上外層骨架 |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖） |
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店與比賽結算頁面（`xbf_shop_*`） |
+| `gen_minimap.py` | `textures/ui/xbf_minimap/`（小地圖與標記的圖片，見下方） |
 | `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換） |
 
 ```bash
@@ -95,6 +96,22 @@ python tools/rp/gen_dropped_gun.py packs/resource_pack
 - `hud_resolved.json`：原版 26.60 的 `hud_screen.json`，已合併原附加包的自訂內容。
 
 升級 Minecraft 版本時，先把這兩個檔案換成新版原版內容再重新產生。
+
+### 新增地圖的小地圖
+
+`gen_minimap.py` 直接讀取世界存檔（`bedrock_world.py`），從出生點找出走得到的範圍並畫成圖片，地下有紅石塊的包點標成紅色。地圖地形改變後也要重新產生。
+
+1. 關閉伺服器，複製一份 `worlds/xblockfire/db`（開啟資料庫會改動檔案，不要直接用原本的）。
+2. 在 `gen_minimap.py` 的 `MAPS` 加上地圖編號與出生點，並把 `gen_rp.py` 的 `MINIMAP_MAPS` 改成地圖數量。
+3. 執行：
+
+    ```bash
+    pip install amulet-leveldb numpy pillow
+    python tools/rp/gen_minimap.py <複製的 db 目錄>
+    python tools/rp/gen_rp.py
+    ```
+
+4. 把腳本印出的 `MinimapArea` 填進 `GameMaps.cpp`。
 
 ## 測試
 
