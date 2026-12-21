@@ -42,7 +42,7 @@ XT = "#xt"
 MARKER = "xbfhud:"
 M = len(MARKER)
 ENC = {**{str(d): chr(ord("G") + d) for d in range(10)}, " ": "Q", ":": "R", ".": "S"}
-POS = {"own": 0, "enemy": 2, "time": 4, "tc": 9, "la": 10, "lt": 11, "ra": 12, "rt": 13, "side": 14, "bomb": 15, "mode": 16}
+POS = {"own": 0, "enemy": 2, "time": 4, "tc": 9, "lpips": 10, "rpips": 15, "side": 20, "bomb": 21, "mode": 22}
 
 IS_BAR = f"(('%.{M}s' * {XT}) = '{MARKER}')"
 REST = f"({XT} - '{MARKER}')"
@@ -135,17 +135,13 @@ def time_glyphs(name, color, tc_letter):
     return out
 
 
-def digit_gt(pos, s):
-    """The encoded digit at pos is greater than s."""
-    return "(" + " and ".join(f"(not {char_is(pos, ENC[str(d)])})" for d in range(s + 1)) + ")"
-
-
-def pips(name, x, alive_pos, total_pos, color):
-    """Five survival pips under a score box: bright = alive, grey = dead, hidden = empty slot."""
+def pips(name, x, start_pos, color):
+    """Five survival pips under a score box, one payload letter per slot: H = alive (bright), I = dead (grey),
+    G = empty (hidden). A single char test per pip: long chained digit comparisons were evaluated unreliably."""
     slots = []
     for s in range(5):
-        alive = image(WHITE_TEX, [6, 6], [0, 0], color=color, visible=digit_gt(alive_pos, s), layer=31)
-        dead = image(WHITE_TEX, [6, 6], [0, 0], color=GRAY, visible=all_of(f"(not {digit_gt(alive_pos, s)})", digit_gt(total_pos, s)), layer=31)
+        alive = image(WHITE_TEX, [6, 6], [0, 0], color=color, visible=char_is(start_pos + s, "H"), layer=31)
+        dead = image(WHITE_TEX, [6, 6], [0, 0], color=GRAY, visible=char_is(start_pos + s, "I"), layer=31)
         for c in (alive, dead):
             del c["anchor_from"], c["anchor_to"], c["offset"]
         slots.append({f"slot{s}": {"type": "panel", "size": [8, 6], "controls": [{"alive": alive}, {"dead": dead}]}})
@@ -183,13 +179,13 @@ TOP_BAR = {
         *score_glyphs("own", -49, POS["own"]),
         {"own_side_attacker": label("進攻方", [-92, 6], GREEN, 0.9, visible=ATTACKER)},
         {"own_side_defender": label("防守方", [-92, 6], GREEN, 0.9, visible=DEFENDER)},
-        pips("own_pips", -49, POS["la"], POS["lt"], GREEN),
+        pips("own_pips", -49, POS["lpips"], GREEN),
         # right: enemy team (always red)
         {"enemy_bg": image(WHITE_TEX, [40, 20], [49, 0], color=RED_BG, alpha=0.85)},
         *score_glyphs("enemy", 49, POS["enemy"]),
         {"enemy_side_defender": label("防守方", [92, 6], RED, 0.9, visible=ATTACKER)},
         {"enemy_side_attacker": label("進攻方", [92, 6], RED, 0.9, visible=DEFENDER)},
-        pips("enemy_pips", 49, POS["ra"], POS["rt"], RED),
+        pips("enemy_pips", 49, POS["rpips"], RED),
         # notifications (round result, etc.) under the bar
         {"notify": notify},
     ],
@@ -285,11 +281,6 @@ dump(RP / "materials" / "entity.material", {
             "+states": ["InvertCulling"],
             "-states": ["DisableCulling"],
         },
-        # C4 seen through walls (attackers only)
-        "xbf_xray_c4:entity_alphatest": {
-            "+states": ["DisableDepthWrite"],
-            "depthFunc": "Always",
-        },
     }
 })
 
@@ -307,11 +298,12 @@ dump(RP / "render_controllers" / "xbf_xray.render_controllers.json", {
             "materials": [{"*": "Material.xbf_outline"}],
             "textures": ["Texture.xbf_ally_outline"],
         },
+        # C4 seen through walls (attackers only): the same flat translucent silhouette as an occluded teammate, orange
         "controller.render.xbf_c4_xray": {
             "geometry": "Geometry.default",
             "materials": [{"*": "Material.xbf_xray"}],
-            "textures": ["Texture.default"],
-            "overlay_color": {"r": 1.0, "g": 0.45, "b": 0.1, "a": 0.45},
+            "textures": ["Texture.xbf_c4_xray"],
+            "part_visibility": [{"*": True}],
         },
     },
 })
@@ -351,6 +343,7 @@ tex_dir = RP / "textures" / "entity" / "xbf_xray"
 tex_dir.mkdir(parents=True, exist_ok=True)
 Image.new("RGBA", (64, 64), (60, 235, 90, 150)).save(tex_dir / "ally.png")
 Image.new("RGBA", (64, 64), (70, 255, 100, 255)).save(tex_dir / "ally_outline.png")
+Image.new("RGBA", (32, 32), (255, 140, 30, 170)).save(tex_dir / "c4.png")
 for old in ("defender.png", "attacker.png"):
     (tex_dir / old).unlink(missing_ok=True)
 
@@ -391,6 +384,10 @@ KNIFE_PERIOD = round(1 / 3, 3)  # WeaponSettings knife.attacksPerSecond default
 desc["animations"]["xbf_knife_swing_controller"] = "controller.animation.xbf.knife_swing"
 desc["animations"]["xbf_knife_swing"] = "animation.xbf.knife_swing"
 desc["scripts"]["animate"].append({"xbf_knife_swing_controller": "!variable.map_face_icon"})
+# Left click with the knife: no vanilla arm swing. variable.attack_time (written by the engine each frame) drives every
+# vanilla swing animation and the values derived from it below, so it is zeroed first while the knife is held.
+desc["scripts"]["pre_animation"].insert(0, "variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, "
+                                           "'xblockfire:knife') ? 0.0 : variable.attack_time;")
 dump(RP / "entity" / "player.entity.json", player)
 
 
@@ -469,7 +466,8 @@ for name in ("planted_c4", "dropped_c4"):
     path = RP / "entity" / "c4" / f"{name}.entity.json"
     ent = json.loads(path.read_text(encoding="utf-8"))
     d = ent["minecraft:client_entity"]["description"]
-    d["materials"]["xbf_xray"] = "xbf_xray_c4"
+    d["materials"]["xbf_xray"] = "xbf_xray_always"
+    d["textures"]["xbf_c4_xray"] = "textures/entity/xbf_xray/c4"
     d["render_controllers"] = ["controller.render.default", {"controller.render.xbf_c4_xray": "query.mark_variant == 1"}]
     dump(path, ent)
 

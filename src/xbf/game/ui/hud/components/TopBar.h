@@ -6,16 +6,17 @@
 namespace xbf::game::TopBar {
 
 // Top-of-screen match bar. The text is sent as the title and parsed by the resource pack (ui/hud_screen.json,
-// control "xbf_top_bar", generated): "xbfhud:" + 17 encoded chars + notification lines.
+// control "xbf_top_bar", generated): "xbfhud:" + 23 encoded chars + notification lines.
 //
-//   OWN(2) ENEMY(2) TIME(5) TC OWN_ALIVE OWN_TOTAL ENEMY_ALIVE ENEMY_TOTAL SIDE BOMB MODE
+//   OWN(2) ENEMY(2) TIME(5) TC OWN_PIPS(5) ENEMY_PIPS(5) SIDE BOMB MODE
 //
 // Every char of the fixed part is encoded as a letter G..S ('0'..'9' -> G..P, ' ' -> Q, ':' -> R, '.' -> S; flags
 // G / H): JSON UI cannot cut a string at a computed position, so the pack tests single chars against these letters
 // and recovers the notification text by removing the marker and the letters G..S. Notifications must therefore not
 // contain the capital letters G..S. Scores are "tens units" with a space for no tens; TIME is always 5 chars
-// ("01:45" / "09.85"). TC G = white, H = red; SIDE G = viewer is attacker; BOMB H = planted; MODE G = bombplant
-// (survival pips shown), H = deathmatch.
+// ("01:45" / "09.85"). TC G = white, H = red; each survival pip slot G = empty, H = alive, I = dead (one letter per
+// slot: chained digit comparisons were evaluated unreliably by JSON UI); SIDE G = viewer is attacker; BOMB H =
+// planted; MODE G = bombplant (survival pips shown), H = deathmatch.
 struct Data {
     int                      ownScore   = 0;
     int                      enemyScore = 0;

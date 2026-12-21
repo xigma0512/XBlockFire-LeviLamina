@@ -14,8 +14,14 @@ char enc(char c) {
     if (c == '.') return 'S';
     return 'Q';
 }
-char encDigit(int v) { return enc(static_cast<char>('0' + std::clamp(v, 0, 9))); }
 char flag(bool b) { return b ? 'H' : 'G'; }
+
+// Five survival pip slots: H alive, I dead, G empty.
+std::string encPips(int alive, int total) {
+    std::string s;
+    for (int i = 0; i < 5; ++i) s += i < alive ? 'H' : (i < total ? 'I' : 'G');
+    return s;
+}
 
 std::string encScore(int v) {
     v = std::clamp(v, 0, 99);
@@ -33,10 +39,8 @@ std::string format(Data const& d) {
     std::string time = std::format("{:>5}", d.time.substr(0, 5));
     for (char c : time) out += enc(c);
     out += flag(d.timeRed);
-    out += encDigit(d.ownAlive);
-    out += encDigit(d.ownTotal);
-    out += encDigit(d.enemyAlive);
-    out += encDigit(d.enemyTotal);
+    out += encPips(d.ownAlive, d.ownTotal);
+    out += encPips(d.enemyAlive, d.enemyTotal);
     out += flag(!d.viewerAttacker);
     out += flag(d.bombPlanted);
     out += flag(!d.showSurvival);

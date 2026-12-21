@@ -29,7 +29,7 @@
 
 - `controller.render.player.xbf_xray`（標記 1）：使用 `depthFunc: Always`、不寫入深度的材質，疊畫綠色輪廓。
 - `controller.render.player.xbf_outline`（標記 2）：`geometry.xbf_outline` 是放大的玩家骨架，骨頭名稱與原版相同，所以會跟著動作擺動。用 `InvertCulling` 只畫背面，形成外框。
-- C4 實體：`controller.render.xbf_c4_xray`（標記 1）用 `depthFunc: Always` 加橘色疊色顯示。
+- C4 實體：`controller.render.xbf_c4_xray`（標記 1）和隊友輪廓用同一個材質，顯示為橘色半透明輪廓。
 
 ## 低延遲射擊
 
@@ -67,6 +67,8 @@ Bedrock 不會把 R 鍵等任意按鍵傳給伺服器，所以改用丟棄鍵 Q�
 - **命中判定**：從眼睛沿視線方向，對每位存活敵人的碰撞箱（放寬 0.25 格）做射線檢測，距離不超過 `knife.range`，並排除隔著方塊的目標，取最近的一位。
 - **傷害**：和子彈共用 `DamageSystem::applyPlayerDamage`，包含護甲減傷、不傷隊友、擊殺判定與受傷回饋。
 - **動畫與音效**：資源包的 `xbf_knife_swing` 控制器在「拿著刀且正在使用」時每 1/3 秒揮一次手臂。所有客戶端都能看到其他玩家的「使用中」狀態，所以揮刀不需要等伺服器。命中與揮空的音效由伺服器送出。
+- **特效**：每次攻擊由伺服器在視線前方產生弧形刀光（`xblockfire:knife_slash`，方向由伺服器以 Molang 變數傳入），命中時在對方胸口產生碎屑（`xblockfire:knife_hit`）與暴擊粒子。
+- **左鍵**：拿刀時資源包把 `variable.attack_time` 歸零，不播放原版的揮手動畫（原版左鍵傷害不變）。
 
 ## 死亡掉落
 
@@ -89,5 +91,5 @@ Bedrock 不會把 R 鍵等任意按鍵傳給伺服器，所以改用丟棄鍵 Q�
 **傳送方式**：
 
 - 伺服器把資料編成固定格式（`xbfhud:` 開頭）放在標題中送出，資源包 `ui/hud_screen.json` 的 `xbf_top_bar` 解析並繪製。
-- JSON UI 的字串運算很有限，數字與符號會先編碼成大寫字母（`0`–`9` → `G`–`P`，空白 → `Q`，`:` → `R`，`.` → `S`）再比對。格式見 `src/xbf/game/ui/hud/components/TopBar.h`。
+- JSON UI 的字串運算很有限，數字與符號會先編碼成大寫字母（`0`–`9` → `G`–`P`，空白 → `Q`，`:` → `R`，`.` → `S`）再比對；每個存活點各用一個字母表示存活／陣亡／空，不做大小比較。格式見 `src/xbf/game/ui/hud/components/TopBar.h`。
 - `ui/hud_screen.json` 以 26.60 原版為基礎，保留原附加包的自訂內容（聊天欄位置、標題樣式等），由 `tools/rp/gen_rp.py` 產生。

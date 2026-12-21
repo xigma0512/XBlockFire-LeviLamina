@@ -4,6 +4,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
+#include "xbf/api/Output.h"
 #include "xbf/api/Raycast.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
@@ -94,6 +95,31 @@ Player* findTarget(Player& attacker) {
     return best;
 }
 
+// A white arc swept across the attacker's view (particles/knife_slash.json), seen by everyone.
+void playSlash(Player& player) {
+    Vec3 f  = math::normalize(viewDirection(player));
+    Vec3 r  = math::cross(f, math::v3(0, 1, 0));
+    r       = math::length(r) < 1e-3 ? math::v3(1, 0, 0) : math::normalize(r);
+    Vec3 u  = math::normalize(math::cross(r, f));
+    Vec3 at = math::add(math::add(headLocation(player), math::scale(f, 0.75)), math::v3(0, -0.12, 0));
+    spawnParticle(
+        dimensionOf(player),
+        "xblockfire:knife_slash",
+        at,
+        MolangFloats{
+            {"variable.rx", r.x}, {"variable.ry", r.y}, {"variable.rz", r.z},
+            {"variable.ux", u.x}, {"variable.uy", u.y}, {"variable.uz", u.z},
+            {"variable.fx", f.x}, {"variable.fy", f.y}, {"variable.fz", f.z},
+        }
+    );
+}
+
+void playHit(Player& target) {
+    Vec3 chest = math::add(location(target), math::v3(0, 1.2, 0));
+    spawnParticle(dimensionOf(target), "xblockfire:knife_hit", chest);
+    spawnParticle(dimensionOf(target), "minecraft:critical_hit_emitter", chest);
+}
+
 bool canAttack(Player& player) {
     return isFighter(player) && prop::nativeBool(player, prop::kCanUseItem).value_or(false);
 }
@@ -110,8 +136,10 @@ void trySwing(Player& player) {
     state.nextAt = base + period;
 
     Vec3 at = location(player);
+    playSlash(player);
     if (Player* target = findTarget(player)) {
         Sound::playAt(kHitSound, dimensionOf(player), at);
+        playHit(*target);
         DamageSystem::applyPlayerDamage(player, *target, settings().damage);
     } else {
         Sound::playAt(kMissSound, dimensionOf(player), at);

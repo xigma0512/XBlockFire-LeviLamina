@@ -129,10 +129,13 @@ void C4PlantedState::on_running() {
         Vec3 base = entity ? location(*entity) : mPosition;
         Vec3 loc  = xbf::math::add(base, Vec3{0, 0.3f, 0});
 
+        // Defenders do not see the C4 through walls, so it is easier to locate: a red flash with each beep (faster as
+        // the timer runs down) and a steady column of smoke. Both are depth tested, not visible through walls.
         if (currentTick % soundPlayInterval == 0) {
             Sound::playAt(C4_BEEP_SOUND_ID, mDimension, loc, 5);
-            spawnParticle(mDimension, "minecraft:explosion_particle", loc);
+            spawnParticle(mDimension, "xblockfire:c4_blink", loc);
         }
+        if (currentTick % 3 == 0) spawnParticle(mDimension, "xblockfire:c4_smoke", loc);
     }
 
     mCurrentTick--;

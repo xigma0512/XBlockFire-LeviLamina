@@ -5,10 +5,11 @@
       "identifier": "xblockfire:planted_c4",
       "materials": {
         "default": "entity_alphatest",
-        "xbf_xray": "xbf_xray_c4"
+        "xbf_xray": "xbf_xray_always"
       },
       "textures": {
-        "default": "textures/models/c4/planted_c4.png"
+        "default": "textures/models/c4/planted_c4.png",
+        "xbf_c4_xray": "textures/entity/xbf_xray/c4"
       },
       "geometry": {
         "default": "geometry.planted_c4"

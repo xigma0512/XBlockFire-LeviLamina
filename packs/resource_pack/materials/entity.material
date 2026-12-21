@@ -17,12 +17,6 @@
       "-states": [
         "DisableCulling"
       ]
-    },
-    "xbf_xray_c4:entity_alphatest": {
-      "+states": [
-        "DisableDepthWrite"
-      ],
-      "depthFunc": "Always"
     }
   }
 }

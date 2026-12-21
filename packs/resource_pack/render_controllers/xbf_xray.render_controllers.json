@@ -36,14 +36,13 @@
         }
       ],
       "textures": [
-        "Texture.default"
+        "Texture.xbf_c4_xray"
       ],
-      "overlay_color": {
-        "r": 1.0,
-        "g": 0.45,
-        "b": 0.1,
-        "a": 0.45
-      }
+      "part_visibility": [
+        {
+          "*": true
+        }
+      ]
     }
   }
 }
