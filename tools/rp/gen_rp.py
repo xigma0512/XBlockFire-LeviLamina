@@ -1,0 +1,476 @@
+"""Generate the XBlockFire resource-pack changes (HUD top bar, team outline/x-ray, C4 x-ray, predicted fire, knife swing).
+
+Usage (from the repository root): python tools/rp/gen_rp.py [resource_pack_dir]   (default: packs/resource_pack)
+Inputs: tools/rp/base/vp2660.json (vanilla 26.60 player.entity.json), tools/rp/base/hud_resolved.json (vanilla 26.60
+hud_screen.json merged with the pack's original customisations). Requires Pillow.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+SCRATCH = Path(__file__).resolve().parent / "base"
+RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
+
+
+def dump(path: Path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 1. HUD: vanilla 26.60 hud_screen.json + the pack's original customisations (already merged into hud_resolved.json)
+#    + the XBlockFire top bar, built from the title payload of src/xbf/game/ui/hud/components/TopBar.cpp:
+#
+#      "xbfhud:" + 17 encoded chars + notification text
+#      encoded part: OWN(2) ENEMY(2) TIME(5) TC LA LT RA RT SIDE BOMB MODE, every char mapped to G..S:
+#      '0'..'9' -> G..P, ' ' -> Q, ':' -> R, '.' -> S; flags use G (0 / w / attacker / no bomb / bombplant) or H.
+#
+#    What evaluates in game (learned the hard way): truncation ('%.Ns' * #prop), subtracting a LITERAL string,
+#    concatenation with a literal, comparisons, and a global binding copied into a property-bag property
+#    (binding_name_override, like wiki.bedrock.dev "preserve title texts"). Subtracting a property / expression
+#    (#a - #b) did not work, so nothing here needs it:
+#      - a character is tested with ('%.{k+1}s' * #xt) = (('%.{k}s' * #xt) + 'L'), and each digit / symbol is its own
+#        pre-made label that is only visible when it matches;
+#      - the notification text is the title minus the literal marker and minus the letters G..S (the notifications
+#        never contain them; keep it that way).
+# ---------------------------------------------------------------------------------------------------------------
+T = "#hud_title_text_string"
+XT = "#xt"
+MARKER = "xbfhud:"
+M = len(MARKER)
+ENC = {**{str(d): chr(ord("G") + d) for d in range(10)}, " ": "Q", ":": "R", ".": "S"}
+POS = {"own": 0, "enemy": 2, "time": 4, "tc": 9, "la": 10, "lt": 11, "ra": 12, "rt": 13, "side": 14, "bomb": 15, "mode": 16}
+
+IS_BAR = f"(('%.{M}s' * {XT}) = '{MARKER}')"
+REST = f"({XT} - '{MARKER}')"
+for ch in sorted(set(ENC.values())):
+    REST = f"({REST} - '{ch}')"
+
+
+def char_is(pos, letter):
+    """The encoded char at payload offset M + pos equals `letter`."""
+    k = M + pos
+    return f"(('%.{k + 1}s' * {XT}) = (('%.{k}s' * {XT}) + '{letter}'))"
+
+
+def all_of(*conds):
+    return "(" + " and ".join(conds) + ")"
+
+
+def bind(control, visible=None, text=None):
+    control["property_bag"] = {XT: ""}
+    b = [{"binding_name": T, "binding_name_override": XT, "binding_type": "global"}]
+    if text is not None:
+        b.append({"binding_type": "view", "source_property_name": text, "target_property_name": "#text"})
+    if visible is not None:
+        b.append({"binding_type": "view", "source_property_name": visible, "target_property_name": "#visible"})
+    control["bindings"] = b
+    return control
+
+
+GREEN = [0.33, 0.9, 0.42]
+RED = [1.0, 0.36, 0.36]
+WHITE = [1, 1, 1]
+GREEN_BG = [0.1, 0.42, 0.18]
+RED_BG = [0.5, 0.11, 0.11]
+GRAY = [0.32, 0.32, 0.32]
+WHITE_TEX = "textures/ui/white_background"
+
+
+def image(texture, size, offset, color=None, alpha=None, visible=None, layer=30):
+    c = {"type": "image", "texture": texture, "size": size, "anchor_from": "top_middle", "anchor_to": "top_middle",
+         "offset": offset, "layer": layer, "keep_ratio": False}
+    if color is not None:
+        c["color"] = color
+    if alpha is not None:
+        c["alpha"] = alpha
+    if visible is not None:
+        bind(c, visible=visible)
+    return c
+
+
+def label(text, offset, color, scale=1.0, visible=None, layer=32, font="smooth"):
+    c = {"type": "label", "anchor_from": "top_middle", "anchor_to": "top_middle", "offset": offset,
+         "color": color, "layer": layer, "font_type": font, "shadow": True, "localize": False,
+         "text_alignment": "center", "font_scale_factor": scale, "text": text}
+    if visible is not None:
+        bind(c, visible=visible)
+    return c
+
+
+# Digits use the bitmap font: every digit advances 6 px at scale 1, so pre-placed glyphs line up like real text.
+DIGIT_W = 6
+
+
+def score_glyphs(prefix, x, pos):
+    """A 0..99 score centred at x: tens char at pos (Q = space), units at pos + 1."""
+    scale = 1.3
+    w = DIGIT_W * scale
+    out = []
+    for d in range(10):  # units: centred when there is no tens digit, else right half
+        out.append({f"{prefix}_u{d}_one": label(str(d), [x, 5], WHITE, scale, all_of(char_is(pos, "Q"), char_is(pos + 1, ENC[str(d)])), font="default")})
+        out.append({f"{prefix}_u{d}_two": label(str(d), [round(x + w / 2, 2), 5], WHITE, scale, all_of(f"(not {char_is(pos, 'Q')})", char_is(pos + 1, ENC[str(d)])), font="default")})
+    for d in range(1, 10):
+        out.append({f"{prefix}_t{d}": label(str(d), [round(x - w / 2, 2), 5], WHITE, scale, char_is(pos, ENC[str(d)]), font="default")})
+    return out
+
+
+def time_glyphs(name, color, tc_letter):
+    """Fixed 5-char time ("01:45" / "09.85") centred under the timer box, drawn when TC matches."""
+    scale = 1.15
+    w = DIGIT_W * scale
+    sep_w = 2 * scale
+    xs = [-(w * 1.5 + sep_w / 2), -(w * 0.5 + sep_w / 2), 0, w * 0.5 + sep_w / 2, w * 1.5 + sep_w / 2]
+    tc = char_is(POS["tc"], tc_letter)
+    out = []
+    for i, x in enumerate(xs):
+        p = POS["time"] + i
+        chars = [":", "."] if i == 2 else [str(d) for d in range(10)]
+        for ch in chars:
+            key = {":": "colon", ".": "dot"}.get(ch, ch)
+            out.append({f"{name}_{i}_{key}": label(ch, [round(x, 2), 6], color, scale, all_of(tc, char_is(p, ENC[ch])), font="default")})
+    return out
+
+
+def digit_gt(pos, s):
+    """The encoded digit at pos is greater than s."""
+    return "(" + " and ".join(f"(not {char_is(pos, ENC[str(d)])})" for d in range(s + 1)) + ")"
+
+
+def pips(name, x, alive_pos, total_pos, color):
+    """Five survival pips under a score box: bright = alive, grey = dead, hidden = empty slot."""
+    slots = []
+    for s in range(5):
+        alive = image(WHITE_TEX, [6, 6], [0, 0], color=color, visible=digit_gt(alive_pos, s), layer=31)
+        dead = image(WHITE_TEX, [6, 6], [0, 0], color=GRAY, visible=all_of(f"(not {digit_gt(alive_pos, s)})", digit_gt(total_pos, s)), layer=31)
+        for c in (alive, dead):
+            del c["anchor_from"], c["anchor_to"], c["offset"]
+        slots.append({f"slot{s}": {"type": "panel", "size": [8, 6], "controls": [{"alive": alive}, {"dead": dead}]}})
+    panel = {"type": "stack_panel", "orientation": "horizontal", "size": [40, 6],
+             "anchor_from": "top_middle", "anchor_to": "top_middle", "offset": [x, 22], "controls": slots}
+    bind(panel, visible=char_is(POS["mode"], "G"))
+    return {name: panel}
+
+
+ATTACKER = char_is(POS["side"], "G")
+DEFENDER = char_is(POS["side"], "H")
+
+notify = label("", [0, 38], WHITE, 1.0)
+notify["text"] = "#text"
+notify["size"] = ["default", "default"]
+bind(notify, text=REST)
+
+TOP_BAR = {
+    "type": "panel",
+    "size": [240, 60],
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    # same height as the pack's old top title (title_frame offset 24), which was visible in game; the area above it
+    # is covered on the client
+    "offset": [0, 24],
+    "layer": 30,
+    "controls": [
+        # centre: round timer (white, or red in the last seconds / after the plant)
+        {"timer_bg": image("textures/ui/Black", [54, 20], [0, 0], alpha=0.75)},
+        *time_glyphs("time_w", WHITE, "G"),
+        *time_glyphs("time_r", RED, "H"),
+        {"bomb_icon": image("textures/items/c4", [12, 12], [0, 22], visible=char_is(POS["bomb"], "H"), layer=31)},
+        # left: viewer's own team (always green)
+        {"own_bg": image(WHITE_TEX, [40, 20], [-49, 0], color=GREEN_BG, alpha=0.85)},
+        *score_glyphs("own", -49, POS["own"]),
+        {"own_side_attacker": label("進攻方", [-92, 6], GREEN, 0.9, visible=ATTACKER)},
+        {"own_side_defender": label("防守方", [-92, 6], GREEN, 0.9, visible=DEFENDER)},
+        pips("own_pips", -49, POS["la"], POS["lt"], GREEN),
+        # right: enemy team (always red)
+        {"enemy_bg": image(WHITE_TEX, [40, 20], [49, 0], color=RED_BG, alpha=0.85)},
+        *score_glyphs("enemy", 49, POS["enemy"]),
+        {"enemy_side_defender": label("防守方", [92, 6], RED, 0.9, visible=ATTACKER)},
+        {"enemy_side_attacker": label("進攻方", [92, 6], RED, 0.9, visible=DEFENDER)},
+        pips("enemy_pips", 49, POS["ra"], POS["rt"], RED),
+        # notifications (round result, etc.) under the bar
+        {"notify": notify},
+    ],
+}
+bind(TOP_BAR, visible=IS_BAR)
+
+hud = (SCRATCH / "hud_resolved.json").read_text(encoding="utf-8")
+
+# a) hide the plain title (text + background) while the top bar payload is shown
+old_bg = '''              "title_background": {
+                "ignored": false,
+                "type": "image",
+                "size": [ "100%sm + 4px", "100%sm + 2px" ],
+                "texture": "textures/ui/hud_tip_text_background",
+                "alpha": "@hud.anim_title_background_alpha_in"
+              }'''
+new_bg = '''              "title_background": {
+                "ignored": false,
+                "type": "image",
+                "size": [ "100%sm + 4px", "100%sm + 2px" ],
+                "texture": "textures/ui/hud_tip_text_background",
+                "alpha": "@hud.anim_title_background_alpha_in",
+                "property_bag": { "#xt": "" },
+                "bindings": [
+                  { "binding_name": "#hud_title_text_string", "binding_name_override": "#xt", "binding_type": "global" },
+                  { "binding_type": "view", "source_property_name": "(not (('%.7s' * #xt) = 'xbfhud:'))", "target_property_name": "#visible" }
+                ]
+              }'''
+assert hud.count(old_bg) == 1, "title_background not found"
+hud = hud.replace(old_bg, new_bg)
+
+old_title_binding = '''                "offset": [ 3, 1 ],
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#text",
+                    "binding_type": "global"
+                  }
+                ]'''
+new_title_binding = '''                "offset": [ 3, 1 ],
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#text",
+                    "binding_type": "global"
+                  },
+                  { "binding_type": "view", "source_property_name": "(not (('%.7s' * #text) = 'xbfhud:'))", "target_property_name": "#visible" }
+                ]'''
+assert hud.count(old_title_binding) == 1, "title label binding not found"
+hud = hud.replace(old_title_binding, new_title_binding)
+
+# b) add the top bar inside hud_title_text so it follows the title lifetime / alpha
+old_frame = '''    "propagate_alpha": true,
+    "controls": [
+      {
+        "title_frame": {'''
+new_frame = '''    "propagate_alpha": true,
+    "controls": [
+      { "xbf_top_bar@hud.xbf_top_bar": {} },
+      {
+        "title_frame": {'''
+assert hud.count(old_frame) == 1, "hud_title_text controls not found"
+hud = hud.replace(old_frame, new_frame)
+
+# c) define the top bar control in the hud namespace
+bar_json = json.dumps(TOP_BAR, indent=2, ensure_ascii=False)
+bar_json = "\n".join("  " + line for line in bar_json.splitlines())
+anchor = '''  "hud_title_text": {'''
+assert hud.count(anchor) == 1
+hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:" title payload (see ui/hud/components/TopBar.cpp).
+  "xbf_top_bar": ''' + bar_json.lstrip() + ''',
+
+''' + anchor)
+
+(RP / "ui" / "hud_screen.json").write_text(hud, encoding="utf-8", newline="\n")
+
+# ---------------------------------------------------------------------------------------------------------------
+# 2. Team outline / x-ray
+#    mark 1 = teammate occluded -> green silhouette drawn through walls
+#    mark 2 = teammate visible  -> green inverted-hull outline
+# ---------------------------------------------------------------------------------------------------------------
+dump(RP / "materials" / "entity.material", {
+    "materials": {
+        "version": "1.0.0",
+        # silhouette through walls
+        "xbf_xray_always:entity_alphablend": {
+            "+states": ["DisableDepthWrite"],
+            "-states": ["DisableCulling"],
+            "depthFunc": "Always",
+        },
+        # inverted hull: only the back faces of the inflated model are drawn -> a rim around the body
+        "xbf_outline:entity_alphatest": {
+            "+states": ["InvertCulling"],
+            "-states": ["DisableCulling"],
+        },
+        # C4 seen through walls (attackers only)
+        "xbf_xray_c4:entity_alphatest": {
+            "+states": ["DisableDepthWrite"],
+            "depthFunc": "Always",
+        },
+    }
+})
+
+dump(RP / "render_controllers" / "xbf_xray.render_controllers.json", {
+    "format_version": "1.8.0",
+    "render_controllers": {
+        "controller.render.player.xbf_xray": {
+            "geometry": "Geometry.default",
+            "materials": [{"*": "Material.xbf_xray_always"}],
+            "textures": ["Texture.xbf_ally_xray"],
+            "part_visibility": [{"*": True}],
+        },
+        "controller.render.player.xbf_outline": {
+            "geometry": "Geometry.xbf_outline",
+            "materials": [{"*": "Material.xbf_outline"}],
+            "textures": ["Texture.xbf_ally_outline"],
+        },
+        "controller.render.xbf_c4_xray": {
+            "geometry": "Geometry.default",
+            "materials": [{"*": "Material.xbf_xray"}],
+            "textures": ["Texture.default"],
+            "overlay_color": {"r": 1.0, "g": 0.45, "b": 0.1, "a": 0.45},
+        },
+    },
+})
+
+# Outline geometry: the player's bone hierarchy (so every player animation moves it), cubes inflated past the
+# outer skin layer and worn armour (armour inflate is up to 1.0).
+INFLATE = 1.15
+bones = [
+    {"name": "root", "pivot": [0, 0, 0]},
+    {"name": "waist", "parent": "root", "pivot": [0, 12, 0]},
+    {"name": "body", "parent": "waist", "pivot": [0, 24, 0],
+     "cubes": [{"origin": [-4, 12, -2], "size": [8, 12, 4], "uv": [0, 0], "inflate": INFLATE}]},
+    {"name": "head", "parent": "body", "pivot": [0, 24, 0],
+     "cubes": [{"origin": [-4, 24, -4], "size": [8, 8, 8], "uv": [0, 0], "inflate": INFLATE}]},
+    {"name": "rightArm", "parent": "body", "pivot": [-5, 22, 0],
+     "cubes": [{"origin": [-8, 12, -2], "size": [4, 12, 4], "uv": [0, 0], "inflate": INFLATE}]},
+    {"name": "leftArm", "parent": "body", "pivot": [5, 22, 0],
+     "cubes": [{"origin": [4, 12, -2], "size": [4, 12, 4], "uv": [0, 0], "inflate": INFLATE}]},
+    {"name": "rightLeg", "parent": "root", "pivot": [-1.9, 12, 0],
+     "cubes": [{"origin": [-3.9, 0, -2], "size": [4, 12, 4], "uv": [0, 0], "inflate": INFLATE}]},
+    {"name": "leftLeg", "parent": "root", "pivot": [1.9, 12, 0],
+     "cubes": [{"origin": [-0.1, 0, -2], "size": [4, 12, 4], "uv": [0, 0], "inflate": INFLATE}]},
+]
+dump(RP / "models" / "entity" / "xbf_outline.geo.json", {
+    "format_version": "1.12.0",
+    "minecraft:geometry": [{
+        "description": {
+            "identifier": "geometry.xbf_outline",
+            "texture_width": 64, "texture_height": 64,
+            "visible_bounds_width": 2, "visible_bounds_height": 3, "visible_bounds_offset": [0, 1.5, 0],
+        },
+        "bones": bones,
+    }],
+})
+
+tex_dir = RP / "textures" / "entity" / "xbf_xray"
+tex_dir.mkdir(parents=True, exist_ok=True)
+Image.new("RGBA", (64, 64), (60, 235, 90, 150)).save(tex_dir / "ally.png")
+Image.new("RGBA", (64, 64), (70, 255, 100, 255)).save(tex_dir / "ally_outline.png")
+for old in ("defender.png", "attacker.png"):
+    (tex_dir / old).unlink(missing_ok=True)
+
+# player.entity.json = vanilla 26.60 + the x-ray / outline additions
+player = json.loads((SCRATCH / "vp2660.json").read_text(encoding="utf-8"))
+desc = player["minecraft:client_entity"]["description"]
+desc["materials"]["xbf_xray_always"] = "xbf_xray_always"
+desc["materials"]["xbf_outline"] = "xbf_outline"
+desc["textures"]["xbf_ally_xray"] = "textures/entity/xbf_xray/ally"
+desc["textures"]["xbf_ally_outline"] = "textures/entity/xbf_xray/ally_outline"
+desc["geometry"]["xbf_outline"] = "geometry.xbf_outline"
+third_person = "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator"
+desc["render_controllers"].append({"controller.render.player.xbf_xray": f"{third_person} && query.mark_variant == 1"})
+desc["render_controllers"].append({"controller.render.player.xbf_outline": f"{third_person} && query.mark_variant == 2"})
+
+# Client-predicted gun fire (see src/xbf/game/combat/weapon/systems/gun/FirePrediction.h): the shooter's own client
+# plays the fire sound + a small arm kick for the first shot the moment the trigger is pressed. player:predict_gun (server-synced enum)
+# names the gun a press would really fire now, or "none"; timing mirrors GunConfigs (fire mode / rate in ticks).
+GUNS = {  # id: (mode, fire rate ticks)   mode: auto | semi | release
+    "glock17": ("server", 3), "deagle": ("server", 5), "ak47": ("auto", 3), "m4a4": ("auto", 2),
+    "awp": ("release", 20), "p90": ("auto", 2), "sg200": ("semi", 20),
+}
+desc.setdefault("sound_effects", {})
+for g in GUNS:
+    desc["sound_effects"][f"xbf_fire_{g}"] = f"xblockfire.fire.{g}"
+desc["animations"]["xbf_predicted_fire"] = "controller.animation.xbf.predicted_fire"
+desc["animations"]["xbf_fire_kick"] = "animation.xbf.fire_kick"
+# The same player is also rendered as the HUD paper doll (shown while sneaking / sprinting), the inventory model and
+# the map icon, each running the animation controllers again: only the real local player predicts, otherwise the
+# predicted shot is heard twice. variable.is_paperdoll did not exclude the paper doll in game; query.is_in_ui does
+# (MCPE-186553: 1.0 for the paper doll and the inventory).
+desc["scripts"]["animate"].append(
+    {"xbf_predicted_fire": "query.is_local_player && !query.is_in_ui && !variable.map_face_icon"})
+# Knife swing (src/xbf/game/combat/weapon/systems/knife/KnifeSystem.h): right click attacks; the arm swings on every
+# client that sees the knife in use (query.is_using_item is synced for other players too), so no server round trip.
+# The server's hit / miss sound follows. Two alternating states: a state cannot transition to itself.
+KNIFE_PERIOD = round(1 / 3, 3)  # WeaponSettings knife.attacksPerSecond default
+desc["animations"]["xbf_knife_swing_controller"] = "controller.animation.xbf.knife_swing"
+desc["animations"]["xbf_knife_swing"] = "animation.xbf.knife_swing"
+desc["scripts"]["animate"].append({"xbf_knife_swing_controller": "!variable.map_face_icon"})
+dump(RP / "entity" / "player.entity.json", player)
+
+
+def gun_is(g):
+    return f"query.property('player:predict_gun') == '{g}'"
+
+
+def shot_state(g, transitions):
+    return {"sound_effects": [{"effect": f"xbf_fire_{g}"}], "animations": ["xbf_fire_kick"], "transitions": transitions}
+
+
+# Only the first shot of each press (AWP: the release) is predicted; later full-auto shots use the server's
+# tick-exact sound. Like the server, which decides when the press arrives (PlayerUseItemEvent), the client decides on
+# the frame the trigger goes down: player:predict_gun (published by FirePrediction.cpp, fire-rate cooldown included)
+# names the gun then -> predicted shot; otherwise "held" until release, no prediction (a trigger held through the
+# raise / reload / cooldown fires nothing on the server). Exception: the AWP arms on press whatever its state and fires
+# on release once it can, so "held" still arms it. After a shot the state is kept for the fire rate and until release.
+states = {"default": {"transitions": []}, "held": {"transitions": []}}
+for g, (mode, rate) in GUNS.items():
+    t = round(rate / 20, 3)
+    if mode in ("release", "server"):  # AWP and pistols: not predicted (FirePrediction publishes "none" for them)
+        continue
+    states["default"]["transitions"].append({f"{g}_fire": f"query.is_using_item && {gun_is(g)}"})
+    states[f"{g}_fire"] = shot_state(g, [{"default": f"query.state_time >= {t} && !query.is_using_item"}])
+states["default"]["transitions"].append({"held": "query.is_using_item"})
+states["held"]["transitions"].append({"default": "!query.is_using_item"})
+
+dump(RP / "animation_controllers" / "xbf_predicted_fire.animation_controllers.json", {
+    "format_version": "1.10.0",
+    "animation_controllers": {
+        "controller.animation.xbf.predicted_fire": {"initial_state": "default", "states": states},
+    },
+})
+dump(RP / "animations" / "xbf_fire_kick.animation.json", {
+    "format_version": "1.8.0",
+    "animations": {
+        "animation.xbf.fire_kick": {
+            "animation_length": 0.1,
+            "bones": {"rightArm": {"rotation": {"0.0": [-6, 0, 0], "0.1": [0, 0, 0]}}},
+        },
+    },
+})
+
+knife_use = ("query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') "
+             "&& query.property('player:can_use_item')")
+knife_states = {"default": {"transitions": [{"swing_a": knife_use}]}}
+for cur, nxt in (("swing_a", "swing_b"), ("swing_b", "swing_a")):
+    knife_states[cur] = {
+        "animations": ["xbf_knife_swing"],
+        "transitions": [
+            {nxt: f"query.state_time >= {KNIFE_PERIOD} && ({knife_use})"},
+            {"default": f"query.state_time >= {KNIFE_PERIOD} && !({knife_use})"},
+        ],
+    }
+dump(RP / "animation_controllers" / "xbf_knife_swing.animation_controllers.json", {
+    "format_version": "1.10.0",
+    "animation_controllers": {
+        "controller.animation.xbf.knife_swing": {"initial_state": "default", "states": knife_states},
+    },
+})
+dump(RP / "animations" / "xbf_knife_swing.animation.json", {
+    "format_version": "1.8.0",
+    "animations": {
+        "animation.xbf.knife_swing": {
+            "animation_length": 0.25,
+            "bones": {"rightArm": {"rotation": {
+                "0.0": [0, 0, 0], "0.05": [-40, 10, 15], "0.14": [25, -10, -15], "0.25": [0, 0, 0]}}},
+        },
+    },
+})
+
+# ---------------------------------------------------------------------------------------------------------------
+# 3. C4 x-ray: planted / dropped C4 drawn through walls when the server marks it (attackers only)
+# ---------------------------------------------------------------------------------------------------------------
+for name in ("planted_c4", "dropped_c4"):
+    path = RP / "entity" / "c4" / f"{name}.entity.json"
+    ent = json.loads(path.read_text(encoding="utf-8"))
+    d = ent["minecraft:client_entity"]["description"]
+    d["materials"]["xbf_xray"] = "xbf_xray_c4"
+    d["render_controllers"] = ["controller.render.default", {"controller.render.xbf_c4_xray": "query.mark_variant == 1"}]
+    dump(path, ent)
+
+print("ok")
