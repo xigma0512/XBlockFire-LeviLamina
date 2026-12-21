@@ -51,33 +51,33 @@ std::map<std::string, GunConfigType> build() {
 
     // ---- pistols ----
     m["glock17"] = make(
-        "glock17", "xblockfire:glock17", "Glock17", 0.12, GunTypeEnum::Glock17, 350, 15, 5, FireModeEnum::SemiAuto, false, 1, 150,
+        "glock17", "xblockfire:glock17", "Glock17", 0.12, GunTypeEnum::Glock17, 350, 15, 3, FireModeEnum::SemiAuto, false, 1, 150,
         {0.02, 0.2}, {0.04, 0.2}, {8, 6, 5}, {6, 5, 4}, {5, 4, 2}, 1250, 0, 0.005, 0.004
     );
     m["usp_s"] = make(
-        "usp_s", "xblockfire:usp_s", "USP-S", 0.12, GunTypeEnum::USPS, 350, 12, 5, FireModeEnum::SemiAuto, false, 1, 200,
+        "usp_s", "xblockfire:usp_s", "USP-S", 0.12, GunTypeEnum::USPS, 350, 12, 3, FireModeEnum::SemiAuto, false, 1, 200,
         {0.02, 0.2}, {0.03, 0.2}, {10, 7, 5}, {10, 7, 5}, {9, 7, 5}, 1400, 0, 0.003, 0.02
     );
     m["usp_s"].fire.silenced = true;
     m["skorpion"] = make(
-        "skorpion", "xblockfire:skorpion", "Skorpion", 0.12, GunTypeEnum::Skorpion, 400, 20, 5, FireModeEnum::FullyAuto, false, 1, 100,
+        "skorpion", "xblockfire:skorpion", "Skorpion", 0.12, GunTypeEnum::Skorpion, 400, 20, 3, FireModeEnum::FullyAuto, false, 1, 100,
         {0.02, 0.2}, {0.05, 0.2}, {7, 5, 4}, {3, 2, 2}, {1, 1, 1}, 1600, 0.02, 0.035, 0.01
     );
     m["deagle"] = make(
-        "deagle", "xblockfire:deagle", "Deagle", 0.115, GunTypeEnum::Deagle, 450, 7, 5, FireModeEnum::SemiAuto, false, 1, 600,
+        "deagle", "xblockfire:deagle", "Deagle", 0.115, GunTypeEnum::Deagle, 450, 7, 3, FireModeEnum::SemiAuto, false, 1, 600,
         {0.04, 0.2}, {0.09, 0.2}, {29, 19, 12}, {29, 19, 12}, {29, 19, 12}, 2000, 0.001, 0.01, 0.05
     );
     // ---- balanced: rifles and the machine gun ----
     m["ak47"] = make(
-        "ak47", "xblockfire:ak47", "AK47", 0.1, GunTypeEnum::AK47, 750, 30, 5, FireModeEnum::FullyAuto, false, 1, 150,
+        "ak47", "xblockfire:ak47", "AK47", 0.1, GunTypeEnum::AK47, 750, 30, 3, FireModeEnum::FullyAuto, false, 1, 150,
         {0.02, 0.2}, {0.06, 0.2}, {15, 9, 7}, {15, 9, 7}, {13, 8, 6}, 2250, 0.001, 0.03, 0.04
     );
     m["m4a4"] = make(
-        "m4a4", "xblockfire:m4a4", "M4A4", 0.1, GunTypeEnum::M4A4, 750, 30, 5, FireModeEnum::FullyAuto, false, 1, 100,
+        "m4a4", "xblockfire:m4a4", "M4A4", 0.1, GunTypeEnum::M4A4, 750, 30, 3, FireModeEnum::FullyAuto, false, 1, 100,
         {0.02, 0.2}, {0.06, 0.2}, {9, 6, 5}, {8, 6, 5}, {7, 5, 4}, 2000, 0.001, 0.025, 0.025
     );
     m["mdr"] = make(
-        "mdr", "xblockfire:mdr", "MDR", 0.1, GunTypeEnum::MDR, 750, 24, 5, FireModeEnum::Burst, false, 1, 500,
+        "mdr", "xblockfire:mdr", "MDR", 0.1, GunTypeEnum::MDR, 750, 24, 3, FireModeEnum::Burst, false, 1, 500,
         {0.02, 0.2}, {0.05, 0.2}, {12, 9, 6}, {12, 9, 6}, {11, 8, 6}, 2250, 0.001, 0.02, 0.03
     );
     m["mdr"].fire.burstCount    = 3;
@@ -88,29 +88,29 @@ std::map<std::string, GunConfigType> build() {
     );
     // ---- near ----
     m["ump45"] = make(
-        "ump45", "xblockfire:ump45", "UMP45", 0.108, GunTypeEnum::UMP45, 600, 25, 5, FireModeEnum::FullyAuto, false, 1, 150,
+        "ump45", "xblockfire:ump45", "UMP45", 0.108, GunTypeEnum::UMP45, 600, 25, 3, FireModeEnum::FullyAuto, false, 1, 150,
         {0.02, 0.2}, {0.06, 0.2}, {12, 11, 8}, {7, 5, 4}, {3, 2, 2}, 2250, 0.012, 0.025, 0.01
     );
     m["p90"] = make(
-        "p90", "xblockfire:p90", "P90", 0.112, GunTypeEnum::P90, 600, 50, 5, FireModeEnum::FullyAuto, false, 1, 80,
+        "p90", "xblockfire:p90", "P90", 0.112, GunTypeEnum::P90, 600, 50, 3, FireModeEnum::FullyAuto, false, 1, 80,
         {0.02, 0.2}, {0.06, 0.2}, {9, 7, 5}, {4, 3, 2}, {2, 1, 1}, 2500, 0.015, 0.022, 0.008
     );
     m["sg200"] = make(
-        "sg200", "xblockfire:sg200", "SG200", 0.09, GunTypeEnum::SG200, 1000, 6, 5, FireModeEnum::SemiAuto, false, 8, 800,
+        "sg200", "xblockfire:sg200", "SG200", 0.09, GunTypeEnum::SG200, 1000, 6, 3, FireModeEnum::SemiAuto, false, 8, 800,
         {0.08, 0.2}, {0.12, 0.2}, {6, 5, 3}, {2, 2, 1}, {1, 0, 0}, 2000, 0.06, 0.08, 0.04
     );
     m["sawed_off"] = make(
-        "sawed_off", "xblockfire:sawed_off", "Sawed-off", 0.115, GunTypeEnum::SawedOff, 600, 2, 10, FireModeEnum::SemiAuto, false, 12, 400,
+        "sawed_off", "xblockfire:sawed_off", "Sawed-off", 0.115, GunTypeEnum::SawedOff, 600, 2, 3, FireModeEnum::SemiAuto, false, 12, 400,
         {0.1, 0.2}, {0.15, 0.2}, {5, 4, 3}, {2, 1, 1}, {1, 0, 0}, 2000, 0.13, 0.16, 0.02
     );
     // ---- far ----
     m["ssg08"] = make(
-        "ssg08", "xblockfire:ssg08", "SSG 08", 0.11, GunTypeEnum::SSG08, 800, 8, 4, FireModeEnum::SemiAuto, true, 1, 1200,
+        "ssg08", "xblockfire:ssg08", "SSG 08", 0.11, GunTypeEnum::SSG08, 800, 8, 3, FireModeEnum::SemiAuto, true, 1, 1200,
         {0.05, 0.2}, {0.08, 0.2}, {100, 26, 18}, {100, 28, 20}, {100, 30, 22}, 2500, 0, 0.008, 0.3
     );
     m["ssg08"].fire.customScope = true;
     m["awp"] = make(
-        "awp", "minecraft:spyglass", "AWP", 0.095, GunTypeEnum::AWP, 1000, 5, 5, FireModeEnum::SemiAuto, true, 1, 1000,
+        "awp", "minecraft:spyglass", "AWP", 0.095, GunTypeEnum::AWP, 1000, 5, 3, FireModeEnum::SemiAuto, true, 1, 1000,
         {0.06, 0.2}, {0.1, 0.2}, {100, 58, 45}, {100, 58, 43}, {100, 58, 40}, 3000, 0, 0.008, 0.5
     );
     return m;

@@ -34,7 +34,6 @@ std::set<PlayerId>              deathPlayers;
 std::map<PlayerId, LastDamage>  lastDamageByPlayer;
 
 constexpr std::uint64_t LAST_DAMAGE_TTL         = 10 * 20;
-constexpr const char*   PLAYER_KILL_SOUND_ID    = "random.levelup";
 constexpr const char*   PLAYER_DEATH_SOUND_ID   = "random.hurt";
 constexpr const char*   KILL_ICON               = "\xEE\x84\x89"; // \uE109 (custom font glyph)
 
@@ -84,7 +83,6 @@ void showKillMessage(Player& deadPlayer, Player& attacker) {
     // Fire-and-forget with 4 seconds duration
     HudDriver::pushSubtitle(attacker, cat(FC::Bold, KILL_ICON, FC::DarkRed, deadName), 4 * 20);
     HudDriver::pushSubtitle(deadPlayer, cat(FC::Bold, FC::Red, L::translate("game.killed_you", attackerName)), 4 * 20);
-    Sound::playTo(PLAYER_KILL_SOUND_ID, attacker, SoundOptions{.volume = 1, .pitch = 1.4f});
     Sound::playTo(PLAYER_DEATH_SOUND_ID, deadPlayer, SoundOptions{.volume = 1, .pitch = 0.9f});
 }
 
@@ -110,7 +108,7 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     setVariable(deadName + ".deaths", variableNumber(deadName + ".deaths", 0) + 1);
 
     // Grenade fire / explosions hit everyone (bullets skip the shooter and teammates), so the credited thrower can
-    // be the dead player or a teammate: listed in the feed like any other, but without the kill message and sounds,
+    // be the dead player or a teammate: listed in the feed like any other, but without the kill message and death sound,
     // and it does not count as a kill.
     bool friendly = attacker && MemberManager::includePlayer(*attacker)
                  && (attacker == deadPlayer
