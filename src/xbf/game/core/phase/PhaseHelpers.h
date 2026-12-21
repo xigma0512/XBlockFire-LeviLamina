@@ -29,4 +29,21 @@ inline std::optional<TeamEnum> variableTeam(std::string const& key) {
     return std::nullopt;
 }
 
+// One tick of a mode's waiting phase: counts down while there are enough players, else starts over at `fullTime`.
+void tickWaitingCountdown(int& currentTick, int fullTime);
+
+// Start of a round: the freeze time's opening sound, its last five seconds, and the moment everybody may move.
+void playRoundStartSound();
+void playFreezeCountdown(int currentTick);
+void playActionStartSound();
+
+// Win / lose sound for the two teams. Any other winner is silent.
+void playRoundResultSounds(TeamEnum winner);
+
+// Bomb plant: every defender carries a defuse kit in slot 3.
+void giveDefusers();
+
+// After a match: everybody back at the lobby spawn; not "alive", so nobody can be hit there.
+void returnPlayersToLobby();
+
 } // namespace xbf::game::PhaseHelpers

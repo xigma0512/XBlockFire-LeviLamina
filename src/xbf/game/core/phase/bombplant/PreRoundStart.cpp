@@ -12,12 +12,12 @@
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
+#include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Buying.h"
 #include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
-#include "xbf/game/util/ItemStackFactory.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
 #include "xbf/game/util/Variable.h"
@@ -97,13 +97,7 @@ void resetPlayerInventory() {
         }
     }
 
-    for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Defender})) {
-        auto hotbar     = HotbarManager::getPlayerHotbar(*player);
-        hotbar.items[3] = ItemStackFactory::create(
-            ItemStackInfo{.type = "xblockfire:defuser", .lockMode = ItemLockMode::LockInSlot}
-        );
-        HotbarManager::sendHotbar(*player, hotbar);
-    }
+    PhaseHelpers::giveDefusers();
 
     auto attackers = MemberManager::getPlayers({.team = TeamEnum::Attacker});
     if (!attackers.empty()) {

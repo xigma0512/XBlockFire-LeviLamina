@@ -9,19 +9,12 @@
 #include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/Variable.h"
 
+#include <optional>
+
 namespace xbf::game {
 
 namespace {
 constexpr const char* THIRTY_SEC_LEFT_SOUND_ID = "xblockfire.30_sec_left";
-
-enum class EndReason {
-    None,
-    TimeUp,
-    AttackerEliminated,
-    AttackerDisconnect,
-    DefenderEliminated,
-    DefenderDisconnect,
-};
 
 void voiceBroadcast(int currentTick) {
     if (currentTick == 30 * 20) Sound::playTo(THIRTY_SEC_LEFT_SOUND_ID, MemberManager::getPlayers());
@@ -40,33 +33,28 @@ void ActionPhase::on_running() {
 void ActionPhase::transitions() {
     if (PhaseManager::isPhaseTransitioning()) return;
 
-    EndReason endReason = EndReason::None;
+    std::optional<TeamEnum> roundWinner;
+    bool                    isGameOver = false;
 
-    auto attackers = MemberManager::getPlayers({.team = TeamEnum::Attacker});
-    auto defenders = MemberManager::getPlayers({.team = TeamEnum::Defender});
-
-    auto attackersAlive = MemberManager::getPlayers({.team = TeamEnum::Attacker, .is_alive = true});
-    auto defendersAlive = MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true});
-
-    // Later assignments override earlier ones (time-up has the highest priority).
-    if (attackersAlive.empty()) endReason = EndReason::AttackerEliminated;
-    if (defendersAlive.empty()) endReason = EndReason::DefenderEliminated;
-    if (attackers.empty()) endReason = EndReason::AttackerDisconnect;
-    if (defenders.empty()) endReason = EndReason::DefenderDisconnect;
-    if (mCurrentTick <= 0) endReason = EndReason::TimeUp;
-
-    if (endReason == EndReason::None) return;
-
-    TeamEnum winner     = TeamEnum::Defender;
-    bool     isGameOver = false;
-    switch (endReason) {
-    case EndReason::TimeUp: winner = TeamEnum::Defender; isGameOver = false; break;
-    case EndReason::AttackerEliminated: winner = TeamEnum::Defender; isGameOver = false; break;
-    case EndReason::AttackerDisconnect: winner = TeamEnum::Defender; isGameOver = true; break;
-    case EndReason::DefenderEliminated: winner = TeamEnum::Attacker; isGameOver = false; break;
-    case EndReason::DefenderDisconnect: winner = TeamEnum::Attacker; isGameOver = true; break;
-    case EndReason::None: break;
+    // Later conditions override earlier ones (time-up has the highest priority).
+    if (MemberManager::getPlayers({.team = TeamEnum::Attacker, .is_alive = true}).empty()) roundWinner = TeamEnum::Defender;
+    if (MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true}).empty()) roundWinner = TeamEnum::Attacker;
+    // A whole team has left: the match is over.
+    if (MemberManager::getPlayers({.team = TeamEnum::Attacker}).empty()) {
+        roundWinner = TeamEnum::Defender;
+        isGameOver  = true;
     }
+    if (MemberManager::getPlayers({.team = TeamEnum::Defender}).empty()) {
+        roundWinner = TeamEnum::Attacker;
+        isGameOver  = true;
+    }
+    if (mCurrentTick <= 0) {
+        roundWinner = TeamEnum::Defender;
+        isGameOver  = false;
+    }
+
+    if (!roundWinner) return;
+    TeamEnum winner = *roundWinner;
 
     UiStateManager::setRoundEndMessage(winner, isGameOver);
 
