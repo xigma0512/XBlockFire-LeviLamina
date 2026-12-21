@@ -66,26 +66,20 @@ std::string weaponName(std::string const& weapon) {
     return weapon == "knife" ? L::translate("killfeed.knife") : weapon;
 }
 
-// Grenade fire / explosions hit everyone, so a thrower can kill themselves or a teammate. These are shown in the
-// kill feed, without the kill icon and the kill sound and without counting a kill.
-void showFriendlyDeathMessage(Player& deadPlayer, Player& attacker) {
-    KillFeed::push(
-        &attacker == &deadPlayer
-            ? L::translate("killfeed.suicide", coloredName(deadPlayer))
-            : L::translate("killfeed.team_kill", coloredName(attacker), coloredName(deadPlayer))
-    );
-}
-
-void showDeathMessage(Player& deadPlayer, Player& attacker, PlayerDiedEvent const& ev) {
-    auto deadName     = nameOf(deadPlayer);
-    auto attackerName = nameOf(attacker);
-
-    auto line = L::translate("killfeed.kill", coloredName(attacker), coloredName(deadPlayer));
+// "attacker kills victim (weapon headshot)"
+void pushKillFeed(Player& deadPlayer, Player& attacker, PlayerDiedEvent const& ev) {
+    auto line = &attacker == &deadPlayer ? L::translate("killfeed.suicide", coloredName(deadPlayer))
+                                         : L::translate("killfeed.kill", coloredName(attacker), coloredName(deadPlayer));
     if (!ev.weapon.empty()) {
         auto headshot = ev.headshot ? cat(" ", FC::Red, L::translate("killfeed.headshot"), FC::Gray) : std::string();
         line += cat(" ", FC::Gray, "(", weaponName(ev.weapon), headshot, ")");
     }
     KillFeed::push(line);
+}
+
+void showKillMessage(Player& deadPlayer, Player& attacker) {
+    auto deadName     = nameOf(deadPlayer);
+    auto attackerName = nameOf(attacker);
 
     // Fire-and-forget with 4 seconds duration
     HudDriver::pushSubtitle(attacker, cat(FC::Bold, KILL_ICON, FC::DarkRed, deadName), 4 * 20);
@@ -116,16 +110,16 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     setVariable(deadName + ".deaths", variableNumber(deadName + ".deaths", 0) + 1);
 
     // Grenade fire / explosions hit everyone (bullets skip the shooter and teammates), so the credited thrower can
-    // be the dead player or a teammate: shown in the feed, but it is not a kill.
+    // be the dead player or a teammate: listed in the feed like any other, but without the kill message and sounds,
+    // and it does not count as a kill.
     bool friendly = attacker && MemberManager::includePlayer(*attacker)
                  && (attacker == deadPlayer
                      || MemberManager::getPlayerTeam(*attacker) == MemberManager::getPlayerTeam(*deadPlayer));
     bool enemyKill = attacker && !friendly && attacker != deadPlayer;
     MatchStats::onDeath(*deadPlayer, enemyKill ? attacker : nullptr, ev.headshot);
-    if (friendly) {
-        showFriendlyDeathMessage(*deadPlayer, *attacker);
-    } else if (enemyKill) {
-        showDeathMessage(*deadPlayer, *attacker, ev);
+    if (friendly || enemyKill) pushKillFeed(*deadPlayer, *attacker, ev);
+    if (enemyKill) {
+        showKillMessage(*deadPlayer, *attacker);
         auto attackerName = nameOf(*attacker);
         setVariable(attackerName + ".kills", variableNumber(attackerName + ".kills", 0) + 1);
     }
