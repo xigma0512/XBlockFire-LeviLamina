@@ -47,6 +47,9 @@
           "root",
           {
             "xbf_predicted_fire": "query.is_local_player && !query.is_in_ui && !variable.map_face_icon"
+          },
+          {
+            "xbf_knife_swing_controller": "!variable.map_face_icon"
           }
         ],
         "variables": {
@@ -133,7 +136,9 @@
         "third_person_melee_spear_attack": "animation.player.melee_spear_attack",
         "third_person_melee_spear_controller": "controller.animation.player.melee_spear",
         "xbf_predicted_fire": "controller.animation.xbf.predicted_fire",
-        "xbf_fire_kick": "animation.xbf.fire_kick"
+        "xbf_fire_kick": "animation.xbf.fire_kick",
+        "xbf_knife_swing_controller": "controller.animation.xbf.knife_swing",
+        "xbf_knife_swing": "animation.xbf.knife_swing"
       },
       "render_controllers": [
         {

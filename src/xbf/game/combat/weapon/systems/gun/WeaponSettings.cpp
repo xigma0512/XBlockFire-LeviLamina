@@ -6,6 +6,8 @@
 #include "ll/api/Config.h"
 #include "ll/api/io/Logger.h"
 
+#include <algorithm>
+
 namespace xbf::game::WeaponSettings {
 
 namespace {
@@ -15,7 +17,15 @@ Config gConfig;
 void load() {
     auto path = XBlockFire::getInstance().getSelf().getConfigDir() / "weapon.json";
     if (!ll::config::loadConfig(gConfig, path)) ll::config::saveConfig(gConfig, path);
-    xbf::logger().info("Weapon: client-predicted fire={}", gConfig.clientPredictedFire);
+    auto& k = gConfig.knife;
+    k.damage           = std::max(0, k.damage);
+    k.range            = std::clamp(k.range, 0.5, 4.0);
+    k.attacksPerSecond = std::clamp(k.attacksPerSecond, 0.5, 20.0);
+    k.moveSpeed        = std::clamp(k.moveSpeed, 0.01, 1.0);
+    xbf::logger().info(
+        "Weapon: client-predicted fire={}, knife damage={} range={} rate={}/s speed={}", gConfig.clientPredictedFire,
+        k.damage, k.range, k.attacksPerSecond, k.moveSpeed
+    );
 }
 
 Config const& get() { return gConfig; }

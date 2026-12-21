@@ -14,7 +14,6 @@
         "incendiary_grenade_item": {
             "textures": "textures/items/grenade/flashbang_item"
         },
-
         "spyglass": {
             "textures": "textures/items/gun/awp"
         },
@@ -36,12 +35,14 @@
         "p90": {
             "textures": "textures/items/gun/p90"
         },
-
         "defuser": {
             "textures": "textures/items/defuser"
         },
         "c4": {
             "textures": "textures/items/c4"
+        },
+        "knife": {
+            "textures": "textures/items/knife"
         }
     }
 }

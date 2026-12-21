@@ -11,7 +11,7 @@ inline constexpr int         RESPAWN_DELAY              = 5 * 20;
 inline constexpr int         THROWABLE_RESTOCK_INTERVAL = 30 * 20;
 inline constexpr int         GAMEOVER_TIME              = 10 * 20;
 inline constexpr const char* SHOP_ITEM_ID               = "minecraft:feather";
-inline constexpr const char* MELEE_ITEM_ID              = "minecraft:netherite_sword";
+inline constexpr const char* MELEE_ITEM_ID              = "xblockfire:knife";
 inline constexpr int         SHOP_POINT_LIMIT           = 99999;
 inline constexpr ArmorTier   ARMOR_TIER                 = ArmorTier::Light;
 

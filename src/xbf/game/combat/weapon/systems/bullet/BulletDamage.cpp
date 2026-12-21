@@ -50,8 +50,13 @@ void applyBulletDamage(Player& attacker, Player& target, ItemActor const& gunAct
 
     DamageDistanceType distance  = getDistance(attacker, target);
     BulletHitPartType  hitPart   = getHitPart(target, hitHeight);
-    int                rawDamage = damageComp->at(distance).at(hitPart);
-    int                damage    = applyArmorReduction(target, rawDamage);
+    applyPlayerDamage(attacker, target, damageComp->at(distance).at(hitPart));
+}
+
+void applyPlayerDamage(Player& attacker, Player& target, int rawDamage) {
+    if (isTeamDamage(attacker, target)) return;
+
+    int damage = applyArmorReduction(target, rawDamage);
 
     float current = currentHealth(target);
     if (current - damage > 0) {

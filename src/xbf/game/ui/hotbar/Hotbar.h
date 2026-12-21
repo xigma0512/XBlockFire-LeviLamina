@@ -32,7 +32,7 @@ IHotbar& resetItems(IHotbar& hotbar);
 } // namespace HotbarManager
 
 namespace HotbarTemplate {
-// slot 1 = Glock17 (via hook), slot 2 = minecraft:stone_sword locked in slot.
+// slot 1 = Glock17 (via hook), slot 2 = xblockfire:knife (KnifeSystem) locked in slot.
 IHotbar initSpawn();
 } // namespace HotbarTemplate
 

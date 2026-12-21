@@ -6,6 +6,8 @@
 #include "xbf/api/Items.h"
 #include "xbf/game/combat/weapon/components/ItemWeightComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
+#include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
 #include "xbf/game/util/Lifetime.h"
 
 namespace xbf::game::GunWeight {
@@ -20,7 +22,9 @@ void init() {
 
         auto const& item = getSlot(player, newSlot);
         if (!isEmpty(item)) {
-            if (auto actor = ActorManager::getActor(item)) {
+            if (KnifeSystem::isKnife(item)) {
+                weight = (float)WeaponSettings::get().knife.moveSpeed;
+            } else if (auto actor = ActorManager::getActor(item)) {
                 if (auto* weightComp = actor->getComponent<ItemWeightComponent>()) weight = (float)weightComp->weight;
             }
         }

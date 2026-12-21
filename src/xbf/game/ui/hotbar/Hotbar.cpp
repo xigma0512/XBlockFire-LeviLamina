@@ -57,7 +57,7 @@ IHotbar initSpawn() {
     IHotbar hotbar;
 
     if (auto const& make = hotbarWeaponHooks().createSpawnSidearm) hotbar.items[1] = make();
-    hotbar.items[2] = ItemStackFactory::create(ItemStackInfo{.type = "minecraft:stone_sword", .lockMode = ItemLockMode::LockInSlot});
+    hotbar.items[2] = ItemStackFactory::create(ItemStackInfo{.type = "xblockfire:knife", .lockMode = ItemLockMode::LockInSlot});
 
     return hotbar;
 }

@@ -1,0 +1,43 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.xbf.knife_swing": {
+      "initial_state": "default",
+      "states": {
+        "default": {
+          "transitions": [
+            {
+              "swing_a": "query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item')"
+            }
+          ]
+        },
+        "swing_a": {
+          "animations": [
+            "xbf_knife_swing"
+          ],
+          "transitions": [
+            {
+              "swing_b": "query.state_time >= 0.333 && (query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item'))"
+            },
+            {
+              "default": "query.state_time >= 0.333 && !(query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item'))"
+            }
+          ]
+        },
+        "swing_b": {
+          "animations": [
+            "xbf_knife_swing"
+          ],
+          "transitions": [
+            {
+              "swing_a": "query.state_time >= 0.333 && (query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item'))"
+            },
+            {
+              "default": "query.state_time >= 0.333 && !(query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item'))"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
