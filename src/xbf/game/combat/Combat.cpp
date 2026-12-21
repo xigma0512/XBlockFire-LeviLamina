@@ -2,6 +2,7 @@
 
 #include "xbf/game/combat/weapon/actors/item/GunActors.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeBounce.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
@@ -48,11 +49,13 @@ void init() {
     GunReloadSystem::init();
     GunWeight::init();
     GunSlotGuard::init();
+    ItemRaise::init();
     KnifeSystem::init();
 }
 
 void shutdown() {
     KnifeSystem::shutdown();
+    ItemRaise::shutdown();
     GunSlotGuard::shutdown();
     GunWeight::shutdown();
     GunReloadSystem::shutdown();

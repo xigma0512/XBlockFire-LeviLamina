@@ -4,6 +4,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/c4/states/Planting.h"
@@ -55,6 +56,11 @@ bool canPlantC4(Player& source) {
 
     if (!isAtTarget) {
         HudDriver::pushActionbar(source, cat(FC::Red, L::translate("c4.planting.outside_range")), 40);
+        return false;
+    }
+
+    if (!ItemRaise::isRaised(source)) {
+        HudDriver::pushActionbar(source, cat(FC::Red, L::translate("c4.planting.not_raised")), 40);
         return false;
     }
 

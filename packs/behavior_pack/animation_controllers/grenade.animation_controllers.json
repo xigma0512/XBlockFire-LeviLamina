@@ -7,14 +7,14 @@
                 "idle": {
                     "transitions": [
                         {
-                            "pull": "q.property('player:can_use_item')&&q.main_hand_item_use_duration&&q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:flashbang')"
+                            "pull": "q.property('player:can_use_item')&&q.property('player:item_raised')&&q.main_hand_item_use_duration&&q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:flashbang')"
                         }
                     ]
                 },
                 "pull": {
                     "transitions": [
                         {
-                            "idle": "!q.property('player:can_use_item')"
+                            "idle": "!q.property('player:can_use_item')||!q.property('player:item_raised')"
                         },
                         {
                             "idle": "!q.main_hand_item_use_duration&&!q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:flashbang')"
@@ -40,14 +40,14 @@
                 "idle": {
                     "transitions": [
                         {
-                            "pull": "q.property('player:can_use_item')&&q.main_hand_item_use_duration&&q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:smoke_grenade')"
+                            "pull": "q.property('player:can_use_item')&&q.property('player:item_raised')&&q.main_hand_item_use_duration&&q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:smoke_grenade')"
                         }
                     ]
                 },
                 "pull": {
                     "transitions": [
                         {
-                            "idle": "!q.property('player:can_use_item')"
+                            "idle": "!q.property('player:can_use_item')||!q.property('player:item_raised')"
                         },
                         {
                             "idle": "!q.main_hand_item_use_duration&&!q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:smoke_grenade')"
@@ -73,14 +73,14 @@
                 "idle": {
                     "transitions": [
                         {
-                            "pull": "q.property('player:can_use_item')&&q.main_hand_item_use_duration&&q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:fragmentation')"
+                            "pull": "q.property('player:can_use_item')&&q.property('player:item_raised')&&q.main_hand_item_use_duration&&q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:fragmentation')"
                         }
                     ]
                 },
                 "pull": {
                     "transitions": [
                         {
-                            "idle": "!q.property('player:can_use_item')"
+                            "idle": "!q.property('player:can_use_item')||!q.property('player:item_raised')"
                         },
                         {
                             "idle": "!q.main_hand_item_use_duration&&!q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:fragmentation')"
@@ -106,14 +106,14 @@
                 "idle": {
                     "transitions": [
                         {
-                            "pull": "q.property('player:can_use_item')&&q.main_hand_item_use_duration&&q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:incendiary_grenade')"
+                            "pull": "q.property('player:can_use_item')&&q.property('player:item_raised')&&q.main_hand_item_use_duration&&q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:incendiary_grenade')"
                         }
                     ]
                 },
                 "pull": {
                     "transitions": [
                         {
-                            "idle": "!q.property('player:can_use_item')"
+                            "idle": "!q.property('player:can_use_item')||!q.property('player:item_raised')"
                         },
                         {
                             "idle": "!q.main_hand_item_use_duration&&!q.equipped_item_all_tags('slot.weapon.mainhand', 'xblockfire:incendiary_grenade')"

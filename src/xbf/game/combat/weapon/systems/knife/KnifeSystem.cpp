@@ -9,6 +9,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
+#include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/player/MemberManager.h"
@@ -115,7 +116,8 @@ void playSlash(Player& player) {
 }
 
 bool canAttack(Player& player) {
-    return isFighter(player) && prop::nativeBool(player, prop::kCanUseItem).value_or(false);
+    return isFighter(player) && prop::nativeBool(player, prop::kCanUseItem).value_or(false)
+        && ItemRaise::isRaised(player);
 }
 
 // One swing if the attack interval has passed. Holding keeps a fractional schedule so e.g. 3/s really is 3 per 20

@@ -235,6 +235,14 @@
             ],
             "category": "block"
         },
+        "xblockfire.raise.grenade": {
+            "sounds": [
+                { "name": "sounds/armor/equip_chain1", "is3D": false, "pitch": 1.3 },
+                { "name": "sounds/armor/equip_chain3", "is3D": false, "pitch": 1.3 },
+                { "name": "sounds/armor/equip_chain5", "is3D": false, "pitch": 1.3 }
+            ],
+            "category": "block"
+        },
         "xblockfire.raise.awp": {
             "sounds": [
                 {

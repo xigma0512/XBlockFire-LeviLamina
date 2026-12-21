@@ -619,7 +619,7 @@ dump(RP / "animation_controllers" / "xbf_predicted_fire.animation_controllers.js
 (RP / "animations" / "xbf_fire_kick.animation.json").unlink(missing_ok=True)  # replaced by gen_gun_anim.py
 
 knife_use = ("query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') "
-             "&& query.property('player:can_use_item')")
+             "&& query.property('player:can_use_item') && query.property('player:item_raised')")
 knife_states = {"default": {"transitions": [{"swing_a": knife_use}]}}
 for cur, nxt in (("swing_a", "swing_b"), ("swing_b", "swing_a")):
     knife_states[cur] = {
