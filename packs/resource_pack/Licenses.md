@@ -34,3 +34,12 @@
   - Author: blaze71643
   - License: Creative Commons Attribution 4.0
   - License URL: http://creativecommons.org/licenses/by/4.0/
+
+- **Low Poly Guns Pack** (UMP45, Skorpion, MDR, SSG 08, Sawed-off, Python, USP-S; textures and the suppressor made for this project)
+  - Source: https://opengameart.org/content/low-poly-guns-pack
+  - Author: Quaternius
+  - License: CC0 1.0 (public domain)
+  - License URL: https://creativecommons.org/publicdomain/zero/1.0/
+
+- **M249**
+  - Made for this project (tools/rp/gen_guns.py)

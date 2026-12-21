@@ -30,6 +30,15 @@ GUNS = {
     "p90": ("bone", 12, 50, 2, "rifle"),
     "awp": ("bone", 20, 60, 20, "sniper"),
     "sg200": ("bone", 20, 40, 20, "shotgun"),
+    # models only so far (gen_guns.py): provisional times until these guns have a config
+    "ump45": ("bone", 13, 45, 2, "rifle"),
+    "skorpion": ("bone", 9, 35, 2, "pistol"),
+    "mdr": ("bone", 15, 45, 2, "rifle"),
+    "m249": ("bone", 20, 90, 2, "rifle"),
+    "ssg08": ("bone", 15, 50, 20, "sniper"),
+    "sawed_off": ("bone", 14, 40, 10, "shotgun"),
+    "python": ("bone", 10, 45, 8, "pistol"),
+    "usp_s": ("bone", 8, 32, 4, "pistol"),
 }
 WRAPPERS = ("xbf_root", "xbf_anim")
 BINDING = "q.item_slot_to_bone_name(c.item_slot)"

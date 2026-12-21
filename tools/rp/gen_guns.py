@@ -1,0 +1,385 @@
+"""Generate held-gun models from plain 3D models: geometry, texture, inventory icon, hold animation and attachable.
+
+Usage (from the repository root): python tools/rp/gen_guns.py [resource_pack_dir]   Requires numpy and Pillow.
+Then run gen_gun_anim.py, which adds the draw / fire / reload animations (the guns must be in its GUNS table too).
+
+  - Sources: tools/rp/source/ (see the README there for authors and licences) and the parts modelled below: the whole
+    light machine gun and the suppressor of the USP-S.
+  - Source space: x = towards the muzzle, y = up, z = right. ANCHOR is the top of the trigger; it is put where the
+    trigger of the reference gun is in first person, so a new gun reuses the hold animations of that gun.
+  - The texture is painted here: every material has a 64 x 32 tile onto which the gun is projected from the side.
+"""
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+SOURCE = Path(__file__).parent / "source" / "quaternius"
+_argv, sys.argv = sys.argv, sys.argv[:1]
+RP = Path(_argv[1] if len(_argv) > 1 else "packs/resource_pack")
+TEX, TILE_W, TILE_H = 128, 64, 32
+
+# ---- camera axes in the space of the hand, measured from the existing guns (same values as gen_gun_anim.py) ----
+FORWARD = np.array([0.72, -0.69, 0.0]) / np.linalg.norm([0.72, -0.69, 0.0])
+_up = np.array([-0.62, -0.63, -0.46])
+UP = _up - _up.dot(FORWARD) * FORWARD
+UP /= np.linalg.norm(UP)
+RIGHT = -np.cross(FORWARD, UP)  # geometry files are mirrored
+CAMERA = np.stack([FORWARD, UP, RIGHT])
+
+# reference gun: position of the top of its trigger along FORWARD / UP / RIGHT in the fpp_hold pose
+REFERENCE = {"ak47": (-28.6, -8.4, -15.4), "deagle": (-26.8, -8.9, -14.4)}
+
+METAL = {"Metal", "DarkMetal", "LightMetal"}
+COLOURS = {  # base colours; a gun may override them
+    "Black": (46, 47, 50), "Grey": (60, 62, 66), "Metal": (84, 86, 90), "DarkMetal": (66, 67, 70),
+    "LightMetal": (150, 153, 158), "Wood": (122, 78, 50), "DarkWood": (96, 60, 40), "Glass": (44, 74, 104),
+    "Main": (58, 61, 66), "MainDark": (42, 44, 49), "MainLight": (76, 80, 86), "Olive": (86, 92, 60),
+    "Brass": (196, 152, 62),
+}
+
+
+# ---- models: vertices (n, 3) and faces [(vertex indices, material)] ----
+class Mesh:
+    def __init__(self):
+        self.v, self.f = [], []
+
+    def face(self, points, material):
+        start = len(self.v)
+        self.v += [list(map(float, p)) for p in points]
+        self.f.append((list(range(start, start + len(points))), material))
+
+    def prism(self, profile, half_width, material, z=0.0, bevel=0.0):
+        """Side profile [(x, y), ...] given counter-clockwise as seen from the right, extruded along z."""
+        area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(profile, profile[1:] + profile[:1]))
+        if area < 0:
+            profile = profile[::-1]
+        cx, cy = (sum(p[i] for p in profile) / len(profile) for i in (0, 1))
+        def inset(p):  # towards the centre of the profile: a slanted rim instead of a sharp edge
+            d = math.hypot(p[0] - cx, p[1] - cy) or 1
+            return p[0] - (p[0] - cx) / d * bevel, p[1] - (p[1] - cy) / d * bevel
+        inner = [inset(p) for p in profile] if bevel else profile
+        w = half_width - bevel
+        self.face([(x, y, z + half_width) for x, y in inner], material)
+        self.face([(x, y, z - half_width) for x, y in inner[::-1]], material)
+        for i in range(len(profile)):
+            a, b, ia, ib = profile[i - 1], profile[i], inner[i - 1], inner[i]
+            self.face([(*a, z + w), (*a, z - w), (*b, z - w), (*b, z + w)], material)
+            if bevel:
+                self.face([(*ia, z + half_width), (*a, z + w), (*b, z + w), (*ib, z + half_width)], material)
+                self.face([(*a, z - w), (*ia, z - half_width), (*ib, z - half_width), (*b, z - w)], material)
+
+    def box(self, x0, x1, y0, y1, half_width, material, z=0.0, bevel=0.0):
+        self.prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], half_width, material, z, bevel)
+
+    def rod(self, start, end, radius, material, sides=8, end_radius=None):
+        a, b = np.array(start, float), np.array(end, float)
+        axis = (b - a) / np.linalg.norm(b - a)
+        u = np.cross(axis, [0, 1, 0] if abs(axis[1]) < 0.9 else [1, 0, 0])
+        u /= np.linalg.norm(u)
+        w = np.cross(axis, u)
+        ring = [math.cos(t) * u + math.sin(t) * w for t in (2 * math.pi * (i + 0.5) / sides for i in range(sides))]
+        ra, rb = [a + radius * r for r in ring], [b + (end_radius or radius) * r for r in ring]
+        for i in range(sides):
+            self.face([ra[i - 1], ra[i], rb[i], rb[i - 1]], material)
+        self.face(ra[::-1], material)
+        self.face(rb, material)
+
+
+def load(name):
+    mesh, material = Mesh(), None
+    for line in (SOURCE / f"{name}.obj").read_text(encoding="utf-8").splitlines():
+        a = line.split()
+        if not a:
+            continue
+        if a[0] == "v":
+            mesh.v.append([float(c) for c in a[1:4]])
+        elif a[0] == "usemtl":
+            material = a[1]
+        elif a[0] == "f":
+            mesh.f.append(([int(c.split("/")[0]) - 1 for c in a[1:]], material))
+    return mesh
+
+
+def suppressed_pistol():
+    m = load("Pistol_5")
+    m.rod((1.44, 0.55, 0), (1.53, 0.55, 0), 0.075, "LightMetal", 10)
+    m.rod((1.53, 0.55, 0), (1.6, 0.55, 0), 0.1, "Black", 10, 0.125)
+    m.rod((1.6, 0.55, 0), (2.62, 0.55, 0), 0.125, "Black", 10)
+    m.rod((2.62, 0.55, 0), (2.68, 0.55, 0), 0.125, "Black", 10, 0.1)
+    m.rod((2.68, 0.55, 0), (2.69, 0.55, 0), 0.045, "Metal", 8)
+    return m
+
+
+def light_machine_gun():
+    """Belt-fed light machine gun, modelled here: receiver, feed cover, box magazine with belt, folded bipod."""
+    m = Mesh()
+    m.box(-0.95, 1.35, 0.10, 0.50, 0.13, "DarkMetal", bevel=0.02)
+    m.box(-0.60, 1.10, 0.22, 0.27, 0.14, "Metal")                                        # rail along the receiver
+    m.prism([(-0.38, 0.50), (1.12, 0.50), (1.12, 0.60), (0.96, 0.70), (-0.24, 0.70), (-0.38, 0.62)], 0.125, "Metal", bevel=0.03)
+    for i in range(7):
+        m.box(0.0 + i * 0.13, 0.07 + i * 0.13, 0.70, 0.74, 0.07, "Black")               # optics rail
+    m.box(-0.34, -0.22, 0.68, 0.80, 0.09, "Black")                                       # rear sight
+    m.box(-0.31, -0.25, 0.80, 0.86, 0.025, "Black")
+    m.prism([(-0.14, 0.10), (-0.42, 0.10), (-0.50, -0.10), (-0.66, -0.55), (-0.36, -0.62), (-0.22, -0.18)], 0.085, "Black", bevel=0.03)
+    m.box(-0.18, 0.30, -0.17, -0.13, 0.03, "DarkMetal")                                  # trigger guard
+    m.box(0.26, 0.30, -0.17, 0.10, 0.03, "DarkMetal")
+    m.prism([(-0.02, 0.10), (0.05, 0.10), (0.06, -0.04), (0.10, -0.10), (0.05, -0.11), (0.0, -0.03)], 0.02, "LightMetal")
+    m.prism([(-0.95, 0.47), (-0.95, 0.14), (-1.20, 0.10), (-1.72, -0.24), (-1.98, -0.24), (-1.98, 0.50)], 0.085, "Black", bevel=0.03)
+    m.box(-2.06, -1.98, -0.27, 0.52, 0.08, "Grey")                                       # butt plate
+    m.prism([(1.35, 0.10), (2.40, 0.15), (2.40, 0.40), (1.35, 0.42)], 0.125, "Black", bevel=0.035)
+    for i in range(5):
+        m.box(1.48 + i * 0.18, 1.55 + i * 0.18, 0.18, 0.36, 0.132, "Grey")              # handguard ribs
+    m.rod((1.30, 0.50, 0), (3.62, 0.50, 0), 0.052, "Metal", 10)                          # barrel
+    m.box(1.35, 2.30, 0.42, 0.45, 0.07, "DarkMetal")
+    for i in range(6):
+        m.box(1.45 + i * 0.15, 1.52 + i * 0.15, 0.44, 0.575, 0.065, "DarkMetal")        # heat shield
+    m.rod((2.40, 0.29, 0), (3.00, 0.29, 0), 0.042, "Metal", 8)                           # gas tube
+    m.box(2.94, 3.10, 0.23, 0.57, 0.06, "DarkMetal", bevel=0.01)
+    m.prism([(2.98, 0.57), (3.08, 0.57), (3.05, 0.78), (3.01, 0.78)], 0.02, "DarkMetal")  # front sight
+    m.rod((3.62, 0.50, 0), (3.92, 0.50, 0), 0.062, "Black", 10, 0.078)                   # flash hider
+    m.box(1.18, 1.26, 0.50, 0.86, 0.03, "DarkMetal", z=-0.04)                            # carrying handle
+    m.rod((1.00, 0.88, -0.04), (1.62, 0.88, -0.04), 0.05, "Black", 8)
+    m.box(0.36, 1.08, -0.66, 0.06, 0.21, "Olive", z=-0.05, bevel=0.03)                   # ammunition box
+    m.box(0.34, 1.10, 0.02, 0.10, 0.20, "Black", z=-0.05)
+    m.box(0.52, 0.92, -0.46, -0.16, 0.215, "Olive", z=-0.05)
+    for i, (y, z) in enumerate(((0.10, -0.235), (0.18, -0.25), (0.26, -0.255), (0.34, -0.25), (0.42, -0.225), (0.49, -0.18))):
+        m.rod((0.46, y, z), (0.80, y, z), 0.034, "Brass", 6)                             # belt
+        m.rod((0.80, y, z), (0.95, y, z), 0.024, "Wood", 6, 0.006)
+    m.rod((0.55, 0.36, 0.13), (0.55, 0.36, 0.25), 0.03, "LightMetal", 6)                 # charging handle
+    for side in (-1, 1):
+        m.rod((2.88, 0.20, side * 0.07), (1.62, 0.06, side * 0.10), 0.026, "Metal", 6)   # folded bipod
+        m.box(1.50, 1.64, 0.02, 0.09, 0.035, "Black", z=side * 0.10)
+    m.box(2.84, 2.96, 0.13, 0.25, 0.10, "DarkMetal")
+    return m
+
+
+# id: (model, trigger anchor (x, y), reference gun, units per source unit, colour overrides)
+GUNS = {
+    "ump45": (load("SubmachineGun_2"), (0.40, 0.22), "ak47", 3.05, {}),
+    "skorpion": (load("SubmachineGun_4"), (0.30, 0.25), "deagle", 3.1, {"Metal": (92, 94, 98)}),
+    "mdr": (load("Bullpup_3"), (0.37, 0.33), "ak47", 3.3,
+            {"Main": (160, 138, 104), "MainLight": (176, 154, 118), "MainDark": (62, 60, 56)}),
+    "m249": (light_machine_gun(), (0.02, 0.10), "ak47", 3.05, {}),
+    "ssg08": (load("SniperRifle_4"), (0.62, -0.12), "ak47", 3.4, {}),
+    "sawed_off": (load("Shotgun_SawedOff"), (0.47, 0.05), "ak47", 3.3, {}),
+    "python": (load("Revolver_1"), (0.42, 0.08), "deagle", 3.9, {"Metal": (128, 131, 137), "LightMetal": (176, 179, 184)}),
+    "usp_s": (suppressed_pistol(), (0.43, 0.27), "deagle", 3.9, {"LightMetal": (104, 106, 110)}),
+}
+
+
+# ---- hold pose of the reference gun (geometry-file space) ----
+def bone_matrix(r):
+    x, y, z = np.radians([-r[0], r[1], -r[2]])
+    c, s = np.cos, np.sin
+    mx = np.array([[1, 0, 0], [0, c(x), -s(x)], [0, s(x), c(x)]])
+    my = np.array([[c(y), 0, s(y)], [0, 1, 0], [-s(y), 0, c(y)]])
+    mz = np.array([[c(z), -s(z), 0], [s(z), c(z), 0], [0, 0, 1]])
+    return mz @ my @ mx
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write(path, obj, compact=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, ensure_ascii=False, indent=None if compact else 4) + "\n", encoding="utf-8", newline="\n")
+
+
+def reference_hold(gun):
+    bones = read(RP / "models" / "entity" / "gun" / f"{gun}.geo.json")["minecraft:geometry"][0]["bones"]
+    bone = next(b for b in bones if b["name"] == "bone")
+    animations = read(next((RP / "animations" / "gun").glob(f"{gun}.anim*.json")))["animations"]
+    return bone["pivot"], bone.get("rotation", [0, 0, 0]), animations
+
+
+def to_bone_space(points, gun, anchor, scale):
+    """Source coordinates -> file coordinates of a bone that is held like the reference gun's bone."""
+    pivot, rest, animations = reference_hold(gun)
+    hold = animations[f"animation.{gun}.fpp_hold"]["bones"]["bone"]
+    m = bone_matrix(np.add(rest, hold["rotation"]))
+    hand = (np.array(REFERENCE[gun]) + (points - [*anchor, 0]) * scale) @ CAMERA
+    return (hand - pivot - hold["position"]) @ m / hold.get("scale", 1) + pivot
+
+
+# ---- polygons ----
+def triangulate(points):
+    """Ear clipping of a planar, possibly concave polygon; returns index triples."""
+    n = sum(np.cross(points[i - 1], points[i]) for i in range(len(points)))
+    drop = int(np.argmax(np.abs(n)))
+    flat = np.delete(points, drop, axis=1) * ([1, 1] if (n[drop] > 0) != (drop == 1) else [-1, 1])
+    cross = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    left, out = list(range(len(points))), []
+    while len(left) > 3:
+        for k in range(len(left)):
+            a, b, c = left[k - 1], left[k], left[(k + 1) % len(left)]
+            pa, pb, pc = flat[a], flat[b], flat[c]
+            if cross(pa, pb, pc) <= 1e-12:
+                continue
+            if any(cross(pa, pb, flat[p]) >= 0 and cross(pb, pc, flat[p]) >= 0 and cross(pc, pa, flat[p]) >= 0
+                   for p in left if p not in (a, b, c)
+                   and min(np.abs(flat[p] - q).max() for q in (pa, pb, pc)) > 1e-9):
+                continue
+            out.append((a, b, c))
+            del left[k]
+            break
+        else:  # only degenerate corners left
+            out.append(tuple(left[:3]))
+            del left[1]
+    return out + [tuple(left)]
+
+
+def polygons(mesh):
+    """[(vertex coordinates (3 or 4), normal, material)]; quads stay whole when flat and convex."""
+    v, result = np.array(mesh.v), []
+    for indices, material in mesh.f:
+        p = v[indices]
+        normal = sum(np.cross(p[i - 1] - p[0], p[i] - p[0]) for i in range(len(p)))
+        length = np.linalg.norm(normal)
+        if length < 1e-10:
+            continue
+        normal = normal / length
+        corners = [np.cross(p[i] - p[i - 1], p[(i + 1) % len(p)] - p[i]).dot(normal) for i in range(len(p))]
+        if len(p) == 3 or (len(p) == 4 and min(corners) > 0):
+            result.append((p, normal, material))
+        else:
+            result += [(p[list(t)], normal, material) for t in triangulate(p)]
+    return result
+
+
+# ---- texture ----
+def paint(material, colour, rng):
+    tile = np.zeros((TILE_H, TILE_W, 3))
+    grain = [rng.choice((-10, -5, 0, 0, 5)) for _ in range(TILE_H)]
+    for y in range(TILE_H):
+        light = 12 - 24 * y / (TILE_H - 1)  # lighter towards the top of the gun
+        for x in range(TILE_W):
+            if material in ("Wood", "DarkWood"):
+                if rng.random() < 0.12:
+                    grain[y] = rng.choice((-14, -8, 0, 4, 8))
+                n = grain[y] + rng.choice((-3, 0, 3))
+            elif material in METAL:
+                n = rng.choice((-4, -2, 0, 0, 2, 4)) + (9 if rng.random() < 0.02 else 0)
+            else:
+                n = rng.choice((-5, -2, 0, 2, 4))
+            tile[y, x] = [c + n + light for c in colour]
+    return np.clip(tile, 0, 255).astype(np.uint8)
+
+
+def build(gun):
+    mesh, anchor, reference, scale, overrides = GUNS[gun]
+    rng = random.Random(gun)
+    polys = polygons(mesh)
+    points = np.concatenate([p for p, *_ in polys])
+    low, high = points.min(axis=0), points.max(axis=0)
+    materials = sorted({m for *_, m in polys})
+    assert len(materials) <= 8, "texture full"
+    image = np.zeros((TEX, TEX, 4), np.uint8)
+    corner = {}
+    for i, material in enumerate(materials):
+        corner[material] = (i % 2 * TILE_W, i // 2 * TILE_H)
+        x, y = corner[material]
+        image[y:y + TILE_H, x:x + TILE_W, :3] = paint(material, overrides.get(material, COLOURS[material]), rng)
+        image[y:y + TILE_H, x:x + TILE_W, 3] = 255
+
+    texel = min((TILE_W - 2) / (high[0] - low[0]), (TILE_H - 2) / (high[1] - low[1]))  # texels per source unit
+    def pixel(p, normal, material):
+        side = int(np.argmax(np.abs(normal)))
+        x, y, z = p[0] - low[0], high[1] - p[1], p[2] - low[2]
+        u, v = {0: (x + z, y), 1: (x, y + z), 2: (x, y)}[side]  # ends and tops: continue across the thickness
+        cx, cy = corner[material]
+        return (cx + min(TILE_W - 1, max(1, 1 + u * texel)), cy + min(TILE_H - 1, max(1, 1 + v * texel)))
+
+    positions, normals, uvs, faces, shaded = [], [], [], [], []
+    seen = {}
+    def index(table, name, value):
+        key = (name, *np.round(value, 4))
+        if key not in seen:
+            seen[key] = len(table)
+            table.append([round(float(c), 4) + 0.0 for c in value])
+        return seen[key]
+    origin = to_bone_space(np.zeros((1, 3)), reference, (0, 0), scale)[0]
+    for p, normal, material in polys:
+        placed = to_bone_space(p, reference, anchor, scale)
+        direction = to_bone_space(normal[None], reference, (0, 0), scale)[0] - origin
+        direction /= np.linalg.norm(direction)
+        px = [pixel(c, normal, material) for c in p]
+        shaded.append((p, normal, px))
+        ni = index(normals, "n", direction)
+        face = [[index(positions, "p", c), ni, index(uvs, "u", (u / TEX, 1 - v / TEX))]  # v counts from the bottom
+                for c, (u, v) in zip(placed, px)]
+        faces.append(face if len(face) == 4 else face + [face[0]])
+
+    pivot, rest, animations = reference_hold(reference)
+    write(RP / "models" / "entity" / "gun" / f"{gun}.geo.json", {
+        "format_version": "1.16.0",
+        "minecraft:geometry": [{
+            "description": {"identifier": f"geometry.{gun}", "texture_width": 16, "texture_height": 16,
+                            "visible_bounds_width": 3, "visible_bounds_height": 3, "visible_bounds_offset": [0, 1, 0]},
+            "bones": [{"name": "bone", "pivot": pivot, "rotation": rest,
+                       "poly_mesh": {"normalized_uvs": True, "positions": positions, "normals": normals, "uvs": uvs,
+                                     "polys": faces}}],
+        }],
+    }, compact=True)
+    texture = Image.fromarray(image, "RGBA")
+    texture.save(RP / "textures" / "models" / "gun" / f"{gun}.png", optimize=True)
+    icon(shaded, image).save(RP / "textures" / "items" / "gun" / f"{gun}.png", optimize=True)
+    write(RP / "animations" / "gun" / f"{gun}.animation.json", {
+        "format_version": "1.8.0",
+        "animations": {f"animation.{gun}.{view}_hold": animations[f"animation.{reference}.{view}_hold"] for view in ("fpp", "tpp")},
+    })
+    attachable = read(RP / "attachables" / "gun" / f"{reference}.json")
+    desc = attachable["minecraft:attachable"]["description"]
+    desc.update({"identifier": f"xblockfire:{gun}", "geometry": {"default": f"geometry.{gun}"}})
+    desc["textures"]["default"] = f"textures/models/gun/{gun}"
+    write(RP / "attachables" / "gun" / f"{gun}.json", attachable)
+    print(f"{gun}: {len(faces)} polygons, {len(materials)} materials, {(high[0] - low[0]) * scale:.1f} units long")
+
+
+def icon(polys, texture, size=400, scale=2):
+    """Left side of the gun, muzzle to the upper left, like the icons of the other guns."""
+    big, c = size * scale, math.sqrt(0.5)
+    view = np.array([[-c, c, 0], [c, c, 0]])       # x (muzzle) -> left and up; image x right, y up
+    light = np.array([-0.2, 0.75, -0.63])
+    flat = [(p @ view.T, p[:, 2], n, uv) for p, n, uv in polys if n[2] < 0.05]
+    every = np.concatenate([q for q, *_ in flat])
+    low, high = every.min(axis=0), every.max(axis=0)
+    k = big * 0.96 / (high - low).max()
+    shift = big / 2 - (low + high) / 2 * k
+    colour, depth = np.zeros((big, big, 4), np.uint8), np.full((big, big), np.inf)
+    for q, z, n, uv in flat:
+        q = q * k + shift
+        q[:, 1] = big - q[:, 1]
+        shade = 0.72 + 0.4 * max(0.0, float(n @ light))
+        for t in ((0, 1, 2), (0, 2, 3))[:len(q) - 2]:
+            a, b, d = q[list(t)]
+            area = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])
+            if abs(area) < 1e-9:
+                continue
+            x0, y0 = np.maximum(np.floor(q[list(t)].min(axis=0)).astype(int), 0)
+            x1, y1 = np.minimum(np.ceil(q[list(t)].max(axis=0)).astype(int) + 1, big)
+            gx, gy = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+            wb = ((gx - a[0]) * (d[1] - a[1]) - (gy - a[1]) * (d[0] - a[0])) / area
+            wd = ((b[0] - a[0]) * (gy - a[1]) - (b[1] - a[1]) * (gx - a[0])) / area
+            wa = 1 - wb - wd
+            zz = wa * z[t[0]] + wb * z[t[1]] + wd * z[t[2]]
+            hit = (wa >= -1e-6) & (wb >= -1e-6) & (wd >= -1e-6) & (zz < depth[y0:y1, x0:x1])
+            u = np.clip((wa * uv[t[0]][0] + wb * uv[t[1]][0] + wd * uv[t[2]][0])[hit].astype(int), 0, TEX - 1)
+            v = np.clip((wa * uv[t[0]][1] + wb * uv[t[1]][1] + wd * uv[t[2]][1])[hit].astype(int), 0, TEX - 1)
+            depth[y0:y1, x0:x1][hit] = zz[hit]
+            rgb = np.clip(texture[v, u, :3] * shade * 1.15, 0, 255)
+            colour[y0:y1, x0:x1][hit] = np.concatenate([rgb, np.full((len(rgb), 1), 255)], axis=1).astype(np.uint8)
+    return Image.fromarray(colour, "RGBA").resize((size, size), Image.LANCZOS)
+
+
+for name in GUNS:
+    build(name)
+items = read(RP / "textures" / "item_texture.json")
+for name in GUNS:
+    items["texture_data"][name] = {"textures": f"textures/items/gun/{name}"}
+write(RP / "textures" / "item_texture.json", items)

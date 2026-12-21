@@ -43,6 +43,30 @@
         },
         "knife": {
             "textures": "textures/items/knife"
+        },
+        "ump45": {
+            "textures": "textures/items/gun/ump45"
+        },
+        "skorpion": {
+            "textures": "textures/items/gun/skorpion"
+        },
+        "mdr": {
+            "textures": "textures/items/gun/mdr"
+        },
+        "m249": {
+            "textures": "textures/items/gun/m249"
+        },
+        "ssg08": {
+            "textures": "textures/items/gun/ssg08"
+        },
+        "sawed_off": {
+            "textures": "textures/items/gun/sawed_off"
+        },
+        "python": {
+            "textures": "textures/items/gun/python"
+        },
+        "usp_s": {
+            "textures": "textures/items/gun/usp_s"
         }
     }
 }

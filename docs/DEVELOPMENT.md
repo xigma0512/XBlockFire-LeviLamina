@@ -9,7 +9,7 @@
 | [xmake](https://xmake.io/) | 建置系統，會自動下載 LeviLamina 26.60.14 開發套件 |
 | clang-cl（LLVM 22） | 與 LeviLamina 官方 CI 相同；舊版 clang 編不過 LeviLamina 本身 |
 | MSVC（Visual Studio Build Tools） | 提供 Windows SDK 與標準函式庫 |
-| Python 3 + Pillow | 只有執行[資源包產生工具](#資源包產生工具)時需要 |
+| Python 3 + Pillow、numpy | 只有執行[資源包產生工具](#資源包產生工具)時需要 |
 | Git Bash | 執行 `scripts/deploy.sh` |
 
 ## 建置
@@ -75,6 +75,7 @@ docs/                       文件
 | 腳本 | 產生的檔案 |
 |---|---|
 | `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火與揮刀的動畫控制器 |
+| `gen_guns.py` | 新槍的模型、貼圖、圖示、手持姿勢與 attachable；原始模型與授權見 `tools/rp/source/README.md`。之後要再執行 `gen_gun_anim.py` |
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫：`animations/xbf_gun.animation.json`、`animation_controllers/xbf_gun_fpp…`、`attachables/gun/*.json`，並在 `models/entity/gun/*.geo.json` 加上外層骨架 |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖） |
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店與比賽結算頁面（`xbf_shop_*`） |
@@ -84,6 +85,7 @@ docs/                       文件
 ```bash
 # 在專案根目錄執行
 python tools/rp/gen_rp.py
+python tools/rp/gen_guns.py
 python tools/rp/gen_gun_anim.py
 python tools/rp/gen_item_models.py
 python tools/rp/gen_shop_form.py
@@ -124,6 +126,8 @@ python tools/rp/gen_dropped_gun.py packs/resource_pack
 ### 在比賽外測試武器
 
 管理員可以不開始比賽就拿到武器：大廳選單（指南針）的「測試武器」分頁，或指令 `/xblockfire:debug.weapon <武器> [玩家]`。
+
+只有模型、還不能開火的新槍用 `/give @s xblockfire:<名稱>` 取得：`ump45`、`skorpion`、`mdr`、`m249`、`ssg08`、`sawed_off`、`python`、`usp_s`。
 
 - 武器名稱：`glock17`、`deagle`、`ak47`、`m4a4`、`p90`、`sg200`、`awp`、`smoke_grenade`、`flashbang`、`fragmentation`、`incendiary_grenade`；`clear` 收回所有測試武器。
 - 武器放在比賽中的固定格子，所以主武器與手槍各只能帶一把，再拿一把會取代原本的。
