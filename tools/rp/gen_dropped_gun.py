@@ -20,11 +20,12 @@ for g, (roll, cx, cy, cz, hw) in G.items():
     geo = d['minecraft:geometry'][0]
     t = (-cx, hw - cy, -cz)
     sh = lambda v: [round(v[i] + t[i], 4) for i in range(3)]
-    bones = [b for b in geo['bones'] if b['name'] not in DROP.get(g, ())]
+    # without the first-person animation wrappers of gen_gun_anim.py
+    bones = [b for b in geo['bones'] if b['name'] not in DROP.get(g, ()) and b['name'] not in ('xbf_root', 'xbf_anim')]
     for b in bones:
         b.pop('binding', None)
         b['pivot'] = sh(b['pivot'])
-        if 'parent' not in b:
+        if b.get('parent') in (None, 'xbf_anim'):
             b['parent'] = 'xbf_tilt'
         if 'poly_mesh' in b:
             b['poly_mesh']['positions'] = [sh(p) for p in b['poly_mesh']['positions']]

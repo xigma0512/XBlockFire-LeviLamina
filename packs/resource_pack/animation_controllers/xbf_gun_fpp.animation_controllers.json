@@ -1,0 +1,161 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.xbf.gun_fpp": {
+      "initial_state": "draw",
+      "states": {
+        "draw": {
+          "on_entry": [
+            "v.xbf_seen = v.xbf_seq;"
+          ],
+          "on_exit": [
+            "v.xbf_seen = v.xbf_seq;"
+          ],
+          "animations": [
+            "xbf_draw"
+          ],
+          "blend_transition": 0.05,
+          "transitions": [
+            {
+              "hold": "q.all_animations_finished || v.xbf_third"
+            }
+          ]
+        },
+        "hold": {
+          "transitions": [
+            {
+              "draw": "v.xbf_gap > 0.4"
+            },
+            {
+              "reload": "v.xbf_reloading"
+            },
+            {
+              "press": "v.xbf_using && v.xbf_armed && v.xbf_can_fire"
+            },
+            {
+              "shot_a": "v.xbf_seq != v.xbf_seen"
+            }
+          ]
+        },
+        "press": {
+          "on_entry": [
+            "v.xbf_armed = 0.0;",
+            "v.xbf_owed = v.xbf_owed + 1.0;",
+            "v.xbf_owed_until = q.life_time + 0.6;"
+          ],
+          "animations": [
+            "xbf_fire"
+          ],
+          "transitions": [
+            {
+              "draw": "v.xbf_gap > 0.4"
+            },
+            {
+              "reload": "v.xbf_reloading"
+            },
+            {
+              "shot_a": "v.xbf_seq != v.xbf_seen"
+            },
+            {
+              "hold": "q.all_animations_finished"
+            }
+          ]
+        },
+        "shot_a": {
+          "on_entry": [
+            "v.xbf_seen = v.xbf_seq;"
+          ],
+          "animations": [
+            "xbf_fire"
+          ],
+          "transitions": [
+            {
+              "draw": "v.xbf_gap > 0.4"
+            },
+            {
+              "reload": "v.xbf_reloading"
+            },
+            {
+              "press": "v.xbf_using && v.xbf_armed && v.xbf_can_fire"
+            },
+            {
+              "shot_b": "v.xbf_seq != v.xbf_seen"
+            },
+            {
+              "hold": "q.all_animations_finished"
+            }
+          ]
+        },
+        "shot_b": {
+          "on_entry": [
+            "v.xbf_seen = v.xbf_seq;"
+          ],
+          "animations": [
+            "xbf_fire"
+          ],
+          "transitions": [
+            {
+              "draw": "v.xbf_gap > 0.4"
+            },
+            {
+              "reload": "v.xbf_reloading"
+            },
+            {
+              "press": "v.xbf_using && v.xbf_armed && v.xbf_can_fire"
+            },
+            {
+              "shot_a": "v.xbf_seq != v.xbf_seen"
+            },
+            {
+              "hold": "q.all_animations_finished"
+            }
+          ]
+        },
+        "reload": {
+          "on_exit": [
+            "v.xbf_seen = v.xbf_seq;"
+          ],
+          "animations": [
+            "xbf_reload"
+          ],
+          "blend_transition": 0.12,
+          "transitions": [
+            {
+              "draw": "v.xbf_gap > 0.4 && !v.xbf_reloading"
+            },
+            {
+              "hold": "!v.xbf_reloading"
+            }
+          ]
+        }
+      }
+    },
+    "controller.animation.xbf.gun_tpp": {
+      "initial_state": "a",
+      "states": {
+        "a": {
+          "on_entry": [
+            "v.xbf_seen = v.xbf_seq;",
+            "v.xbf_third = 1.0;"
+          ],
+          "transitions": [
+            {
+              "b": "1"
+            }
+          ]
+        },
+        "b": {
+          "on_entry": [
+            "v.xbf_seen = v.xbf_seq;",
+            "v.xbf_third = 1.0;"
+          ],
+          "transitions": [
+            {
+              "a": "1"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

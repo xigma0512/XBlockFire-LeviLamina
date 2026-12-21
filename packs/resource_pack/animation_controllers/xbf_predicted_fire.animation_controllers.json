@@ -36,9 +36,6 @@
               "effect": "xbf_fire_ak47"
             }
           ],
-          "animations": [
-            "xbf_fire_kick"
-          ],
           "transitions": [
             {
               "default": "query.state_time >= 0.15 && !query.is_using_item"
@@ -50,9 +47,6 @@
             {
               "effect": "xbf_fire_m4a4"
             }
-          ],
-          "animations": [
-            "xbf_fire_kick"
           ],
           "transitions": [
             {
@@ -66,9 +60,6 @@
               "effect": "xbf_fire_p90"
             }
           ],
-          "animations": [
-            "xbf_fire_kick"
-          ],
           "transitions": [
             {
               "default": "query.state_time >= 0.1 && !query.is_using_item"
@@ -80,9 +71,6 @@
             {
               "effect": "xbf_fire_sg200"
             }
-          ],
-          "animations": [
-            "xbf_fire_kick"
           ],
           "transitions": [
             {

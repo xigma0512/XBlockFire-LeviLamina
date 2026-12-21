@@ -50,6 +50,12 @@
                     "type": "bool",
                     "default": false
                 },
+                "player:shot_seq": {
+                    "client_sync": true,
+                    "type": "int",
+                    "range": [0, 15],
+                    "default": 0
+                },
                 "player:predict_gun": {
                     "client_sync": true,
                     "type": "enum",

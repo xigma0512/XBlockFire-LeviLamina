@@ -72,11 +72,17 @@ docs/                       文件
 | 腳本 | 產生的檔案 |
 |---|---|
 | `gen_rp.py` | `ui/hud_screen.json`（頂部計分列）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 透視、客戶端預測開火與揮刀的動畫控制器 |
+| `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫：`animations/xbf_gun.animation.json`、`animation_controllers/xbf_gun_fpp…`、`attachables/gun/*.json`，並在 `models/entity/gun/*.geo.json` 加上外層骨架 |
+| `gen_grenades.py` | 破片手雷與燃燒彈的模型、貼圖、圖示、實體與手持設定（模型為本專案原創，沒有使用外部素材） |
+| `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店（`xbf_shop_*`） |
 | `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換） |
 
 ```bash
 # 在專案根目錄執行
 python tools/rp/gen_rp.py
+python tools/rp/gen_gun_anim.py
+python tools/rp/gen_grenades.py
+python tools/rp/gen_shop_form.py
 python tools/rp/gen_dropped_gun.py packs/resource_pack
 ```
 

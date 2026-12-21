@@ -360,7 +360,7 @@ desc["render_controllers"].append({"controller.render.player.xbf_xray": f"{third
 desc["render_controllers"].append({"controller.render.player.xbf_outline": f"{third_person} && query.mark_variant == 2"})
 
 # Client-predicted gun fire (see src/xbf/game/combat/weapon/systems/gun/FirePrediction.h): the shooter's own client
-# plays the fire sound + a small arm kick for the first shot the moment the trigger is pressed. player:predict_gun (server-synced enum)
+# plays the fire sound for the first shot the moment the trigger is pressed. player:predict_gun (server-synced enum)
 # names the gun a press would really fire now, or "none"; timing mirrors GunConfigs (fire mode / rate in ticks).
 GUNS = {  # id: (mode, fire rate ticks)   mode: auto | semi | release
     "glock17": ("server", 3), "deagle": ("server", 5), "ak47": ("auto", 3), "m4a4": ("auto", 2),
@@ -370,7 +370,6 @@ desc.setdefault("sound_effects", {})
 for g in GUNS:
     desc["sound_effects"][f"xbf_fire_{g}"] = f"xblockfire.fire.{g}"
 desc["animations"]["xbf_predicted_fire"] = "controller.animation.xbf.predicted_fire"
-desc["animations"]["xbf_fire_kick"] = "animation.xbf.fire_kick"
 # The same player is also rendered as the HUD paper doll (shown while sneaking / sprinting), the inventory model and
 # the map icon, each running the animation controllers again: only the real local player predicts, otherwise the
 # predicted shot is heard twice. variable.is_paperdoll did not exclude the paper doll in game; query.is_in_ui does
@@ -396,7 +395,7 @@ def gun_is(g):
 
 
 def shot_state(g, transitions):
-    return {"sound_effects": [{"effect": f"xbf_fire_{g}"}], "animations": ["xbf_fire_kick"], "transitions": transitions}
+    return {"sound_effects": [{"effect": f"xbf_fire_{g}"}], "transitions": transitions}
 
 
 # Only the first shot of each press (AWP: the release) is predicted; later full-auto shots use the server's
@@ -421,15 +420,7 @@ dump(RP / "animation_controllers" / "xbf_predicted_fire.animation_controllers.js
         "controller.animation.xbf.predicted_fire": {"initial_state": "default", "states": states},
     },
 })
-dump(RP / "animations" / "xbf_fire_kick.animation.json", {
-    "format_version": "1.8.0",
-    "animations": {
-        "animation.xbf.fire_kick": {
-            "animation_length": 0.1,
-            "bones": {"rightArm": {"rotation": {"0.0": [-6, 0, 0], "0.1": [0, 0, 0]}}},
-        },
-    },
-})
+(RP / "animations" / "xbf_fire_kick.animation.json").unlink(missing_ok=True)  # replaced by gen_gun_anim.py
 
 knife_use = ("query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') "
              "&& query.property('player:can_use_item')")

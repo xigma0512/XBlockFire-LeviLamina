@@ -6,6 +6,7 @@
 #include "xbf/game/combat/weapon/components/gun/GunRecoilComponent.h"
 #include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
 #include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/util/Property.h"
 
 namespace xbf::game::GunAnimations {
 
@@ -19,6 +20,9 @@ void playGunFireAnimation(Player& owner, ItemActor const& gunActor, bool firstOf
             cameraShake(owner, (float)recoilComp->hipfire_recoil.level, (float)recoilComp->hipfire_recoil.duration, true);
         }
     }
+
+    // First-person fire animation: the attachable's controller (tools/rp/gen_gun_anim.py) kicks once per change.
+    prop::setNative(owner, prop::kShotSeq, (prop::nativeInt(owner, prop::kShotSeq).value_or(0) + 1) % 16);
 
     std::string sound = "xblockfire.fire." + gunActor.typeId;
 

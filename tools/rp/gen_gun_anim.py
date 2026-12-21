@@ -1,0 +1,309 @@
+"""Generate the first-person gun animations (draw / fire / reload).
+
+Usage (from the repository root): python tools/rp/gen_gun_anim.py [resource_pack_dir]   (default: packs/resource_pack)
+
+How it works
+  - Every held-gun geometry gets two wrapper bones: xbf_root (carries the `binding` to the hand) > xbf_anim > the gun.
+    The hold pose stays on the gun's own bone; these animations only move xbf_anim, so they add to any hold pose.
+  - In first person the hand bone is rotated against the camera by a constant. FORWARD / UP below are the camera axes
+    in that space, measured from the barrels and sights of all guns in their fpp_hold pose (they agree within ~4 deg).
+    Key poses are written in camera terms (pitch up, yaw right, roll right, move right / up / forward).
+  - The controller (controller.animation.xbf.gun_fpp) lives on the attachable and reads the owner's synced properties:
+    player:state.reload, player:shot_seq (+1 per shot, GunAnimations.cpp) and player:predict_gun (first shot of a
+    press, played without waiting for the server; the server's shot_seq for that shot is swallowed when it arrives).
+The script is idempotent. Run gen_dropped_gun.py afterwards.
+"""
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
+
+# id: (attachable, bone of the hold pose, raise ticks, reload ticks, fire-rate ticks, style) - ticks from GunConfigs.cpp
+GUNS = {
+    "glock17": ("main2", 7, 25, 3, "pistol"),
+    "deagle": ("bone", 8, 36, 5, "pistol"),
+    "ak47": ("bone", 15, 45, 3, "rifle"),
+    "m4a4": ("bone", 15, 40, 2, "rifle"),
+    "p90": ("bone", 12, 50, 2, "rifle"),
+    "awp": ("bone", 20, 60, 20, "sniper"),
+    "sg200": ("bone", 20, 40, 20, "shotgun"),
+}
+WRAPPERS = ("xbf_root", "xbf_anim")
+BINDING = "q.item_slot_to_bone_name(c.item_slot)"
+
+
+# ---- small vector / matrix helpers (geometry-file space) ----
+def norm(v):
+    n = math.sqrt(sum(c * c for c in v))
+    return [c / n for c in v]
+
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+
+def cross(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def mul(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
+
+def apply(m, v):
+    return [dot(row, v) for row in m]
+
+
+FORWARD = norm([0.72, -0.69, 0.0])
+_up = [-0.62, -0.63, -0.46]
+UP = norm([u - dot(_up, FORWARD) * f for u, f in zip(_up, FORWARD)])
+RIGHT = [-c for c in cross(FORWARD, UP)]  # geometry files are mirrored (rightArm at x = -5), hence the minus
+
+
+def turn(a, b, deg):
+    """Rotation by deg in the plane a -> b (orthonormal)."""
+    c, s = math.cos(math.radians(deg)) - 1, math.sin(math.radians(deg))
+    return [[(i == j) + c * (a[i] * a[j] + b[i] * b[j]) + s * (b[i] * a[j] - a[i] * b[j]) for j in range(3)]
+            for i in range(3)]
+
+
+def euler(m):
+    """Bedrock bone rotation [x, y, z] whose matrix (Rz(-z) Ry(y) Rx(-x) in file space) is m."""
+    y = math.asin(max(-1.0, min(1.0, -m[2][0])))
+    return [-math.degrees(math.atan2(m[2][1], m[2][2])), math.degrees(y), -math.degrees(math.atan2(m[1][0], m[0][0]))]
+
+
+def rotation(r):
+    x, y, z = (math.radians(v) for v in (-r[0], r[1], -r[2]))
+    mx = [[1, 0, 0], [0, math.cos(x), -math.sin(x)], [0, math.sin(x), math.cos(x)]]
+    my = [[math.cos(y), 0, math.sin(y)], [0, 1, 0], [-math.sin(y), 0, math.cos(y)]]
+    mz = [[math.cos(z), -math.sin(z), 0], [math.sin(z), math.cos(z), 0], [0, 0, 1]]
+    return mul(mz, mul(my, mx))
+
+
+# ---- camera-space key poses: (time 0..1, pitch, yaw, roll, right, up, forward) ----
+REST = (0, 0, 0, 0, 0, 0)
+DRAW = [(0.0, -40, 14, 18, 1.0, -6.5, -2), (0.4, -7, 3, 4, 0.2, -1.1, -0.4), (0.72, 4, -1, -1, 0, 0.35, 0.1), (1.0, *REST)]
+
+
+def magazine_reload(bolt_pull):
+    """Cant the gun, tug the magazine out, push the new one in, rack the bolt / slide."""
+    return [
+        (0.0, *REST),
+        (0.13, 17, -10, -26, -1.6, -1.2, -0.8),
+        (0.24, 19, -11, -29, -1.7, -1.0, -0.8),
+        (0.29, 9, -8, -25, -1.6, -2.7, -0.9),   # magazine out
+        (0.36, 18, -10, -28, -1.7, -1.3, -0.8),
+        (0.48, 21, -12, -31, -1.9, -1.6, -0.9),
+        (0.57, 16, -10, -27, -1.6, -1.8, -0.8),
+        (0.61, 25, -11, -29, -1.6, -0.1, -0.7),  # magazine in
+        (0.67, 17, -10, -26, -1.6, -1.2, -0.8),
+        (0.76, 8, 4, 10, -0.6, -0.7, -0.4),
+        (0.81, 13, 5, 13, -0.6, -0.8, -0.4 - bolt_pull),  # bolt back
+        (0.86, 3, 3, 8, -0.5, -0.5, 0.3),        # bolt home
+        (0.92, 5, 1, 3, -0.2, -0.2, 0.0),
+        (1.0, *REST),
+    ]
+
+
+def shell_reload(shells):
+    """Shotgun: hold it canted and thumb the shells in one by one, then pump."""
+    keys = [(0.0, *REST), (0.12, 14, -8, 32, -1.4, -1.0, -0.8)]
+    start, end = 0.14, 0.76
+    step = (end - start) / shells
+    for i in range(shells):
+        t = start + i * step
+        keys += [(t + step * 0.35, 13, -8, 33, -1.4, -1.5, -0.9), (t + step * 0.6, 20, -9, 30, -1.4, -0.3, -0.3),
+                 (t + step * 0.98, 14, -8, 32, -1.4, -1.0, -0.8)]
+    return keys + [(0.83, 7, 0, 4, -0.4, -0.5, -1.9), (0.9, 2, 0, 2, -0.1, -0.2, 0.5), (1.0, *REST)]
+
+
+RELOAD = {
+    "pistol": magazine_reload(1.3), "rifle": magazine_reload(1.7), "sniper": magazine_reload(2.2),
+    "shotgun": shell_reload(4),
+}
+# Fire: (length in seconds, keys)
+FIRE = {
+    "pistol": (0.15, [(0.0, *REST), (0.18, 9, 0.5, 0, 0, 0.25, -1.2), (0.5, 4, 0.2, 0, 0, 0.1, -0.4), (1.0, *REST)]),
+    "rifle": (0.1, [(0.0, *REST), (0.3, 3.4, -0.5, 0.8, 0, 0.1, -1.4), (1.0, *REST)]),
+    "sniper": (0.95, [(0.0, *REST), (0.05, 13, 1, 1, 0, 0.5, -3.0), (0.2, 4, 0, 0, 0, 0.1, -0.7), (0.36, *REST),
+                      (0.48, 5, 3, 16, -0.4, -0.5, -0.2), (0.6, 7, 3, 18, -0.4, -0.5, -1.7),
+                      (0.74, 4, 2, 15, -0.4, -0.4, 0.2), (1.0, *REST)]),
+    "shotgun": (0.9, [(0.0, *REST), (0.05, 15, 1, 0, 0, 0.6, -2.8), (0.22, 4, 0, 0, 0, 0.1, -0.6), (0.36, 1, 0, 0, 0, 0, 0),
+                      (0.52, 7, 0, 4, -0.2, -0.4, -1.8), (0.68, 1, 0, 1, 0, -0.1, 0.4), (1.0, *REST)]),
+}
+
+
+def sample(keys, t):
+    for a, b in zip(keys, keys[1:]):
+        if t <= b[0]:
+            u = (t - a[0]) / (b[0] - a[0])
+            u = u * u * (3 - 2 * u)
+            return [x + (y - x) * u for x, y in zip(a[1:], b[1:])]
+    return list(keys[-1][1:])
+
+
+def pose(p):
+    """Camera-space pose -> (bone rotation, bone position)."""
+    pitch, yaw, roll, dx, dy, dz = p
+    m = mul(turn(FORWARD, UP, pitch), mul(turn(FORWARD, RIGHT, yaw), turn(UP, RIGHT, roll)))
+    pos = [dx * r + dy * u + dz * f for r, u, f in zip(RIGHT, UP, FORWARD)]
+    return [round(v, 3) + 0.0 for v in euler(m)], [round(v, 3) + 0.0 for v in pos]
+
+
+def animation(keys, length):
+    # Sampled densely: the camera axes are oblique to the bone's, so interpolating sparse Euler keys would wobble.
+    # Key times are included exactly so sharp hits (recoil, magazine) keep their peak.
+    n = max(4, math.ceil(length / 0.05))
+    times = sorted({round(i / n * length, 3) for i in range(n + 1)} | {round(k[0] * length, 3) for k in keys})
+    rot, pos = {}, {}
+    for t in times:
+        r, p = pose(sample(keys, t / length))
+        rot[f"{t:.3f}"], pos[f"{t:.3f}"] = r, p
+    return {"animation_length": round(length, 3), "bones": {"xbf_anim": {"rotation": rot, "position": pos}}}
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def dump(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(obj, indent=2, ensure_ascii=False)
+    # keep vectors (and the mesh polygons made of them) on one line
+    text = re.sub(r"\[\s+([-\d.eE,\s]+?)\s+\]", lambda m: "[" + re.sub(r"\s+", " ", m[1]) + "]", text)
+    text = re.sub(r"\[\s+(\[[-\d.eE, ]+\](?:,\s+\[[-\d.eE, ]+\]){2,4})\s+\]", lambda m: "[" + re.sub(r"\s+", " ", m[1]) + "]", text)
+    path.write_text(text + "\n", encoding="utf-8", newline="\n")
+
+
+def hold_file(gun):
+    return next((RP / "animations" / "gun").glob(f"{gun}.anim*.json"))
+
+
+def grip_pivot(geo, gun, bone_name):
+    """Point the gun turns about: its centre in the fpp_hold pose, moved back towards the grip."""
+    bone = next(b for b in geo["bones"] if b["name"] == bone_name)
+    if "poly_mesh" not in bone:
+        return [-9.5, 28.8, -8.9]  # glock17 (cube model): the deagle's, held in the same place
+    hold = load(hold_file(gun))["animations"][f"animation.{gun}.fpp_hold"]["bones"][bone_name]
+    m = rotation([a + b for a, b in zip(bone.get("rotation", [0, 0, 0]), hold["rotation"])])
+    s, piv = hold.get("scale", 1), bone["pivot"]
+    pts = [apply(m, [(c - p) * s for c, p in zip(v, piv)]) for v in bone["poly_mesh"]["positions"]]
+    pts = [[c + p + o for c, p, o in zip(v, piv, hold["position"])] for v in pts]
+    centre = [sum(v[i] for v in pts) / len(pts) for i in range(3)]
+    along = [dot(v, FORWARD) for v in pts]
+    back = (max(along) - min(along)) * 0.2
+    return [round(c - back * f, 3) for c, f in zip(centre, FORWARD)]
+
+
+animations = {}
+for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
+    # 1. wrapper bones
+    path = RP / "models" / "entity" / "gun" / f"{gun}.geo.json"
+    doc = load(path)
+    geo = doc["minecraft:geometry"][0]
+    bones = [b for b in geo["bones"] if b["name"] not in WRAPPERS]
+    for b in bones:
+        if b.get("parent") in WRAPPERS:
+            del b["parent"]
+        b.pop("binding", None)
+    pivot = grip_pivot({"bones": bones}, gun, bone_name)
+    for b in bones:
+        if "parent" not in b:
+            b["parent"] = "xbf_anim"
+    geo["bones"] = [{"name": "xbf_root", "pivot": [0, 0, 0], "binding": BINDING},
+                    {"name": "xbf_anim", "parent": "xbf_root", "pivot": pivot}] + bones
+    dump(path, doc)
+
+    # 2. animations
+    fire_len, fire_keys = FIRE[style]
+    if style == "rifle":
+        fire_len = rate / 20
+    animations[f"animation.xbf.{gun}.draw"] = animation(DRAW, raise_t / 20)
+    animations[f"animation.xbf.{gun}.reload"] = animation(RELOAD[style], reload_t / 20)
+    animations[f"animation.xbf.{gun}.fire"] = animation(fire_keys, fire_len)
+
+    # 3. attachable
+    path = RP / "attachables" / "gun" / f"{gun}.json"
+    doc = load(path)
+    desc = doc["minecraft:attachable"]["description"]
+    desc["animations"] = {
+        "fpp_hold": f"animation.{gun}.fpp_hold", "tpp_hold": f"animation.{gun}.tpp_hold",
+        "xbf_draw": f"animation.xbf.{gun}.draw", "xbf_fire": f"animation.xbf.{gun}.fire",
+        "xbf_reload": f"animation.xbf.{gun}.reload", "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
+        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp",
+    }
+    owner = "c.owning_entity->"
+    desc["scripts"] = {
+        "pre_animation": [
+            # the owner's state, read once per frame
+            f"v.xbf_seq = {owner}q.property('player:shot_seq');",
+            f"v.xbf_reloading = {owner}q.property('player:state.reload') == 'reloading';",
+            f"v.xbf_can_fire = {owner}q.property('player:predict_gun') == '{gun}';",
+            f"v.xbf_using = {owner}q.is_using_item;",
+            # a press counts once, and only if the gun could fire when the trigger went down (like the server)
+            "v.xbf_armed = v.xbf_using ? ((v.xbf_armed ?? 0.0) && v.xbf_can_fire) : 1.0;",
+            # shots already shown by prediction: swallow the server's count for them whenever it arrives (0.6 s at most)
+            "v.xbf_seen = v.xbf_seen ?? v.xbf_seq;",
+            "v.xbf_owed = (q.life_time < (v.xbf_owed_until ?? 0.0)) ? (v.xbf_owed ?? 0.0) : 0.0;",
+            "v.xbf_late = v.xbf_owed > 0.0 && v.xbf_seq != v.xbf_seen;",
+            "v.xbf_seen = v.xbf_late ? v.xbf_seq : v.xbf_seen;",
+            "v.xbf_owed = v.xbf_late ? (v.xbf_owed - 1.0) : v.xbf_owed;",
+            # not rendered for a moment = the gun was put away: draw it again (not the AWP: the scope hides it too)
+            "v.xbf_gap = 0.0;" if gun == "awp" else "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",
+            "v.xbf_time = q.life_time;",
+            "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
+        ],
+        "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
+                    {"xbf_gun_fpp": "c.is_first_person"}, {"xbf_gun_tpp": "!c.is_first_person"}],
+    }
+    dump(path, doc)
+    (RP / "animation_controllers" / "guns" / f"{gun}.animation_controllers.json").unlink(missing_ok=True)
+
+dump(RP / "animations" / "xbf_gun.animation.json", {"format_version": "1.8.0", "animations": animations})
+
+SHOT = "v.xbf_seq != v.xbf_seen"
+PRESS = "v.xbf_using && v.xbf_armed && v.xbf_can_fire"
+SEEN = "v.xbf_seen = v.xbf_seq;"
+DONE = "q.all_animations_finished"
+REDRAW = "v.xbf_gap > 0.4"
+RELOADING = "v.xbf_reloading"
+dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
+    "format_version": "1.10.0",
+    "animation_controllers": {
+        "controller.animation.xbf.gun_fpp": {
+            "initial_state": "draw",
+            "states": {
+                # No way to "reload" from here: right after a switch the synced property may still say reloading for
+                # the previous gun, and the server does not start a reload before the gun is raised.
+                "draw": {"on_entry": [SEEN], "on_exit": [SEEN], "animations": ["xbf_draw"], "blend_transition": 0.05,
+                         "transitions": [{"hold": f"{DONE} || v.xbf_third"}]},
+                "hold": {"transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT}]},
+                # first shot of a press, predicted
+                "press": {"on_entry": ["v.xbf_armed = 0.0;", "v.xbf_owed = v.xbf_owed + 1.0;",
+                                       "v.xbf_owed_until = q.life_time + 0.6;"],
+                          "animations": ["xbf_fire"],
+                          "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"shot_a": SHOT}, {"hold": DONE}]},
+                # server-confirmed shots; two states because a state cannot restart itself (full auto)
+                **{cur: {"on_entry": [SEEN], "animations": ["xbf_fire"],
+                         "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {nxt: SHOT},
+                                         {"hold": DONE}]}
+                   for cur, nxt in (("shot_a", "shot_b"), ("shot_b", "shot_a"))},
+                # a frame hitch while still reloading must not cut the animation
+                "reload": {"on_exit": [SEEN], "animations": ["xbf_reload"], "blend_transition": 0.12,
+                           "transitions": [{"draw": f"{REDRAW} && !{RELOADING}"}, {"hold": f"!{RELOADING}"}]},
+            },
+        },
+        # Third person shows no gun animation; it only keeps the counters current, so that switching back to first
+        # person neither replays old shots nor draws a gun that is already in hand.
+        "controller.animation.xbf.gun_tpp": {
+            "initial_state": "a",
+            "states": {cur: {"on_entry": [SEEN, "v.xbf_third = 1.0;"], "transitions": [{nxt: "1"}]}
+                       for cur, nxt in (("a", "b"), ("b", "a"))},
+        },
+    },
+})
+print("ok")
