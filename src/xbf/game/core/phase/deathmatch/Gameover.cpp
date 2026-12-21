@@ -1,6 +1,5 @@
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
 
-#include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/deps/core/math/Vec3.h"
@@ -69,7 +68,6 @@ void DeathmatchGameOverPhase::on_running() {
 }
 
 void DeathmatchGameOverPhase::on_exit() {
-    DroppedWeapons::clearAll();
     for (auto* player : MemberManager::getPlayers()) {
         xbf::setGameMode(*player, xbf::GameMode::Adventure);
         xbf::teleport(*player, xbf::defaultSpawnLocation());

@@ -1,12 +1,10 @@
 #pragma once
 
-#include <optional>
-
 class Player;
 
 namespace xbf::game::DroppedWeapons {
 
-// Weapons left on the ground by dead players.
+// Weapons left on the ground by dead players (bomb plant only; nothing is dropped in deathmatch).
 //
 // - Guns: one per death (the primary, else the secondary, else none), shown by the entity xblockfire:dropped_gun
 //   (int property xblockfire:gun_index selects the model). The gun's ItemStack is kept as is, so its ItemActor
@@ -14,12 +12,12 @@ namespace xbf::game::DroppedWeapons {
 //   a gun already in that slot is swapped onto the ground. A picked-up gun lives in the hotbar only (not the
 //   loadout), so it lasts until the next loadout re-application (next round / respawn / shop).
 // - Throwables: vanilla item entities, touch-picked up only while the player can still carry that throwable (shop
-//   maxAmount per type and THROWABLE_TOTAL_LIMIT; deathmatch restock keeps 1 per type).
+//   maxAmount per type and THROWABLE_TOTAL_LIMIT).
 void init();
 void shutdown();
 
-// Before the dead player's inventory is cleared. despawnTicks: nullopt = stays until clearAll().
-void dropOnDeath(Player& deadPlayer, std::optional<int> despawnTicks);
+// Before the dead player's inventory is cleared. The drops stay until clearAll().
+void dropOnDeath(Player& deadPlayer);
 
 // Removes every ground weapon (round reset, game over, room close).
 void clearAll();

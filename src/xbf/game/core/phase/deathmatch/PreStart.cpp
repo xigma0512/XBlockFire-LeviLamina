@@ -1,6 +1,5 @@
 #include "xbf/game/core/phase/deathmatch/PreStart.h"
 
-#include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
@@ -31,7 +30,6 @@ void playCountdown(int currentTick) {
 } // namespace
 
 void DeathmatchPreStartPhase::on_entry() {
-    DroppedWeapons::clearAll();
     for (auto* player : MemberManager::getPlayers()) {
         auto team = MemberManager::getPlayerTeam(*player);
 
