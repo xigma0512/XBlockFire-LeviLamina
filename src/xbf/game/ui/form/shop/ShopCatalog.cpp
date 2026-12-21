@@ -10,20 +10,20 @@ template <class T>
 ShopProduct gun(
     std::string id,
     ShopCategoryId category,
+    GunRole role,
     std::string name,
-    int pointCost,
-    int slot,
-    std::string iconPath
+    int pointCost
 ) {
     ShopProduct p;
+    p.iconPath  = "textures/items/gun/" + id;
     p.productId = std::move(id);
     p.category  = category;
     p.name      = std::move(name);
     p.pointCost = pointCost;
-    p.slot      = slot;
+    p.role      = role;
+    p.slot      = category == ShopCategoryId::Primary ? 0 : 1;
     p.maxAmount = 1;
     p.itemActor = []() -> std::shared_ptr<ItemActor> { return createGunActor<T>(); };
-    p.iconPath  = std::move(iconPath);
     return p;
 }
 
@@ -63,13 +63,20 @@ ShopProduct armor(std::string id, std::string name, int pointCost, ArmorTier tie
 
 std::vector<ShopProduct> const& shopCatalog() {
     static std::vector<ShopProduct> const catalog = {
-        gun<Glock17>("glock17", ShopCategoryId::Secondary, "Glock17", 0, 1, "textures/items/gun/glock17"),
-        gun<Deagle>("deagle", ShopCategoryId::Secondary, "Deagle", 4, 1, "textures/items/gun/deagle"),
-        gun<AK47>("ak47", ShopCategoryId::Primary, "AK47", 14, 0, "textures/items/gun/ak47"),
-        gun<M4A4>("m4a4", ShopCategoryId::Primary, "M4A4", 14, 0, "textures/items/gun/m4a4"),
-        gun<SG200>("sg200", ShopCategoryId::Primary, "SG200", 13, 0, "textures/items/gun/sg200"),
-        gun<P90>("p90", ShopCategoryId::Primary, "P90", 13, 0, "textures/items/gun/p90"),
-        gun<AWP>("awp", ShopCategoryId::Primary, "AWP", 24, 0, "textures/items/gun/awp"),
+        gun<Glock17>("glock17", ShopCategoryId::Secondary, GunRole::Balanced, "Glock17", 0),
+        gun<USPS>("usp_s", ShopCategoryId::Secondary, GunRole::Far, "USP-S", 2),
+        gun<Skorpion>("skorpion", ShopCategoryId::Secondary, GunRole::Near, "Skorpion", 3),
+        gun<Deagle>("deagle", ShopCategoryId::Secondary, GunRole::Far, "Deagle", 4),
+        gun<AK47>("ak47", ShopCategoryId::Primary, GunRole::Balanced, "AK47", 14),
+        gun<M4A4>("m4a4", ShopCategoryId::Primary, GunRole::Balanced, "M4A4", 14),
+        gun<MDR>("mdr", ShopCategoryId::Primary, GunRole::Balanced, "MDR", 14),
+        gun<M249>("m249", ShopCategoryId::Primary, GunRole::Balanced, "M249", 17),
+        gun<SawedOff>("sawed_off", ShopCategoryId::Primary, GunRole::Near, "Sawed-off", 11),
+        gun<UMP45>("ump45", ShopCategoryId::Primary, GunRole::Near, "UMP45", 11),
+        gun<SG200>("sg200", ShopCategoryId::Primary, GunRole::Near, "SG200", 12),
+        gun<P90>("p90", ShopCategoryId::Primary, GunRole::Near, "P90", 12),
+        gun<SSG08>("ssg08", ShopCategoryId::Primary, GunRole::Far, "SSG 08", 12),
+        gun<AWP>("awp", ShopCategoryId::Primary, GunRole::Far, "AWP", 24),
         throwable(
             "smoke_grenade",
             "煙霧彈",

@@ -37,10 +37,12 @@ public:
     void startFireCooldown(PlayerId playerId, TaskId taskId);
     void clearFireCooldown(PlayerId playerId);
 
-    void setFullAutoTask(PlayerId playerId, TaskId taskId);
+    // `untilDone`: a burst, which goes on after the trigger is released (releaseTrigger does not end it).
+    void setFullAutoTask(PlayerId playerId, TaskId taskId, bool untilDone = false);
     bool hasFullAutoTask(PlayerId playerId);
     bool isFullAutoTask(PlayerId playerId, TaskId taskId);
     void stopFiring(PlayerId playerId);
+    void releaseTrigger(PlayerId playerId);
 
     void                              setPendingReleaseFire(PlayerId playerId, PendingReleaseFire pending);
     void                              clearPendingReleaseFire(PlayerId playerId);
@@ -64,6 +66,7 @@ private:
     struct GunPlayerState {
         std::optional<TaskId>             fireCooldownTaskId;
         std::optional<TaskId>             fullAutoTaskId;
+        bool                              fireUntilDone = false;
         std::optional<PendingReleaseFire> pendingReleaseFire;
         std::optional<ReloadSession>      reloadSession;
         std::optional<int>                raiseDuration;

@@ -180,7 +180,14 @@
         "xbf_fire_m4a4": "xblockfire.fire.m4a4",
         "xbf_fire_awp": "xblockfire.fire.awp",
         "xbf_fire_p90": "xblockfire.fire.p90",
-        "xbf_fire_sg200": "xblockfire.fire.sg200"
+        "xbf_fire_sg200": "xblockfire.fire.sg200",
+        "xbf_fire_ump45": "xblockfire.fire.ump45",
+        "xbf_fire_skorpion": "xblockfire.fire.skorpion",
+        "xbf_fire_m249": "xblockfire.fire.m249",
+        "xbf_fire_usp_s": "xblockfire.fire.usp_s",
+        "xbf_fire_mdr": "xblockfire.fire.mdr",
+        "xbf_fire_sawed_off": "xblockfire.fire.sawed_off",
+        "xbf_fire_ssg08": "xblockfire.fire.ssg08"
       }
     }
   }

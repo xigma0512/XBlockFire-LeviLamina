@@ -88,7 +88,7 @@ void startProgress(Player& player, double duration, bool raise) {
 
 void init() {
     gGunFiredSub = gameEvents::gunFired().subscribe([](GunFiredEvent const& ev) {
-        if (ev.fireMode != FireModeEnum::SemiAuto) return;
+        if (ev.fireMode == FireModeEnum::FullyAuto) return;
 
         auto* shooter = findPlayer(ev.shooter);
         if (!shooter) return;

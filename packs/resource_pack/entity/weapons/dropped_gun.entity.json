@@ -13,7 +13,14 @@
         "m4a4": "textures/models/gun/m4a4",
         "awp": "textures/models/gun/awp",
         "p90": "textures/models/gun/p90",
-        "sg200": "textures/models/gun/sg200"
+        "sg200": "textures/models/gun/sg200",
+        "ump45": "textures/models/gun/ump45",
+        "skorpion": "textures/models/gun/skorpion",
+        "mdr": "textures/models/gun/mdr",
+        "m249": "textures/models/gun/m249",
+        "ssg08": "textures/models/gun/ssg08",
+        "sawed_off": "textures/models/gun/sawed_off",
+        "usp_s": "textures/models/gun/usp_s"
       },
       "geometry": {
         "glock17": "geometry.dropped_glock17",
@@ -22,10 +29,17 @@
         "m4a4": "geometry.dropped_m4a4",
         "awp": "geometry.dropped_awp",
         "p90": "geometry.dropped_p90",
-        "sg200": "geometry.dropped_sg200"
+        "sg200": "geometry.dropped_sg200",
+        "ump45": "geometry.dropped_ump45",
+        "skorpion": "geometry.dropped_skorpion",
+        "mdr": "geometry.dropped_mdr",
+        "m249": "geometry.dropped_m249",
+        "ssg08": "geometry.dropped_ssg08",
+        "sawed_off": "geometry.dropped_sawed_off",
+        "usp_s": "geometry.dropped_usp_s"
       },
       "scripts": {
-        "scale": "q.property('xblockfire:gun_index') == 1 ? 0.35 : (q.property('xblockfire:gun_index') == 2 ? 1.3 : (q.property('xblockfire:gun_index') == 3 ? 1.2 : (q.property('xblockfire:gun_index') == 4 ? 0.55 : (q.property('xblockfire:gun_index') == 5 ? 0.7 : (q.property('xblockfire:gun_index') == 6 ? 1.1 : 1.2)))))"
+        "scale": "(q.property('xblockfire:gun_index') == 1 ? 0.35 : (q.property('xblockfire:gun_index') == 3 ? 1.2 : (q.property('xblockfire:gun_index') == 4 ? 0.55 : (q.property('xblockfire:gun_index') == 5 ? 0.7 : (q.property('xblockfire:gun_index') == 7 ? 1.2 : 1.1)))))"
       },
       "render_controllers": [
         {

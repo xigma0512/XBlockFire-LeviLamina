@@ -56,21 +56,7 @@ void emptySlot(ItemStack& slot) {
 
 bool isWeapon(ShopProduct const& product) { return product.category != ShopCategoryId::Armor; }
 
-ShopProduct previewGun(std::string const& id, std::string name, ShopCategoryId category) {
-    ShopProduct p;
-    p.productId       = id;
-    p.category        = category;
-    p.name            = std::move(name);
-    p.slot            = category == ShopCategoryId::Primary ? 0 : 1;
-    p.maxAmount       = 1;
-    p.itemStackTypeId = "xblockfire:" + id;
-    p.iconPath        = "textures/items/gun/" + id;
-    return p;
-}
-
 ShopProduct const* findWeapon(std::string const& productId) {
-    for (auto const& gun : previewGuns())
-        if (gun.productId == productId) return &gun;
     auto const* product = ShopCatalogLookup::getProduct(productId);
     return product && isWeapon(*product) ? product : nullptr;
 }
@@ -89,20 +75,6 @@ std::string namesOf(std::vector<Player*> const& players) {
 }
 
 } // namespace
-
-std::vector<ShopProduct> const& previewGuns() {
-    static std::vector<ShopProduct> const guns = {
-        previewGun("ump45", "UMP45", ShopCategoryId::Primary),
-        previewGun("mdr", "MDR", ShopCategoryId::Primary),
-        previewGun("m249", "M249", ShopCategoryId::Primary),
-        previewGun("ssg08", "SSG 08", ShopCategoryId::Primary),
-        previewGun("sawed_off", "Sawed-off", ShopCategoryId::Primary),
-        previewGun("skorpion", "Skorpion", ShopCategoryId::Secondary),
-        previewGun("python", "Python", ShopCategoryId::Secondary),
-        previewGun("usp_s", "USP-S", ShopCategoryId::Secondary),
-    };
-    return guns;
-}
 
 CommandResult give(std::vector<Player*> const& players, std::string const& productId) {
     if (!allowed()) return fail(L::translate("debug.in_match"));
@@ -137,10 +109,6 @@ CommandResult clear(std::vector<Player*> const& players) {
         for (auto const& product : shopCatalog()) {
             if (isWeapon(product) && holdsProduct(hotbar.items[product.slot], product)) emptySlot(hotbar.items[product.slot]);
         }
-        for (auto& item : hotbar.items) { // /give puts them into any slot
-            for (auto const& gun : previewGuns())
-                if (holdsProduct(item, gun)) emptySlot(item);
-        }
         HotbarManager::sendHotbar(*player, hotbar);
         prop::setNative(*player, prop::kCanUseItem, false);
     }
@@ -151,7 +119,7 @@ CommandResult clear(std::vector<Player*> const& players) {
 
 // ---- command registration -------------------------------------------------------------------------------------
 namespace xbf::game::DebugWeaponCommand {
-// Enumerator names = product ids of ShopCatalog.cpp and previewGuns() (+ clear); kNames follows the same order.
+// Enumerator names = product ids of ShopCatalog.cpp (+ clear); kNames follows the same order.
 enum class DebugWeaponParam {
     glock17,
     deagle,
@@ -170,7 +138,6 @@ enum class DebugWeaponParam {
     ssg08,
     sawed_off,
     skorpion,
-    python,
     usp_s,
     clear
 };
@@ -197,7 +164,7 @@ namespace {
 constexpr char const* kNames[] = {
     "glock17", "deagle", "ak47", "m4a4", "p90", "sg200", "awp",
     "smoke_grenade", "flashbang", "fragmentation", "incendiary_grenade",
-    "ump45", "mdr", "m249", "ssg08", "sawed_off", "skorpion", "python", "usp_s",
+    "ump45", "mdr", "m249", "ssg08", "sawed_off", "skorpion", "usp_s",
 };
 
 void execute(CommandOutput& output, std::vector<Player*> const& players, DebugWeaponParam weapon) {

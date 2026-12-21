@@ -19,6 +19,15 @@
               "sg200_fire": "query.is_using_item && query.property('player:predict_gun') == 'sg200'"
             },
             {
+              "ump45_fire": "query.is_using_item && query.property('player:predict_gun') == 'ump45'"
+            },
+            {
+              "skorpion_fire": "query.is_using_item && query.property('player:predict_gun') == 'skorpion'"
+            },
+            {
+              "m249_fire": "query.is_using_item && query.property('player:predict_gun') == 'm249'"
+            },
+            {
               "held": "query.is_using_item"
             }
           ]
@@ -74,7 +83,43 @@
           ],
           "transitions": [
             {
-              "default": "query.state_time >= 1.0 && !query.is_using_item"
+              "default": "query.state_time >= 0.8 && !query.is_using_item"
+            }
+          ]
+        },
+        "ump45_fire": {
+          "sound_effects": [
+            {
+              "effect": "xbf_fire_ump45"
+            }
+          ],
+          "transitions": [
+            {
+              "default": "query.state_time >= 0.15 && !query.is_using_item"
+            }
+          ]
+        },
+        "skorpion_fire": {
+          "sound_effects": [
+            {
+              "effect": "xbf_fire_skorpion"
+            }
+          ],
+          "transitions": [
+            {
+              "default": "query.state_time >= 0.1 && !query.is_using_item"
+            }
+          ]
+        },
+        "m249_fire": {
+          "sound_effects": [
+            {
+              "effect": "xbf_fire_m249"
+            }
+          ],
+          "transitions": [
+            {
+              "default": "query.state_time >= 0.1 && !query.is_using_item"
             }
           ]
         }

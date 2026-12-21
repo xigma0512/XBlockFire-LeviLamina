@@ -9,7 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 SCRATCH = Path(__file__).resolve().parent / "base"
 RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
@@ -256,6 +256,51 @@ MINIMAP = {
 }
 bind(MINIMAP, visible=all_of(IS_BAR, f"(not {char_is(MINIMAP_START, 'S')})"))
 
+# Scope of the SSG 08 (ScopeSystem.cpp): shown while the subtitle holds the marker, which HudDriver::setScoped adds. The
+# picture is four times as wide as high and black outside the lens, so one image covers every aspect ratio.
+SCOPE_MARKER = "§s§c§o§p§e§r"
+SCOPE_SIZE = 512
+
+
+def scope_picture(size=SCOPE_SIZE, smooth=3):
+    n = size * smooth
+    lens = Image.new("RGBA", (n, n), (0, 0, 0, 255))
+    draw = ImageDraw.Draw(lens)
+    centre, radius = n / 2, n * 0.47
+    for i in range(24):  # soft inner rim
+        r = radius - i * n * 0.0016
+        draw.ellipse([centre - r, centre - r, centre + r, centre + r], fill=(0, 0, 0, round(235 * (1 - (i + 1) / 24) ** 2)))
+    line, half = (8, 10, 12, 255), lambda w: w * smooth / 2
+    def bar(a, b, w):  # one bar per arm of the cross, from a to b (parts of the radius)
+        for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            x0, y0, x1, y1 = (centre + v * radius for v in (sx * a, sy * a, sx * b, sy * b))
+            draw.rectangle([min(x0, x1) - half(w) * abs(sy), min(y0, y1) - half(w) * abs(sx),
+                            max(x0, x1) + half(w) * abs(sy), max(y0, y1) + half(w) * abs(sx)], fill=line)
+    bar(0.03, 1.0, 1.2)   # thin lines with an open centre
+    bar(0.55, 1.0, 5)     # thick posts
+    for i in range(1, 5):  # range marks on the lower and the side lines
+        for sx, sy in ((1, 0), (-1, 0), (0, 1)):
+            x, y, tick = centre + sx * i * 0.11 * radius, centre + sy * i * 0.11 * radius, 5 * smooth
+            draw.rectangle([x - (tick if sy else half(1)), y - (tick if sx else half(1)),
+                            x + (tick if sy else half(1)), y + (tick if sx else half(1))], fill=line)
+    draw.ellipse([centre - 1.6 * smooth, centre - 1.6 * smooth, centre + 1.6 * smooth, centre + 1.6 * smooth], fill=(210, 30, 30, 255))
+    picture = Image.new("RGBA", (4 * size, size), (0, 0, 0, 255))
+    picture.paste(lens.resize((size, size), Image.LANCZOS), (3 * size // 2, 0))
+    return picture
+
+
+path = RP / "textures" / "ui" / "xbf_scope.png"
+scope_picture().save(path, optimize=True)
+SCOPE = {
+    "type": "image", "texture": "textures/ui/xbf_scope", "size": ["400%y", "100%"], "keep_ratio": False, "layer": 2,
+    "property_bag": {"#xs": ""},
+    "bindings": [
+        {"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#xs", "binding_type": "global"},
+        {"binding_type": "view", "source_property_name": f"(not ((#xs - '{SCOPE_MARKER}') = #xs))",
+         "target_property_name": "#visible"},
+    ],
+}
+
 hud = (SCRATCH / "hud_resolved.json").read_text(encoding="utf-8")
 
 # a) hide the plain title (text + background) while the top bar payload is shown
@@ -308,6 +353,7 @@ old_frame = '''    "propagate_alpha": true,
         "title_frame": {'''
 new_frame = '''    "propagate_alpha": true,
     "controls": [
+      { "xbf_scope@hud.xbf_scope": {} },
       { "xbf_top_bar@hud.xbf_top_bar": {} },
       { "xbf_minimap@hud.xbf_minimap": {} },
       {
@@ -328,6 +374,9 @@ hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:
 
   // Minimap at the top left: the part of the same payload after the top bar (see ui/hud/components/Minimap.h).
   "xbf_minimap": ''' + hud_control(MINIMAP) + ''',
+
+  // Scope overlay of the SSG 08 (see weapon/systems/gun/ScopeSystem.h).
+  "xbf_scope": ''' + hud_control(SCOPE) + ''',
 
 ''' + anchor)
 
@@ -559,8 +608,10 @@ desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{thir
 # plays the fire sound for the first shot the moment the trigger is pressed. player:predict_gun (server-synced enum)
 # names the gun a press would really fire now, or "none"; timing mirrors GunConfigs (fire mode / rate in ticks).
 GUNS = {  # id: (mode, fire rate ticks)   mode: auto | semi | release
-    "glock17": ("server", 3), "deagle": ("server", 5), "ak47": ("auto", 3), "m4a4": ("auto", 2),
-    "awp": ("release", 20), "p90": ("auto", 2), "sg200": ("semi", 20),
+    "glock17": ("server", 3), "deagle": ("server", 12), "ak47": ("auto", 3), "m4a4": ("auto", 2),
+    "awp": ("release", 20), "p90": ("auto", 2), "sg200": ("semi", 16),
+    "ump45": ("auto", 3), "skorpion": ("auto", 2), "m249": ("auto", 2),
+    "usp_s": ("server", 4), "mdr": ("server", 10), "sawed_off": ("server", 6), "ssg08": ("release", 24),
 }
 desc.setdefault("sound_effects", {})
 for g in GUNS:
@@ -603,7 +654,7 @@ def shot_state(g, transitions):
 states = {"default": {"transitions": []}, "held": {"transitions": []}}
 for g, (mode, rate) in GUNS.items():
     t = round(rate / 20, 3)
-    if mode in ("release", "server"):  # AWP and pistols: not predicted (FirePrediction publishes "none" for them)
+    if mode in ("release", "server"):  # snipers and quickly tapped guns: not predicted (FirePrediction publishes "none" for them)
         continue
     states["default"]["transitions"].append({f"{g}_fire": f"query.is_using_item && {gun_is(g)}"})
     states[f"{g}_fire"] = shot_state(g, [{"default": f"query.state_time >= {t} && !query.is_using_item"}])

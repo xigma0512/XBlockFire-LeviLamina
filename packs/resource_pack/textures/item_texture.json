@@ -62,9 +62,6 @@
         "sawed_off": {
             "textures": "textures/items/gun/sawed_off"
         },
-        "python": {
-            "textures": "textures/items/gun/python"
-        },
         "usp_s": {
             "textures": "textures/items/gun/usp_s"
         }

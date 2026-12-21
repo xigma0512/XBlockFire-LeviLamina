@@ -8,9 +8,9 @@
 namespace xbf::game::EquipmentPointManager {
 
 namespace {
-// Rounds 1-4 of each half, tuned against ShopCatalog.cpp prices (P90 / SG200 13, rifle 14, AWP 24, heavy armor 11, one of each
+// Rounds 1-4 of each half, tuned against ShopCatalog.cpp prices (near / light sniper 11-12, rifle 14, M249 17, AWP 24, heavy armor 11, one of each
 // throwable 8):
-//   1: pistol round, the cheapest primary costs 13, heavy armor 11
+//   1: pistol round, the cheapest primary costs 11, heavy armor 11
 //   2: a primary, but not with heavy armor or every throwable on top
 //   3: rifle + heavy armor + one of each throwable; the AWP leaves 9 points (light armor and a few throwables, no heavy armor)
 //   4: rifle + heavy armor + every throwable, or AWP + heavy armor + 5 points of throwables

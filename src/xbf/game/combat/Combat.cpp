@@ -12,6 +12,7 @@
 #include "xbf/game/combat/weapon/systems/gun/GunReloadSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
 #include "xbf/game/combat/weapon/systems/gun/GunWeight.h"
+#include "xbf/game/combat/weapon/systems/gun/ScopeSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
 #include "xbf/api/Items.h"
@@ -47,6 +48,7 @@ void init() {
     FirePrediction::init();
     GunRaiseSystem::init();
     GunReloadSystem::init();
+    ScopeSystem::init();
     GunWeight::init();
     GunSlotGuard::init();
     ItemRaise::init();
@@ -58,6 +60,7 @@ void shutdown() {
     ItemRaise::shutdown();
     GunSlotGuard::shutdown();
     GunWeight::shutdown();
+    ScopeSystem::shutdown();
     GunReloadSystem::shutdown();
     GunRaiseSystem::shutdown();
     FirePrediction::shutdown();

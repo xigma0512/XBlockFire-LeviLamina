@@ -696,8 +696,8 @@
   "xbf_shop_panel_full": {
     "type": "panel",
     "size": [
-      400,
-      212
+      448,
+      226
     ],
     "layer": 2,
     "bindings": [
@@ -761,7 +761,7 @@
           "layer": 4,
           "font_scale_factor": 1.2,
           "offset": [
-            8,
+            6,
             5
           ],
           "anchor_from": "top_left",
@@ -790,7 +790,7 @@
           "layer": 4,
           "font_type": "smooth",
           "offset": [
-            40,
+            38,
             7
           ],
           "anchor_from": "top_left",
@@ -841,14 +841,14 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            124,
+            106,
             "100%c"
           ],
           "layer": 2,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            8,
+            6,
             26
           ],
           "controls": [
@@ -926,14 +926,14 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            124,
+            106,
             "100%c"
           ],
           "layer": 2,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            138,
+            116,
             26
           ],
           "controls": [
@@ -948,7 +948,7 @@
                   {
                     "text": {
                       "type": "label",
-                      "text": "主武器",
+                      "text": "主武器 · 均衡",
                       "color": [
                         0.72,
                         0.78,
@@ -969,6 +969,39 @@
             },
             {
               "group_P@server_form.xbf_shop_group_P": {}
+            },
+            {
+              "heading_F": {
+                "type": "panel",
+                "size": [
+                  "100%",
+                  13
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "主武器 · 遠距離",
+                      "color": [
+                        0.72,
+                        0.78,
+                        0.86
+                      ],
+                      "font_type": "smooth",
+                      "layer": 3,
+                      "offset": [
+                        1,
+                        -1
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "group_F@server_form.xbf_shop_group_F": {}
             }
           ]
         }
@@ -978,14 +1011,66 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            124,
+            106,
             "100%c"
           ],
           "layer": 2,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            268,
+            226,
+            26
+          ],
+          "controls": [
+            {
+              "heading_C": {
+                "type": "panel",
+                "size": [
+                  "100%",
+                  13
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "主武器 · 近距離",
+                      "color": [
+                        0.72,
+                        0.78,
+                        0.86
+                      ],
+                      "font_type": "smooth",
+                      "layer": 3,
+                      "offset": [
+                        1,
+                        -1
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "group_C@server_form.xbf_shop_group_C": {}
+            }
+          ]
+        }
+      },
+      {
+        "column_3": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [
+            106,
+            "100%c"
+          ],
+          "layer": 2,
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            336,
             26
           ],
           "controls": [
@@ -1030,8 +1115,8 @@
   "xbf_shop_panel_guns": {
     "type": "panel",
     "size": [
-      270,
-      212
+      338,
+      226
     ],
     "layer": 2,
     "bindings": [
@@ -1095,7 +1180,7 @@
           "layer": 4,
           "font_scale_factor": 1.2,
           "offset": [
-            8,
+            6,
             5
           ],
           "anchor_from": "top_left",
@@ -1124,7 +1209,7 @@
           "layer": 4,
           "font_type": "smooth",
           "offset": [
-            40,
+            38,
             7
           ],
           "anchor_from": "top_left",
@@ -1175,14 +1260,14 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            124,
+            106,
             "100%c"
           ],
           "layer": 2,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            8,
+            6,
             26
           ],
           "controls": [
@@ -1227,14 +1312,14 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            124,
+            106,
             "100%c"
           ],
           "layer": 2,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            138,
+            116,
             26
           ],
           "controls": [
@@ -1249,7 +1334,7 @@
                   {
                     "text": {
                       "type": "label",
-                      "text": "主武器",
+                      "text": "主武器 · 均衡",
                       "color": [
                         0.72,
                         0.78,
@@ -1270,6 +1355,91 @@
             },
             {
               "group_P@server_form.xbf_shop_group_P": {}
+            },
+            {
+              "heading_F": {
+                "type": "panel",
+                "size": [
+                  "100%",
+                  13
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "主武器 · 遠距離",
+                      "color": [
+                        0.72,
+                        0.78,
+                        0.86
+                      ],
+                      "font_type": "smooth",
+                      "layer": 3,
+                      "offset": [
+                        1,
+                        -1
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "group_F@server_form.xbf_shop_group_F": {}
+            }
+          ]
+        }
+      },
+      {
+        "column_2": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [
+            106,
+            "100%c"
+          ],
+          "layer": 2,
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            226,
+            26
+          ],
+          "controls": [
+            {
+              "heading_C": {
+                "type": "panel",
+                "size": [
+                  "100%",
+                  13
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "主武器 · 近距離",
+                      "color": [
+                        0.72,
+                        0.78,
+                        0.86
+                      ],
+                      "font_type": "smooth",
+                      "layer": 3,
+                      "offset": [
+                        1,
+                        -1
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "group_C@server_form.xbf_shop_group_C": {}
             }
           ]
         }
@@ -1279,8 +1449,8 @@
   "xbf_shop_panel_results": {
     "type": "panel",
     "size": [
-      398,
-      235
+      394,
+      233
     ],
     "layer": 2,
     "bindings": [
@@ -1344,7 +1514,7 @@
           "layer": 4,
           "font_type": "smooth",
           "offset": [
-            8,
+            6,
             7
           ],
           "anchor_from": "top_left",
@@ -1411,7 +1581,7 @@
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            8,
+            6,
             26
           ],
           "controls": [
@@ -1493,7 +1663,7 @@
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            8,
+            6,
             129
           ],
           "controls": [
@@ -1831,7 +2001,7 @@
     "type": "panel",
     "size": [
       "100%",
-      33
+      28
     ],
     "controls": [
       {
@@ -1839,7 +2009,7 @@
           "type": "panel",
           "size": [
             "100%",
-            31
+            26
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -2034,11 +2204,11 @@
               "icon": {
                 "type": "image",
                 "size": [
-                  27,
-                  27
+                  22,
+                  22
                 ],
                 "offset": [
-                  5,
+                  4,
                   0
                 ],
                 "layer": 3,
@@ -2077,7 +2247,7 @@
                 ],
                 "alpha": 0.5,
                 "size": [
-                  32,
+                  26,
                   "100%"
                 ],
                 "layer": 4,
@@ -2113,13 +2283,13 @@
                 "layer": 5,
                 "font_type": "smooth",
                 "text_alignment": "left",
-                "line_padding": 1,
+                "line_padding": 0,
                 "size": [
-                  "100% - 40px",
+                  75,
                   "default"
                 ],
                 "offset": [
-                  37,
+                  30,
                   0
                 ],
                 "anchor_from": "left_middle",
@@ -2243,7 +2413,7 @@
     "type": "panel",
     "size": [
       "100%",
-      33
+      28
     ],
     "controls": [
       {
@@ -2251,7 +2421,7 @@
           "type": "panel",
           "size": [
             "100%",
-            31
+            26
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -2446,11 +2616,11 @@
               "icon": {
                 "type": "image",
                 "size": [
-                  27,
-                  27
+                  22,
+                  22
                 ],
                 "offset": [
-                  5,
+                  4,
                   0
                 ],
                 "layer": 3,
@@ -2489,7 +2659,7 @@
                 ],
                 "alpha": 0.5,
                 "size": [
-                  32,
+                  26,
                   "100%"
                 ],
                 "layer": 4,
@@ -2525,13 +2695,13 @@
                 "layer": 5,
                 "font_type": "smooth",
                 "text_alignment": "left",
-                "line_padding": 1,
+                "line_padding": 0,
                 "size": [
-                  "100% - 40px",
+                  75,
                   "default"
                 ],
                 "offset": [
-                  37,
+                  30,
                   0
                 ],
                 "anchor_from": "left_middle",
@@ -2630,6 +2800,830 @@
       }
     ]
   },
+  "xbf_shop_group_C": {
+    "type": "stack_panel",
+    "orientation": "vertical",
+    "size": [
+      "100%",
+      "100%c"
+    ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "factory": {
+      "name": "buttons",
+      "control_name": "server_form.xbf_shop_card_C"
+    },
+    "collection_name": "form_buttons",
+    "bindings": [
+      {
+        "binding_name": "#form_button_length",
+        "binding_name_override": "#collection_length"
+      }
+    ]
+  },
+  "xbf_shop_card_C": {
+    "type": "panel",
+    "size": [
+      "100%",
+      28
+    ],
+    "controls": [
+      {
+        "card": {
+          "type": "panel",
+          "size": [
+            "100%",
+            26
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "controls": [
+            {
+              "bg_O": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.56,
+                  0.86,
+                  0.36
+                ],
+                "alpha": 0.95,
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 1,
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsCO')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "accent_O": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.92,
+                  1.0,
+                  0.72
+                ],
+                "alpha": 1.0,
+                "size": [
+                  2,
+                  "100%"
+                ],
+                "layer": 2,
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsCO')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bg_N": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.19,
+                  0.22,
+                  0.27
+                ],
+                "alpha": 0.95,
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 1,
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsCN')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "accent_N": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.42,
+                  0.48,
+                  0.56
+                ],
+                "alpha": 1.0,
+                "size": [
+                  2,
+                  "100%"
+                ],
+                "layer": 2,
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsCN')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bg_X": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.12,
+                  0.12,
+                  0.14
+                ],
+                "alpha": 0.95,
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 1,
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsCX')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "accent_X": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.4,
+                  0.16,
+                  0.16
+                ],
+                "alpha": 1.0,
+                "size": [
+                  2,
+                  "100%"
+                ],
+                "layer": 2,
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsCX')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "icon": {
+                "type": "image",
+                "size": [
+                  22,
+                  22
+                ],
+                "offset": [
+                  4,
+                  0
+                ],
+                "layer": 3,
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_texture",
+                    "binding_name_override": "#texture",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_name": "#form_button_texture_file_system",
+                    "binding_name_override": "#texture_file_system",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "dim": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0,
+                  0,
+                  0
+                ],
+                "alpha": 0.5,
+                "size": [
+                  26,
+                  "100%"
+                ],
+                "layer": 4,
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsCX')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "label": {
+                "type": "label",
+                "text": "#card_text",
+                "color": [
+                  1,
+                  1,
+                  1
+                ],
+                "layer": 5,
+                "font_type": "smooth",
+                "text_alignment": "left",
+                "line_padding": 0,
+                "size": [
+                  75,
+                  "default"
+                ],
+                "offset": [
+                  30,
+                  0
+                ],
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(((#form_button_text - 'xsCO:') - 'xsCN:') - 'xsCX:')",
+                    "target_property_name": "#card_text"
+                  }
+                ]
+              }
+            },
+            {
+              "hit@common.button": {
+                "$pressed_button_name": "button.form_button_click",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 6,
+                "controls": [
+                  {
+                    "default": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "keep_ratio": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "alpha": 0.18,
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "layer": 1
+                    }
+                  },
+                  {
+                    "pressed": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "keep_ratio": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "alpha": 0.34,
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "layer": 1
+                    }
+                  }
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "bindings": [
+      {
+        "binding_name": "#form_button_text",
+        "binding_type": "collection",
+        "binding_collection_name": "form_buttons"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(('%.3s' * #form_button_text) = 'xsC')",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "xbf_shop_group_F": {
+    "type": "stack_panel",
+    "orientation": "vertical",
+    "size": [
+      "100%",
+      "100%c"
+    ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "factory": {
+      "name": "buttons",
+      "control_name": "server_form.xbf_shop_card_F"
+    },
+    "collection_name": "form_buttons",
+    "bindings": [
+      {
+        "binding_name": "#form_button_length",
+        "binding_name_override": "#collection_length"
+      }
+    ]
+  },
+  "xbf_shop_card_F": {
+    "type": "panel",
+    "size": [
+      "100%",
+      28
+    ],
+    "controls": [
+      {
+        "card": {
+          "type": "panel",
+          "size": [
+            "100%",
+            26
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "controls": [
+            {
+              "bg_O": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.56,
+                  0.86,
+                  0.36
+                ],
+                "alpha": 0.95,
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 1,
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsFO')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "accent_O": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.92,
+                  1.0,
+                  0.72
+                ],
+                "alpha": 1.0,
+                "size": [
+                  2,
+                  "100%"
+                ],
+                "layer": 2,
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsFO')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bg_N": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.19,
+                  0.22,
+                  0.27
+                ],
+                "alpha": 0.95,
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 1,
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsFN')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "accent_N": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.42,
+                  0.48,
+                  0.56
+                ],
+                "alpha": 1.0,
+                "size": [
+                  2,
+                  "100%"
+                ],
+                "layer": 2,
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsFN')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bg_X": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.12,
+                  0.12,
+                  0.14
+                ],
+                "alpha": 0.95,
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 1,
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsFX')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "accent_X": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.4,
+                  0.16,
+                  0.16
+                ],
+                "alpha": 1.0,
+                "size": [
+                  2,
+                  "100%"
+                ],
+                "layer": 2,
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsFX')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "icon": {
+                "type": "image",
+                "size": [
+                  22,
+                  22
+                ],
+                "offset": [
+                  4,
+                  0
+                ],
+                "layer": 3,
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_texture",
+                    "binding_name_override": "#texture",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_name": "#form_button_texture_file_system",
+                    "binding_name_override": "#texture_file_system",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "dim": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0,
+                  0,
+                  0
+                ],
+                "alpha": 0.5,
+                "size": [
+                  26,
+                  "100%"
+                ],
+                "layer": 4,
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.4s' * #form_button_text) = 'xsFX')",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "label": {
+                "type": "label",
+                "text": "#card_text",
+                "color": [
+                  1,
+                  1,
+                  1
+                ],
+                "layer": 5,
+                "font_type": "smooth",
+                "text_alignment": "left",
+                "line_padding": 0,
+                "size": [
+                  75,
+                  "default"
+                ],
+                "offset": [
+                  30,
+                  0
+                ],
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(((#form_button_text - 'xsFO:') - 'xsFN:') - 'xsFX:')",
+                    "target_property_name": "#card_text"
+                  }
+                ]
+              }
+            },
+            {
+              "hit@common.button": {
+                "$pressed_button_name": "button.form_button_click",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 6,
+                "controls": [
+                  {
+                    "default": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "keep_ratio": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "alpha": 0.18,
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "layer": 1
+                    }
+                  },
+                  {
+                    "pressed": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "keep_ratio": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "alpha": 0.34,
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "layer": 1
+                    }
+                  }
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "bindings": [
+      {
+        "binding_name": "#form_button_text",
+        "binding_type": "collection",
+        "binding_collection_name": "form_buttons"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(('%.3s' * #form_button_text) = 'xsF')",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
   "xbf_shop_group_T": {
     "type": "stack_panel",
     "orientation": "vertical",
@@ -2655,7 +3649,7 @@
     "type": "panel",
     "size": [
       "100%",
-      33
+      28
     ],
     "controls": [
       {
@@ -2663,7 +3657,7 @@
           "type": "panel",
           "size": [
             "100%",
-            31
+            26
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -2858,11 +3852,11 @@
               "icon": {
                 "type": "image",
                 "size": [
-                  27,
-                  27
+                  22,
+                  22
                 ],
                 "offset": [
-                  5,
+                  4,
                   0
                 ],
                 "layer": 3,
@@ -2901,7 +3895,7 @@
                 ],
                 "alpha": 0.5,
                 "size": [
-                  32,
+                  26,
                   "100%"
                 ],
                 "layer": 4,
@@ -2937,13 +3931,13 @@
                 "layer": 5,
                 "font_type": "smooth",
                 "text_alignment": "left",
-                "line_padding": 1,
+                "line_padding": 0,
                 "size": [
-                  "100% - 40px",
+                  75,
                   "default"
                 ],
                 "offset": [
-                  37,
+                  30,
                   0
                 ],
                 "anchor_from": "left_middle",
@@ -3067,7 +4061,7 @@
     "type": "panel",
     "size": [
       "100%",
-      33
+      28
     ],
     "controls": [
       {
@@ -3075,7 +4069,7 @@
           "type": "panel",
           "size": [
             "100%",
-            31
+            26
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -3270,11 +4264,11 @@
               "icon": {
                 "type": "image",
                 "size": [
-                  27,
-                  27
+                  22,
+                  22
                 ],
                 "offset": [
-                  5,
+                  4,
                   0
                 ],
                 "layer": 3,
@@ -3313,7 +4307,7 @@
                 ],
                 "alpha": 0.5,
                 "size": [
-                  32,
+                  26,
                   "100%"
                 ],
                 "layer": 4,
@@ -3349,13 +4343,13 @@
                 "layer": 5,
                 "font_type": "smooth",
                 "text_alignment": "left",
-                "line_padding": 1,
+                "line_padding": 0,
                 "size": [
-                  "100% - 40px",
+                  75,
                   "default"
                 ],
                 "offset": [
-                  37,
+                  30,
                   0
                 ],
                 "anchor_from": "left_middle",

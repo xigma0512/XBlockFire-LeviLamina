@@ -35,8 +35,11 @@ constexpr const char* kGunIndex    = "xblockfire:gun_index";
 constexpr int         kThrowStart  = 4; // throwable hotbar slots 4..7
 constexpr int         kThrowEnd    = 7;
 
-// Same order as packs/resource_pack/render_controllers/xbf_dropped_gun.render_controllers.json (index 1..7).
-constexpr std::array<std::string_view, 7> kGunOrder{"glock17", "deagle", "ak47", "m4a4", "awp", "p90", "sg200"};
+// Same order as ORDER in tools/rp/gen_dropped_gun.py (index 1..14 = the range of xblockfire:gun_index in the behavior pack).
+constexpr std::array<std::string_view, 14> kGunOrder{
+    "glock17", "deagle", "ak47", "m4a4", "awp", "p90", "sg200",
+    "ump45", "skorpion", "mdr", "m249", "ssg08", "sawed_off", "usp_s",
+};
 
 struct Ground {
     std::optional<ItemStack> gun; // set for a dropped gun entity, empty for a throwable item entity

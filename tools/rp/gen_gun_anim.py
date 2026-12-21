@@ -24,22 +24,21 @@ RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
 # id: (attachable, bone of the hold pose, raise ticks, reload ticks, fire-rate ticks, style) - ticks from GunConfigs.cpp
 GUNS = {
     "glock17": ("main2", 7, 25, 3, "pistol"),
-    "deagle": ("bone", 8, 36, 5, "pistol"),
+    "deagle": ("bone", 9, 40, 12, "pistol"),
     "ak47": ("bone", 15, 45, 3, "rifle"),
     "m4a4": ("bone", 15, 40, 2, "rifle"),
     "p90": ("bone", 12, 50, 2, "rifle"),
     "awp": ("bone", 20, 60, 20, "sniper"),
-    "sg200": ("bone", 20, 40, 20, "shotgun"),
-    # models only so far (gen_guns.py): provisional times until these guns have a config
-    "ump45": ("bone", 13, 45, 2, "rifle"),
-    "skorpion": ("bone", 9, 35, 2, "pistol"),
-    "mdr": ("bone", 15, 45, 2, "rifle"),
-    "m249": ("bone", 20, 90, 2, "rifle"),
-    "ssg08": ("bone", 15, 50, 20, "sniper"),
-    "sawed_off": ("bone", 14, 40, 10, "shotgun"),
-    "python": ("bone", 10, 45, 8, "pistol"),
-    "usp_s": ("bone", 8, 32, 4, "pistol"),
+    "sg200": ("bone", 20, 40, 16, "shotgun"),
+    "ump45": ("bone", 12, 45, 3, "rifle"),
+    "skorpion": ("bone", 8, 32, 2, "machine_pistol"),
+    "mdr": ("bone", 15, 45, 2, "rifle"),  # rate: within the burst
+    "m249": ("bone", 24, 90, 2, "rifle"),
+    "ssg08": ("bone", 16, 50, 24, "sniper"),
+    "sawed_off": ("bone", 12, 40, 6, "double"),
+    "usp_s": ("bone", 7, 28, 4, "pistol"),
 }
+SCOPED = {"ssg08"}  # customScope in GunConfigs.cpp: the gun is hidden behind the scope overlay
 WRAPPERS = ("xbf_root", "xbf_anim")
 BINDING = "q.item_slot_to_bone_name(c.item_slot)"
 
@@ -130,14 +129,34 @@ def shell_reload(shells):
     return keys + [(0.83, 7, 0, 4, -0.4, -0.5, -1.9), (0.9, 2, 0, 2, -0.1, -0.2, 0.5), (1.0, *REST)]
 
 
+def break_reload():
+    """Double barrel: break it open, tip the shells out, push two in, snap it shut."""
+    return [
+        (0.0, *REST),
+        (0.12, -20, 8, 14, -1.0, -1.4, -0.6),
+        (0.2, -26, 9, 16, -1.1, -1.9, -0.8),     # open
+        (0.32, 26, 5, 12, -1.0, -0.8, -1.2),     # shells out
+        (0.42, -18, 8, 16, -1.2, -1.6, -0.8),
+        (0.5, -23, 8, 16, -1.2, -2.1, -0.7),     # first shell
+        (0.58, -18, 8, 16, -1.2, -1.6, -0.8),
+        (0.66, -23, 7, 15, -1.2, -2.1, -0.7),    # second shell
+        (0.74, -18, 7, 14, -1.1, -1.5, -0.7),
+        (0.83, 9, 1, 3, -0.3, 0.3, 0.1),         # shut
+        (0.9, 2, 0, 1, -0.1, -0.1, 0.0),
+        (1.0, *REST),
+    ]
+
+
 RELOAD = {
-    "pistol": magazine_reload(1.3), "rifle": magazine_reload(1.7), "sniper": magazine_reload(2.2),
-    "shotgun": shell_reload(4),
+    "pistol": magazine_reload(1.3), "machine_pistol": magazine_reload(1.3), "rifle": magazine_reload(1.7),
+    "sniper": magazine_reload(2.2), "shotgun": shell_reload(4), "double": break_reload(),
 }
 # Fire: (length in seconds, keys)
 FIRE = {
     "pistol": (0.15, [(0.0, *REST), (0.18, 9, 0.5, 0, 0, 0.25, -1.2), (0.5, 4, 0.2, 0, 0, 0.1, -0.4), (1.0, *REST)]),
     "rifle": (0.1, [(0.0, *REST), (0.3, 3.4, -0.5, 0.8, 0, 0.1, -1.4), (1.0, *REST)]),
+    "machine_pistol": (0.1, [(0.0, *REST), (0.3, 5, 0.6, -0.8, 0, 0.15, -1.0), (1.0, *REST)]),
+    "double": (0.45, [(0.0, *REST), (0.1, 19, 1.5, 2, 0, 0.8, -3.0), (0.4, 6, 0.5, 1, 0, 0.2, -0.9), (1.0, *REST)]),
     "sniper": (0.95, [(0.0, *REST), (0.05, 13, 1, 1, 0, 0.5, -3.0), (0.2, 4, 0, 0, 0, 0.1, -0.7), (0.36, *REST),
                       (0.48, 5, 3, 16, -0.4, -0.5, -0.2), (0.6, 7, 3, 18, -0.4, -0.5, -1.7),
                       (0.74, 4, 2, 15, -0.4, -0.4, 0.2), (1.0, *REST)]),
@@ -229,7 +248,7 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
 
     # 2. animations
     fire_len, fire_keys = FIRE[style]
-    if style == "rifle":
+    if style in ("rifle", "machine_pistol"):
         fire_len = rate / 20
     animations[f"animation.xbf.{gun}.draw"] = animation(DRAW, raise_t / 20)
     animations[f"animation.xbf.{gun}.reload"] = animation(RELOAD[style], reload_t / 20)
@@ -269,9 +288,14 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
         "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
                     {"xbf_gun_fpp": "c.is_first_person"}, {"xbf_gun_tpp": "!c.is_first_person"}],
     }
+    if gun in SCOPED:  # same rule as ScopeSystem.cpp; hidden by scale, so the script above keeps running
+        desc["animations"]["xbf_scope_hide"] = "animation.xbf.scope_hide"
+        desc["scripts"]["animate"].append({"xbf_scope_hide": "c.is_first_person && v.xbf_using && !v.xbf_reloading && "
+                                                             f"{owner}q.property('player:can_use_item')"})
     dump(path, doc)
     (RP / "animation_controllers" / "guns" / f"{gun}.animation_controllers.json").unlink(missing_ok=True)
 
+animations["animation.xbf.scope_hide"] = {"loop": True, "bones": {"xbf_root": {"scale": 0.0}}}
 dump(RP / "animations" / "xbf_gun.animation.json", {"format_version": "1.8.0", "animations": animations})
 
 SHOT = "v.xbf_seq != v.xbf_seen"

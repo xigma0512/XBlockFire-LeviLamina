@@ -39,6 +39,10 @@ struct GunConfigType {
         bool         releaseToFire;
         int          bulletSpread;
         int          rate;
+        int          burstCount    = 1; // Burst mode: shots per press, `burstInterval` ticks apart
+        int          burstInterval = 0;
+        bool         silenced      = false; // quiet shot, no tracer
+        bool         customScope   = false; // zoom and overlay by ScopeSystem (the AWP has the vanilla spyglass's)
     } fire;
     struct {
         RecoilConfig scope;

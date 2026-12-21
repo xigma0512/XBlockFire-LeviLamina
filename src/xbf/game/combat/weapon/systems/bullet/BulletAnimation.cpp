@@ -115,14 +115,12 @@ void spawnBulletHole(int dimId, BlockHit const& raycast) {
 }
 } // namespace
 
-void spawnBulletEffects(Player& shooter, Vec3 const& hitLocation, std::optional<BlockHit> const& raycast) {
+void spawnBulletEffects(Player& shooter, Vec3 const& hitLocation, std::optional<BlockHit> const& raycast, bool tracer) {
     if (raycast) {
         spawnBulletHole(dimensionOf(shooter), *raycast); // the ray was cast in the shooter dimension
     }
 
-    Vec3 muzzlePos = getOffsetLocation(shooter, GUN_OFFSET);
-
-    showTrace(shooter, muzzlePos, hitLocation);
+    if (tracer) showTrace(shooter, getOffsetLocation(shooter, GUN_OFFSET), hitLocation);
 }
 
 } // namespace xbf::game::BulletAnimation

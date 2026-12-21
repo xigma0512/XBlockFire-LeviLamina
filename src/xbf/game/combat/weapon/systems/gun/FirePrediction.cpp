@@ -24,7 +24,7 @@
 namespace xbf::game::FirePrediction {
 
 namespace {
-constexpr const char* kPredictGun = "player:predict_gun"; // enum: "none" or the gun type id (ak47, awp, ...)
+constexpr const char* kPredictGun = "player:predict_gun"; // enum: "none" or the gun type id (ak47, p90, ...)
 constexpr const char* kNone       = "none";
 
 bool   enabled() { return WeaponSettings::get().clientPredictedFire; }
@@ -47,12 +47,15 @@ std::string fireableGun(Player& player) {
     if (!handItem) return kNone;
     auto actor = ActorManager::getActor(*handItem);
     if (!actor || !actor->hasComponent(ComponentId::Gun)) return kNone;
-    // Release-to-fire (AWP) is not predicted: the client could not reliably tell a scoped release from the server's
+    // Release-to-fire (AWP, SSG 08) is not predicted: the client could not reliably tell a scoped release from the server's
     // shot, so the shooter gets the server's sound.
-    if (auto* fire = actor->getComponent<GunFireComponent>(); !fire || fire->release_to_fire) return kNone;
-    // Pistols are not predicted either: rapid taps land on the cooldown edge, where the server cannot tell whether the
-    // client predicted (doubled or lost sounds), so the shooter gets the server's sound.
-    if (actor->typeId == "glock17" || actor->typeId == "deagle") return kNone;
+    auto* fire = actor->getComponent<GunFireComponent>();
+    if (!fire || fire->release_to_fire) return kNone;
+    // Guns that are tapped quickly (pistols, burst, Sawed-off) are not predicted either: rapid taps land on the cooldown
+    // edge, where the server cannot tell whether the client predicted (doubled or lost sounds), so the shooter gets the
+    // server's sound. Keep in step with the "server" guns in tools/rp/gen_rp.py.
+    constexpr int kSlowestTap = 12;
+    if (fire->fire_mode != FireModeEnum::FullyAuto && fire->fire_rate <= kSlowestTap) return kNone;
     auto* magazine = actor->getComponent<GunMagazineComponent>();
     if (!magazine || magazine->ammo <= 0) return kNone;
     if (!GunRaiseSystem::isRaised(player)) return kNone;

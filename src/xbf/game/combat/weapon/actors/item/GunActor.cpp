@@ -24,9 +24,7 @@ GunActor::GunActor(GunConfigType const& config) : ItemActor(config.id, xbf::make
     setComponent(std::make_shared<GunComponent>(config.gunTypeId));
     setComponent(std::make_shared<GunRaiseComponent>(config.raiseTime));
     setComponent(std::make_shared<GunMagazineComponent>(config.magazine.ammo, config.magazine.count));
-    setComponent(std::make_shared<GunFireComponent>(
-        config.fire.mode, config.fire.releaseToFire, config.fire.bulletSpread, config.fire.rate
-    ));
+    setComponent(std::make_shared<GunFireComponent>(config.fire));
     setComponent(std::make_shared<GunRecoilComponent>(
         Recoil{config.recoil.scope.level, config.recoil.scope.duration},
         Recoil{config.recoil.hipfire.level, config.recoil.hipfire.duration}

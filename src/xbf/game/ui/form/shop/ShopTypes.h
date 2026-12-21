@@ -10,6 +10,8 @@ namespace xbf::game {
 
 // ui/form/shop/ShopTypes.d.ts
 enum class ShopCategoryId { Primary, Secondary, Throwable, Armor };
+// Where a gun is good (GunConfigs.cpp). The shop groups the primaries by it.
+enum class GunRole { Balanced, Near, Far };
 enum class ArmorTier { None, Light, Heavy };
 
 // The TS BaseShopProduct / ItemShopProduct / ArmorShopProduct union is flattened into one struct:
@@ -21,6 +23,7 @@ struct ShopProduct {
     std::string    name;
     int            pointCost = 0;
     std::string    iconPath;
+    GunRole        role = GunRole::Balanced; // guns only
 
     // ItemShopProduct
     int slot      = 0;
@@ -34,6 +37,16 @@ struct ShopProduct {
 };
 using ItemShopProduct  = ShopProduct;
 using ArmorShopProduct = ShopProduct;
+
+// lang key
+inline char const* roleKey(GunRole role) {
+    switch (role) {
+    case GunRole::Near: return "shop.role.near";
+    case GunRole::Far: return "shop.role.far";
+    case GunRole::Balanced: break;
+    }
+    return "shop.role.balanced";
+}
 
 // 'none' | 'light' | 'heavy'
 inline char const* toString(ArmorTier tier) {

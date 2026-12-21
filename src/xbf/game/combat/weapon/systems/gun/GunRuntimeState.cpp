@@ -19,9 +19,15 @@ void GunRuntimeState::clearFireCooldown(PlayerId playerId) {
     deleteIfEmpty(playerId);
 }
 
-void GunRuntimeState::setFullAutoTask(PlayerId playerId, TaskId taskId) {
+void GunRuntimeState::setFullAutoTask(PlayerId playerId, TaskId taskId, bool untilDone) {
     stopFiring(playerId);
-    get(playerId).fullAutoTaskId = taskId;
+    auto& state          = get(playerId);
+    state.fullAutoTaskId = taskId;
+    state.fireUntilDone  = untilDone;
+}
+
+void GunRuntimeState::releaseTrigger(PlayerId playerId) {
+    if (!get(playerId).fireUntilDone) stopFiring(playerId);
 }
 
 bool GunRuntimeState::hasFullAutoTask(PlayerId playerId) { return get(playerId).fullAutoTaskId.has_value(); }
@@ -34,6 +40,7 @@ void GunRuntimeState::stopFiring(PlayerId playerId) {
 
     mClearRun(*state.fullAutoTaskId);
     state.fullAutoTaskId.reset();
+    state.fireUntilDone = false;
     deleteIfEmpty(playerId);
 }
 

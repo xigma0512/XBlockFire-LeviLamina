@@ -10,7 +10,9 @@
         "components": {
             "minecraft:tags": {
                 "tags": [
-                    "xblockfire:equipment"
+                    "xblockfire:equipment",
+                    "xblockfire:gun",
+                    "xblockfire:secondary_weapon"
                 ]
             },
             "minecraft:display_name": {
@@ -18,6 +20,12 @@
             },
             "minecraft:icon": "skorpion",
             "minecraft:max_stack_size": 1,
+            "minecraft:food": {
+                "can_always_eat": true
+            },
+            "minecraft:use_modifiers": {
+                "use_duration": 4000
+            },
             "minecraft:hand_equipped": true
         }
     }

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cctype>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace xbf::game::HudDriver {
 
@@ -28,6 +29,11 @@ using QueueMap = std::unordered_map<PlayerId, Queue>;
 QueueMap titleQueue;
 QueueMap subtitleQueue;
 QueueMap actionbarQueue;
+
+// Must match SCOPE_MARKER in tools/rp/gen_rp.py. Format codes only: nothing of it is drawn.
+constexpr char const* SCOPE_MARKER = "§s§c§o§p§e§r";
+
+std::unordered_set<PlayerId> scopedPlayers;
 
 std::unordered_map<PlayerId, std::string> lastTitleText;
 std::unordered_map<PlayerId, std::string> lastSubtitleText;
@@ -82,6 +88,7 @@ void updateTitleSubtitle(Player& player) {
     auto id           = idOf(player);
     auto titleText    = getActiveMessageText(id, titleQueue);
     auto subtitleText = getActiveMessageText(id, subtitleQueue);
+    if (scopedPlayers.contains(id)) subtitleText += SCOPE_MARKER;
 
     if (titleText != lastTitleText[id] || subtitleText != lastSubtitleText[id]) {
         setTitle(player, titleText.empty() ? " " : titleText, subtitleText.empty() ? " " : subtitleText, 0, 20000000, 0);
@@ -110,6 +117,7 @@ void cleanupPlayer(PlayerId id) {
     titleQueue.erase(id);
     subtitleQueue.erase(id);
     actionbarQueue.erase(id);
+    scopedPlayers.erase(id);
     lastTitleText.erase(id);
     lastSubtitleText.erase(id);
     lastActionbarText.erase(id);
@@ -133,6 +141,7 @@ void shutdown() {
     titleQueue.clear();
     subtitleQueue.clear();
     actionbarQueue.clear();
+    scopedPlayers.clear();
     lastTitleText.clear();
     lastSubtitleText.clear();
     lastActionbarText.clear();
@@ -165,6 +174,11 @@ void pushActionbar(Targets const& target, std::string const& text, int duration,
         actionbarQueue[idOf(*p)].clear(); // Last one wins logic
         pushMessage(*p, actionbarQueue, text, duration, category);
     }
+}
+
+void setScoped(Player& player, bool scoped) {
+    if (scoped) scopedPlayers.insert(idOf(player));
+    else scopedPlayers.erase(idOf(player));
 }
 
 void setSidebar(std::vector<std::string> const& lines) {

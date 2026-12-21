@@ -21,7 +21,8 @@
         "xbf_fire": "animation.xbf.ssg08.fire",
         "xbf_reload": "animation.xbf.ssg08.reload",
         "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
-        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp"
+        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp",
+        "xbf_scope_hide": "animation.xbf.scope_hide"
       },
       "scripts": {
         "pre_animation": [
@@ -51,6 +52,9 @@
           },
           {
             "xbf_gun_tpp": "!c.is_first_person"
+          },
+          {
+            "xbf_scope_hide": "c.is_first_person && v.xbf_using && !v.xbf_reloading && c.owning_entity->q.property('player:can_use_item')"
           }
         ]
       },

@@ -6,7 +6,8 @@ Then run gen_gun_anim.py, which adds the draw / fire / reload animations (the gu
   - Sources: tools/rp/source/ (see the README there for authors and licences) and the parts modelled below: the whole
     light machine gun and the suppressor of the USP-S.
   - Source space: x = towards the muzzle, y = up, z = right. ANCHOR is the top of the trigger; it is put where the
-    trigger of the reference gun is in first person, so a new gun reuses the hold animations of that gun.
+    trigger of the reference gun is in first person, so a new gun reuses the hold animations of that gun. The Deagle is
+    its own reference: its old model is gone, its hold animations and bone stay.
   - The texture is painted here: every material has a 64 x 32 tile onto which the gun is projected from the side.
 """
 import json
@@ -167,7 +168,7 @@ GUNS = {
     "m249": (light_machine_gun(), (0.02, 0.10), "ak47", 3.05, {}),
     "ssg08": (load("SniperRifle_4"), (0.62, -0.12), "ak47", 3.4, {}),
     "sawed_off": (load("Shotgun_SawedOff"), (0.47, 0.05), "ak47", 3.3, {}),
-    "python": (load("Revolver_1"), (0.42, 0.08), "deagle", 3.9, {"Metal": (128, 131, 137), "LightMetal": (176, 179, 184)}),
+    "deagle": (load("Revolver_1"), (0.42, 0.08), "deagle", 3.9, {"Metal": (128, 131, 137), "LightMetal": (176, 179, 184)}),
     "usp_s": (suppressed_pistol(), (0.43, 0.27), "deagle", 3.9, {"LightMetal": (104, 106, 110)}),
 }
 
@@ -315,6 +316,8 @@ def build(gun):
                 for c, (u, v) in zip(placed, px)]
         faces.append(face if len(face) == 4 else face + [face[0]])
 
+    dropped(gun, polys, scale, uvs, faces)
+
     pivot, rest, animations = reference_hold(reference)
     write(RP / "models" / "entity" / "gun" / f"{gun}.geo.json", {
         "format_version": "1.16.0",
@@ -339,6 +342,38 @@ def build(gun):
     desc["textures"]["default"] = f"textures/models/gun/{gun}"
     write(RP / "attachables" / "gun" / f"{gun}.json", attachable)
     print(f"{gun}: {len(faces)} polygons, {len(materials)} materials, {(high[0] - low[0]) * scale:.1f} units long")
+
+
+def dropped(gun, polys, scale, uvs, faces):
+    """The gun lying on its side on the ground; same bones as the files of gen_dropped_gun.py. Texture as in the hand."""
+    points = np.concatenate([p for p, *_ in polys])
+    centre = (points.min(axis=0) + points.max(axis=0)) / 2
+    half = float(points[:, 2].max() - points[:, 2].min()) / 2 * scale
+    to_file = lambda p: np.stack([-p[:, 2], p[:, 1], -p[:, 0]], axis=1)  # muzzle north; geometry files are mirrored
+    positions, normals, seen, out = [], [], {}, []
+    def index(table, name, value):
+        key = (name, *np.round(value, 4))
+        if key not in seen:
+            seen[key] = len(table)
+            table.append([round(float(c), 4) + 0.0 for c in value])
+        return seen[key]
+    for (p, normal, _), face in zip(polys, faces):
+        placed = to_file((p - centre) * scale) + [0, half, 0]
+        ni = index(normals, "n", to_file(normal[None])[0])
+        corners = [[index(positions, "p", c), ni, uv] for c, (*_, uv) in zip(placed, face)]
+        out.append(corners if len(corners) == 4 else corners + [corners[0]])
+    write(RP / "models" / "entity" / "dropped_gun" / f"{gun}.geo.json", {
+        "format_version": "1.16.0",
+        "minecraft:geometry": [{
+            "description": {"identifier": f"geometry.dropped_{gun}", "texture_width": 16, "texture_height": 16,
+                            "visible_bounds_width": 3, "visible_bounds_height": 2, "visible_bounds_offset": [0, 0.5, 0]},
+            "bones": [{"name": "xbf_spin", "pivot": [0, 0, 0]},
+                      {"name": "xbf_tilt", "parent": "xbf_spin", "pivot": [0, round(half, 4), 0], "rotation": [0, 0, 90]},
+                      {"name": "bone", "parent": "xbf_tilt", "pivot": [0, 0, 0],
+                       "poly_mesh": {"normalized_uvs": True, "positions": positions, "normals": normals, "uvs": uvs,
+                                     "polys": out}}],
+        }],
+    }, compact=True)
 
 
 def icon(polys, texture, size=400, scale=2):

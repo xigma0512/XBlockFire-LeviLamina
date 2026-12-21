@@ -266,18 +266,17 @@ void open(Player& player, std::string const& tabId) {
         // ---- debug weapons ----
         if (PhaseManager::inLobby()) {
             form.tab("debug", L::translate("menu.tab.debug"), L::translate("menu.debug.body"));
-            auto weaponButton = [&](ShopProduct const& product, char const* subtitle) {
+            for (auto const& product : shopCatalog()) {
+                if (product.category == ShopCategoryId::Armor) continue;
+                bool gun = product.category != ShopCategoryId::Throwable;
                 form.button(
                     "debug",
-                    {cat(FC::White, product.name, "\n", FC::Gray, L::translate(subtitle)),
+                    {cat(FC::White, product.name, "\n", FC::Gray, L::translate(gun ? roleKey(product.role) : "menu.debug.give")),
                      product.iconPath,
                      Action::give_weapon,
                      product.productId}
                 );
-            };
-            for (auto const& product : shopCatalog())
-                if (product.category != ShopCategoryId::Armor) weaponButton(product, "menu.debug.give");
-            for (auto const& gun : DebugWeaponCommand::previewGuns()) weaponButton(gun, "menu.debug.preview");
+            }
             form.button(
                 "debug",
                 {cat(FC::Red, L::translate("menu.debug.clear"), "\n", FC::Gray, L::translate("menu.debug.clear.sub")),
