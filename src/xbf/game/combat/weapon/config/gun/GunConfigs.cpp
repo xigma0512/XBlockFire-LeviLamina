@@ -96,9 +96,10 @@ std::map<std::string, GunConfigType> build() {
         {0.02, 0.2}, {0.06, 0.2}, {9, 7, 5}, {4, 3, 2}, {2, 1, 1}, 2500, 0.015, 0.022, 0.008
     );
     m["sg200"] = make(
-        "sg200", "xblockfire:sg200", "SG200", 0.09, GunTypeEnum::SG200, 1000, 6, 3, FireModeEnum::SemiAuto, false, 8, 800,
+        "sg200", "xblockfire:sg200", "SG200", 0.1, GunTypeEnum::SG200, 1000, 6, 3, FireModeEnum::SemiAuto, false, 8, 800,
         {0.08, 0.2}, {0.12, 0.2}, {6, 5, 3}, {2, 2, 1}, {1, 0, 0}, 2000, 0.06, 0.08, 0.04
     );
+    m["sg200"].fire.workedByHand = true;
     m["sawed_off"] = make(
         "sawed_off", "xblockfire:sawed_off", "Sawed-off", 0.115, GunTypeEnum::SawedOff, 600, 2, 3, FireModeEnum::SemiAuto, false, 12, 400,
         {0.1, 0.2}, {0.15, 0.2}, {5, 4, 3}, {2, 1, 1}, {1, 0, 0}, 2000, 0.13, 0.16, 0.02
@@ -108,11 +109,13 @@ std::map<std::string, GunConfigType> build() {
         "ssg08", "xblockfire:ssg08", "SSG 08", 0.11, GunTypeEnum::SSG08, 800, 8, 3, FireModeEnum::SemiAuto, true, 1, 1200,
         {0.05, 0.2}, {0.08, 0.2}, {100, 26, 18}, {100, 28, 20}, {100, 30, 22}, 2500, 0, 0, 0.3
     );
-    m["ssg08"].fire.customScope = true;
+    m["ssg08"].fire.customScope  = true;
+    m["ssg08"].fire.workedByHand = true;
     m["awp"] = make(
         "awp", "minecraft:spyglass", "AWP", 0.095, GunTypeEnum::AWP, 1000, 5, 3, FireModeEnum::SemiAuto, true, 1, 1000,
         {0.06, 0.2}, {0.1, 0.2}, {100, 58, 45}, {100, 58, 43}, {100, 58, 40}, 3000, 0, 0, 0.5
     );
+    m["awp"].fire.workedByHand = true;
     return m;
 }
 

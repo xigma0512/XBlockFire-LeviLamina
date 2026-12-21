@@ -20,7 +20,8 @@ public:
       burst_count(fire.burstCount),
       burst_interval(fire.burstInterval),
       silenced(fire.silenced),
-      custom_scope(fire.customScope) {}
+      custom_scope(fire.customScope),
+      worked_by_hand(fire.workedByHand) {}
 
     const FireModeEnum fire_mode;
     const bool         release_to_fire;
@@ -30,6 +31,7 @@ public:
     const int          burst_interval;
     const bool         silenced;
     const bool         custom_scope;
+    const bool         worked_by_hand;
 };
 
 } // namespace xbf::game

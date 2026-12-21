@@ -28,6 +28,24 @@ void emitGunFired(Player& player, FireModeEnum fireMode, int fireRate) {
     gameEvents::gunFired().emit(GunFiredEvent{idOf(player), fireMode, (double)fireRate});
 }
 
+bool holdsGun(Player& player, ItemActor const& gun) {
+    auto const* handItem = getPlayerHandItem(player);
+    auto        actor    = handItem ? ActorManager::getActor(*handItem) : nullptr;
+    return actor && actor->uuid == gun.uuid;
+}
+
+void workBoltLater(PlayerId id, std::shared_ptr<ItemActor> const& actor) {
+    preciseClock::scheduler().runTimeout(
+        [id, actor] {
+            auto* player = findPlayer(id);
+            if (!player || !player->isAlive() || !holdsGun(*player, *actor) || !GunRaiseSystem::isRaised(*player)) return;
+            if (prop::nativeString(*player, prop::kStateReload) == GunReloadState::Reloading) return;
+            GunAnimations::playGunBoltAnimation(*player, *actor);
+        },
+        preciseClock::steps(GunAnimations::BOLT_DELAY_MS)
+    );
+}
+
 bool fire(Player& player, std::shared_ptr<ItemActor> const& gunActor, bool firstOfPress) {
     auto* magazineComp = gunActor->getComponent<GunMagazineComponent>();
     if (!magazineComp) return false;
@@ -44,6 +62,7 @@ bool fire(Player& player, std::shared_ptr<ItemActor> const& gunActor, bool first
     for (int i = 0; i < gunFireComp->bullet_spread; ++i) BulletSystem::shoot(player, gunActor);
 
     GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress);
+    if (gunFireComp->worked_by_hand) workBoltLater(idOf(player), gunActor);
     return true;
 }
 
@@ -52,12 +71,6 @@ void startFireCooldownFor(PlayerId id, int fireRate) {
         [id] { gunRuntimeState().clearFireCooldown(id); }, preciseClock::steps(fireRate)
     );
     gunRuntimeState().startFireCooldown(id, cooldownTaskId);
-}
-
-bool holdsGun(Player& player, ItemActor const& gun) {
-    auto const* handItem = getPlayerHandItem(player);
-    auto        actor    = handItem ? ActorManager::getActor(*handItem) : nullptr;
-    return actor && actor->uuid == gun.uuid;
 }
 
 void fullAutoFire(Player& player, std::shared_ptr<ItemActor> const& actor) {
@@ -114,19 +127,6 @@ void burstFire(Player& player, std::shared_ptr<ItemActor> const& actor) {
     gunRuntimeState().setFullAutoTask(id, taskId, true);
 }
 
-// The guns that fire on release are bolt-action rifles.
-void workBoltLater(PlayerId id, std::shared_ptr<ItemActor> const& actor) {
-    preciseClock::scheduler().runTimeout(
-        [id, actor] {
-            auto* player = findPlayer(id);
-            if (!player || !player->isAlive() || !holdsGun(*player, *actor) || !GunRaiseSystem::isRaised(*player)) return;
-            if (prop::nativeString(*player, prop::kStateReload) == GunReloadState::Reloading) return;
-            GunAnimations::playGunBoltAnimation(*player, *actor);
-        },
-        preciseClock::steps(GunAnimations::BOLT_DELAY_MS)
-    );
-}
-
 void semiAutoFire(Player& player, std::shared_ptr<ItemActor> const& actor) {
     PlayerId id          = idOf(player);
     auto*    gunFireComp = actor->getComponent<GunFireComponent>();
@@ -174,10 +174,7 @@ void init() {
         if (!GunRaiseSystem::isRaised(player)) return;
         if (gunRuntimeState().isFireCoolingDown(id)) return;
 
-        if (fireFromRelease(player, pending->actor)) {
-            emitGunFiredFromRelease(player, pending->fireMode, pending->fireRate);
-            workBoltLater(id, pending->actor);
-        }
+        if (fireFromRelease(player, pending->actor)) emitGunFiredFromRelease(player, pending->fireMode, pending->fireRate);
 
         startFireCooldownFor(id, pending->fireRate);
     });

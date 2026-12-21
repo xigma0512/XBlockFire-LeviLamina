@@ -573,6 +573,18 @@
             ],
             "category": "block"
         },
+        "xblockfire.bolt.sg200": {
+            "sounds": [
+                { "name": "sounds/gun/bolt/sg200", "is3D": false }
+            ],
+            "category": "block"
+        },
+        "xblockfire.bolt.sg200.3d": {
+            "sounds": [
+                { "name": "sounds/gun/bolt/sg200", "volume": 1.5 }
+            ],
+            "category": "block"
+        },
         "xblockfire.bolt.ssg08": {
             "sounds": [
                 { "name": "sounds/gun/bolt/ssg08", "is3D": false }

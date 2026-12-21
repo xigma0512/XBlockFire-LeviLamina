@@ -43,6 +43,7 @@ struct GunConfigType {
         int          burstInterval = 0;
         bool         silenced      = false; // quiet shot, no tracer
         bool         customScope   = false; // zoom and overlay by ScopeSystem (the AWP has the vanilla spyglass's)
+    bool workedByHand = false; // bolt or pump action: heard after each shot (GunAnimations::playGunBoltAnimation)
     } fire;
     struct {
         RecoilConfig scope;

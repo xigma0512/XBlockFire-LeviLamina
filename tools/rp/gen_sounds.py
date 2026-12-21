@@ -62,14 +62,14 @@ PARTS = {
     "bolt_mag_out": [("308 Magazine Part 1 WAV", 0.305, 0.10, 0.56, 1, 0.8)],
     "bolt_mag_in": [("308 Magazine Part 2 WAV", 0.545, 0.15, 0.81, 1, 0.9)],
     # the four sounds of a bolt (open, back, home, close), each on its own to follow the animation after a shot
-    "bolt_open": [("308 Bolt Cycle WAV", 0.17, 0.12, 0.215, 1, 0.8)],
-    "bolt_back": [("308 Bolt Cycle WAV", 0.245, 0.215, 0.42, 1, 1)],
-    "bolt_home": [("308 Bolt Cycle WAV", 0.525, 0.48, 0.66, 1, 1)],
-    "bolt_close": [("308 Bolt Cycle WAV", 0.68, 0.665, 0.85, 1, 0.8)],
-    "awp_open": [("Mosin Bolt Cycle WAV", 0.13, 0.10, 0.27, 1, 0.8)],
-    "awp_back": [("Mosin Bolt Cycle WAV", 0.37, 0.31, 0.52, 1, 1)],
-    "awp_home": [("Mosin Bolt Cycle WAV", 0.63, 0.55, 0.77, 1, 1)],
-    "awp_close": [("Mosin Bolt Cycle WAV", 0.80, 0.78, 1.00, 1, 0.8)],
+    "bolt_open": [("308 Bolt Cycle WAV", 0.17, 0.13, 0.20, 1, 0.8)],
+    "bolt_back": [("308 Bolt Cycle WAV", 0.245, 0.215, 0.35, 1, 1)],
+    "bolt_home": [("308 Bolt Cycle WAV", 0.525, 0.49, 0.58, 1, 1)],
+    "bolt_close": [("308 Bolt Cycle WAV", 0.68, 0.665, 0.77, 1, 0.8)],
+    "awp_open": [("Mosin Bolt Cycle WAV", 0.13, 0.11, 0.21, 1, 0.8)],
+    "awp_back": [("Mosin Bolt Cycle WAV", 0.33, 0.31, 0.45, 1, 1)],
+    "awp_home": [("Mosin Bolt Cycle WAV", 0.63, 0.59, 0.70, 1, 1)],
+    "awp_close": [("Mosin Bolt Cycle WAV", 0.80, 0.78, 0.90, 1, 0.8)],
     "bolt_cycle": [("308 Bolt Cycle WAV", 0.685, 0, 0.96, 1, 1)],
     "awp_mag_out": [("Angel Mag Reload Part 1 WAV", 0.27, 0.05, 0.75, 1, 0.8)],
     "awp_mag_in": [("Angel Mag Reload Part 2 WAV", 0.70, 0.40, 1.10, 1, 0.9)],
@@ -80,6 +80,8 @@ PARTS = {
     "cylinder_shut": [("44 Magnum Close Cylinder", 0.12, 0, 0.34, 1, 1)],
     "hammer": [("44 Magnum Cock Hammer", 0.115, 0, 0.30, 1, 1)],
     "shell": [("Pump Shell Load WAV", 0.225, 0.05, 0.42, 1, 0.7)],
+    "pump_back": [("Pump Reload Full Fast WAV", 0.035, 0.01, 0.21, 1, 1)],
+    "pump_home": [("Pump Reload Full Fast WAV", 0.26, 0.21, 0.42, 1, 1)],
     "pump": [("Pump Reload Full Fast WAV", 0.03, 0, 0.80, 1, 1)],
     "break_open": [("Single Shot Reload Part 1 WAV", 0.265, 0.03, 0.56, 1, 0.9)],
     "break_shell": [("Single Shotgun Load", 0.17, 0, 0.45, 1, 0.7)],
@@ -109,8 +111,9 @@ RELOAD = {  # gun: (reload time in ms as in GunConfigs.cpp, [(moment 0..1, part)
 }
 # After a shot (GunAnimations.cpp plays it BOLT_DELAY_MS = 400 later): (seconds after the shot, part), as in gen_gun_anim.py
 BOLT = {
-    "ssg08": ([(0.46, "bolt_open"), (0.57, "bolt_back"), (0.70, "bolt_home"), (0.80, "bolt_close")], 1.05),
-    "awp": ([(0.46, "awp_open"), (0.57, "awp_back"), (0.70, "awp_home"), (0.80, "awp_close")], 1.0),
+    "ssg08": ([(0.43, "bolt_open"), (0.495, "bolt_back"), (0.585, "bolt_home"), (0.64, "bolt_close")], 1.15),
+    "awp": ([(0.43, "awp_open"), (0.495, "awp_back"), (0.585, "awp_home"), (0.64, "awp_close")], 1.1),
+    "sg200": ([(0.465, "pump_back"), (0.60, "pump_home")], 1.15),
 }
 RAISE = {  # shared by guns of a kind (sound_definitions.json): ([(seconds, part)], pitch, length)
     "glock17": ([(0, "cloth"), (0.14, "slide_release")], 1.0, 0.45),
@@ -469,7 +472,7 @@ for _gun, (_ms, _parts, _pitch) in RELOAD.items():
     SOUNDS[f"gun/reload/{_gun}"] = lambda ms=_ms, parts=_parts, pitch=_pitch: assemble(
         ms / 1000 + 0.1, [(m * ms / 1000, p) for m, p in parts], pitch, -16)
 for _gun, (_parts, _pitch) in BOLT.items():
-    SOUNDS[f"gun/bolt/{_gun}"] = lambda a=(0.65, [(t - 0.4, p) for t, p in _parts], _pitch, -16.5): assemble(*a)
+    SOUNDS[f"gun/bolt/{_gun}"] = lambda a=(0.4, [(t - 0.4, p) for t, p in _parts], _pitch, -16.5): assemble(*a)
 for _gun, (_parts, _pitch, _length) in RAISE.items():
     SOUNDS[f"gun/raise/{_gun}"] = lambda a=(_length, _parts, _pitch, -19): assemble(*a)
 
