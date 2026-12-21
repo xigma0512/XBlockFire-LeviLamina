@@ -418,7 +418,8 @@
         // newer guns (tools/rp/gen_gun_sounds.py)
         "xblockfire.fire.ump45": {
             "sounds": [
-                { "name": "sounds/gun/fire/ump45", "is3D": false }
+                { "name": "sounds/gun/fire/ump45", "is3D": false },
+                { "name": "sounds/gun/fire/ump45_2", "is3D": false }
             ],
             "category": "block"
         },
@@ -436,7 +437,8 @@
         },
         "xblockfire.fire.skorpion": {
             "sounds": [
-                { "name": "sounds/gun/fire/skorpion", "is3D": false }
+                { "name": "sounds/gun/fire/skorpion", "is3D": false },
+                { "name": "sounds/gun/fire/skorpion_2", "is3D": false }
             ],
             "category": "block"
         },
@@ -454,7 +456,8 @@
         },
         "xblockfire.fire.mdr": {
             "sounds": [
-                { "name": "sounds/gun/fire/mdr", "is3D": false }
+                { "name": "sounds/gun/fire/mdr", "is3D": false },
+                { "name": "sounds/gun/fire/mdr_2", "is3D": false }
             ],
             "category": "block"
         },
@@ -472,7 +475,8 @@
         },
         "xblockfire.fire.m249": {
             "sounds": [
-                { "name": "sounds/gun/fire/m249", "is3D": false }
+                { "name": "sounds/gun/fire/m249", "is3D": false },
+                { "name": "sounds/gun/fire/m249_2", "is3D": false }
             ],
             "category": "block"
         },
@@ -526,7 +530,8 @@
         },
         "xblockfire.fire.usp_s": {
             "sounds": [
-                { "name": "sounds/gun/fire/usp_s", "is3D": false }
+                { "name": "sounds/gun/fire/usp_s", "is3D": false },
+                { "name": "sounds/gun/fire/usp_s_2", "is3D": false }
             ],
             "category": "block"
         },

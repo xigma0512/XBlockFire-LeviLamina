@@ -257,7 +257,8 @@ MINIMAP = {
 bind(MINIMAP, visible=all_of(IS_BAR, f"(not {char_is(MINIMAP_START, 'S')})"))
 
 # Scope of the SSG 08 (ScopeSystem.cpp): shown while the subtitle holds the marker, which HudDriver::setScoped adds. The
-# picture is four times as wide as high and black outside the lens, so one image covers every aspect ratio.
+# picture is four times as wide as high and black outside the lens, so one image covers every aspect ratio. The panel it is
+# in (hud_title_text) sits 19 units above the screen's centre in the vanilla layout, which the offset undoes.
 SCOPE_MARKER = "§s§c§o§p§e§r"
 SCOPE_SIZE = 512
 
@@ -292,7 +293,7 @@ def scope_picture(size=SCOPE_SIZE, smooth=3):
 path = RP / "textures" / "ui" / "xbf_scope.png"
 scope_picture().save(path, optimize=True)
 SCOPE = {
-    "type": "image", "texture": "textures/ui/xbf_scope", "size": ["400%y", "100%"], "keep_ratio": False, "layer": 2,
+    "type": "image", "texture": "textures/ui/xbf_scope", "size": ["400%y", "100%"], "offset": [0, 19], "keep_ratio": False, "layer": 2,
     "property_bag": {"#xs": ""},
     "bindings": [
         {"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#xs", "binding_type": "global"},

@@ -11965,6 +11965,10 @@
       "400%y",
       "100%"
     ],
+    "offset": [
+      0,
+      19
+    ],
     "keep_ratio": false,
     "layer": 2,
     "property_bag": {
