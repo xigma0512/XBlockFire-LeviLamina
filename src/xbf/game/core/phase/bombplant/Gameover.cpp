@@ -15,6 +15,8 @@
 #include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/Variable.h"
 
+#include "ll/api/io/Logger.h"
+
 namespace xbf::game {
 
 namespace {
@@ -43,6 +45,10 @@ void GameOverPhase::on_entry() {
     mCurrentTick = BombPlantConfig::GAMEOVER_TIME;
     auto winner  = PhaseHelpers::variableTeam("winner");
     if (winner) UiStateManager::setRoundEndMessage(*winner, true);
+    xbf::logger().info(
+        "BombPlant: game over, winner {} (attacker {} : {} defender)", winner ? toString(*winner) : "none",
+        variableNumber("attacker_score", 0), variableNumber("defender_score", 0)
+    );
 
     Sound::playTo(ROUND_END_SOUND_ID, xbf::allPlayers(), SoundOptions{.volume = 1.0f, .pitch = 0.8f});
 }

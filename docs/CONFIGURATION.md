@@ -67,8 +67,8 @@ XBlockFire 的設定分成兩種：
 | 檔案 | 內容 |
 |---|---|
 | `src/xbf/game/settings/Config.h` | 自動開始的最少人數（`AUTO_START_MIN_PLAYER`）、語言、除錯模式、特殊物品（隊伍盔甲）存放箱的位置與格子 |
-| `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（等待 20 秒、購買 20 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 10 秒）與勝利回合數（7） |
-| `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限。依目前雙方總分取表，實際每回合依序為 6、6、8、10、12、14、16，之後重複 |
+| `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（等待 20 秒、購買 20 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 10 秒）、勝利回合數（5）與換邊回合（第 4 回合後） |
+| `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 6、8、10、12；4:4 決勝局為 16 |
 | `src/xbf/game/core/mode/deathmatch/DeathmatchConfig.h` | 死鬥時間（10 分鐘）、勝利擊殺數（50）、重生等待（5 秒）、投擲物補充間隔（30 秒）、護甲等級 |
 | `src/xbf/game/ui/form/shop/ShopCatalog.cpp` | 商店商品：點數價格、放置格子、投擲物攜帶上限 |
 | `src/xbf/game/combat/weapon/config/gun/GunConfigs.cpp` | 槍械數值：重量（移動速度）、舉槍時間、彈匣、射擊模式與射速、後座力、各距離各部位傷害、換彈時間、擴散 |
