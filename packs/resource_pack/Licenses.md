@@ -40,8 +40,29 @@
 
 # Sound Licenses
 
-- **SSE Library: GUNS** (fire and reload sounds of UMP45, Skorpion, MDR, M249, SSG 08, Sawed-off, USP-S; cut and processed by tools/rp/gen_gun_sounds.py)
-  - Source: https://archive.org/details/SSE_Library_GUNS
+All sounds are cut, mixed and processed by tools/rp/gen_sounds.py; tools/rp/source/README.md lists the recordings used.
+
+- **The Free Firearm Sound Library** (gunshots, explosions)
+  - Source: https://opengameart.org/content/the-free-firearm-sound-library
+  - Authors: Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (Still North Media)
+  - License: CC0 1.0 (public domain)
+
+- **SSE Library** (GUNS, EXPLOSIONS, AIR, MECHANICAL, WEAPONS, CHAINS: reloading, explosions, gas, metal)
+  - Source: https://archive.org/details/SSE_Library_GUNS (the other parts have the same address with their own name)
   - Recordings: Sunset Editorial / USC Cinema, digitized tapes provided by Craig Smith; uploaded by Jason Scott
-  - License: CC0 1.0 (public domain), as stated on that page
-  - License URL: https://creativecommons.org/publicdomain/zero/1.0/
+  - License: CC0 1.0 (public domain), as stated on those pages
+
+- **Impact Sounds**, **Interface Sounds** (metal, glass and click layers)
+  - Source: https://kenney.nl/assets/impact-sounds , https://kenney.nl/assets/interface-sounds
+  - Author: Kenney
+  - License: CC0 1.0 (public domain)
+
+- **Announcements** (bomb planted, bomb defused, thirty seconds)
+  - Spoken by Piper (https://github.com/OHF-Voice/piper1-gpl) with the voice en_US-norman-medium
+  - Voice license: public domain, as stated on its model card (trained on LibriVox recordings)
+
+- Drawing a grenade plays a sound of the game itself (sounds/armor/equip_chain*); it is only referenced, not included.
+
+- Everything else (beeps, fire, cloth, whoosh) is synthesized by the script.
+
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/

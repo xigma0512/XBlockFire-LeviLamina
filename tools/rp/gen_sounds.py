@@ -1,0 +1,429 @@
+"""Make every sound of the resource pack from free recordings: packs/resource_pack/sounds/{gun,grenade,c4,game}/*.ogg
+
+Usage (from the repository root): python tools/rp/gen_sounds.py <source directory> [name filter, e.g. gun/fire]
+Requires numpy and ffmpeg (libvorbis). The recordings are not in the repository: tools/rp/source/README.md lists where each
+one comes from, under which licence, and the file name it must have here:
+    firearms/<name>.wav   shots                     sse/<name>.wav    mechanisms, explosions, gas, metal
+    kenney/<name>.*       clean metal and clicks    voice/<name>.wav  announcements made with Piper
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+SOURCE, ONLY = Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else ""
+OUT = Path("packs/resource_pack/sounds")
+RATE = 48000
+NOISE = np.random.default_rng(1)
+
+# ---- shots ----------------------------------------------------------------------------------------------------------
+# A shot is built from two recordings of the same gun: the muzzle blast next to the shooter, and the echoes heard from some
+# distance. The balance of the bands decides whether it sounds open or muffled: little between 160 and 1000 Hz, much
+# between 1 and 12 kHz. Bands in Hz and the share of each in dB:
+BANDS = (30, 80, 160, 400, 1000, 2500, 6000, 12000, 20000)
+RIFLE = (-12, -8.5, -10, -9.5, -7.5, -6.5, -8.5, -16)
+HEAVY = (-9.5, -7, -9, -9, -8, -7.5, -9.5, -17)
+SMG = (-15, -9.5, -10, -9, -7, -6.5, -8.5, -16)
+PISTOL = (-13, -8.5, -10, -9, -7, -6.5, -9, -16)
+SHOTGUN = (-8.5, -6.5, -8.5, -9.5, -8.5, -7.5, -9.5, -17)
+SNIPER = (-9.5, -7.5, -9, -9.5, -8, -7, -8, -14)
+SILENCED = (-22, -13, -10, -8, -6, -6, -9.5, -18)
+ECHO = 0.10  # seconds after a distant shot at which its echoes start
+# gun: (near recording, its shots in seconds, distant recording, its shot, speed (1.1 = higher and shorter), level of the
+#       echoes, thump (Hz, level), seconds until the echoes have fallen by 20 dB, length, bands, loudness in dB)
+FIRE = {
+    "glock17": ("X_39P", (1.407, 6.444), "X_31P", 1.085, 1.00, 0.40, (95, 0.45), 0.17, 0.36, PISTOL, -14.5),
+    "usp_s": ("R_35P", (0.481, 4.482), "X_31P", 5.243, 0.80, 0.10, (100, 0.20), 0.10, 0.30, SILENCED, -20),
+    "skorpion": ("F_47P", (0.334, 4.410), "F_41P", 0.435, 1.12, 0.40, (110, 0.35), 0.15, 0.34, SMG, -15),
+    "deagle": ("A_42P", (0.942, 5.002), "I_17P", 0.600, 0.80, 0.70, (62, 0.80), 0.34, 0.80, HEAVY, -11.5),
+    "ak47": ("C_28P", (0.611, 9.156), "C_31P", 0.338, 0.97, 0.55, (72, 0.65), 0.26, 0.55, HEAVY, -12),
+    "m4a4": ("D_32P", (0.704, 5.647), "D_24P", 0.549, 1.02, 0.50, (85, 0.50), 0.24, 0.50, RIFLE, -12.5),
+    "mdr": ("T_27P", (0.951, 4.968), "T_17P", 0.860, 1.00, 0.55, (80, 0.55), 0.26, 0.55, RIFLE, -12.5),
+    "m249": ("C_28P", (3.257, 6.021), "D_24P", 3.910, 1.08, 0.55, (66, 0.65), 0.22, 0.50, RIFLE, -12),
+    "ump45": ("A_42P", (0.942, 5.002), "A_34P", 1.542, 1.00, 0.45, (80, 0.50), 0.20, 0.45, SMG, -13.5),
+    "p90": ("P_30P", (0.970, 4.390), "G_20P", 0.350, 1.10, 0.40, (100, 0.35), 0.14, 0.34, SMG, -14),
+    "sg200": ("N_30P", (1.690, 4.960), "N_26P", 0.780, 0.95, 0.70, (58, 0.85), 0.42, 0.95, SHOTGUN, -11),
+    "sawed_off": ("O_21P", (0.431, 3.466), "O_17P", 0.694, 0.88, 0.80, (55, 0.90), 0.50, 1.10, SHOTGUN, -11),
+    "ssg08": ("W_29P", (0.577,), "W_24P", 0.755, 1.05, 0.70, (66, 0.60), 0.70, 1.60, SNIPER, -12),
+    "awp": ("M_21P", (1.030, 5.010), "M_26P", 1.138, 0.84, 0.65, (52, 0.90), 0.75, 2.00, SNIPER, -11.5),
+}
+
+# ---- everything else -------------------------------------------------------------------------------------------------
+# A piece is (seconds from the start, recording, start, length, speed, level). PARTS are groups of pieces used by name.
+K = "kenney/impact_"
+PARTS = {
+    "mag_out": [(0, "sse/g-slide", 1.935, 0.22, 1.05, 0.7), (0.01, K + "metal_medium_004", 0, 0.11, 1.35, 0.35)],
+    "mag_in": [(0, "sse/g-slide", 5.535, 0.20, 0.95, 0.8), (0.004, K + "metal_medium_002", 0, 0.12, 1.0, 0.7),
+               (0.008, K + "metal_light_004", 0, 0.18, 0.9, 0.18)],
+    "slide_back": [(0, "sse/g-slide", 7.150, 0.22, 1.1, 0.9), (0, K + "metal_light_001", 0, 0.15, 1.2, 0.12)],
+    "slide_home": [(0, "sse/g-slide", 7.500, 0.20, 1.1, 1.0), (0.004, K + "metal_medium_001", 0, 0.14, 1.3, 0.55)],
+    "charge_back": [(0, "sse/g-cock", 0.590, 0.26, 0.95, 0.9)],
+    "charge_home": [(0, "sse/g-cock", 1.110, 0.20, 0.9, 1.0), (0.004, K + "metal_medium_004", 0, 0.11, 0.9, 0.7)],
+    "bolt_open": [(0, "sse/g-bolt", 0.185, 0.16, 1.0, 0.7), (0.13, "sse/g-bolt", 0.605, 0.26, 1.0, 0.8)],
+    "bolt_shut": [(0, "sse/g-bolt", 2.525, 0.18, 1.0, 0.8), (0.14, "sse/g-bolt", 3.290, 0.16, 1.0, 0.9)],
+    "shell": [(0, "sse/g-shotgun", 8.080, 0.18, 1.0, 0.8), (0.05, "sse/g-shotgun", 9.565, 0.14, 1.0, 0.8),
+              (0.05, K + "generic_light_002", 0, 0.14, 1.4, 0.35)],
+    "pump": [(0, "sse/g-shotgun", 9.880, 0.12, 1.0, 0.9), (0.14, "sse/g-shotgun", 6.085, 0.26, 1.05, 1.0)],
+    "break_open": [(0, "sse/g-shotgun", 1.965, 0.16, 0.95, 0.9), (0.02, K + "metal_medium_000", 0, 0.24, 0.9, 0.35)],
+    "break_shut": [(0, "sse/g-shotgun", 17.680, 0.22, 0.95, 1.0), (0.004, K + "metal_heavy_003", 0, 0.18, 1.1, 0.7)],
+    "cylinder_open": [(0, "sse/g-hammer", 7.885, 0.12, 0.9, 0.7), (0.05, "sse/g-revolver", 11.320, 0.30, 0.95, 0.6)],
+    "cylinder_shut": [(0, "sse/g-revolver", 9.330, 0.10, 0.9, 0.7), (0.05, K + "metal_medium_003", 0, 0.25, 1.1, 0.7)],
+    "hammer": [(0, "sse/g-hammer", 14.080, 0.14, 0.95, 0.8)],
+    "cover_open": [(0, "sse/armor", 11.570, 0.22, 1.1, 0.8), (0, K + "metal_medium_003", 0, 0.25, 0.8, 0.5)],
+    "cover_shut": [(0, "sse/armor", 29.405, 0.24, 1.0, 0.9), (0.003, K + "metal_heavy_001", 0, 0.36, 1.0, 0.9)],
+    "belt": [(0, "sse/chain", 5.135, 0.30, 0.55, 0.2), (0.10, "sse/chain", 14.015, 0.30, 0.6, 0.2)],
+    "handling": [(0, "sse/lock", 7.130, 0.30, 0.9, 0.5)],
+    "cloth": [(0, "noise/cloth", 0, 0.22, 1.0, 0.22)],
+}
+OUT_, IN_, BACK, HOME = 0.24, 0.59, 0.78, 0.86  # moments of the reload animation (gen_gun_anim.py magazine_reload)
+MAGAZINE = [(OUT_, "mag_out"), (IN_, "mag_in")]
+RELOAD = {  # gun: (reload time in ms as in GunConfigs.cpp, [(moment 0..1, part)], pitch)
+    "glock17": (1250, [*MAGAZINE, (HOME, "slide_home")], 1.05),
+    "usp_s": (1400, [*MAGAZINE, (BACK, "slide_back"), (HOME, "slide_home")], 1.0),
+    "skorpion": (1600, [*MAGAZINE, (BACK, "slide_back"), (HOME, "slide_home")], 0.95),
+    "deagle": (2000, [(0.16, "cylinder_open"), (0.40, "shell"), (0.50, "shell"), (IN_, "shell"), (HOME, "cylinder_shut")], 0.95),
+    "ak47": (2250, [*MAGAZINE, (BACK, "charge_back"), (HOME, "charge_home")], 0.88),
+    "m4a4": (2000, [*MAGAZINE, (BACK, "charge_back"), (HOME, "charge_home")], 1.0),
+    "mdr": (2250, [*MAGAZINE, (BACK, "charge_back"), (HOME, "charge_home")], 0.94),
+    "m249": (4500, [(0.10, "cover_open"), (OUT_, "mag_out"), (0.40, "belt"), (IN_, "cover_shut"), (BACK, "charge_back"),
+                    (HOME, "charge_home")], 0.85),
+    "ump45": (2250, [*MAGAZINE, (BACK, "charge_back"), (HOME, "charge_home")], 1.05),
+    "p90": (2500, [*MAGAZINE, (BACK, "charge_back"), (HOME, "charge_home")], 1.1),
+    "sg200": (2000, [*[(0.14 + (i + 0.55) * 0.62 / 6, "shell") for i in range(6)], (0.80, "pump")], 1.0),
+    "sawed_off": (2000, [(0.17, "break_open"), (0.48, "shell"), (0.64, "shell"), (0.82, "break_shut")], 0.95),
+    "ssg08": (2500, [*MAGAZINE, (BACK - 0.05, "bolt_open"), (HOME, "bolt_shut")], 1.0),
+    "awp": (3000, [*MAGAZINE, (BACK - 0.05, "bolt_open"), (HOME, "bolt_shut")], 0.88),
+}
+RAISE = {  # shared by guns of a kind (sound_definitions.json): ([(seconds, part)], pitch, length)
+    "glock17": ([(0, "cloth"), (0.10, "slide_home")], 1.1, 0.40),
+    "deagle": ([(0, "cloth"), (0.10, "hammer"), (0.20, "cylinder_shut")], 1.0, 0.55),
+    "p90": ([(0, "cloth"), (0.08, "handling"), (0.28, "slide_home")], 1.05, 0.60),
+    "m4a4": ([(0, "cloth"), (0.10, "handling"), (0.36, "charge_home")], 1.05, 0.70),
+    "ak47": ([(0, "cloth"), (0.10, "handling"), (0.36, "charge_home")], 0.9, 0.70),
+    "sg200": ([(0, "cloth"), (0.12, "handling"), (0.40, "pump")], 1.0, 0.90),
+    "awp": ([(0, "cloth"), (0.12, "handling"), (0.42, "bolt_shut")], 0.92, 0.90),
+}
+BLAST = (-7, -5.5, -7, -9, -9, -9, -11.5, -19)
+BIG_BLAST = (-5, -4.5, -7, -10, -11, -12, -15, -23)
+
+_cache = {}
+
+
+def recording(name):
+    if name == "noise/cloth":  # a sleeve: soft noise with an uneven swell
+        t = np.arange(int(0.3 * RATE)) / RATE
+        return band(NOISE.standard_normal(len(t)), 700, 5000) * np.sin(np.pi * np.minimum(t / 0.22, 1)) ** 2 * (
+            1 + 0.5 * np.sin(2 * np.pi * 17 * t)) * 0.2
+    if name not in _cache:
+        path = next(p for p in (SOURCE / name).parent.glob(Path(name).name + ".*"))
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(path), "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"],
+                             capture_output=True, check=True).stdout
+        _cache[name] = np.frombuffer(raw, np.float32).astype(float)
+    return _cache[name]
+
+
+def take(name, start, length, speed=1.0):
+    source = recording(name)
+    return np.interp(start * RATE + np.arange(int(length * RATE)) * speed, np.arange(len(source)), source, left=0.0, right=0.0)
+
+
+def onset(name, near):
+    """First sample of the shot whose time is given to within a few hundredths of a second."""
+    first = int(max(0, near - 0.05) * RATE)
+    x = np.abs(recording(name)[first:first + int(0.12 * RATE)])
+    return (first + int(np.argmax(x > 0.1 * x.max()))) / RATE - 0.0005
+
+
+def band(x, low, high):
+    f = np.fft.rfftfreq(len(x), 1 / RATE)
+    gain = 1 / np.sqrt((1 + (low / np.maximum(f, 1)) ** 6) * (1 + (f / high) ** 6))
+    return np.fft.irfft(np.fft.rfft(x) * gain, len(x))
+
+
+def envelope(x, release):
+    level, state, fall = np.abs(x), 0.0, np.exp(-1 / (release * RATE))
+    out = np.empty(len(x))
+    for i, v in enumerate(level):
+        state = max(v, state * fall)
+        out[i] = state
+    return out
+
+
+def compress(x, ratio, release=0.03):
+    """Evens the level out: a gunshot recorded close is a click of a few milliseconds and sounds thin on speakers."""
+    e = envelope(x, release)
+    return x / np.abs(x).max() * np.maximum(e / e.max(), 10 ** (-50 / 20)) ** (1 / ratio - 1)
+
+
+def even(x, release):
+    """Like compress, but it also sees peaks coming: single echoes do not stick out."""
+    e = np.maximum(envelope(x, release), envelope(x[::-1], release)[::-1])
+    return x / np.maximum(e, 1e-3 * e.max())
+
+
+def tame(x):
+    """Lowers single peaks after the blast (a casing, one hard echo), which would be heard as a second click."""
+    e, step = envelope(x, 0.004), int(0.002 * RATE)
+    blocks = np.array([e[i:i + step].max() for i in range(0, len(e), step)])
+    usual = np.array([np.median(blocks[max(0, i - 15):i + 16]) for i in range(len(blocks))])
+    gain = np.minimum(1, 1.5 * usual / np.maximum(blocks, 1e-9))
+    gain[:15] = 1  # the blast itself
+    gain = np.array([gain[max(0, i - 1):i + 2].min() for i in range(len(gain))])
+    return x * np.interp(np.arange(len(x)), (np.arange(len(gain)) + 0.5) * step, gain)
+
+
+def air(x, level):
+    """Adds what tape does not hold (above 5 kHz) as noise that follows the sound."""
+    return x + level * band(NOISE.standard_normal(len(x)), 5000, 15000) * envelope(x, 0.012)
+
+
+def match(x, bands):
+    """Brings the share of each band to `bands`, with a smooth curve and by at most 20 dB."""
+    n = 2 * len(x)
+    f, centres = np.fft.rfftfreq(n, 1 / RATE), np.sqrt(np.multiply(BANDS[:-1], BANDS[1:]))
+    gain = np.zeros(len(centres))
+    for _ in range(8):  # the bands overlap in the smooth curve
+        curve = np.interp(np.log(np.maximum(f, 1)), np.log(centres), gain)
+        curve[f < BANDS[0]] = -60
+        y = np.fft.irfft(np.fft.rfft(x, n) * 10 ** (curve / 20), n)[:len(x)]
+        power = np.abs(np.fft.rfft(y, n)) ** 2
+        share = [10 * np.log10(power[(f >= a) & (f < b)].sum() / power.sum()) for a, b in zip(BANDS, BANDS[1:])]
+        gain = np.clip(gain + np.subtract(bands, share), -20, 20)
+    return y
+
+
+def loudness(x):
+    """Loudest 50 ms in dB, without the lowest octaves, which small speakers do not play."""
+    spectrum = np.fft.rfft(x)
+    spectrum *= 1 / (1 + (150 / np.maximum(np.fft.rfftfreq(len(x), 1 / RATE), 1)) ** 2)
+    power = np.convolve(np.fft.irfft(spectrum, len(x)) ** 2, np.ones(int(0.05 * RATE)) / (0.05 * RATE), "valid")
+    return 10 * np.log10(power.max())
+
+
+def finish(x, loud, fade=0.5):
+    """Fades the last part out and sets the loudness by soft clipping, so that the peak stays below full scale (0.7: encoding adds up to 3 dB)."""
+    n = len(x)
+    tail = int(n * fade)
+    x = x.copy()
+    x[n - tail:] *= np.cos(np.linspace(0, np.pi / 2, tail)) ** 2
+    x[:24] *= np.linspace(0, 1, 24)
+    drive = 0.2
+    for _ in range(80):
+        y = 0.7 * np.tanh(x / np.abs(x).max() * drive)
+        if loudness(y) >= loud:
+            break
+        drive *= 1.08
+    return y * min(1, 10 ** ((loud - loudness(y)) / 20))
+
+
+def thump(length, pitch, fall):
+    t = np.arange(int(length * RATE)) / RATE
+    f = pitch * (0.6 + 1.2 * np.exp(-t / 0.015))
+    return np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.minimum(t / 0.002, 1) * np.exp(-t / fall)
+
+
+def add(x, at, piece, level=1.0):
+    first = int(at * RATE)
+    piece = piece[:max(0, len(x) - first)]
+    x[first:first + len(piece)] += level * piece
+
+
+def unit(x):
+    return x / np.abs(x).max()
+
+
+def shot(near, start, far, far_start, speed, far_level, low, fall, length, bands, loud):
+    t = np.arange(int(length * RATE)) / RATE
+    x = unit(compress(take("firearms/" + near, onset("firearms/" + near, start), length, speed), 2.6) * 10 ** (-t / 0.08))
+    # Only the echoes, which start 60 to 100 ms after the shot: moved right behind the blast they fill the gap that would
+    # otherwise be heard as a second shot.
+    space = even(take("firearms/" + far, onset("firearms/" + far, far_start) + ECHO, length, speed), 0.04)
+    x += far_level * unit(space * 10 ** (-t / fall)) * np.minimum(t / 0.006, 1)
+    # the crack: a few milliseconds of the highest frequencies, which decide how sharp the shot sounds
+    x += 0.5 * unit(band(NOISE.standard_normal(len(t)), 3000, 16000)) * np.exp(-t / 0.006)
+    x += low[1] * thump(length, low[0], 0.035)
+    return finish(tame(match(x, bands)), loud)
+
+
+def assemble(length, parts, pitch, loud, fade=0.12):
+    x = np.zeros(int(length * RATE))
+    for at, part in parts:
+        for offset, name, start, piece_length, speed, level in PARTS[part]:
+            piece = take(name, max(0, start - 0.003), piece_length / pitch, speed * pitch)
+            piece = unit(piece) if not name.startswith("noise/") else piece / 0.25
+            n = len(piece) // 3
+            piece[-n:] *= np.linspace(1, 0, n)
+            piece[:48] *= np.linspace(0, 1, 48)
+            if name.startswith("sse/"):
+                piece = air(band(piece, 150, 20000), 0.12)
+            add(x, at + offset / pitch, piece, level)
+    return finish(x, loud, fade)
+
+
+def save(name, x):
+    path = OUT / f"{name}.ogg"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pcm = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-ar", "44100",
+                    "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", "5",
+                    str(path)], input=pcm, check=True)
+    print(f"{name}: {len(x) / RATE:.2f} s, {path.stat().st_size} bytes")
+
+
+# ---- grenades and C4 --------------------------------------------------------------------------------------------------
+def explosion(length, crack, body, pitch, fall, bands, loud, debris=None):
+    t = np.arange(int(length * RATE)) / RATE
+    x = unit(compress(take("firearms/" + crack[0], onset("firearms/" + crack[0], crack[1]), length, crack[2]), 3) * 10 ** (-t / 0.12))
+    add(x, 0.004, air(unit(compress(take("sse/" + body[0], body[1], length, body[2]), 2.5, 0.08)) * 10 ** (-t / fall), 0.22), 1.0)
+    x += 1.1 * thump(length, pitch, 0.12)
+    if debris:
+        add(x, 0.25, air(unit(take("sse/" + debris[0], debris[1], length - 0.3, 1.0)), 0.3), debris[2])
+    return finish(match(x, bands), loud, 0.6)
+
+
+def flash_explode():
+    length = 1.6
+    t = np.arange(int(length * RATE)) / RATE
+    x = explosion(length, ("D_32P", 0.704, 0.8), ("exp-sharp", 0.045, 1.5), 90, 0.25, SNIPER, -11)
+    ring = np.sin(2 * np.pi * 3150 * t) + 0.5 * np.sin(2 * np.pi * 6310 * t)
+    return x + 0.03 * ring * np.minimum(t / 0.05, 1) * np.exp(-t / 0.5) * np.minimum((length - t) / 0.2, 1)
+
+
+def fire_explode():
+    length = 3.5
+    t = np.arange(int(length * RATE)) / RATE
+    x = np.zeros(len(t))
+    add(x, 0, unit(take("kenney/impact_glass_heavy_001", 0, 0.5)), 0.8)
+    add(x, 0.02, unit(take("kenney/impact_glass_medium_003", 0, 0.5)), 0.5)
+    roar = band(NOISE.standard_normal(len(t)), 60, 900) * (0.7 + 0.3 * band(NOISE.standard_normal(len(t)), 2, 9) * 40)
+    x += 0.9 * unit(roar) * np.minimum(t / 0.12, 1) * (0.35 + 0.65 * np.exp(-t / 0.35))
+    x += 0.5 * unit(band(NOISE.standard_normal(len(t)), 1200, 9000)) * np.minimum(t / 0.08, 1) * np.exp(-t / 0.3)
+    for at in NOISE.uniform(0.3, length - 0.4, 90):  # crackle
+        add(x, at, band(NOISE.standard_normal(400), 1500, 12000) * np.exp(-np.arange(400) / 60), NOISE.uniform(0.03, 0.16))
+    x += 0.6 * thump(length, 70, 0.1)
+    return finish(x, -12, 0.45)
+
+
+def smoke_explode():
+    length = 14.0
+    n = int(length * RATE)
+    x, piece, step = np.zeros(n), band(even(take("sse/co2-long", 1.6, 3.6), 0.15), 350, 12000), int(2.6 * RATE)
+    window = np.sqrt(np.minimum(1, np.minimum(np.arange(len(piece)), np.arange(len(piece))[::-1]) / RATE))
+    for first in range(-RATE // 2, n, step):  # the blast overlapped with itself
+        a, b = max(0, first), min(n, first + len(piece))
+        x[a:b] += (unit(piece) * window)[a - first:b - first]
+    t = np.arange(n) / RATE
+    x = air(unit(x), 0.1) * (0.35 + 0.65 * np.exp(-t / 1.2)) * np.minimum(t / 0.03, 1)
+    add(x, 0, unit(take("sse/exp-sharp", 0.045, 0.3, 1.8)) * np.exp(-np.arange(int(0.3 * RATE)) / RATE / 0.05), 0.9)
+    return finish(x, -18, 0.35)
+
+
+def bounce(kind, pitch, times=(0, 0.17, 0.28, 0.35), length=0.6, body="impact_metal_heavy_002"):
+    x = np.zeros(int(length * RATE))
+    for i, at in enumerate(times):
+        add(x, at, unit(take(f"kenney/{kind}_00{i % 5}", 0, 0.4, pitch)), 0.45 ** i)
+        add(x, at, unit(take("kenney/" + body, 0, 0.1, pitch)), 0.5 * 0.45 ** i)
+    return finish(x, -15, 0.3)
+
+
+def throw(pitch, clink):
+    x = np.zeros(int(0.75 * RATE))
+    add(x, 0, air(unit(take("sse/g-hammer", 20.395, 0.10, 1.1)), 0.1), 0.6)  # the pin
+    add(x, 0.03, unit(take("sse/chain", clink, 0.20, 1.1)), 0.22)
+    t = np.arange(int(0.34 * RATE)) / 0.34 / RATE
+    swish = NOISE.standard_normal(len(t))
+    swish = band(swish, 500 * pitch, 1800 * pitch) * (1 - t) + band(swish, 1200 * pitch, 5000 * pitch) * t
+    add(x, 0.32, unit(swish * np.sin(np.pi * t) ** 3), 0.7)
+    return finish(x, -17, 0.15)
+
+
+def tone(length, *partials):
+    t = np.arange(int(length * RATE)) / RATE
+    x = sum(level * np.sin(2 * np.pi * f * t) for f, level in partials)
+    return x * np.minimum(t / 0.002, 1) * np.minimum((length - t) / 0.012, 1)
+
+
+def beep():
+    x = np.zeros(int(0.30 * RATE))
+    add(x, 0, tone(0.11, (2350, 1), (4700, 0.25), (7050, 0.08)))
+    return finish(x, -18, 0.1)
+
+
+def planting():
+    """Seven keys, then the unit is armed. Heard by the planter for the 3.5 s (Planting.cpp); others hear defusing()."""
+    x = np.zeros(int(3.4 * RATE))
+    for i, key in enumerate((697, 770, 852, 770, 941, 697, 852)):
+        at = 0.25 + i * 0.33
+        add(x, at, unit(take("kenney/click_001", 0, 0.1)), 0.5)
+        add(x, at + 0.01, tone(0.09, (key * 2, 1), (1336 * 2, 0.7)), 0.35)
+    add(x, 2.75, tone(0.10, (2350, 1), (4700, 0.2)), 0.45)
+    add(x, 2.93, tone(0.22, (3130, 1), (6260, 0.2)), 0.45)
+    return finish(x, -18, 0.05)
+
+
+def defusing():
+    """A short cue at the start of planting and defusing: it is not stopped when either is interrupted."""
+    x = np.zeros(int(1.0 * RATE))
+    for at, start in ((0.0, 5.570), (0.26, 7.320), (0.47, 8.820), (0.72, 17.860)):
+        add(x, at, air(unit(take("sse/lock", start, 0.20)), 0.1), 0.8)
+    return finish(x, -18, 0.1)
+
+
+def announce(name):
+    """A spoken line as heard over a radio, between two short clicks of the transmitter."""
+    voice = recording("voice/" + name)
+    loud = np.flatnonzero(np.abs(voice) > 0.02 * np.abs(voice).max())
+    voice = voice[loud[0]:loud[-1]]
+    voice = np.tanh(unit(band(compress(voice, 1.8, 0.05), 330, 3800)) * 2.2)
+    x = np.zeros(len(voice) + int(0.24 * RATE))
+    add(x, 0.10, voice)
+    x += 0.012 * band(NOISE.standard_normal(len(x)), 600, 5000) / 0.3
+    for at in (0.0, len(x) / RATE - 0.07):
+        add(x, at, unit(take("kenney/click_001", 0, 0.05, 1.3)), 0.5)
+    return finish(x, -16, 0.04)
+
+
+def empty():
+    x = np.zeros(int(0.22 * RATE))
+    add(x, 0, air(unit(take("sse/g-hammer", 20.395, 0.12)), 0.12), 1.0)
+    add(x, 0.002, unit(take(K + "metal_light_004", 0, 0.12, 1.5)), 0.25)
+    return finish(x, -17, 0.4)
+
+
+SOUNDS = {
+    "gun/empty_gun": empty,
+    "grenade/frag_explode": lambda: explosion(3.2, ("O_21P", 0.431, 0.55), ("exp-hand", 0.735, 1.0), 48, 0.9, BLAST, -9.5, ("exp-debris", 5.0, 0.10)),
+    "grenade/flash_explode": flash_explode,
+    "grenade/inc_explode": fire_explode,
+    "grenade/smoke_explode": smoke_explode,
+    "grenade/frag_bounce": lambda: bounce("impact_metal_medium", 0.9),
+    "grenade/flash_bounce": lambda: bounce("impact_metal_light", 1.0),
+    "grenade/smoke_bounce": lambda: bounce("impact_tin_medium", 1.25),
+    "grenade/inc_bounce": lambda: bounce("impact_glass_light", 0.9, (0, 0.19), 0.5, "impact_generic_light_001"),
+    "grenade/throwing_frag": lambda: throw(0.9, 5.145),
+    "grenade/throwing_flash": lambda: throw(1.1, 14.025),
+    "grenade/throwing_smoke": lambda: throw(1.0, 18.425),
+    "grenade/throwing_inc": lambda: throw(0.95, 24.0),
+    "c4/c4_beep": beep,
+    "c4/planting": planting,
+    "c4/defusing": defusing,
+    "c4/c4_explosion": lambda: explosion(6.0, ("N_30P", 1.690, 0.40), ("exp-violent", 0.590, 0.8), 38, 1.8, BIG_BLAST, -8.5, ("exp-debris", 4.0, 0.22)),
+    "c4/c4_planted": lambda: announce("planted"),
+    "c4/c4_defused": lambda: announce("defused"),
+    "game/30_sec_left": lambda: announce("thirty"),
+}
+for _gun, (_near, _starts, *_rest) in FIRE.items():
+    for _i, _start in enumerate(_starts):  # one file per recorded shot; the client picks one at random
+        SOUNDS[f"gun/fire/{_gun}" + (f"_{_i + 1}" if _i else "")] = lambda a=(_near, _start, *_rest): shot(*a)
+for _gun, (_ms, _parts, _pitch) in RELOAD.items():
+    SOUNDS[f"gun/reload/{_gun}"] = lambda ms=_ms, parts=_parts, pitch=_pitch: assemble(
+        ms / 1000 + 0.1, [(m * ms / 1000, p) for m, p in parts], pitch, -16)
+for _gun, (_parts, _pitch, _length) in RAISE.items():
+    SOUNDS[f"gun/raise/{_gun}"] = lambda a=(_length, _parts, _pitch, -19): assemble(*a)
+
+if __name__ == "__main__":
+    for name, make in SOUNDS.items():
+        if name.startswith(ONLY):
+            NOISE = np.random.default_rng(sum(name.encode()))  # each sound on its own gives the same file as all of them
+            save(name, make())

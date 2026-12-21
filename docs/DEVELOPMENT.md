@@ -81,7 +81,7 @@ docs/                       文件
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店與比賽結算頁面（`xbf_shop_*`） |
 | `gen_minimap.py` | `textures/ui/xbf_minimap/`（小地圖與標記的圖片，見下方） |
 | `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換；`gen_guns.py` 的槍除外），以及地上槍枝實體的模型清單 |
-| `gen_gun_sounds.py` | 新槍的開槍與換彈音效 `sounds/gun/{fire,reload}/*.ogg`，由錄音剪輯而成；需要 ffmpeg，錄音不在儲存庫中，來源見 `tools/rp/source/README.md` |
+| `gen_sounds.py` | 資源包的所有音效 `sounds/{gun,grenade,c4,game}/**/*.ogg`，由免費錄音剪輯與合成；需要 numpy 與 ffmpeg，錄音不在儲存庫中，來源與授權見 `tools/rp/source/README.md` |
 
 ```bash
 # 在專案根目錄執行
@@ -91,6 +91,7 @@ python tools/rp/gen_gun_anim.py
 python tools/rp/gen_item_models.py
 python tools/rp/gen_shop_form.py
 python tools/rp/gen_dropped_gun.py packs/resource_pack
+python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效時需要；可再加上名稱篩選，例如 gun/fire
 ```
 
 `tools/rp/base/` 是產生時使用的原版檔案：
