@@ -40,6 +40,7 @@ constexpr std::array<TeamEnum, 3> kAllTeams = {TeamEnum::Attacker, TeamEnum::Def
 // ---- icons (vanilla textures + the pack's own item textures) ----
 constexpr char const* ICON_SPECTATOR   = "textures/items/ender_eye";
 constexpr char const* ICON_ATTACKER    = "textures/items/c4";
+constexpr char const* ICON_AUTO        = "textures/items/compass_item";
 constexpr char const* ICON_DEFENDER    = "textures/items/defuser";
 constexpr char const* ICON_MAP         = "textures/items/map_filled";
 constexpr char const* ICON_BOMBPLANT   = "textures/items/c4";
@@ -74,6 +75,15 @@ std::optional<TeamEnum> teamOf(Player& player) {
     return MemberManager::getPlayerTeam(player);
 }
 
+// The team that is marked as the current one: outside a match what the player chose, which may be nothing.
+std::optional<TeamEnum> shownTeam(Player& player) {
+    return PhaseManager::inLobby() ? MemberManager::chosenTeam(player) : teamOf(player);
+}
+
+std::string shownTeamName(std::optional<TeamEnum> team) {
+    return team ? coloredTeam(*team) : cat(FC::White, L::translate("menu.team.unselected"));
+}
+
 std::size_t countTeam(TeamEnum team) { return MemberManager::getPlayers({.team = team}).size(); }
 
 // Runs a room / bot handler after the permission check its command registration enforces. Failures are always
@@ -102,18 +112,19 @@ void reopen(PlayerId id, std::string const& tab) {
 // ---- sub-page: set one player's team ----
 void openPlayerTeamPage(Player& viewer, std::string const& targetName) {
     auto* target  = findPlayerByName(targetName);
-    auto  current = target ? teamOf(*target) : std::nullopt;
+    auto  current = target ? shownTeam(*target) : std::nullopt;
 
     TabbedActionForm<Action> form;
     form.title(L::translate("menu.player.title"));
     form.tab(
         "player",
         targetName,
-        L::translate("menu.player.body", targetName, current ? coloredTeam(*current) : std::string("-"))
+        L::translate("menu.player.body", targetName, target ? shownTeamName(current) : std::string("-"))
     );
     for (auto team : kAllTeams) {
         form.button("player", {cat(teamColor(team), teamName(team), "\n", currentLine(current == team)), teamIcon(team), Action::select_team, std::string(toString(team))});
     }
+    form.button("player", {cat(FC::White, L::translate("team.auto"), "\n", currentLine(target && !current, L::translate("menu.team.auto.sub"))), ICON_AUTO, Action::select_team, std::string(RoomCommand::AUTO_TEAM)});
     form.button("player", {cat(FC::White, L::translate("menu.back")), ICON_BACK, Action::edit_player, std::nullopt});
 
     PlayerId viewerId = idOf(viewer);
@@ -134,7 +145,7 @@ void openPlayerTeamPage(Player& viewer, std::string const& targetName) {
 
 void open(Player& player, std::string const& tabId) {
     bool admin    = isAdmin(player);
-    auto myTeam   = teamOf(player);
+    auto myTeam   = shownTeam(player);
     auto& room    = gameroom();
     int   mapId   = room.gameMapId();
     auto  mode    = room.gameMode();
@@ -143,20 +154,26 @@ void open(Player& player, std::string const& tabId) {
     TabbedActionForm<Action> form;
     form.title(L::translate("menu.title"));
 
+    std::size_t undecided = 0; // in the lobby they are listed as spectators
+    if (PhaseManager::inLobby()) {
+        for (auto* p : MemberManager::getPlayers()) undecided += !MemberManager::chosenTeam(*p);
+    }
+
     // ---- team ----
     form.tab(
         "team",
         L::translate("menu.tab.team"),
         L::translate(
             "menu.team.body",
-            myTeam ? coloredTeam(*myTeam) : std::string("-"),
+            shownTeamName(myTeam),
             countTeam(TeamEnum::Attacker),
             countTeam(TeamEnum::Defender),
-            countTeam(TeamEnum::Spectator)
+            countTeam(TeamEnum::Spectator) - undecided,
+            undecided
         )
     );
     for (auto team : kAllTeams) {
-        auto members = std::to_string(countTeam(team));
+        auto members = std::to_string(countTeam(team) - (team == TeamEnum::Spectator ? undecided : 0));
         form.button(
             "team",
             {cat(teamColor(team), teamName(team), "\n", currentLine(myTeam == team, L::translate("menu.team.members", members))),
@@ -165,6 +182,13 @@ void open(Player& player, std::string const& tabId) {
              std::string(toString(team))}
         );
     }
+    form.button(
+        "team",
+        {cat(FC::White, L::translate("team.auto"), "\n", currentLine(!myTeam, L::translate("menu.team.auto.sub"))),
+         ICON_AUTO,
+         Action::select_team,
+         std::string(RoomCommand::AUTO_TEAM)}
+    );
 
     // ---- map ----
     std::string mapBody;
@@ -206,10 +230,13 @@ void open(Player& player, std::string const& tabId) {
              std::nullopt}
         );
         for (auto* p : MemberManager::getPlayers()) {
-            auto team = MemberManager::getPlayerTeam(*p);
+            auto team = shownTeam(*p);
             form.button(
                 "admin",
-                {cat(FC::White, nameOf(*p), "\n", teamColor(team), teamName(team)), teamIcon(team), Action::edit_player, nameOf(*p)}
+                {cat(FC::White, nameOf(*p), "\n", team ? coloredTeam(*team) : cat(FC::Gray, L::translate("team.auto"))),
+                 team ? teamIcon(*team) : ICON_AUTO,
+                 Action::edit_player,
+                 nameOf(*p)}
             );
         }
 

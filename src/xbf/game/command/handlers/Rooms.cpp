@@ -1,5 +1,6 @@
 #include "xbf/game/command/handlers/Rooms.h"
 
+#include "xbf/api/Output.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/MemberManager.h"
@@ -48,25 +49,39 @@ std::optional<CommandResult> forcestart() {
     return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, "強制開始"), 0};
 }
 
+namespace {
+// Changing sides during a match would show a player both teams' positions: the choice then counts from the next match.
+// Admins, and players who are not in a team yet (joined late), can still change it at once.
+void applyTeam(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
+    if (team) MemberManager::chooseTeam(player, *team);
+    else MemberManager::clearChosenTeam(player);
+
+    bool inLobby = PhaseManager::inLobby();
+    bool canJoin = team && (byAdmin || MemberManager::getPlayerTeam(player) == TeamEnum::Spectator);
+    if (!inLobby && !canJoin) {
+        sendMessage(player, cat(FC::Yellow, L::translate("command.team_next_match")));
+        return;
+    }
+    MemberManager::setPlayerTeam(player, team.value_or(TeamEnum::Spectator));
+    if (team) HudDriver::chat(cat(FC::Yellow, L::translate("command.join_team", nameOf(player), toString(*team))));
+}
+} // namespace
+
 std::optional<CommandResult> selectTeam(Player* executor, std::string const& team) {
     if (!executor) return CommandResult{cat(FC::Gray, ">> ", FC::Red, "請用玩家身分執行指令"), 1};
 
     auto parsed = parseTeam(team);
-    if (!parsed) return CommandResult{cat(FC::Gray, ">> ", FC::Red, "未知的隊伍名稱"), 1};
+    if (!parsed && team != AUTO_TEAM) return CommandResult{cat(FC::Gray, ">> ", FC::Red, "未知的隊伍名稱"), 1};
 
-    MemberManager::setPlayerTeam(*executor, *parsed);
-    HudDriver::chat(cat(FC::Yellow, L::translate("command.join_team", nameOf(*executor), team)));
+    applyTeam(*executor, parsed, false);
     return std::nullopt;
 }
 
 std::optional<CommandResult> adminSelectTeam(std::vector<Player*> const& players, std::string const& team) {
     auto parsed = parseTeam(team);
-    if (!parsed) return CommandResult{cat(FC::Gray, ">> ", FC::Red, "未知的隊伍名稱"), 1};
+    if (!parsed && team != AUTO_TEAM) return CommandResult{cat(FC::Gray, ">> ", FC::Red, "未知的隊伍名稱"), 1};
 
-    for (auto* p : players) {
-        MemberManager::setPlayerTeam(*p, *parsed);
-        HudDriver::chat(cat(FC::Yellow, L::translate("command.join_team", nameOf(*p), team)));
-    }
+    for (auto* p : players) applyTeam(*p, parsed, true);
     return std::nullopt;
 }
 
@@ -77,7 +92,7 @@ namespace xbf::game::RoomCommand {
 // PORT-FIX: LL registers enum values in snake_case ("BombPlant" -> "bomb_plant"). "Bombplant" registers as
 // "bombplant", and BDS matches enum values case-insensitively, so the original "BombPlant" input keeps working.
 enum class GameModeParam { Bombplant, Deathmatch };
-enum class TeamParam { Attacker, Defender, Spectator };
+enum class TeamParam { Attacker, Defender, Spectator, Auto };
 } // namespace xbf::game::RoomCommand
 
 template <>
@@ -112,6 +127,7 @@ std::string toTeamString(TeamParam t) {
     case TeamParam::Attacker: return "Attacker";
     case TeamParam::Defender: return "Defender";
     case TeamParam::Spectator: return "Spectator";
+    case TeamParam::Auto: return AUTO_TEAM;
     }
     return "Spectator";
 }

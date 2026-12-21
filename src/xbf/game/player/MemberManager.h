@@ -32,9 +32,26 @@ bool includePlayer(Player const& player);
 // All online players filtered by team / alive state. Pointers are valid for the current tick only.
 std::vector<Player*> getPlayers(PlayerOptions const& options = {});
 
+// The team in the running match. In the lobby it is the chosen team.
 void     setPlayerTeam(Player const& player, TeamEnum team);
 // Lazily registers unknown players as Spectator.
 TeamEnum getPlayerTeam(Player const& player);
+
+// ---- the team a player (or an admin, for them) chose. It outlives the match, where the sides are switched. ----
+// Does not touch the current team.
+void                    chooseTeam(Player const& player, TeamEnum team);
+void                    clearChosenTeam(Player const& player);
+std::optional<TeamEnum> chosenTeam(Player const& player);
+
+// Match start: everybody keeps the chosen team, the others are spread at random so that both teams end up as even as
+// possible.
+void assignTeams();
+// Back in the lobby: everybody has the chosen team again, the others none (Spectator).
+void restoreChosenTeams();
+
+enum class StartState { NeedPlayers, NeedBothTeams, Ready };
+// Whether the match may start by itself. Players who chose to spectate do not count.
+StartState startState();
 
 } // namespace MemberManager
 

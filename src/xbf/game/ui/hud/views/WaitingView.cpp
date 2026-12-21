@@ -3,7 +3,6 @@
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/settings/Config.h"
 #include "xbf/game/ui/hud/components/DebugInfo.h"
 #include "xbf/game/ui/hud/components/PlayerList.h"
 #include "xbf/game/ui/hud/components/RoomInfo.h"
@@ -27,19 +26,21 @@ void WaitingView::update() {
 
 void WaitingView::updateSubtitle() {
     auto players      = MemberManager::getPlayers();
-    int  playerAmount = (int)players.size();
+    auto state        = MemberManager::startState();
+    bool ready        = state == MemberManager::StartState::Ready;
     auto& phase       = PhaseManager::getPhase();
     int   currentTick = phase.currentTick();
 
-    std::string text = cat(FC::Yellow, L::translate("hud.waiting"));
+    bool        oneSided = state == MemberManager::StartState::NeedBothTeams;
+    std::string text     = cat(FC::Yellow, L::translate(oneSided ? "game.wait_teams" : "hud.waiting"));
 
-    if (playerAmount >= Config::game::AUTO_START_MIN_PLAYER) {
+    if (ready) {
         // (currentTick / 20).toFixed(0)
         text = cat(FC::Green, L::translate("hud.start_in", std::to_string((long long)std::floor(currentTick / 20.0 + 0.5))));
     }
 
-    if (currentTick != COUNTDOWN_TIME && playerAmount < Config::game::AUTO_START_MIN_PLAYER) {
-        HudDriver::chat(cat(FC::Red, L::translate("game.wait_players")), players);
+    if (currentTick != COUNTDOWN_TIME && !ready) {
+        HudDriver::chat(cat(FC::Red, L::translate(oneSided ? "game.wait_teams" : "game.wait_players")), players);
     }
 
     HudDriver::pushSubtitle(players, cat(FC::Bold, text), 2);

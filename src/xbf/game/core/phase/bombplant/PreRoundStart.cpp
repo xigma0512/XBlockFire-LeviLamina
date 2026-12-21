@@ -46,17 +46,7 @@ void initializePlayers() {
 
         xbf::setGameMode(*player, xbf::GameMode::Adventure);
 
-        xbf::addEffect(*player, "regeneration", 400, 255);
-        xbf::addEffect(*player, "hunger", 100, 255, false);
-
-        // PORT-FIX: the player may have left within the 120 ticks; re-resolve by id.
-        PlayerId id = xbf::idOf(*player);
-        scheduler().runTimeout(
-            [id] {
-                if (auto* p = xbf::findPlayer(id)) xbf::addEffect(*p, "saturation", 1, 5, false);
-            },
-            120
-        );
+        xbf::resetHealthToMax(*player);
 
         xbf::removeTag(*player, "attacker");
         xbf::removeTag(*player, "defender");

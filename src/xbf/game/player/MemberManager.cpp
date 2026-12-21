@@ -2,7 +2,10 @@
 
 #include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/api/Output.h"
+#include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/player/LobbyInventory.h"
+#include "xbf/game/settings/Config.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
@@ -19,6 +22,7 @@ constexpr const char* MEMBER_JOIN_SOUND_ID  = "random.pop";
 constexpr const char* MEMBER_LEAVE_SOUND_ID = "random.pop2";
 
 std::unordered_map<PlayerId, TeamEnum> playerTeam;
+std::unordered_map<PlayerId, TeamEnum> chosenTeams;
 Subs                                   gSubs;
 } // namespace
 
@@ -42,6 +46,7 @@ void init() {
 void shutdown() {
     gSubs.clear();
     playerTeam.clear();
+    chosenTeams.clear();
 }
 
 void joinRoom(Player& player) {
@@ -53,6 +58,7 @@ void joinRoom(Player& player) {
 
 void leaveRoom(PlayerId id, std::string const& playerName) {
     playerTeam.erase(id);
+    chosenTeams.erase(id);
     auto text = cat(FC::Red, L::translate("member.leave", playerName));
     HudDriver::chat(text, getPlayers());
     Sound::playTo(MEMBER_LEAVE_SOUND_ID, getPlayers(), SoundOptions{.volume = 0.8f, .pitch = 0.8f});
@@ -82,6 +88,55 @@ void setPlayerTeam(Player const& player, TeamEnum team) { playerTeam[idOf(player
 TeamEnum getPlayerTeam(Player const& player) {
     auto [it, inserted] = playerTeam.try_emplace(idOf(player), TeamEnum::Spectator);
     return it->second;
+}
+
+void chooseTeam(Player const& player, TeamEnum team) { chosenTeams[idOf(player)] = team; }
+
+void clearChosenTeam(Player const& player) { chosenTeams.erase(idOf(player)); }
+
+std::optional<TeamEnum> chosenTeam(Player const& player) {
+    auto it = chosenTeams.find(idOf(player));
+    return it == chosenTeams.end() ? std::nullopt : std::optional{it->second};
+}
+
+void assignTeams() {
+    int                  attackers = 0, defenders = 0;
+    std::vector<Player*> undecided;
+    for (auto* player : getPlayers()) {
+        auto team = chosenTeam(*player);
+        if (!team) {
+            undecided.push_back(player);
+            continue;
+        }
+        setPlayerTeam(*player, *team);
+        if (*team == TeamEnum::Attacker) ++attackers;
+        if (*team == TeamEnum::Defender) ++defenders;
+    }
+
+    PhaseHelpers::shufflePlayers(undecided);
+    for (auto* player : undecided) {
+        bool attacker = attackers <= defenders;
+        ++(attacker ? attackers : defenders);
+        setPlayerTeam(*player, attacker ? TeamEnum::Attacker : TeamEnum::Defender);
+        sendMessage(*player, cat(FC::Gold, L::translate(attacker ? "game.assigned.attacker" : "game.assigned.defender")));
+    }
+}
+
+void restoreChosenTeams() {
+    for (auto* player : getPlayers()) setPlayerTeam(*player, chosenTeam(*player).value_or(TeamEnum::Spectator));
+}
+
+StartState startState() {
+    int attackers = 0, defenders = 0, undecided = 0;
+    for (auto* player : getPlayers()) {
+        auto team = chosenTeam(*player);
+        if (!team) ++undecided;
+        else if (*team == TeamEnum::Attacker) ++attackers;
+        else if (*team == TeamEnum::Defender) ++defenders;
+    }
+    if (attackers + defenders + undecided < Config::game::AUTO_START_MIN_PLAYER) return StartState::NeedPlayers;
+    int emptyTeams = (attackers == 0) + (defenders == 0);
+    return undecided < emptyTeams ? StartState::NeedBothTeams : StartState::Ready;
 }
 
 } // namespace xbf::game::MemberManager

@@ -80,9 +80,12 @@ void showDeathMessage(Player& deadPlayer, Player& attacker, PlayerDiedEvent cons
     auto deadName     = nameOf(deadPlayer);
     auto attackerName = nameOf(attacker);
 
-    auto weapon = ev.weapon.empty() ? L::translate("killfeed.killed") : weaponName(ev.weapon);
-    if (ev.headshot) weapon += cat(" ", FC::Red, L::translate("killfeed.headshot"));
-    KillFeed::push(cat(coloredName(attacker), FC::White, "  ", weapon, "  ", coloredName(deadPlayer)));
+    auto line = L::translate("killfeed.kill", coloredName(attacker), coloredName(deadPlayer));
+    if (!ev.weapon.empty()) {
+        auto headshot = ev.headshot ? cat(" ", FC::Red, L::translate("killfeed.headshot"), FC::Gray) : std::string();
+        line += cat(" ", FC::Gray, "(", weaponName(ev.weapon), headshot, ")");
+    }
+    KillFeed::push(line);
 
     // Fire-and-forget with 4 seconds duration
     HudDriver::pushSubtitle(attacker, cat(FC::Bold, KILL_ICON, FC::DarkRed, deadName), 4 * 20);

@@ -160,8 +160,6 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     xbf::setInputPermission(*player, "lateral_movement", true);
     prop::setAlive(*player, true);
     prop::setNative(*player, prop::kCanUseItem, true);
-    xbf::addEffect(*player, "regeneration", 40, 255, false);
-    xbf::addEffect(*player, "saturation", 20, 5, false);
     InvincibilitySystem::setInvincible(*player, 100);
 
     xbf::resetHealthToMax(*player);

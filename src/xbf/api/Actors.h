@@ -106,6 +106,9 @@ void              addLevels(Player& player, int levels);
 void              addExperience(Player& player, int xp);
 [[nodiscard]] int levelOf(Player const& player);
 [[nodiscard]] int totalXp(Player& player);
+// Food bar (0..20) and saturation; clears the exhaustion. Does nothing when the player already has these values.
+void setFood(Player& player, float hunger, float saturation);
+[[nodiscard]] float hungerOf(Player const& player);
 // inputpermission set <player> movement|lateral_movement|camera|... enabled|disabled
 void setInputPermission(Player& player, std::string const& permission, bool enabled);
 

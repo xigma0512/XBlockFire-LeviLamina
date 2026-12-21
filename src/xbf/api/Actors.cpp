@@ -299,6 +299,21 @@ int totalXp(Player& player) {
     return (int)Player::getXpNeededForLevelRange(0, lvl) + player.getXpEarnedAtCurrentLevel();
 }
 
+float hungerOf(Player const& player) {
+    auto* a = attr(player, Player::HUNGER());
+    return a ? a->mCurrentValue : 20.0f;
+}
+
+void setFood(Player& player, float hunger, float saturation) {
+    auto set = [&](Attribute const& attribute, float value) {
+        auto* a = attr(player, attribute);
+        if (a && a->mCurrentValue != value) (void)attrMap(player).setCurrentValue(attribute, value);
+    };
+    set(Player::HUNGER(), hunger);
+    set(Player::SATURATION(), saturation);
+    set(Player::EXHAUSTION(), 0.0f);
+}
+
 void setInputPermission(Player& player, std::string const& permission, bool enabled) {
     runCommand(std::format("inputpermission set {} {} {}", target(player), permission, enabled ? "enabled" : "disabled"));
 }

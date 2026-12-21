@@ -45,7 +45,6 @@ void DeathmatchPreStartPhase::on_entry() {
         prop::setNative(*player, prop::kCanUseItem, false);
         gameroom().activeMode().applyLoadout(*player);
         xbf::resetHealthToMax(*player);
-        xbf::addEffect(*player, "regeneration", 100, 255, false);
         InvincibilitySystem::setInvincible(*player, 100);
     }
 

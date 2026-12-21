@@ -19,6 +19,9 @@ struct CommandResult {
 std::optional<CommandResult> settingGamemode(std::string const& gamemode);
 std::optional<CommandResult> settingMap(int mapId);
 std::optional<CommandResult> forcestart();
+
+// Team name for "no choice": the player is put into a team when the match starts.
+inline constexpr char const* AUTO_TEAM = "Auto";
 // `executor` may be null (non-player origin).
 std::optional<CommandResult> selectTeam(Player* executor, std::string const& team);
 std::optional<CommandResult> adminSelectTeam(std::vector<Player*> const& players, std::string const& team);
