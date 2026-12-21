@@ -27,7 +27,7 @@ void apply(Player& player, int slot) {
             if (auto* weightComp = actor->getComponent<ItemWeightComponent>()) weight = (float)weightComp->weight;
         }
     }
-    setMovementSpeed(player, weight);
+    setMovementSpeed(player, weight * (float)WeaponSettings::get().moveSpeedScale);
 }
 } // namespace
 

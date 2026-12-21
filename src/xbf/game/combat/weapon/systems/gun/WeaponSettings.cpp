@@ -23,10 +23,11 @@ void load() {
     k.range            = std::clamp(k.range, 0.5, 4.0);
     k.attacksPerSecond = std::clamp(k.attacksPerSecond, 0.5, 20.0);
     k.moveSpeed        = std::clamp(k.moveSpeed, 0.01, 1.0);
+    gConfig.moveSpeedScale = std::clamp(gConfig.moveSpeedScale, 0.1, 2.0);
     preciseClock::setFine(gConfig.preciseTiming);
     xbf::logger().info(
-        "Weapon: client-predicted fire={}, precise timing={}, knife damage={} range={} rate={}/s speed={}", gConfig.clientPredictedFire,
-        gConfig.preciseTiming, k.damage, k.range, k.attacksPerSecond, k.moveSpeed
+        "Weapon: client-predicted fire={}, precise timing={}, move speed x{}, knife damage={} range={} rate={}/s speed={}", gConfig.clientPredictedFire,
+        gConfig.preciseTiming, gConfig.moveSpeedScale, k.damage, k.range, k.attacksPerSecond, k.moveSpeed
     );
 }
 
