@@ -18,8 +18,9 @@ struct GunOffset {
     double forward;
 };
 constexpr GunOffset GUN_OFFSET = {-0.45, 0.1, 1.5};
-constexpr double    STEP       = 0.5; // blocks between two dots
-// One particle packet draws this much of the line (variable.count dots spread over it), instead of one per dot.
+
+// One particle packet draws this much of the line, instead of one per dot. The particle always has 20
+// dots at random places along (dx, dy, dz) and hides those past the fraction variable.shown.
 constexpr double SEGMENT = 10;
 
 Vec3 getOffsetLocation(Player& player, GunOffset const& offset) {
@@ -48,13 +49,13 @@ Vec3 getOffsetLocation(Player& player, GunOffset const& offset) {
 
 void renderTraceLine(std::vector<Player*> const& viewers, Vec3 const& start, Vec3 const& end) {
     double distance = math::distance(start, end);
-    int    segments = (int)std::ceil(distance / SEGMENT);
+    if (distance <= 0) return;
+    Vec3 line     = math::scale(math::sub(end, start), SEGMENT / distance);
+    int  segments = (int)std::ceil(distance / SEGMENT);
 
     for (int i = 0; i < segments; ++i) {
         double from = i * SEGMENT;
-        double to   = std::min(distance, from + SEGMENT);
         Vec3   at   = math::lerp(start, end, from / distance);
-        Vec3   line = math::sub(math::lerp(start, end, to / distance), at);
         spawnParticleFor(
             viewers,
             "xblockfire:bullet_trajectory",
@@ -62,7 +63,7 @@ void renderTraceLine(std::vector<Player*> const& viewers, Vec3 const& start, Vec
             {{"variable.dx", line.x},
              {"variable.dy", line.y},
              {"variable.dz", line.z},
-             {"variable.count", (float)std::ceil((to - from) / STEP)}}
+             {"variable.shown", (float)std::min(1.0, (distance - from) / SEGMENT)}}
         );
     }
 }
