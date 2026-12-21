@@ -27,10 +27,7 @@
 				"max_lifetime": 0.5
 			},
 			"minecraft:particle_appearance_billboard": {
-				"size": [
-					"variable.particle_random_1 <= variable.shown ? 0.05 : 0",
-					"variable.particle_random_1 <= variable.shown ? 0.05 : 0"
-				],
+				"size": [0.05, 0.05],
 				"facing_camera_mode": "rotate_xyz",
 				"uv": {
 					"texture_width": 4,

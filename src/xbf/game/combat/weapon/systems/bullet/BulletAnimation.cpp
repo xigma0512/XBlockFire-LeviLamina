@@ -5,7 +5,6 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 
-#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -19,9 +18,9 @@ struct GunOffset {
 };
 constexpr GunOffset GUN_OFFSET = {-0.45, 0.1, 1.5};
 
-// One particle packet draws this much of the line, instead of one per dot. The particle always has 20
-// dots at random places along (dx, dy, dz) and hides those past the fraction variable.shown.
-constexpr double SEGMENT = 10;
+// One particle packet draws a piece of the line of at most this length, instead of one dot. The particle puts 20 dots at
+// random places along (dx, dy, dz).
+constexpr double MAX_SEGMENT = 10;
 
 Vec3 getOffsetLocation(Player& player, GunOffset const& offset) {
     Vec3 viewDir = viewDirection(player);
@@ -50,20 +49,15 @@ Vec3 getOffsetLocation(Player& player, GunOffset const& offset) {
 void renderTraceLine(std::vector<Player*> const& viewers, Vec3 const& start, Vec3 const& end) {
     double distance = math::distance(start, end);
     if (distance <= 0) return;
-    Vec3 line     = math::scale(math::sub(end, start), SEGMENT / distance);
-    int  segments = (int)std::ceil(distance / SEGMENT);
+    int  segments = (int)std::ceil(distance / MAX_SEGMENT);
+    Vec3 line     = math::scale(math::sub(end, start), 1.0 / segments);
 
     for (int i = 0; i < segments; ++i) {
-        double from = i * SEGMENT;
-        Vec3   at   = math::lerp(start, end, from / distance);
         spawnParticleFor(
             viewers,
             "xblockfire:bullet_trajectory",
-            at,
-            {{"variable.dx", line.x},
-             {"variable.dy", line.y},
-             {"variable.dz", line.z},
-             {"variable.shown", (float)std::min(1.0, (distance - from) / SEGMENT)}}
+            math::lerp(start, end, (double)i / segments),
+            {{"variable.dx", line.x}, {"variable.dy", line.y}, {"variable.dz", line.z}}
         );
     }
 }
