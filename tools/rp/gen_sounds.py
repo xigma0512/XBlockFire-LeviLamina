@@ -28,7 +28,6 @@ VARIANTS = (1.0, 1.025)  # speed of each file of a gun; the client picks one at 
 #       the recordings hardly have)
 FIRE = {
     "glock17": ([("9mm Single", 1.0, 1)], 0.55, -14, (80, 0.23)),
-    "usp_s": ([("22LR Single WAV", 0.75, 1)], 0.26, -20, (90, 0.07)),  # silenced: see shot()
     "skorpion": ([("9mm Single", 1.18, 1), ("22LR Single WAV", 1.0, 0.4)], 0.42, -14.5, (85, 0.18)),
     "deagle": ([("308 Single", 1.15, 1), ("9mm Single", 0.75, 0.6)], 0.95, -12, (58, 0.3)),
     "ak47": ([("762x39 Single WAV", 1.0, 1)], 0.75, -12.5, (64, 0.26)),
@@ -264,11 +263,24 @@ def shot(gun, variant):
     x = np.zeros(int(length * RATE))
     for name, speed, level in layers:
         x += level * unit(take(N + name, onset(N + name), length, speed * variant * DEEP))
-    if gun == "usp_s":  # the silencer keeps the crack in
-        x = band(x, 90, 4000)
-    else:
-        x = tame(tone_shape(x))
-    return finish(unit(x) + low_level * thump(length, low, 0.05), loud, 0.8)
+    return finish(unit(tame(tone_shape(x))) + low_level * thump(length, low, 0.05), loud, 0.8)
+
+
+# File of the silenced USP-S: (speed, cutoff of the muffled blast in Hz, time the gas takes to leave, moment and level of the slide)
+SILENCED = ((1.0, 2600, 0.055, 0.042, 0.9), (1.05, 3000, 0.040, 0.052, 0.6), (0.95, 2300, 0.070, 0.038, 1.0), (1.02, 2700, 0.048, 0.060, 0.75))
+
+
+def silenced(speed, cutoff, gas, slide_at, slide_level):
+    """The silencer keeps the crack in: a dull blast, gas rushing out, the slide, which is no longer drowned, and the echo."""
+    length, speed = 0.62, speed * DEEP
+    t = np.arange(int(length * RATE)) / RATE
+    blast = take(N + "9mm Single", onset(N + "9mm Single"), length, speed)
+    close = take(N + "22LR Single WAV", onset(N + "22LR Single WAV"), length, 0.85 * speed) * np.exp(-t / 0.03)
+    x = unit(band(blast, 90, cutoff)) * np.exp(-t / 0.09) + 0.45 * unit(band(close, 200, 4500))
+    x += 0.65 * unit(band(NOISE.standard_normal(len(t)), 900, 7500) * np.minimum(t / 0.004, 1) * np.exp(-t / gas))
+    x += 0.30 * unit(band(even(blast, 0.05), 150, 1500) * np.minimum(t / 0.03, 1) * np.exp(-t / 0.16))  # echo
+    add(x, slide_at, unit(take(N + "9mm Pistol Slide Release", 0.005, 0.10, speed)), 0.5 * slide_level)
+    return finish(unit(x) + 0.16 * thump(length, 95, 0.045), -18.5, 0.6)
 
 
 def assemble(length, parts, pitch, loud, fade=0.12):
@@ -437,6 +449,8 @@ SOUNDS = {
 for _gun in FIRE:
     for _i, _speed in enumerate(VARIANTS):
         SOUNDS[f"gun/fire/{_gun}" + (f"_{_i + 1}" if _i else "")] = lambda gun=_gun, speed=_speed: shot(gun, speed)
+for _i, _values in enumerate(SILENCED):
+    SOUNDS["gun/fire/usp_s" + (f"_{_i + 1}" if _i else "")] = lambda values=_values: silenced(*values)
 for _gun, (_ms, _parts, _pitch) in RELOAD.items():
     SOUNDS[f"gun/reload/{_gun}"] = lambda ms=_ms, parts=_parts, pitch=_pitch: assemble(
         ms / 1000 + 0.1, [(m * ms / 1000, p) for m, p in parts], pitch, -16)

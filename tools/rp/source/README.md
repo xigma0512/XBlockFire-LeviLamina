@@ -37,11 +37,11 @@ M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與�
 - 作者：SnakeF8（F8 Studios）
 - 來源：https://f8studios.itch.io/snakes-authentic-gun-sounds 、https://f8studios.itch.io/snakes-second-authentic-gun-sounds-pack （免費，需手動下載）
 - 授權：兩個頁面都寫明可用於商業用途、不需署名、可直接使用或修改；作者另在第二包的留言中表示是公眾領域
-- 把兩個 zip 裡 `WAV` 資料夾的檔案複製到 `snake/`，檔名不變。使用的檔案見腳本中的 `FIRE`、`PARTS` 與 `empty()`
+- 把兩個 zip 裡 `WAV` 資料夾的檔案複製到 `snake/`，檔名不變。使用的檔案見腳本中的 `FIRE`、`silenced()`、`PARTS` 與 `empty()`
 
 | 槍聲錄音 | 用於 |
 |---|---|
-| `9mm Single` | Glock17、Skorpion、UMP45、P90、Deagle |
+| `9mm Single` | Glock17、USP-S、Skorpion、UMP45、P90、Deagle |
 | `22LR Single WAV` | USP-S、Skorpion、P90 |
 | `556 Single WAV` | M4A4、M249、MDR |
 | `762x39 Single WAV` | AK47 |

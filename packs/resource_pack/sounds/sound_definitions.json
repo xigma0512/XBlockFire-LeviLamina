@@ -561,7 +561,9 @@
         "xblockfire.fire.usp_s": {
             "sounds": [
                 { "name": "sounds/gun/fire/usp_s", "is3D": false },
-                { "name": "sounds/gun/fire/usp_s_2", "is3D": false }
+                { "name": "sounds/gun/fire/usp_s_2", "is3D": false },
+                { "name": "sounds/gun/fire/usp_s_3", "is3D": false },
+                { "name": "sounds/gun/fire/usp_s_4", "is3D": false }
             ],
             "category": "block"
         },
@@ -659,7 +661,9 @@
         "xblockfire.fire.usp_s.3d": {
             "sounds": [
                 { "name": "sounds/gun/fire/usp_s", "volume": 1 },
-                { "name": "sounds/gun/fire/usp_s_2", "volume": 1 }
+                { "name": "sounds/gun/fire/usp_s_2", "volume": 1 },
+                { "name": "sounds/gun/fire/usp_s_3", "volume": 1 },
+                { "name": "sounds/gun/fire/usp_s_4", "volume": 1 }
             ],
             "category": "block"
         },
