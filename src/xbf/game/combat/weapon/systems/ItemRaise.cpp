@@ -20,7 +20,7 @@
 namespace xbf::game::ItemRaise {
 
 namespace {
-constexpr int         RAISE_TICKS            = 20;
+constexpr int         RAISE_TICKS            = 8; // like the pistols
 constexpr const char* C4_ITEM_ID             = "xblockfire:c4";
 constexpr const char* GRENADE_RAISE_SOUND_ID = "xblockfire.raise.grenade";
 
