@@ -29,7 +29,7 @@
       ]
     },
     "controller.render.xbf_c4_xray": {
-      "geometry": "Geometry.default",
+      "geometry": "Geometry.xbf_frame",
       "materials": [
         {
           "*": "Material.xbf_xray"

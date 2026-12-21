@@ -298,9 +298,9 @@ dump(RP / "render_controllers" / "xbf_xray.render_controllers.json", {
             "materials": [{"*": "Material.xbf_outline"}],
             "textures": ["Texture.xbf_ally_outline"],
         },
-        # C4 seen through walls (attackers only): the same flat translucent silhouette as an occluded teammate, orange
+        # C4 seen through walls (attackers only): an orange frame around it, not the C4 itself
         "controller.render.xbf_c4_xray": {
-            "geometry": "Geometry.default",
+            "geometry": "Geometry.xbf_frame",
             "materials": [{"*": "Material.xbf_xray"}],
             "textures": ["Texture.xbf_c4_xray"],
             "part_visibility": [{"*": True}],
@@ -343,7 +343,7 @@ tex_dir = RP / "textures" / "entity" / "xbf_xray"
 tex_dir.mkdir(parents=True, exist_ok=True)
 Image.new("RGBA", (64, 64), (60, 235, 90, 150)).save(tex_dir / "ally.png")
 Image.new("RGBA", (64, 64), (70, 255, 100, 255)).save(tex_dir / "ally_outline.png")
-Image.new("RGBA", (32, 32), (255, 140, 30, 170)).save(tex_dir / "c4.png")
+Image.new("RGBA", (32, 32), (255, 140, 30, 255)).save(tex_dir / "c4.png")
 for old in ("defender.png", "attacker.png"):
     (tex_dir / old).unlink(missing_ok=True)
 
@@ -451,14 +451,49 @@ dump(RP / "animations" / "xbf_knife_swing.animation.json", {
 })
 
 # ---------------------------------------------------------------------------------------------------------------
-# 3. C4 x-ray: planted / dropped C4 drawn through walls when the server marks it (attackers only)
+# 3. C4 x-ray: a frame around the planted / dropped C4, drawn through walls when the server marks it (attackers only).
+#    Drawing the C4 model itself flat still showed its keypad and buttons; the frame is the 12 edges of its bounding
+#    box. It uses the bones of the C4 model, so it follows the dropped C4's spin.
 # ---------------------------------------------------------------------------------------------------------------
+FRAME_MARGIN = 1.0
+
+
+def c4_frame(name, edge):
+    model = json.loads((RP / "models" / "entity" / "c4" / f"{name}.geo.json").read_text(encoding="utf-8"))
+    bones = model["minecraft:geometry"][0]["bones"]
+    cubes = [c for b in bones for c in b.get("cubes", [])]  # all in the space of the unrotated "ALL" bone
+    lo = [min(c["origin"][i] for c in cubes) - FRAME_MARGIN for i in range(3)]
+    hi = [max(c["origin"][i] + c["size"][i] for c in cubes) + FRAME_MARGIN for i in range(3)]
+    edges = []
+    for axis in range(3):
+        a, b = [i for i in range(3) if i != axis]
+        for at_a in (lo[a], hi[a] - edge):
+            for at_b in (lo[b], hi[b] - edge):
+                origin, size = [0, 0, 0], [edge] * 3
+                origin[axis], origin[a], origin[b] = lo[axis], at_a, at_b
+                size[axis] = hi[axis] - lo[axis]
+                edges.append({"origin": [round(v, 3) for v in origin], "size": [round(v, 3) for v in size], "uv": [0, 0]})
+    kept = [{k: v for k, v in b.items() if k != "cubes"} for b in bones if b["name"] in ("xbf_spin", "ALL")]
+    next(b for b in kept if b["name"] == "ALL")["cubes"] = edges
+    return {
+        "description": {"identifier": f"geometry.xbf_{name}_frame", "texture_width": 32, "texture_height": 32,
+                        "visible_bounds_width": 3, "visible_bounds_height": 2.5, "visible_bounds_offset": [0, 0.75, 0]},
+        "bones": kept,
+    }
+
+
+dump(RP / "models" / "entity" / "c4" / "xbf_c4_frame.geo.json", {
+    "format_version": "1.12.0",
+    "minecraft:geometry": [c4_frame("planted_c4", 0.7), c4_frame("dropped_c4", 0.9)],
+})
+
 for name in ("planted_c4", "dropped_c4"):
     path = RP / "entity" / "c4" / f"{name}.entity.json"
     ent = json.loads(path.read_text(encoding="utf-8"))
     d = ent["minecraft:client_entity"]["description"]
     d["materials"]["xbf_xray"] = "xbf_xray_always"
     d["textures"]["xbf_c4_xray"] = "textures/entity/xbf_xray/c4"
+    d["geometry"]["xbf_frame"] = f"geometry.xbf_{name}_frame"
     d["render_controllers"] = ["controller.render.default", {"controller.render.xbf_c4_xray": "query.mark_variant == 1"}]
     dump(path, ent)
 

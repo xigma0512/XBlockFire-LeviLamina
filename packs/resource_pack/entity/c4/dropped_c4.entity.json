@@ -12,7 +12,8 @@
         "xbf_c4_xray": "textures/entity/xbf_xray/c4"
       },
       "geometry": {
-        "default": "geometry.dropped_c4"
+        "default": "geometry.dropped_c4",
+        "xbf_frame": "geometry.xbf_dropped_c4_frame"
       },
       "render_controllers": [
         "controller.render.default",
