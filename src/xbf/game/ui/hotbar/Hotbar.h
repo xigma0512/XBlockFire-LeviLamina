@@ -21,6 +21,8 @@ struct HotbarWeaponHooks {
     std::function<std::optional<ItemStack>(ItemStack const&)> resetActorItem;
     std::function<ItemStack()>                                createSpawnSidearm;
     std::function<void(ItemStack&)>                           prepareItem; // applied to every item sent
+    // The hotbar was replaced: the item in hand may be another one without a slot change (movement speed).
+    std::function<void(Player&)> onHotbarSent;
 };
 HotbarWeaponHooks& hotbarWeaponHooks();
 

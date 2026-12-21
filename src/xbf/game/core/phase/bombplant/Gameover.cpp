@@ -13,6 +13,7 @@
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/util/Property.h"
 #include "xbf/game/util/Variable.h"
 
 #include "ll/api/io/Logger.h"
@@ -27,6 +28,9 @@ void respawnPlayers() {
         xbf::setGameMode(*player, xbf::GameMode::Adventure);
         xbf::teleport(*player, xbf::defaultSpawnLocation());
         setupLobbyPlayer(*player);
+        // as in deathmatch: nobody can be hit (and "killed" into spectator mode) in the lobby
+        prop::setAlive(*player, false);
+        prop::setNative(*player, prop::kCanUseItem, false);
     }
 }
 

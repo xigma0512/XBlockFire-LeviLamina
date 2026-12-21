@@ -23,6 +23,7 @@ void sendHotbar(Player& player, IHotbar const& hotbar) {
         for (auto& item : items)
             if (!isEmpty(item)) prepare(item);
     xbf::sendHotbar(player, items);
+    if (auto const& sent = hotbarWeaponHooks().onHotbarSent) sent(player);
 }
 
 IHotbar& resetItems(IHotbar& hotbar) {
