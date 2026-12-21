@@ -30,11 +30,18 @@ struct GameMapPositions {
     GameMapDmSpawns dm_spawns;
 };
 
+// The part of the world drawn by textures/ui/xbf_minimap/map_<id>.png: MINIMAP_SIZE x MINIMAP_SIZE cells of
+// `blocksPerCell` blocks from the north-west corner. Printed by tools/rp/gen_minimap.py; left out = no minimap.
+struct MinimapArea {
+    int originX = 0, originZ = 0, blocksPerCell = 0;
+};
+
 struct GameMapType {
     int              id;
     std::string      name;
     std::string      description;
     GameMapPositions positions;
+    MinimapArea      minimap;
 };
 
 // settings/game_maps.ts (key = map id; list order matters for spawn assignment).

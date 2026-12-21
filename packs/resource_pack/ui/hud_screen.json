@@ -8837,6 +8837,3126 @@
     ]
   },
 
+  // Minimap at the top left: the part of the same payload after the top bar (see ui/hud/components/Minimap.h).
+  "xbf_minimap": {
+    "type": "panel",
+    "size": [
+      68,
+      68
+    ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      4,
+      24
+    ],
+    "layer": 30,
+    "controls": [
+      {
+        "background": {
+          "type": "image",
+          "texture": "textures/ui/Black",
+          "size": [
+            68,
+            68
+          ],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            0,
+            0
+          ],
+          "layer": 0,
+          "keep_ratio": false,
+          "alpha": 0.45
+        }
+      },
+      {
+        "map_0": {
+          "type": "image",
+          "texture": "textures/ui/xbf_minimap/map_0",
+          "size": [
+            68,
+            68
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            0,
+            0
+          ],
+          "layer": 1,
+          "keep_ratio": false,
+          "property_bag": {
+            "#xt": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#xt",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.31s' * #xt) = (('%.30s' * #xt) + 'G'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "map_1": {
+          "type": "image",
+          "texture": "textures/ui/xbf_minimap/map_1",
+          "size": [
+            68,
+            68
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            0,
+            0
+          ],
+          "layer": 1,
+          "keep_ratio": false,
+          "property_bag": {
+            "#xt": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#xt",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.31s' * #xt) = (('%.30s' * #xt) + 'H'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "c4": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            70,
+            70
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            -0.5,
+            -0.5
+          ],
+          "controls": [
+            {
+              "bit0": {
+                "type": "panel",
+                "size": [
+                  32,
+                  70
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.111s' * #xt) = (('%.110s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit1": {
+                "type": "panel",
+                "size": [
+                  16,
+                  70
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.112s' * #xt) = (('%.111s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit2": {
+                "type": "panel",
+                "size": [
+                  8,
+                  70
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.113s' * #xt) = (('%.112s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit3": {
+                "type": "panel",
+                "size": [
+                  4,
+                  70
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.114s' * #xt) = (('%.113s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit4": {
+                "type": "panel",
+                "size": [
+                  2,
+                  70
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.115s' * #xt) = (('%.114s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit5": {
+                "type": "panel",
+                "size": [
+                  1,
+                  70
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.116s' * #xt) = (('%.115s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "column": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [
+                  6,
+                  70
+                ],
+                "controls": [
+                  {
+                    "bit0": {
+                      "type": "panel",
+                      "size": [
+                        6,
+                        32
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.117s' * #xt) = (('%.116s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit1": {
+                      "type": "panel",
+                      "size": [
+                        6,
+                        16
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.118s' * #xt) = (('%.117s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit2": {
+                      "type": "panel",
+                      "size": [
+                        6,
+                        8
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.119s' * #xt) = (('%.118s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit3": {
+                      "type": "panel",
+                      "size": [
+                        6,
+                        4
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.120s' * #xt) = (('%.119s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit4": {
+                      "type": "panel",
+                      "size": [
+                        6,
+                        2
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.121s' * #xt) = (('%.120s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit5": {
+                      "type": "panel",
+                      "size": [
+                        6,
+                        1
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.122s' * #xt) = (('%.121s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "icon": {
+                      "type": "panel",
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "controls": [
+                        {
+                          "icon_G": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/c4",
+                            "size": [
+                              6,
+                              6
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 2,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.110s' * #xt) = (('%.109s' * #xt) + 'G'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "property_bag": {
+            "#xt": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#xt",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (('%.110s' * #xt) = (('%.109s' * #xt) + 'S')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "teammate_1": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            69,
+            69
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            0.0,
+            0.0
+          ],
+          "controls": [
+            {
+              "bit0": {
+                "type": "panel",
+                "size": [
+                  32,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.46s' * #xt) = (('%.45s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit1": {
+                "type": "panel",
+                "size": [
+                  16,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.47s' * #xt) = (('%.46s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit2": {
+                "type": "panel",
+                "size": [
+                  8,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.48s' * #xt) = (('%.47s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit3": {
+                "type": "panel",
+                "size": [
+                  4,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.49s' * #xt) = (('%.48s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit4": {
+                "type": "panel",
+                "size": [
+                  2,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.50s' * #xt) = (('%.49s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit5": {
+                "type": "panel",
+                "size": [
+                  1,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.51s' * #xt) = (('%.50s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "column": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [
+                  5,
+                  69
+                ],
+                "controls": [
+                  {
+                    "bit0": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        32
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.52s' * #xt) = (('%.51s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit1": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        16
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.53s' * #xt) = (('%.52s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit2": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        8
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.54s' * #xt) = (('%.53s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit3": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        4
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.55s' * #xt) = (('%.54s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit4": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        2
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.56s' * #xt) = (('%.55s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit5": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        1
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.57s' * #xt) = (('%.56s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "icon": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        5
+                      ],
+                      "controls": [
+                        {
+                          "icon_G": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/teammate",
+                            "size": [
+                              5,
+                              5
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 3,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.45s' * #xt) = (('%.44s' * #xt) + 'G'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "property_bag": {
+            "#xt": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#xt",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (('%.45s' * #xt) = (('%.44s' * #xt) + 'S')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "teammate_2": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            69,
+            69
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            0.0,
+            0.0
+          ],
+          "controls": [
+            {
+              "bit0": {
+                "type": "panel",
+                "size": [
+                  32,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.59s' * #xt) = (('%.58s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit1": {
+                "type": "panel",
+                "size": [
+                  16,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.60s' * #xt) = (('%.59s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit2": {
+                "type": "panel",
+                "size": [
+                  8,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.61s' * #xt) = (('%.60s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit3": {
+                "type": "panel",
+                "size": [
+                  4,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.62s' * #xt) = (('%.61s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit4": {
+                "type": "panel",
+                "size": [
+                  2,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.63s' * #xt) = (('%.62s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit5": {
+                "type": "panel",
+                "size": [
+                  1,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.64s' * #xt) = (('%.63s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "column": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [
+                  5,
+                  69
+                ],
+                "controls": [
+                  {
+                    "bit0": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        32
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.65s' * #xt) = (('%.64s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit1": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        16
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.66s' * #xt) = (('%.65s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit2": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        8
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.67s' * #xt) = (('%.66s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit3": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        4
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.68s' * #xt) = (('%.67s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit4": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        2
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.69s' * #xt) = (('%.68s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit5": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        1
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.70s' * #xt) = (('%.69s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "icon": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        5
+                      ],
+                      "controls": [
+                        {
+                          "icon_G": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/teammate",
+                            "size": [
+                              5,
+                              5
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 3,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.58s' * #xt) = (('%.57s' * #xt) + 'G'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "property_bag": {
+            "#xt": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#xt",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (('%.58s' * #xt) = (('%.57s' * #xt) + 'S')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "teammate_3": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            69,
+            69
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            0.0,
+            0.0
+          ],
+          "controls": [
+            {
+              "bit0": {
+                "type": "panel",
+                "size": [
+                  32,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.72s' * #xt) = (('%.71s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit1": {
+                "type": "panel",
+                "size": [
+                  16,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.73s' * #xt) = (('%.72s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit2": {
+                "type": "panel",
+                "size": [
+                  8,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.74s' * #xt) = (('%.73s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit3": {
+                "type": "panel",
+                "size": [
+                  4,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.75s' * #xt) = (('%.74s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit4": {
+                "type": "panel",
+                "size": [
+                  2,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.76s' * #xt) = (('%.75s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit5": {
+                "type": "panel",
+                "size": [
+                  1,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.77s' * #xt) = (('%.76s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "column": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [
+                  5,
+                  69
+                ],
+                "controls": [
+                  {
+                    "bit0": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        32
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.78s' * #xt) = (('%.77s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit1": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        16
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.79s' * #xt) = (('%.78s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit2": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        8
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.80s' * #xt) = (('%.79s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit3": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        4
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.81s' * #xt) = (('%.80s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit4": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        2
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.82s' * #xt) = (('%.81s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit5": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        1
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.83s' * #xt) = (('%.82s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "icon": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        5
+                      ],
+                      "controls": [
+                        {
+                          "icon_G": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/teammate",
+                            "size": [
+                              5,
+                              5
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 3,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.71s' * #xt) = (('%.70s' * #xt) + 'G'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "property_bag": {
+            "#xt": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#xt",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (('%.71s' * #xt) = (('%.70s' * #xt) + 'S')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "teammate_4": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            69,
+            69
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            0.0,
+            0.0
+          ],
+          "controls": [
+            {
+              "bit0": {
+                "type": "panel",
+                "size": [
+                  32,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.85s' * #xt) = (('%.84s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit1": {
+                "type": "panel",
+                "size": [
+                  16,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.86s' * #xt) = (('%.85s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit2": {
+                "type": "panel",
+                "size": [
+                  8,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.87s' * #xt) = (('%.86s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit3": {
+                "type": "panel",
+                "size": [
+                  4,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.88s' * #xt) = (('%.87s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit4": {
+                "type": "panel",
+                "size": [
+                  2,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.89s' * #xt) = (('%.88s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit5": {
+                "type": "panel",
+                "size": [
+                  1,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.90s' * #xt) = (('%.89s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "column": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [
+                  5,
+                  69
+                ],
+                "controls": [
+                  {
+                    "bit0": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        32
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.91s' * #xt) = (('%.90s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit1": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        16
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.92s' * #xt) = (('%.91s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit2": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        8
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.93s' * #xt) = (('%.92s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit3": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        4
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.94s' * #xt) = (('%.93s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit4": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        2
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.95s' * #xt) = (('%.94s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit5": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        1
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.96s' * #xt) = (('%.95s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "icon": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        5
+                      ],
+                      "controls": [
+                        {
+                          "icon_G": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/teammate",
+                            "size": [
+                              5,
+                              5
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 3,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.84s' * #xt) = (('%.83s' * #xt) + 'G'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "property_bag": {
+            "#xt": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#xt",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (('%.84s' * #xt) = (('%.83s' * #xt) + 'S')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "teammate_5": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            69,
+            69
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            0.0,
+            0.0
+          ],
+          "controls": [
+            {
+              "bit0": {
+                "type": "panel",
+                "size": [
+                  32,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.98s' * #xt) = (('%.97s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit1": {
+                "type": "panel",
+                "size": [
+                  16,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.99s' * #xt) = (('%.98s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit2": {
+                "type": "panel",
+                "size": [
+                  8,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.100s' * #xt) = (('%.99s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit3": {
+                "type": "panel",
+                "size": [
+                  4,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.101s' * #xt) = (('%.100s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit4": {
+                "type": "panel",
+                "size": [
+                  2,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.102s' * #xt) = (('%.101s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit5": {
+                "type": "panel",
+                "size": [
+                  1,
+                  69
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.103s' * #xt) = (('%.102s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "column": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [
+                  5,
+                  69
+                ],
+                "controls": [
+                  {
+                    "bit0": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        32
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.104s' * #xt) = (('%.103s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit1": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        16
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.105s' * #xt) = (('%.104s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit2": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        8
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.106s' * #xt) = (('%.105s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit3": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        4
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.107s' * #xt) = (('%.106s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit4": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        2
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.108s' * #xt) = (('%.107s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit5": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        1
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.109s' * #xt) = (('%.108s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "icon": {
+                      "type": "panel",
+                      "size": [
+                        5,
+                        5
+                      ],
+                      "controls": [
+                        {
+                          "icon_G": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/teammate",
+                            "size": [
+                              5,
+                              5
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 3,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.97s' * #xt) = (('%.96s' * #xt) + 'G'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "property_bag": {
+            "#xt": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#xt",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (('%.97s' * #xt) = (('%.96s' * #xt) + 'S')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "self": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            72,
+            72
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            -1.5,
+            -1.5
+          ],
+          "controls": [
+            {
+              "bit0": {
+                "type": "panel",
+                "size": [
+                  32,
+                  72
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.33s' * #xt) = (('%.32s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit1": {
+                "type": "panel",
+                "size": [
+                  16,
+                  72
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.34s' * #xt) = (('%.33s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit2": {
+                "type": "panel",
+                "size": [
+                  8,
+                  72
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.35s' * #xt) = (('%.34s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit3": {
+                "type": "panel",
+                "size": [
+                  4,
+                  72
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.36s' * #xt) = (('%.35s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit4": {
+                "type": "panel",
+                "size": [
+                  2,
+                  72
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.37s' * #xt) = (('%.36s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "bit5": {
+                "type": "panel",
+                "size": [
+                  1,
+                  72
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(('%.38s' * #xt) = (('%.37s' * #xt) + 'H'))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "column": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [
+                  8,
+                  72
+                ],
+                "controls": [
+                  {
+                    "bit0": {
+                      "type": "panel",
+                      "size": [
+                        8,
+                        32
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.39s' * #xt) = (('%.38s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit1": {
+                      "type": "panel",
+                      "size": [
+                        8,
+                        16
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.40s' * #xt) = (('%.39s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit2": {
+                      "type": "panel",
+                      "size": [
+                        8,
+                        8
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.41s' * #xt) = (('%.40s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit3": {
+                      "type": "panel",
+                      "size": [
+                        8,
+                        4
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.42s' * #xt) = (('%.41s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit4": {
+                      "type": "panel",
+                      "size": [
+                        8,
+                        2
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.43s' * #xt) = (('%.42s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "bit5": {
+                      "type": "panel",
+                      "size": [
+                        8,
+                        1
+                      ],
+                      "property_bag": {
+                        "#xt": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#hud_title_text_string",
+                          "binding_name_override": "#xt",
+                          "binding_type": "global"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.44s' * #xt) = (('%.43s' * #xt) + 'H'))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "icon": {
+                      "type": "panel",
+                      "size": [
+                        8,
+                        8
+                      ],
+                      "controls": [
+                        {
+                          "icon_G": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/self_0",
+                            "size": [
+                              8,
+                              8
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 4,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.32s' * #xt) = (('%.31s' * #xt) + 'G'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "icon_H": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/self_1",
+                            "size": [
+                              8,
+                              8
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 4,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.32s' * #xt) = (('%.31s' * #xt) + 'H'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "icon_I": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/self_2",
+                            "size": [
+                              8,
+                              8
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 4,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.32s' * #xt) = (('%.31s' * #xt) + 'I'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "icon_J": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/self_3",
+                            "size": [
+                              8,
+                              8
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 4,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.32s' * #xt) = (('%.31s' * #xt) + 'J'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "icon_K": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/self_4",
+                            "size": [
+                              8,
+                              8
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 4,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.32s' * #xt) = (('%.31s' * #xt) + 'K'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "icon_L": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/self_5",
+                            "size": [
+                              8,
+                              8
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 4,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.32s' * #xt) = (('%.31s' * #xt) + 'L'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "icon_M": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/self_6",
+                            "size": [
+                              8,
+                              8
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 4,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.32s' * #xt) = (('%.31s' * #xt) + 'M'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "icon_N": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/self_7",
+                            "size": [
+                              8,
+                              8
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 4,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.32s' * #xt) = (('%.31s' * #xt) + 'N'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "icon_O": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/self_8",
+                            "size": [
+                              8,
+                              8
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 4,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.32s' * #xt) = (('%.31s' * #xt) + 'O'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "icon_P": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/self_9",
+                            "size": [
+                              8,
+                              8
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 4,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.32s' * #xt) = (('%.31s' * #xt) + 'P'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "icon_Q": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/self_10",
+                            "size": [
+                              8,
+                              8
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 4,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.32s' * #xt) = (('%.31s' * #xt) + 'Q'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "icon_R": {
+                            "type": "image",
+                            "texture": "textures/ui/xbf_minimap/self_11",
+                            "size": [
+                              8,
+                              8
+                            ],
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "offset": [
+                              0,
+                              0
+                            ],
+                            "layer": 4,
+                            "keep_ratio": false,
+                            "property_bag": {
+                              "#xt": ""
+                            },
+                            "bindings": [
+                              {
+                                "binding_name": "#hud_title_text_string",
+                                "binding_name_override": "#xt",
+                                "binding_type": "global"
+                              },
+                              {
+                                "binding_type": "view",
+                                "source_property_name": "(('%.32s' * #xt) = (('%.31s' * #xt) + 'R'))",
+                                "target_property_name": "#visible"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "property_bag": {
+            "#xt": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#xt",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (('%.32s' * #xt) = (('%.31s' * #xt) + 'S')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      }
+    ],
+    "property_bag": {
+      "#xt": ""
+    },
+    "bindings": [
+      {
+        "binding_name": "#hud_title_text_string",
+        "binding_name_override": "#xt",
+        "binding_type": "global"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "((('%.7s' * #xt) = 'xbfhud:') and (not (('%.31s' * #xt) = (('%.30s' * #xt) + 'S'))))",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+
   "hud_title_text": {
     "type": "panel",
     "size": [ "100%", "100%" ],
@@ -8845,6 +11965,7 @@
     "propagate_alpha": true,
     "controls": [
       { "xbf_top_bar@hud.xbf_top_bar": {} },
+      { "xbf_minimap@hud.xbf_minimap": {} },
       {
         "title_frame": {
           "type": "panel",

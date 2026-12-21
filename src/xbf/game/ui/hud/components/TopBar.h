@@ -6,7 +6,7 @@
 namespace xbf::game::TopBar {
 
 // Top-of-screen match bar. The text is sent as the title and parsed by the resource pack (ui/hud_screen.json,
-// control "xbf_top_bar", generated): "xbfhud:" + 23 encoded chars + notification lines.
+// control "xbf_top_bar", generated): "xbfhud:" + 23 encoded chars + the minimap (Minimap.h) + notification lines.
 //
 //   OWN(2) ENEMY(2) TIME(5) TC OWN_PIPS(5) ENEMY_PIPS(5) SIDE BOMB MODE
 //
@@ -29,6 +29,7 @@ struct Data {
     bool                     viewerAttacker = false;
     bool                     bombPlanted    = false;
     bool                     showSurvival   = true;
+    std::string              minimap; // Minimap::format, always present: the notification text follows it
     std::vector<std::string> extraLines;
 };
 

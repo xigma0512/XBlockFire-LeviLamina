@@ -24,8 +24,8 @@ def dump(path: Path, obj):
 # 1. HUD: vanilla 26.60 hud_screen.json + the pack's original customisations (already merged into hud_resolved.json)
 #    + the XBlockFire top bar, built from the title payload of src/xbf/game/ui/hud/components/TopBar.cpp:
 #
-#      "xbfhud:" + 17 encoded chars + notification text
-#      encoded part: OWN(2) ENEMY(2) TIME(5) TC LA LT RA RT SIDE BOMB MODE, every char mapped to G..S:
+#      "xbfhud:" + 23 encoded chars + minimap (Minimap.cpp) + notification text
+#      encoded part: OWN(2) ENEMY(2) TIME(5) TC OWN_PIPS(5) ENEMY_PIPS(5) SIDE BOMB MODE, every char mapped to G..S:
 #      '0'..'9' -> G..P, ' ' -> Q, ':' -> R, '.' -> S; flags use G (0 / w / attacker / no bomb / bombplant) or H.
 #
 #    What evaluates in game (learned the hard way): truncation ('%.Ns' * #prop), subtracting a LITERAL string,
@@ -192,6 +192,69 @@ TOP_BAR = {
 }
 bind(TOP_BAR, visible=IS_BAR)
 
+
+# Minimap (payload: ui/hud/components/Minimap.h, pictures: tools/rp/gen_minimap.py). JSON UI has no computed offsets,
+# so a marker is moved by stack panels: one spacer per position bit, and a hidden spacer takes no room.
+MINIMAP_START = POS["mode"] + 1
+MINIMAP_CELLS = 64
+MINIMAP_BITS = 6
+MINIMAP_MARGIN = 2
+MINIMAP_MAPS = 2
+MINIMAP_TEAMMATES = 5
+MINIMAP_TEX = "textures/ui/xbf_minimap"
+
+
+def minimap_image(texture, size, visible=None, layer=1):
+    c = image(f"{MINIMAP_TEX}/{texture}", [size, size], [0, 0], visible=visible, layer=layer)
+    c["anchor_from"] = c["anchor_to"] = "top_left"
+    return c
+
+
+def minimap_marker(slot, icons, size, layer):
+    """`icons`: (payload letter, texture) pairs of marker number `slot`, `size` pixels wide."""
+    start = MINIMAP_START + 1 + slot * (1 + 2 * MINIMAP_BITS)
+    full = MINIMAP_CELLS + size
+
+    def spacers(axis):
+        out = []
+        for i in range(MINIMAP_BITS):
+            px = 1 << (MINIMAP_BITS - 1 - i)
+            spacer = {"type": "panel", "size": [px, full] if axis == 0 else [size, px]}
+            out.append({f"bit{i}": bind(spacer, visible=char_is(start + 1 + axis * MINIMAP_BITS + i, "H"))})
+        return out
+
+    icon = {"type": "panel", "size": [size, size], "controls": [
+        {f"icon_{letter}": minimap_image(texture, size, visible=char_is(start, letter), layer=layer)}
+        for letter, texture in icons]}
+    column = {"type": "stack_panel", "orientation": "vertical", "size": [size, full],
+              "controls": [*spacers(1), {"icon": icon}]}
+    row = {"type": "stack_panel", "orientation": "horizontal", "size": [full, full],
+           "anchor_from": "top_left", "anchor_to": "top_left",
+           "offset": [MINIMAP_MARGIN + 0.5 - size / 2] * 2,  # centred on the cell
+           "controls": [*spacers(0), {"column": column}]}
+    return bind(row, visible=f"(not {char_is(start, 'S')})")
+
+
+MINIMAP_SIZE = MINIMAP_CELLS + 2 * MINIMAP_MARGIN
+minimap_bg = image("textures/ui/Black", [MINIMAP_SIZE, MINIMAP_SIZE], [0, 0], alpha=0.45, layer=0)
+MINIMAP = {
+    "type": "panel",
+    "size": [MINIMAP_SIZE, MINIMAP_SIZE],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [4, 24],  # level with the top bar
+    "layer": 30,
+    "controls": [
+        {"background": minimap_bg},
+        *({f"map_{i}": minimap_image(f"map_{i}", MINIMAP_SIZE, visible=char_is(MINIMAP_START, chr(ord("G") + i)))}
+          for i in range(MINIMAP_MAPS)),
+        {"c4": minimap_marker(MINIMAP_TEAMMATES + 1, [("G", "c4")], 6, 2)},
+        *({f"teammate_{i}": minimap_marker(i, [("G", "teammate")], 5, 3)} for i in range(1, MINIMAP_TEAMMATES + 1)),
+        {"self": minimap_marker(0, [(chr(ord("G") + d), f"self_{d}") for d in range(12)], 8, 4)},
+    ],
+}
+bind(MINIMAP, visible=all_of(IS_BAR, f"(not {char_is(MINIMAP_START, 'S')})"))
+
 hud = (SCRATCH / "hud_resolved.json").read_text(encoding="utf-8")
 
 # a) hide the plain title (text + background) while the top bar payload is shown
@@ -245,18 +308,25 @@ old_frame = '''    "propagate_alpha": true,
 new_frame = '''    "propagate_alpha": true,
     "controls": [
       { "xbf_top_bar@hud.xbf_top_bar": {} },
+      { "xbf_minimap@hud.xbf_minimap": {} },
       {
         "title_frame": {'''
 assert hud.count(old_frame) == 1, "hud_title_text controls not found"
 hud = hud.replace(old_frame, new_frame)
 
-# c) define the top bar control in the hud namespace
-bar_json = json.dumps(TOP_BAR, indent=2, ensure_ascii=False)
-bar_json = "\n".join("  " + line for line in bar_json.splitlines())
+# c) define the top bar and minimap controls in the hud namespace
+def hud_control(control):
+    text = json.dumps(control, indent=2, ensure_ascii=False)
+    return "\n".join("  " + line for line in text.splitlines()).lstrip()
+
+
 anchor = '''  "hud_title_text": {'''
 assert hud.count(anchor) == 1
 hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:" title payload (see ui/hud/components/TopBar.cpp).
-  "xbf_top_bar": ''' + bar_json.lstrip() + ''',
+  "xbf_top_bar": ''' + hud_control(TOP_BAR) + ''',
+
+  // Minimap at the top left: the part of the same payload after the top bar (see ui/hud/components/Minimap.h).
+  "xbf_minimap": ''' + hud_control(MINIMAP) + ''',
 
 ''' + anchor)
 

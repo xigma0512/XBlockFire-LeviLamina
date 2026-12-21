@@ -44,6 +44,7 @@ std::string format(Data const& d) {
     out += flag(!d.viewerAttacker);
     out += flag(d.bombPlanted);
     out += flag(!d.showSurvival);
+    out += d.minimap;
 
     bool first = true;
     for (auto const& line : d.extraLines) {
