@@ -7,13 +7,14 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/combat/ItemManager.h"
+#include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Buying.h"
+#include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
 #include "xbf/game/util/ItemStackFactory.h"
@@ -93,25 +94,6 @@ void teleportPlayers() {
     }
 }
 
-void equipTeamArmor(Player& player, bool attacker) {
-    using Item = Config::uncommon_items::Item;
-    struct Piece {
-        ArmorSlot slot;
-        Item      attackerItem;
-        Item      defenderItem;
-    };
-    static constexpr std::array<Piece, 4> pieces = {{
-        {ArmorSlot::Head, Item::attacker_helmet, Item::defender_helmet},
-        {ArmorSlot::Chest, Item::attacker_chestplate, Item::defender_chestplate},
-        {ArmorSlot::Legs, Item::attacker_leggings, Item::defender_leggings},
-        {ArmorSlot::Feet, Item::attacker_boots, Item::defender_boots},
-    }};
-    for (auto const& piece : pieces) {
-        auto item = UnCommonItems::getItem(attacker ? piece.attackerItem : piece.defenderItem);
-        if (item) xbf::setArmor(player, piece.slot, *item);
-    }
-}
-
 void resetPlayerInventory() {
     for (auto* player : MemberManager::getPlayers()) {
         xbf::clearItemType(*player, "xblockfire:c4");
@@ -144,14 +126,13 @@ void resetPlayerInventory() {
         HotbarManager::sendHotbar(*c4Player, hotbar);
     }
 
-    auto defenders = MemberManager::getPlayers({.team = TeamEnum::Defender});
-    for (auto* player : attackers) equipTeamArmor(*player, true);
-    for (auto* player : defenders) equipTeamArmor(*player, false);
+    for (auto* player : MemberManager::getPlayers()) TeamArmor::equip(*player);
 }
 
 } // namespace
 
 void PreRoundStartPhase::on_entry() {
+    MatchStats::startRound();
     DroppedWeapons::clearAll();
     resetC4State();
     teleportPlayers();

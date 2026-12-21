@@ -30,6 +30,7 @@ ItemStack makeItem(std::string const& type, int amount = 1, ItemLockMode lockMod
 [[nodiscard]] int         amountOf(ItemStack const& item);
 void                      setAmount(ItemStack& item, int amount);
 void                      setLockMode(ItemStack& item, ItemLockMode mode);
+void setDyeColor(ItemStack& item, int rgb); // leather armor, 0xRRGGBB
 [[nodiscard]] ItemLockMode lockModeOf(ItemStack const& item);
 void                      setKeepOnDeath(ItemStack& item, bool keep);
 void                      setNameTag(ItemStack& item, std::optional<std::string> const& name);
@@ -64,8 +65,5 @@ enum class ArmorSlot { Head = 0, Chest = 1, Legs = 2, Feet = 3 };
 void setArmor(Player& player, ArmorSlot slot, ItemStack const& item);
 
 void refreshInventory(Player& player);
-
-// Item stored in a block container (e.g. chest) in the given dimension. Empty optional if unavailable.
-std::optional<ItemStack> getContainerItem(int dimId, int x, int y, int z, int slot);
 
 } // namespace xbf

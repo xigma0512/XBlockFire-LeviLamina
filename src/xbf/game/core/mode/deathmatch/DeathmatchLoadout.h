@@ -12,7 +12,6 @@ void applyMeleeItem(Player& player);
 void restockThrowables(Player& player);
 void applyShopItem(Player& player);
 void clearShopItem(Player& player);
-void applyTeamArmor(Player& player);
 
 } // namespace DeathmatchLoadout
 

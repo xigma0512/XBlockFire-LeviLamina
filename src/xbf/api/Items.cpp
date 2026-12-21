@@ -7,12 +7,9 @@
 #include "mc/deps/nbt/StringTag.h"
 #include "mc/deps/shared_types/legacy/actor/ArmorSlot.h"
 #include "mc/safety/RedactableString.h"
-#include "mc/world/Container.h"
 #include "mc/world/actor/player/Inventory.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/ItemLockHelper.h"
-#include "mc/world/level/BlockPos.h"
-#include "mc/world/level/BlockSource.h"
 
 #include <memory>
 
@@ -47,6 +44,11 @@ void setLockMode(ItemStack& item, ItemLockMode mode) {
 }
 
 ItemLockMode lockModeOf(ItemStack const& item) { return ItemLockHelper::getItemLockMode(item); }
+
+void setDyeColor(ItemStack& item, int rgb) {
+    if (!item.mUserData) item.setUserData(std::make_unique<CompoundTag>());
+    item.mUserData->putInt("customColor", static_cast<int>(0xFF000000u | static_cast<unsigned>(rgb)));
+}
 
 void setKeepOnDeath(ItemStack& item, bool keep) {
     if (!item.mUserData) item.setUserData(std::make_unique<CompoundTag>());
@@ -154,17 +156,5 @@ void setArmor(Player& player, ArmorSlot slot, ItemStack const& item) {
 }
 
 void refreshInventory(Player& player) { player.refreshInventory(); }
-
-std::optional<ItemStack> getContainerItem(int dimId, int x, int y, int z, int slot) {
-    auto* bs = blockSource(dimId);
-    if (!bs) return std::nullopt;
-    auto containerRef = bs->tryGetContainer(BlockPos{x, y, z});
-    if (!containerRef) return std::nullopt;
-    auto* container = containerRef.as_ptr();
-    if (slot < 0 || slot >= container->getContainerSize()) return std::nullopt;
-    auto const& item = container->getItem(slot);
-    if (isEmpty(item)) return std::nullopt;
-    return ItemStack(item);
-}
 
 } // namespace xbf

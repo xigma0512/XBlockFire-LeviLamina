@@ -1,12 +1,10 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchLoadout.h"
 
 #include "xbf/api/Items.h"
-#include "xbf/game/combat/ItemManager.h"
+#include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchConfig.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchThrowableRestock.h"
-#include "xbf/game/player/MemberManager.h"
-#include "xbf/game/settings/Config.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/util/ItemStackFactory.h"
@@ -33,7 +31,7 @@ void apply(Player& player) {
     applyMeleeItem(player);
     restockThrowables(player);
     applyShopItem(player);
-    applyTeamArmor(player);
+    TeamArmor::equip(player);
 }
 
 void applyMeleeItem(Player& player) {
@@ -75,32 +73,6 @@ void clearShopItem(Player& player) {
     if (typeOf(hotbar.items[8]) == DeathmatchConfig::SHOP_ITEM_ID) {
         hotbar.items[8] = ItemStack{};
         HotbarManager::sendHotbar(player, hotbar);
-    }
-}
-
-void applyTeamArmor(Player& player) {
-    using Item = Config::uncommon_items::Item;
-
-    auto team = MemberManager::getPlayerTeam(player);
-    if (team != TeamEnum::Attacker && team != TeamEnum::Defender) return;
-
-    bool attacker = team == TeamEnum::Attacker;
-    struct Piece {
-        ArmorSlot slot;
-        Item      attackerItem;
-        Item      defenderItem;
-    };
-    Piece const pieces[] = {
-        {ArmorSlot::Head, Item::attacker_helmet, Item::defender_helmet},
-        {ArmorSlot::Chest, Item::attacker_chestplate, Item::defender_chestplate},
-        {ArmorSlot::Legs, Item::attacker_leggings, Item::defender_leggings},
-        {ArmorSlot::Feet, Item::attacker_boots, Item::defender_boots},
-    };
-    for (auto const& piece : pieces) {
-        // UnCommonItems::getItem logs and returns nullopt when the container/slot is missing: leave the slot as is.
-        if (auto item = UnCommonItems::getItem(attacker ? piece.attackerItem : piece.defenderItem)) {
-            xbf::setArmor(player, piece.slot, *item);
-        }
     }
 }
 
