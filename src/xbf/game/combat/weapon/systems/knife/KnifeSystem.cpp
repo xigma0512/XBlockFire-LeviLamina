@@ -134,7 +134,7 @@ void trySwing(Player& player) {
     if (Player* target = findTarget(player)) {
         Sound::playAt(kHitSound, dimensionOf(player), at);
         DamageSystem::playHitEffect(*target, math::add(location(*target), math::v3(0, 1.2, 0)));
-        DamageSystem::applyPlayerDamage(player, *target, settings().damage);
+        DamageSystem::applyPlayerDamage(player, *target, settings().damage, "knife");
     } else {
         Sound::playAt(kMissSound, dimensionOf(player), at);
     }

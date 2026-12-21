@@ -71,8 +71,8 @@ std::vector<std::string> format(bool showKD) {
     auto sortedDefenders = sortPlayers(defenders);
     auto sortedAttackers = sortPlayers(attackers);
 
-    for (auto const& e : sortedDefenders) lines.push_back(formatLine(e, FC::Aqua, showKD));
-    for (auto const& e : sortedAttackers) lines.push_back(formatLine(e, FC::Gold, showKD));
+    for (auto const& e : sortedDefenders) lines.push_back(formatLine(e, teamColor(TeamEnum::Defender), showKD));
+    for (auto const& e : sortedAttackers) lines.push_back(formatLine(e, teamColor(TeamEnum::Attacker), showKD));
 
     for (auto* p : spectators) lines.push_back(cat(FC::Gray, "- ", nameOf(*p)));
 

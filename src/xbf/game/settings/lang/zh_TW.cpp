@@ -13,16 +13,23 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"c4.planting.not_attacker", "只有進攻方能夠安裝C4"},
         {"c4.planting.outside_range", "此處無法安裝C4"},
 
-        {"game.assigned.attacker", "你已被分配到 §c進攻方 (Attacker)"},
+        {"game.assigned.attacker", "你已被分配到 §6進攻方 (Attacker)"},
         {"game.assigned.defender", "你已被分配到 §b防守方 (Defender)"},
         {"game.wait_players", "玩家人數不足，正在等待更多玩家..."},
         {"game.switch_side.title", "攻守互換"},
         {"game.decider.switch", "決勝局：抽籤結果攻守互換"},
         {"game.decider.keep", "決勝局：抽籤結果攻守不變"},
-        {"game.player_eliminated", "%1 %2 淘汰了 %3 %4"},
         {"game.killed_you", "%1 擊殺了你"},
-        {"game.player_suicide", "%1 %2 §7被自己的投擲物擊殺"},
-        {"game.player_team_killed", "%1 %2 §7誤殺了隊友 %3 %4"},
+
+        // Kill feed
+        {"killfeed.knife", "刀"},
+        {"killfeed.headshot", "爆頭"},
+        {"killfeed.killed", "擊殺"},
+        {"killfeed.suicide", "%1 §7被自己的投擲物擊殺"},
+        {"killfeed.team_kill", "%1 §7誤殺隊友 %2"},
+
+        // Player chat
+        {"chat.format", "%1[%2] %3§r§7: §f%4"},
 
         {"round.end.win", "[ 回合勝利 ]"},
         {"round.end.loss", "[ 回合失敗 ]"},
@@ -82,7 +89,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"menu.back", "返回"},
         {"menu.no_permission", "你沒有權限執行這個操作"},
         {"menu.admin_only", "（僅管理員可變更）"},
-        {"menu.team.body", "目前隊伍：%1\n§c進攻方 %2 人  §b防守方 %3 人  §7觀戰 %4 人"},
+        {"menu.team.body", "目前隊伍：%1\n§6進攻方 %2 人  §b防守方 %3 人  §7觀戰 %4 人"},
         {"menu.team.members", "%1 人"},
         {"menu.map.body", "目前地圖：%1\n§7%2"},
         {"menu.mode.body", "目前模式：%1"},

@@ -17,6 +17,9 @@ void setActionBar(Player& player, std::string const& text);
 // Sends title + subtitle with explicit times (ticks). Mirrors onScreenDisplay.setTitle(title, {subtitle, fadeIn, stay, fadeOut}).
 void setTitle(Player& player, std::string const& title, std::string const& subtitle, int fadeIn, int stay, int fadeOut);
 
+// Text of the boss bar, which the resource pack draws as the kill feed at the top right (no bar). Empty = hidden.
+void setBossBarText(Player& player, std::string const& text);
+
 // ---- sound ----------------------------------------------------------------
 struct SoundOptions {
     float               volume = 1.0f;

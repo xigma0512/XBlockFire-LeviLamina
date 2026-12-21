@@ -52,16 +52,23 @@ void applyBulletDamage(Player& attacker, Player& target, ItemActor const& gunAct
 
     DamageDistanceType distance  = getDistance(attacker, target);
     BulletHitPartType  hitPart   = getHitPart(target, hitLocation.y);
-    playHitEffect(target, hitLocation);
-    applyPlayerDamage(attacker, target, damageComp->at(distance).at(hitPart), hitPart == BulletHitPartType::Head);
+    bool               headshot  = hitPart == BulletHitPartType::Head;
+    playHitEffect(target, hitLocation, headshot);
+    applyPlayerDamage(attacker, target, damageComp->at(distance).at(hitPart), gunActor.typeId, headshot);
 }
 
-void playHitEffect(Player& target, Vec3 const& at) {
+void playHitEffect(Player& target, Vec3 const& at, bool headshot) {
     spawnParticle(dimensionOf(target), "xblockfire:knife_hit", at);
-    spawnParticle(dimensionOf(target), "minecraft:critical_hit_emitter", at);
+    if (headshot) spawnParticle(dimensionOf(target), "minecraft:critical_hit_emitter", at);
 }
 
-void applyPlayerDamage(Player& attacker, Player& target, int rawDamage, bool headshot) {
+void applyPlayerDamage(
+    Player&            attacker,
+    Player&            target,
+    int                rawDamage,
+    std::string const& weapon,
+    bool               headshot
+) {
     if (isTeamDamage(attacker, target)) return;
 
     int damage = applyArmorReduction(target, rawDamage);
@@ -71,7 +78,7 @@ void applyPlayerDamage(Player& attacker, Player& target, int rawDamage, bool hea
     if (current - damage > 0) {
         setHealth(target, current - (float)damage);
     } else {
-        gameEvents::playerDied().emit(PlayerDiedEvent{idOf(target), actorIdOf(attacker), headshot});
+        gameEvents::playerDied().emit(PlayerDiedEvent{idOf(target), actorIdOf(attacker), headshot, weapon});
     }
 
     addEffect(target, "slowness", 5, 0, false);

@@ -5,6 +5,7 @@
 #include "mc/deps/core/math/Vec3.h"
 
 #include <optional>
+#include <string>
 
 namespace xbf::game {
 
@@ -17,6 +18,7 @@ struct FireAreaOptions {
     int                     damageInterval = 0; // ticks
     double                  damagePerTick  = 0;
     std::optional<PlayerId> sourcePlayer;
+    std::string             weapon; // id for the kill feed (see PlayerDiedEvent)
 };
 
 namespace AreaEffectSystem {

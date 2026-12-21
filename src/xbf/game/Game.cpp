@@ -21,7 +21,9 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/BotManager.h"
+#include "xbf/game/player/PlayerChat.h"
 #include "xbf/game/player/PlayerDeathHandler.h"
+#include "xbf/game/ui/hud/components/KillFeed.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
@@ -59,6 +61,7 @@ void init() {
 
     // ---- modules/player ----
     PlayerDeathHandler::init();
+    PlayerChat::init();
     MemberManager::init();
     BotManager::init(); // test bots (SimulatedPlayers)
 
@@ -98,6 +101,7 @@ void shutdown() {
     xray::shutdown();
     WorldSetup::shutdown();
     MemberManager::shutdown();
+    PlayerChat::shutdown();
     PlayerDeathHandler::shutdown();
     PhaseManager::shutdown();
     C4Manager::shutdown();
@@ -111,6 +115,7 @@ void shutdown() {
     Combat::shutdown();
     InvincibilitySystem::shutdown();
     Performance::shutdown();
+    KillFeed::shutdown();
     HudDriver::shutdown();
     UiStateManager::clearState();
     resetVariables();

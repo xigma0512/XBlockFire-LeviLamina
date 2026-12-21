@@ -28,6 +28,7 @@ void FragmentationHandler::execute() {
         .maxDamage     = FRAGMENTATION_MAX_DAMAGE,
         .source        = entityId(),
         .sourcePlayer  = ownerId, // PORT-FIX: credit the thrower (the original passed no source: no kill feed)
+        .weapon        = "fragmentation",
         .particleType  = "minecraft:huge_explosion_emitter",
         .particleCount = 3,
         // Original quirk kept: 'FRAG_EXPLODE' is not a defined sound id (silent); the audible sound is the base one.

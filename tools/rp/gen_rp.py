@@ -260,6 +260,84 @@ hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:
 
 ''' + anchor)
 
+# d) kill feed: the boss bar's name, one line per kill, at the top right without the bar
+#    (the game shows no real boss bar; text from KillFeed.cpp)
+old_boss = '''    "size": [ 182, 20 ],
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "$progress_bar_collection": "boss_bars",
+    "controls": [
+      {
+        "boss_name@boss_name_panel": {}
+      },
+      {
+        "progress_bar_for_collections@common.progress_bar_for_collections": {
+          "offset": [ 0, 10 ]
+        }
+      }
+    ],'''
+new_boss = '''    "size": [ 240, 44 ],
+    "anchor_from": "top_right",
+    "anchor_to": "top_right",
+    "controls": [
+      {
+        "xbf_kill_feed": {
+          "type": "image",
+          "texture": "textures/ui/Black",
+          "alpha": 0.5,
+          "size": [ "100%c + 8px", "100%c + 4px" ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "layer": 31,
+          "controls": [
+            {
+              "lines": {
+                "type": "label",
+                "text": "#bossName",
+                "color": [ 1, 1, 1 ],
+                "locked_alpha": 1.0,
+                "font_type": "smooth",
+                "shadow": true,
+                "localize": false,
+                "text_alignment": "right",
+                "layer": 1,
+                "bindings": [
+                  {
+                    "binding_name": "#bossName",
+                    "binding_type": "collection",
+                    "binding_collection_name": "boss_bars"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],'''
+assert hud.count(old_boss) == 1, "boss_health_panel not found"
+hud = hud.replace(old_boss, new_boss)
+old_grid = '''    "collection_name": "boss_bars",
+    "anchor_to": "top_middle",
+    "anchor_from": "top_middle",
+    "size": [ 182, "30%" ],'''
+new_grid = '''    "collection_name": "boss_bars",
+    "anchor_to": "top_right",
+    "anchor_from": "top_right",
+    "size": [ 240, "30%" ],'''
+assert hud.count(old_grid) == 1, "boss_health_grid not found"
+hud = hud.replace(old_grid, new_grid)
+old_pos = '''                    "boss_health_grid@boss_health_grid": {
+                      "offset": [ 0, 2 ]'''
+assert hud.count(old_pos) == 1, "boss grid position not found"
+# below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; the sidebar moves down to
+# make room for the four lines
+hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", "[ -4, 54 ]"))
+old_sidebar = '''        "sidebar@scoreboard.scoreboard_sidebar": {
+'''
+assert hud.count(old_sidebar) == 1, "sidebar not found"
+hud = hud.replace(old_sidebar, old_sidebar + '''          "offset": [ 0, 40 ],
+''')
+
 (RP / "ui" / "hud_screen.json").write_text(hud, encoding="utf-8", newline="\n")
 
 # ---------------------------------------------------------------------------------------------------------------

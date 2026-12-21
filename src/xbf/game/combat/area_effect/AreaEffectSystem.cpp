@@ -24,7 +24,7 @@ namespace xbf::game::AreaEffectSystem {
 namespace {
 constexpr const char* PLAYER_HURT_SOUND_ID = "game.player.hurt";
 
-void applyDamage(Player& player, double damage, std::optional<PlayerId> attacker) {
+void applyDamage(Player& player, double damage, std::optional<PlayerId> attacker, std::string const& weapon) {
     if (auto* source = attacker ? findPlayer(*attacker) : nullptr) MatchStats::addDamage(*source, player, damage);
     double current = currentHealth(player);
     if (current - damage > 0) {
@@ -32,7 +32,7 @@ void applyDamage(Player& player, double damage, std::optional<PlayerId> attacker
     } else {
         std::optional<ActorId> attackerId;
         if (attacker) attackerId = *attacker;
-        gameEvents::playerDied().emit(PlayerDiedEvent{idOf(player), attackerId});
+        gameEvents::playerDied().emit(PlayerDiedEvent{idOf(player), attackerId, false, weapon});
     }
 
     xbf::applyDamage(player, 0.001f, DamageCause::Override);
@@ -54,7 +54,7 @@ void applyDamageToPlayers(FireAreaOptions const& options) {
 
         // Damage applies if within the radius and within y +/- 3 cylinder
         if (dx * dx + dz * dz <= options.radius * options.radius && dy >= -3 && dy <= 3) {
-            applyDamage(*player, options.damagePerTick, options.sourcePlayer);
+            applyDamage(*player, options.damagePerTick, options.sourcePlayer, options.weapon);
         }
     }
 }

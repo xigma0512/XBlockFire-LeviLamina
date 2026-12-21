@@ -1,5 +1,7 @@
 #pragma once
 
+#include "xbf/game/util/FormatCode.h"
+
 #include <optional>
 #include <string>
 
@@ -15,6 +17,16 @@ inline char const* toString(TeamEnum team) {
     case TeamEnum::Spectator: return "Spectator";
     }
     return "Spectator";
+}
+
+// Colour of a team's players in the sidebar, the kill feed and chat.
+inline char const* teamColor(TeamEnum team) {
+    switch (team) {
+    case TeamEnum::Attacker: return FC::Gold;
+    case TeamEnum::Defender: return FC::Aqua;
+    case TeamEnum::Spectator: return FC::Gray;
+    }
+    return FC::Gray;
 }
 
 inline std::optional<TeamEnum> parseTeam(std::string const& s) {

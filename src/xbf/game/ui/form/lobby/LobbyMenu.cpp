@@ -58,15 +58,6 @@ char const* teamIcon(TeamEnum team) {
     return ICON_SPECTATOR;
 }
 
-char const* teamColor(TeamEnum team) {
-    switch (team) {
-    case TeamEnum::Attacker: return FC::Red;
-    case TeamEnum::Defender: return FC::Aqua;
-    case TeamEnum::Spectator: return FC::Gray;
-    }
-    return FC::Gray;
-}
-
 std::string teamName(TeamEnum team) { return L::translate(std::string("team.") + toString(team)); }
 std::string modeName(GameModeEnum mode) { return L::translate(std::string("mode.") + toString(mode)); }
 std::string coloredTeam(TeamEnum team) { return cat(teamColor(team), teamName(team), FC::Reset); }

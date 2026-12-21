@@ -22,6 +22,14 @@ struct ItemUse {
 };
 Signal<ItemUse&>& itemUse();
 
+// Player chat (not commands) — set `cancel = true` to not send the vanilla message.
+struct PlayerChat {
+    Player&            player;
+    std::string const& message;
+    bool               cancel = false;
+};
+Signal<PlayerChat&>& playerChat();
+
 // afterEvents.itemReleaseUse / itemStopUse / itemCompleteUse (charged/food-style items).
 // Order on release: itemReleaseUse -> itemStopUse. On completion: itemCompleteUse -> itemStopUse.
 // `item` is a copy of the item that was being used; useDuration = remaining use ticks.

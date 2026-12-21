@@ -8,6 +8,7 @@
 #include "ll/api/event/ListenerBase.h"
 #include "ll/api/event/entity/MobDieEvent.h"
 #include "ll/api/event/player/PlayerAttackEvent.h"
+#include "ll/api/event/player/PlayerChatEvent.h"
 #include "ll/api/event/player/PlayerDieEvent.h"
 #include "ll/api/event/player/PlayerDisconnectEvent.h"
 #include "ll/api/event/player/PlayerJoinEvent.h"
@@ -49,6 +50,7 @@ namespace xbf::events {
     }
 
 XBF_SIGNAL(itemUse, ItemUse&)
+XBF_SIGNAL(playerChat, PlayerChat&)
 XBF_SIGNAL(itemReleaseUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(itemStopUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(itemCompleteUse, Player&, ItemStack const&, int)
@@ -355,6 +357,12 @@ void install() {
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerUseItemEvent>([](ll::event::PlayerUseItemEvent& ev) {
         ItemUse e{ev.self(), ev.item()};
         itemUse().emit(e);
+        if (e.cancel) ev.cancel();
+    }));
+
+    gListeners.push_back(bus.emplaceListener<ll::event::PlayerChatEvent>([](ll::event::PlayerChatEvent& ev) {
+        PlayerChat e{ev.self(), ev.message()};
+        playerChat().emit(e);
         if (e.cancel) ev.cancel();
     }));
 

@@ -31,7 +31,7 @@ bool hasObstacle(ExplosionSystemOptions const& options, Player& player) {
     return raycast.has_value();
 }
 
-void applyDamage(Player& player, double damage, std::optional<PlayerId> attacker) {
+void applyDamage(Player& player, double damage, std::optional<PlayerId> attacker, std::string const& weapon) {
     if (auto* source = attacker ? findPlayer(*attacker) : nullptr) MatchStats::addDamage(*source, player, damage);
     double current = currentHealth(player);
     if (current - damage > 0) {
@@ -39,7 +39,7 @@ void applyDamage(Player& player, double damage, std::optional<PlayerId> attacker
     } else {
         std::optional<ActorId> attackerId;
         if (attacker) attackerId = *attacker;
-        gameEvents::playerDied().emit(PlayerDiedEvent{idOf(player), attackerId});
+        gameEvents::playerDied().emit(PlayerDiedEvent{idOf(player), attackerId, false, weapon});
     }
 
     xbf::applyDamage(player, 0.001f, DamageCause::Override);
@@ -73,7 +73,7 @@ void explode(ExplosionSystemOptions const& options) {
         });
         if (damage <= 0) continue;
 
-        applyDamage(*player, damage, options.sourcePlayer);
+        applyDamage(*player, damage, options.sourcePlayer, options.weapon);
     }
 }
 

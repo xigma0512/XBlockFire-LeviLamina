@@ -7,6 +7,7 @@
 #include "mc/network/MinecraftPackets.h"
 #include "mc/deps/minecraft_camera/CameraShakeAction.h"
 #include "mc/deps/minecraft_camera/CameraShakeType.h"
+#include "mc/network/packet/BossEventPacket.h"
 #include "mc/network/packet/CameraShakePacket.h"
 #include "mc/network/packet/CameraShakePacketPayload.h"
 #include "mc/network/packet/ClientboundCloseFormPacket.h"
@@ -53,6 +54,23 @@ void setTitle(Player& player, std::string const& title, std::string const& subti
     times->sendTo(player);
     sendTitlePart(player, SetTitlePacketPayload::TitleType::Subtitle, subtitle);
     sendTitlePart(player, SetTitlePacketPayload::TitleType::Title, title);
+}
+
+namespace {
+void sendBossEvent(Player& player, BossEventUpdateType type, std::string const& text) {
+    auto pkt = std::static_pointer_cast<BossEventPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::BossEvent));
+    pkt->mBossID        = player.getOrCreateUniqueID(); // an entity the client always has: its own player
+    pkt->mEventType     = type;
+    pkt->mHealthPercent = 1.0f;
+    pkt->mName->mUnredactedString = text;
+    pkt->sendTo(player);
+}
+} // namespace
+
+void setBossBarText(Player& player, std::string const& text) {
+    // Remove + Add instead of a name update: right even if the client dropped the bar in the meantime.
+    sendBossEvent(player, BossEventUpdateType::Remove, "");
+    if (!text.empty()) sendBossEvent(player, BossEventUpdateType::Add, text);
 }
 
 namespace {
