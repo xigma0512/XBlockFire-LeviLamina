@@ -7,14 +7,14 @@
                 "default": "entity_alphatest"
             },
             "textures": {
-                "default": "textures/models/grenade/flashbang"
+                "default": "textures/models/grenade/incendiary_grenade"
             },
             "geometry": {
-				"default": "geometry.flashbang"
-			},
-			"render_controllers": [
-				"controller.render.default"
-			]
+                "default": "geometry.incendiary_grenade_thrown"
+            },
+            "render_controllers": [
+                "controller.render.default"
+            ]
         }
     }
 }

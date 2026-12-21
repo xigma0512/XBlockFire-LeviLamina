@@ -9,10 +9,10 @@
             "textures": "textures/items/grenade/smoke_grenade_item"
         },
         "fragmentation_item": {
-            "textures": "textures/items/grenade/flashbang_item"
+            "textures": "textures/items/grenade/fragmentation_item"
         },
         "incendiary_grenade_item": {
-            "textures": "textures/items/grenade/flashbang_item"
+            "textures": "textures/items/grenade/incendiary_grenade_item"
         },
         "spyglass": {
             "textures": "textures/items/gun/awp"

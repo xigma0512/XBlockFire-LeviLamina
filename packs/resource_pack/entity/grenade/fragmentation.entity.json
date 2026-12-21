@@ -7,12 +7,14 @@
                 "default": "entity_alphatest"
             },
             "textures": {
-                "default": "textures/models/grenade/flashbang"
+                "default": "textures/models/grenade/fragmentation"
             },
             "geometry": {
-                "default": "geometry.flashbang"
+                "default": "geometry.fragmentation_thrown"
             },
-            "render_controllers": ["controller.render.default"]
+            "render_controllers": [
+                "controller.render.default"
+            ]
         }
     }
 }
