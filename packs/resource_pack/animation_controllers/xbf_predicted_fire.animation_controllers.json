@@ -7,12 +7,6 @@
         "default": {
           "transitions": [
             {
-              "glock17_fire": "query.is_using_item && query.property('player:predict_gun') == 'glock17'"
-            },
-            {
-              "deagle_fire": "query.is_using_item && query.property('player:predict_gun') == 'deagle'"
-            },
-            {
               "ak47_fire": "query.is_using_item && query.property('player:predict_gun') == 'ak47'"
             },
             {
@@ -33,36 +27,6 @@
           "transitions": [
             {
               "default": "!query.is_using_item"
-            }
-          ]
-        },
-        "glock17_fire": {
-          "sound_effects": [
-            {
-              "effect": "xbf_fire_glock17"
-            }
-          ],
-          "animations": [
-            "xbf_fire_kick"
-          ],
-          "transitions": [
-            {
-              "default": "query.state_time >= 0.15 && !query.is_using_item"
-            }
-          ]
-        },
-        "deagle_fire": {
-          "sound_effects": [
-            {
-              "effect": "xbf_fire_deagle"
-            }
-          ],
-          "animations": [
-            "xbf_fire_kick"
-          ],
-          "transitions": [
-            {
-              "default": "query.state_time >= 0.25 && !query.is_using_item"
             }
           ]
         },

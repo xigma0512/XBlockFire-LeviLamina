@@ -50,6 +50,9 @@ std::string fireableGun(Player& player) {
     // Release-to-fire (AWP) is not predicted: the client could not reliably tell a scoped release from the server's
     // shot, so the shooter gets the server's sound.
     if (auto* fire = actor->getComponent<GunFireComponent>(); !fire || fire->release_to_fire) return kNone;
+    // Pistols are not predicted either: rapid taps land on the cooldown edge, where the server cannot tell whether the
+    // client predicted (doubled or lost sounds), so the shooter gets the server's sound.
+    if (actor->typeId == "glock17" || actor->typeId == "deagle") return kNone;
     auto* magazine = actor->getComponent<GunMagazineComponent>();
     if (!magazine || magazine->ammo <= 0) return kNone;
     if (!GunRaiseSystem::isRaised(player)) return kNone;
