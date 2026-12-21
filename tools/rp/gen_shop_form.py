@@ -33,7 +33,7 @@ WHITE = "textures/ui/white_background"
 GROUPS = "SPCFTA"  # ShopForm.cpp groupLetter
 PRIMARIES = [[("P", "主武器 · 均衡"), ("F", "主武器 · 遠距離")], [("C", "主武器 · 近距離")]]
 LAYOUTS = {  # columns of (group letter, heading)
-    "full": [[("S", "副武器"), ("A", "護甲")], *PRIMARIES, [("T", "投擲物")]],
+    "full": [[("S", "副武器")], *PRIMARIES, [("T", "投擲物"), ("A", "護甲")]],
     "guns": [[("S", "副武器")], *PRIMARIES],
 }
 HINT = {"full": "點一下購買，再點一次退還", "guns": ""}

@@ -884,39 +884,6 @@
             },
             {
               "group_S@server_form.xbf_shop_group_S": {}
-            },
-            {
-              "heading_A": {
-                "type": "panel",
-                "size": [
-                  "100%",
-                  13
-                ],
-                "controls": [
-                  {
-                    "text": {
-                      "type": "label",
-                      "text": "護甲",
-                      "color": [
-                        0.72,
-                        0.78,
-                        0.86
-                      ],
-                      "font_type": "smooth",
-                      "layer": 3,
-                      "offset": [
-                        1,
-                        -1
-                      ],
-                      "anchor_from": "left_middle",
-                      "anchor_to": "left_middle"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "group_A@server_form.xbf_shop_group_A": {}
             }
           ]
         }
@@ -1106,6 +1073,39 @@
             },
             {
               "group_T@server_form.xbf_shop_group_T": {}
+            },
+            {
+              "heading_A": {
+                "type": "panel",
+                "size": [
+                  "100%",
+                  13
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "護甲",
+                      "color": [
+                        0.72,
+                        0.78,
+                        0.86
+                      ],
+                      "font_type": "smooth",
+                      "layer": 3,
+                      "offset": [
+                        1,
+                        -1
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "group_A@server_form.xbf_shop_group_A": {}
             }
           ]
         }
