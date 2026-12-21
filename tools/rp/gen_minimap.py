@@ -19,7 +19,7 @@ from bedrock_world import load
 MAPS = {0: [(130, 86, 28), (178, 86, -16)], 1: [(1, 81, -6), (-35, 75, 84)]}
 RADIUS = 128  # blocks around the spawns that are read
 CELLS = 64    # Minimap::SIZE
-MARGIN = 2    # extra cells around the picture (the HUD control is CELLS + 2 * MARGIN pixels)
+MARGIN = 2    # extra cells around the picture (the HUD control shows CELLS + 2 * MARGIN of them)
 SCALE = 8     # texture pixels per cell
 DIRECTIONS = 12
 

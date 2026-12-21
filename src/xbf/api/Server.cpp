@@ -31,6 +31,13 @@ PlayerId    idOf(Player const& player) { return player.getOrCreateUniqueID().raw
 ActorId     actorIdOf(Actor const& actor) { return actor.getOrCreateUniqueID().rawID; }
 std::string nameOf(Player const& player) { return player.getRealName(); }
 
+std::optional<int> pingOf(Player const& player) {
+    if (player.isSimulatedPlayer()) return std::nullopt;
+    auto status = player.getNetworkStatus();
+    if (!status) return std::nullopt;
+    return (int)status->mAveragePing->count();
+}
+
 Player* findPlayer(PlayerId id) {
     auto* lv = level();
     if (!lv) return nullptr;

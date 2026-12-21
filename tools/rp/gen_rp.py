@@ -197,6 +197,7 @@ bind(TOP_BAR, visible=IS_BAR)
 # so a marker is moved by stack panels: one spacer per position bit, and a hidden spacer takes no room.
 MINIMAP_START = POS["mode"] + 1
 MINIMAP_CELLS = 64
+MINIMAP_SCALE = 1.5  # pixels per cell
 MINIMAP_BITS = 6
 MINIMAP_MARGIN = 2
 MINIMAP_MAPS = 2
@@ -213,12 +214,12 @@ def minimap_image(texture, size, visible=None, layer=1):
 def minimap_marker(slot, icons, size, layer):
     """`icons`: (payload letter, texture) pairs of marker number `slot`, `size` pixels wide."""
     start = MINIMAP_START + 1 + slot * (1 + 2 * MINIMAP_BITS)
-    full = MINIMAP_CELLS + size
+    full = MINIMAP_CELLS * MINIMAP_SCALE + size
 
     def spacers(axis):
         out = []
         for i in range(MINIMAP_BITS):
-            px = 1 << (MINIMAP_BITS - 1 - i)
+            px = (1 << (MINIMAP_BITS - 1 - i)) * MINIMAP_SCALE
             spacer = {"type": "panel", "size": [px, full] if axis == 0 else [size, px]}
             out.append({f"bit{i}": bind(spacer, visible=char_is(start + 1 + axis * MINIMAP_BITS + i, "H"))})
         return out
@@ -230,12 +231,12 @@ def minimap_marker(slot, icons, size, layer):
               "controls": [*spacers(1), {"icon": icon}]}
     row = {"type": "stack_panel", "orientation": "horizontal", "size": [full, full],
            "anchor_from": "top_left", "anchor_to": "top_left",
-           "offset": [MINIMAP_MARGIN + 0.5 - size / 2] * 2,  # centred on the cell
+           "offset": [(MINIMAP_MARGIN + 0.5) * MINIMAP_SCALE - size / 2] * 2,  # centred on the cell
            "controls": [*spacers(0), {"column": column}]}
     return bind(row, visible=f"(not {char_is(start, 'S')})")
 
 
-MINIMAP_SIZE = MINIMAP_CELLS + 2 * MINIMAP_MARGIN
+MINIMAP_SIZE = (MINIMAP_CELLS + 2 * MINIMAP_MARGIN) * MINIMAP_SCALE
 minimap_bg = image("textures/ui/Black", [MINIMAP_SIZE, MINIMAP_SIZE], [0, 0], alpha=0.45, layer=0)
 MINIMAP = {
     "type": "panel",
@@ -248,9 +249,9 @@ MINIMAP = {
         {"background": minimap_bg},
         *({f"map_{i}": minimap_image(f"map_{i}", MINIMAP_SIZE, visible=char_is(MINIMAP_START, chr(ord("G") + i)))}
           for i in range(MINIMAP_MAPS)),
-        {"c4": minimap_marker(MINIMAP_TEAMMATES + 1, [("G", "c4")], 6, 2)},
-        *({f"teammate_{i}": minimap_marker(i, [("G", "teammate")], 5, 3)} for i in range(1, MINIMAP_TEAMMATES + 1)),
-        {"self": minimap_marker(0, [(chr(ord("G") + d), f"self_{d}") for d in range(12)], 8, 4)},
+        {"c4": minimap_marker(MINIMAP_TEAMMATES + 1, [("G", "c4")], 8, 2)},
+        *({f"teammate_{i}": minimap_marker(i, [("G", "teammate")], 7, 3)} for i in range(1, MINIMAP_TEAMMATES + 1)),
+        {"self": minimap_marker(0, [(chr(ord("G") + d), f"self_{d}") for d in range(12)], 11, 4)},
     ],
 }
 bind(MINIMAP, visible=all_of(IS_BAR, f"(not {char_is(MINIMAP_START, 'S')})"))
@@ -331,7 +332,8 @@ hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:
 ''' + anchor)
 
 # d) kill feed: the boss bar's name, one line per kill, at the top right without the bar
-#    (the game shows no real boss bar; text from KillFeed.cpp)
+#    (the game shows no real boss bar; text from KillFeed.cpp). Not the smooth font: it sets Chinese characters on the
+#    baseline of the Latin ones, so they stick out above the names; in the default font both have the same height.
 old_boss = '''    "size": [ 182, 20 ],
     "anchor_from": "top_middle",
     "anchor_to": "top_middle",
@@ -366,7 +368,7 @@ new_boss = '''    "size": [ 240, 44 ],
                 "text": "#bossName",
                 "color": [ 1, 1, 1 ],
                 "locked_alpha": 1.0,
-                "font_type": "smooth",
+                "font_type": "default",
                 "shadow": true,
                 "localize": false,
                 "text_alignment": "right",
@@ -399,13 +401,15 @@ hud = hud.replace(old_grid, new_grid)
 old_pos = '''                    "boss_health_grid@boss_health_grid": {
                       "offset": [ 0, 2 ]'''
 assert hud.count(old_pos) == 1, "boss grid position not found"
-# below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; the sidebar moves down to
-# make room for the four lines
-hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", "[ -4, 54 ]"))
+# below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; the sidebar starts
+# right below its four lines instead of being centred, so it stays there however many players it lists
+hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", "[ -4, 52 ]"))
 old_sidebar = '''        "sidebar@scoreboard.scoreboard_sidebar": {
 '''
 assert hud.count(old_sidebar) == 1, "sidebar not found"
-hud = hud.replace(old_sidebar, old_sidebar + '''          "offset": [ 0, 40 ],
+hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [ 0, 96 ],
 ''')
 
 (RP / "ui" / "hud_screen.json").write_text(hud, encoding="utf-8", newline="\n")

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,8 @@ Level* level();
 PlayerId    idOf(Player const& player);
 ActorId     actorIdOf(Actor const& actor);
 std::string nameOf(Player const& player);
+// Average round trip in ms; nullopt without a connection (simulated players).
+[[nodiscard]] std::optional<int> pingOf(Player const& player);
 
 Player* findPlayer(PlayerId id);
 Player* findPlayerByName(std::string const& name);

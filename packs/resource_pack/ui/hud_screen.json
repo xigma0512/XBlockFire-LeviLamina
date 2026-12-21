@@ -8841,8 +8841,8 @@
   "xbf_minimap": {
     "type": "panel",
     "size": [
-      68,
-      68
+      102.0,
+      102.0
     ],
     "anchor_from": "top_left",
     "anchor_to": "top_left",
@@ -8857,8 +8857,8 @@
           "type": "image",
           "texture": "textures/ui/Black",
           "size": [
-            68,
-            68
+            102.0,
+            102.0
           ],
           "anchor_from": "top_middle",
           "anchor_to": "top_middle",
@@ -8876,8 +8876,8 @@
           "type": "image",
           "texture": "textures/ui/xbf_minimap/map_0",
           "size": [
-            68,
-            68
+            102.0,
+            102.0
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -8909,8 +8909,8 @@
           "type": "image",
           "texture": "textures/ui/xbf_minimap/map_1",
           "size": [
-            68,
-            68
+            102.0,
+            102.0
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -8942,22 +8942,22 @@
           "type": "stack_panel",
           "orientation": "horizontal",
           "size": [
-            70,
-            70
+            104.0,
+            104.0
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            -0.5,
-            -0.5
+            -0.25,
+            -0.25
           ],
           "controls": [
             {
               "bit0": {
                 "type": "panel",
                 "size": [
-                  32,
-                  70
+                  48.0,
+                  104.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -8980,8 +8980,8 @@
               "bit1": {
                 "type": "panel",
                 "size": [
-                  16,
-                  70
+                  24.0,
+                  104.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9004,8 +9004,8 @@
               "bit2": {
                 "type": "panel",
                 "size": [
-                  8,
-                  70
+                  12.0,
+                  104.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9028,8 +9028,8 @@
               "bit3": {
                 "type": "panel",
                 "size": [
-                  4,
-                  70
+                  6.0,
+                  104.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9052,8 +9052,8 @@
               "bit4": {
                 "type": "panel",
                 "size": [
-                  2,
-                  70
+                  3.0,
+                  104.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9076,8 +9076,8 @@
               "bit5": {
                 "type": "panel",
                 "size": [
-                  1,
-                  70
+                  1.5,
+                  104.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9101,16 +9101,16 @@
                 "type": "stack_panel",
                 "orientation": "vertical",
                 "size": [
-                  6,
-                  70
+                  8,
+                  104.0
                 ],
                 "controls": [
                   {
                     "bit0": {
                       "type": "panel",
                       "size": [
-                        6,
-                        32
+                        8,
+                        48.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9133,8 +9133,8 @@
                     "bit1": {
                       "type": "panel",
                       "size": [
-                        6,
-                        16
+                        8,
+                        24.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9157,8 +9157,8 @@
                     "bit2": {
                       "type": "panel",
                       "size": [
-                        6,
-                        8
+                        8,
+                        12.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9181,8 +9181,8 @@
                     "bit3": {
                       "type": "panel",
                       "size": [
-                        6,
-                        4
+                        8,
+                        6.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9205,8 +9205,8 @@
                     "bit4": {
                       "type": "panel",
                       "size": [
-                        6,
-                        2
+                        8,
+                        3.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9229,8 +9229,8 @@
                     "bit5": {
                       "type": "panel",
                       "size": [
-                        6,
-                        1
+                        8,
+                        1.5
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9253,8 +9253,8 @@
                     "icon": {
                       "type": "panel",
                       "size": [
-                        6,
-                        6
+                        8,
+                        8
                       ],
                       "controls": [
                         {
@@ -9262,8 +9262,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/c4",
                             "size": [
-                              6,
-                              6
+                              8,
+                              8
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -9319,22 +9319,22 @@
           "type": "stack_panel",
           "orientation": "horizontal",
           "size": [
-            69,
-            69
+            103.0,
+            103.0
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            0.0,
-            0.0
+            0.25,
+            0.25
           ],
           "controls": [
             {
               "bit0": {
                 "type": "panel",
                 "size": [
-                  32,
-                  69
+                  48.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9357,8 +9357,8 @@
               "bit1": {
                 "type": "panel",
                 "size": [
-                  16,
-                  69
+                  24.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9381,8 +9381,8 @@
               "bit2": {
                 "type": "panel",
                 "size": [
-                  8,
-                  69
+                  12.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9405,8 +9405,8 @@
               "bit3": {
                 "type": "panel",
                 "size": [
-                  4,
-                  69
+                  6.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9429,8 +9429,8 @@
               "bit4": {
                 "type": "panel",
                 "size": [
-                  2,
-                  69
+                  3.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9453,8 +9453,8 @@
               "bit5": {
                 "type": "panel",
                 "size": [
-                  1,
-                  69
+                  1.5,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9478,16 +9478,16 @@
                 "type": "stack_panel",
                 "orientation": "vertical",
                 "size": [
-                  5,
-                  69
+                  7,
+                  103.0
                 ],
                 "controls": [
                   {
                     "bit0": {
                       "type": "panel",
                       "size": [
-                        5,
-                        32
+                        7,
+                        48.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9510,8 +9510,8 @@
                     "bit1": {
                       "type": "panel",
                       "size": [
-                        5,
-                        16
+                        7,
+                        24.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9534,8 +9534,8 @@
                     "bit2": {
                       "type": "panel",
                       "size": [
-                        5,
-                        8
+                        7,
+                        12.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9558,8 +9558,8 @@
                     "bit3": {
                       "type": "panel",
                       "size": [
-                        5,
-                        4
+                        7,
+                        6.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9582,8 +9582,8 @@
                     "bit4": {
                       "type": "panel",
                       "size": [
-                        5,
-                        2
+                        7,
+                        3.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9606,8 +9606,8 @@
                     "bit5": {
                       "type": "panel",
                       "size": [
-                        5,
-                        1
+                        7,
+                        1.5
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9630,8 +9630,8 @@
                     "icon": {
                       "type": "panel",
                       "size": [
-                        5,
-                        5
+                        7,
+                        7
                       ],
                       "controls": [
                         {
@@ -9639,8 +9639,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/teammate",
                             "size": [
-                              5,
-                              5
+                              7,
+                              7
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -9696,22 +9696,22 @@
           "type": "stack_panel",
           "orientation": "horizontal",
           "size": [
-            69,
-            69
+            103.0,
+            103.0
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            0.0,
-            0.0
+            0.25,
+            0.25
           ],
           "controls": [
             {
               "bit0": {
                 "type": "panel",
                 "size": [
-                  32,
-                  69
+                  48.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9734,8 +9734,8 @@
               "bit1": {
                 "type": "panel",
                 "size": [
-                  16,
-                  69
+                  24.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9758,8 +9758,8 @@
               "bit2": {
                 "type": "panel",
                 "size": [
-                  8,
-                  69
+                  12.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9782,8 +9782,8 @@
               "bit3": {
                 "type": "panel",
                 "size": [
-                  4,
-                  69
+                  6.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9806,8 +9806,8 @@
               "bit4": {
                 "type": "panel",
                 "size": [
-                  2,
-                  69
+                  3.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9830,8 +9830,8 @@
               "bit5": {
                 "type": "panel",
                 "size": [
-                  1,
-                  69
+                  1.5,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -9855,16 +9855,16 @@
                 "type": "stack_panel",
                 "orientation": "vertical",
                 "size": [
-                  5,
-                  69
+                  7,
+                  103.0
                 ],
                 "controls": [
                   {
                     "bit0": {
                       "type": "panel",
                       "size": [
-                        5,
-                        32
+                        7,
+                        48.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9887,8 +9887,8 @@
                     "bit1": {
                       "type": "panel",
                       "size": [
-                        5,
-                        16
+                        7,
+                        24.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9911,8 +9911,8 @@
                     "bit2": {
                       "type": "panel",
                       "size": [
-                        5,
-                        8
+                        7,
+                        12.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9935,8 +9935,8 @@
                     "bit3": {
                       "type": "panel",
                       "size": [
-                        5,
-                        4
+                        7,
+                        6.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9959,8 +9959,8 @@
                     "bit4": {
                       "type": "panel",
                       "size": [
-                        5,
-                        2
+                        7,
+                        3.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -9983,8 +9983,8 @@
                     "bit5": {
                       "type": "panel",
                       "size": [
-                        5,
-                        1
+                        7,
+                        1.5
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10007,8 +10007,8 @@
                     "icon": {
                       "type": "panel",
                       "size": [
-                        5,
-                        5
+                        7,
+                        7
                       ],
                       "controls": [
                         {
@@ -10016,8 +10016,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/teammate",
                             "size": [
-                              5,
-                              5
+                              7,
+                              7
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -10073,22 +10073,22 @@
           "type": "stack_panel",
           "orientation": "horizontal",
           "size": [
-            69,
-            69
+            103.0,
+            103.0
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            0.0,
-            0.0
+            0.25,
+            0.25
           ],
           "controls": [
             {
               "bit0": {
                 "type": "panel",
                 "size": [
-                  32,
-                  69
+                  48.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10111,8 +10111,8 @@
               "bit1": {
                 "type": "panel",
                 "size": [
-                  16,
-                  69
+                  24.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10135,8 +10135,8 @@
               "bit2": {
                 "type": "panel",
                 "size": [
-                  8,
-                  69
+                  12.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10159,8 +10159,8 @@
               "bit3": {
                 "type": "panel",
                 "size": [
-                  4,
-                  69
+                  6.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10183,8 +10183,8 @@
               "bit4": {
                 "type": "panel",
                 "size": [
-                  2,
-                  69
+                  3.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10207,8 +10207,8 @@
               "bit5": {
                 "type": "panel",
                 "size": [
-                  1,
-                  69
+                  1.5,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10232,16 +10232,16 @@
                 "type": "stack_panel",
                 "orientation": "vertical",
                 "size": [
-                  5,
-                  69
+                  7,
+                  103.0
                 ],
                 "controls": [
                   {
                     "bit0": {
                       "type": "panel",
                       "size": [
-                        5,
-                        32
+                        7,
+                        48.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10264,8 +10264,8 @@
                     "bit1": {
                       "type": "panel",
                       "size": [
-                        5,
-                        16
+                        7,
+                        24.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10288,8 +10288,8 @@
                     "bit2": {
                       "type": "panel",
                       "size": [
-                        5,
-                        8
+                        7,
+                        12.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10312,8 +10312,8 @@
                     "bit3": {
                       "type": "panel",
                       "size": [
-                        5,
-                        4
+                        7,
+                        6.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10336,8 +10336,8 @@
                     "bit4": {
                       "type": "panel",
                       "size": [
-                        5,
-                        2
+                        7,
+                        3.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10360,8 +10360,8 @@
                     "bit5": {
                       "type": "panel",
                       "size": [
-                        5,
-                        1
+                        7,
+                        1.5
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10384,8 +10384,8 @@
                     "icon": {
                       "type": "panel",
                       "size": [
-                        5,
-                        5
+                        7,
+                        7
                       ],
                       "controls": [
                         {
@@ -10393,8 +10393,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/teammate",
                             "size": [
-                              5,
-                              5
+                              7,
+                              7
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -10450,22 +10450,22 @@
           "type": "stack_panel",
           "orientation": "horizontal",
           "size": [
-            69,
-            69
+            103.0,
+            103.0
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            0.0,
-            0.0
+            0.25,
+            0.25
           ],
           "controls": [
             {
               "bit0": {
                 "type": "panel",
                 "size": [
-                  32,
-                  69
+                  48.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10488,8 +10488,8 @@
               "bit1": {
                 "type": "panel",
                 "size": [
-                  16,
-                  69
+                  24.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10512,8 +10512,8 @@
               "bit2": {
                 "type": "panel",
                 "size": [
-                  8,
-                  69
+                  12.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10536,8 +10536,8 @@
               "bit3": {
                 "type": "panel",
                 "size": [
-                  4,
-                  69
+                  6.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10560,8 +10560,8 @@
               "bit4": {
                 "type": "panel",
                 "size": [
-                  2,
-                  69
+                  3.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10584,8 +10584,8 @@
               "bit5": {
                 "type": "panel",
                 "size": [
-                  1,
-                  69
+                  1.5,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10609,16 +10609,16 @@
                 "type": "stack_panel",
                 "orientation": "vertical",
                 "size": [
-                  5,
-                  69
+                  7,
+                  103.0
                 ],
                 "controls": [
                   {
                     "bit0": {
                       "type": "panel",
                       "size": [
-                        5,
-                        32
+                        7,
+                        48.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10641,8 +10641,8 @@
                     "bit1": {
                       "type": "panel",
                       "size": [
-                        5,
-                        16
+                        7,
+                        24.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10665,8 +10665,8 @@
                     "bit2": {
                       "type": "panel",
                       "size": [
-                        5,
-                        8
+                        7,
+                        12.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10689,8 +10689,8 @@
                     "bit3": {
                       "type": "panel",
                       "size": [
-                        5,
-                        4
+                        7,
+                        6.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10713,8 +10713,8 @@
                     "bit4": {
                       "type": "panel",
                       "size": [
-                        5,
-                        2
+                        7,
+                        3.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10737,8 +10737,8 @@
                     "bit5": {
                       "type": "panel",
                       "size": [
-                        5,
-                        1
+                        7,
+                        1.5
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -10761,8 +10761,8 @@
                     "icon": {
                       "type": "panel",
                       "size": [
-                        5,
-                        5
+                        7,
+                        7
                       ],
                       "controls": [
                         {
@@ -10770,8 +10770,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/teammate",
                             "size": [
-                              5,
-                              5
+                              7,
+                              7
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -10827,22 +10827,22 @@
           "type": "stack_panel",
           "orientation": "horizontal",
           "size": [
-            69,
-            69
+            103.0,
+            103.0
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            0.0,
-            0.0
+            0.25,
+            0.25
           ],
           "controls": [
             {
               "bit0": {
                 "type": "panel",
                 "size": [
-                  32,
-                  69
+                  48.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10865,8 +10865,8 @@
               "bit1": {
                 "type": "panel",
                 "size": [
-                  16,
-                  69
+                  24.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10889,8 +10889,8 @@
               "bit2": {
                 "type": "panel",
                 "size": [
-                  8,
-                  69
+                  12.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10913,8 +10913,8 @@
               "bit3": {
                 "type": "panel",
                 "size": [
-                  4,
-                  69
+                  6.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10937,8 +10937,8 @@
               "bit4": {
                 "type": "panel",
                 "size": [
-                  2,
-                  69
+                  3.0,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10961,8 +10961,8 @@
               "bit5": {
                 "type": "panel",
                 "size": [
-                  1,
-                  69
+                  1.5,
+                  103.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -10986,16 +10986,16 @@
                 "type": "stack_panel",
                 "orientation": "vertical",
                 "size": [
-                  5,
-                  69
+                  7,
+                  103.0
                 ],
                 "controls": [
                   {
                     "bit0": {
                       "type": "panel",
                       "size": [
-                        5,
-                        32
+                        7,
+                        48.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -11018,8 +11018,8 @@
                     "bit1": {
                       "type": "panel",
                       "size": [
-                        5,
-                        16
+                        7,
+                        24.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -11042,8 +11042,8 @@
                     "bit2": {
                       "type": "panel",
                       "size": [
-                        5,
-                        8
+                        7,
+                        12.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -11066,8 +11066,8 @@
                     "bit3": {
                       "type": "panel",
                       "size": [
-                        5,
-                        4
+                        7,
+                        6.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -11090,8 +11090,8 @@
                     "bit4": {
                       "type": "panel",
                       "size": [
-                        5,
-                        2
+                        7,
+                        3.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -11114,8 +11114,8 @@
                     "bit5": {
                       "type": "panel",
                       "size": [
-                        5,
-                        1
+                        7,
+                        1.5
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -11138,8 +11138,8 @@
                     "icon": {
                       "type": "panel",
                       "size": [
-                        5,
-                        5
+                        7,
+                        7
                       ],
                       "controls": [
                         {
@@ -11147,8 +11147,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/teammate",
                             "size": [
-                              5,
-                              5
+                              7,
+                              7
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -11204,22 +11204,22 @@
           "type": "stack_panel",
           "orientation": "horizontal",
           "size": [
-            72,
-            72
+            107.0,
+            107.0
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            -1.5,
-            -1.5
+            -1.75,
+            -1.75
           ],
           "controls": [
             {
               "bit0": {
                 "type": "panel",
                 "size": [
-                  32,
-                  72
+                  48.0,
+                  107.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -11242,8 +11242,8 @@
               "bit1": {
                 "type": "panel",
                 "size": [
-                  16,
-                  72
+                  24.0,
+                  107.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -11266,8 +11266,8 @@
               "bit2": {
                 "type": "panel",
                 "size": [
-                  8,
-                  72
+                  12.0,
+                  107.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -11290,8 +11290,8 @@
               "bit3": {
                 "type": "panel",
                 "size": [
-                  4,
-                  72
+                  6.0,
+                  107.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -11314,8 +11314,8 @@
               "bit4": {
                 "type": "panel",
                 "size": [
-                  2,
-                  72
+                  3.0,
+                  107.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -11338,8 +11338,8 @@
               "bit5": {
                 "type": "panel",
                 "size": [
-                  1,
-                  72
+                  1.5,
+                  107.0
                 ],
                 "property_bag": {
                   "#xt": ""
@@ -11363,16 +11363,16 @@
                 "type": "stack_panel",
                 "orientation": "vertical",
                 "size": [
-                  8,
-                  72
+                  11,
+                  107.0
                 ],
                 "controls": [
                   {
                     "bit0": {
                       "type": "panel",
                       "size": [
-                        8,
-                        32
+                        11,
+                        48.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -11395,8 +11395,8 @@
                     "bit1": {
                       "type": "panel",
                       "size": [
-                        8,
-                        16
+                        11,
+                        24.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -11419,8 +11419,8 @@
                     "bit2": {
                       "type": "panel",
                       "size": [
-                        8,
-                        8
+                        11,
+                        12.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -11443,8 +11443,8 @@
                     "bit3": {
                       "type": "panel",
                       "size": [
-                        8,
-                        4
+                        11,
+                        6.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -11467,8 +11467,8 @@
                     "bit4": {
                       "type": "panel",
                       "size": [
-                        8,
-                        2
+                        11,
+                        3.0
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -11491,8 +11491,8 @@
                     "bit5": {
                       "type": "panel",
                       "size": [
-                        8,
-                        1
+                        11,
+                        1.5
                       ],
                       "property_bag": {
                         "#xt": ""
@@ -11515,8 +11515,8 @@
                     "icon": {
                       "type": "panel",
                       "size": [
-                        8,
-                        8
+                        11,
+                        11
                       ],
                       "controls": [
                         {
@@ -11524,8 +11524,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/self_0",
                             "size": [
-                              8,
-                              8
+                              11,
+                              11
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -11557,8 +11557,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/self_1",
                             "size": [
-                              8,
-                              8
+                              11,
+                              11
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -11590,8 +11590,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/self_2",
                             "size": [
-                              8,
-                              8
+                              11,
+                              11
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -11623,8 +11623,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/self_3",
                             "size": [
-                              8,
-                              8
+                              11,
+                              11
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -11656,8 +11656,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/self_4",
                             "size": [
-                              8,
-                              8
+                              11,
+                              11
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -11689,8 +11689,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/self_5",
                             "size": [
-                              8,
-                              8
+                              11,
+                              11
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -11722,8 +11722,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/self_6",
                             "size": [
-                              8,
-                              8
+                              11,
+                              11
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -11755,8 +11755,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/self_7",
                             "size": [
-                              8,
-                              8
+                              11,
+                              11
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -11788,8 +11788,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/self_8",
                             "size": [
-                              8,
-                              8
+                              11,
+                              11
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -11821,8 +11821,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/self_9",
                             "size": [
-                              8,
-                              8
+                              11,
+                              11
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -11854,8 +11854,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/self_10",
                             "size": [
-                              8,
-                              8
+                              11,
+                              11
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -11887,8 +11887,8 @@
                             "type": "image",
                             "texture": "textures/ui/xbf_minimap/self_11",
                             "size": [
-                              8,
-                              8
+                              11,
+                              11
                             ],
                             "anchor_from": "top_left",
                             "anchor_to": "top_left",
@@ -12814,7 +12814,7 @@
                 "text": "#bossName",
                 "color": [ 1, 1, 1 ],
                 "locked_alpha": 1.0,
-                "font_type": "smooth",
+                "font_type": "default",
                 "shadow": true,
                 "localize": false,
                 "text_alignment": "right",
@@ -13175,7 +13175,9 @@
       },
       {
         "sidebar@scoreboard.scoreboard_sidebar": {
-          "offset": [ 0, 40 ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [ 0, 96 ],
           "bindings": [
             {
               "binding_name": "#scoreboard_sidebar_visible",
@@ -13296,7 +13298,7 @@
                 "controls": [
                   {
                     "boss_health_grid@boss_health_grid": {
-                      "offset": [ -4, 54 ]
+                      "offset": [ -4, 52 ]
                     }
                   }
                 ]
