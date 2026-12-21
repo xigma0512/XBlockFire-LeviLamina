@@ -522,7 +522,8 @@
         },
         "xblockfire.fire.ssg08": {
             "sounds": [
-                { "name": "sounds/gun/fire/ssg08", "is3D": false }
+                { "name": "sounds/gun/fire/ssg08", "is3D": false },
+                { "name": "sounds/gun/fire/ssg08_2", "is3D": false }
             ],
             "category": "block"
         },
@@ -631,7 +632,8 @@
         },
         "xblockfire.fire.ssg08.3d": {
             "sounds": [
-                { "name": "sounds/gun/fire/ssg08", "volume": 5 }
+                { "name": "sounds/gun/fire/ssg08", "volume": 5 },
+                { "name": "sounds/gun/fire/ssg08_2", "volume": 5 }
             ],
             "category": "block"
         },

@@ -3,7 +3,8 @@
 Usage (from the repository root): python tools/rp/gen_sounds.py <source directory> [name filter, e.g. gun/fire]
 Requires numpy and ffmpeg (libvorbis). The recordings are not in the repository: tools/rp/source/README.md lists where each
 one comes from, under which licence, and the file name it must have here:
-    firearms/<name>.wav   shots                     sse/<name>.wav    mechanisms, explosions, gas, metal
+    snake/<name>.wav      gunshots and reloading     firearms/<name>.wav  blasts for the explosions
+    sse/<name>.wav        mechanisms, explosions, gas
     kenney/<name>.*       clean metal and clicks    voice/<name>.wav  announcements made with Piper
 """
 import subprocess
@@ -17,94 +18,99 @@ OUT = Path("packs/resource_pack/sounds")
 RATE = 48000
 NOISE = np.random.default_rng(1)
 
-# ---- shots ----------------------------------------------------------------------------------------------------------
-# A shot is built from two recordings of the same gun: the muzzle blast next to the shooter, and the echoes heard from some
-# distance. The balance of the bands decides whether it sounds open or muffled: little between 160 and 1000 Hz, much
-# between 1 and 12 kHz. Bands in Hz and the share of each in dB:
-BANDS = (30, 80, 160, 400, 1000, 2500, 6000, 12000, 20000)
-RIFLE = (-12, -8.5, -10, -9.5, -7.5, -6.5, -8.5, -16)
-HEAVY = (-9.5, -7, -9, -9, -8, -7.5, -9.5, -17)
-SMG = (-15, -9.5, -10, -9, -7, -6.5, -8.5, -16)
-PISTOL = (-13, -8.5, -10, -9, -7, -6.5, -9, -16)
-SHOTGUN = (-8.5, -6.5, -8.5, -9.5, -8.5, -7.5, -9.5, -17)
-SNIPER = (-9.5, -7.5, -9, -9.5, -8, -7, -8, -14)
-SILENCED = (-22, -13, -10, -8, -6, -6, -9.5, -18)
-ECHO = 0.10  # seconds after a distant shot at which its echoes start
-# gun: (near recording, its shots in seconds, distant recording, its shot, speed (1.1 = higher and shorter), level of the
-#       echoes, thump (Hz, level), seconds until the echoes have fallen by 20 dB, length, bands, loudness in dB)
+# ---- guns -----------------------------------------------------------------------------------------------------------
+# The gun recordings are finished sounds: they are only cut, sped up or slowed down, layered,
+# slightly equalized (tone_shape) and set to a loudness.
+N = "snake/"
+VARIANTS = (1.0, 1.025)  # speed of each file of a gun; the client picks one at random, so automatic fire is less uniform
+# gun: ([(recording, speed (1.1 = higher and shorter), level)], length, loudness in dB)
 FIRE = {
-    "glock17": ("X_39P", (1.407, 6.444), "X_31P", 1.085, 1.00, 0.40, (95, 0.45), 0.17, 0.36, PISTOL, -14.5),
-    "usp_s": ("R_35P", (0.481, 4.482), "X_31P", 5.243, 0.80, 0.10, (100, 0.20), 0.10, 0.30, SILENCED, -20),
-    "skorpion": ("F_47P", (0.334, 4.410), "F_41P", 0.435, 1.12, 0.40, (110, 0.35), 0.15, 0.34, SMG, -15),
-    "deagle": ("A_42P", (0.942, 5.002), "I_17P", 0.600, 0.80, 0.70, (62, 0.80), 0.34, 0.80, HEAVY, -11.5),
-    "ak47": ("C_28P", (0.611, 9.156), "C_31P", 0.338, 0.97, 0.55, (72, 0.65), 0.26, 0.55, HEAVY, -12),
-    "m4a4": ("D_32P", (0.704, 5.647), "D_24P", 0.549, 1.02, 0.50, (85, 0.50), 0.24, 0.50, RIFLE, -12.5),
-    "mdr": ("T_27P", (0.951, 4.968), "T_17P", 0.860, 1.00, 0.55, (80, 0.55), 0.26, 0.55, RIFLE, -12.5),
-    "m249": ("C_28P", (3.257, 6.021), "D_24P", 3.910, 1.08, 0.55, (66, 0.65), 0.22, 0.50, RIFLE, -12),
-    "ump45": ("A_42P", (0.942, 5.002), "A_34P", 1.542, 1.00, 0.45, (80, 0.50), 0.20, 0.45, SMG, -13.5),
-    "p90": ("P_30P", (0.970, 4.390), "G_20P", 0.350, 1.10, 0.40, (100, 0.35), 0.14, 0.34, SMG, -14),
-    "sg200": ("N_30P", (1.690, 4.960), "N_26P", 0.780, 0.95, 0.70, (58, 0.85), 0.42, 0.95, SHOTGUN, -11),
-    "sawed_off": ("O_21P", (0.431, 3.466), "O_17P", 0.694, 0.88, 0.80, (55, 0.90), 0.50, 1.10, SHOTGUN, -11),
-    "ssg08": ("W_29P", (0.577,), "W_24P", 0.755, 1.05, 0.70, (66, 0.60), 0.70, 1.60, SNIPER, -12),
-    "awp": ("M_21P", (1.030, 5.010), "M_26P", 1.138, 0.84, 0.65, (52, 0.90), 0.75, 2.00, SNIPER, -11.5),
+    "glock17": ([("9mm Single", 1.0, 1)], 0.55, -14),
+    "usp_s": ([("22LR Single WAV", 0.75, 1)], 0.26, -20),  # silenced: see shot()
+    "skorpion": ([("9mm Single", 1.18, 1), ("22LR Single WAV", 1.0, 0.4)], 0.42, -14.5),
+    "deagle": ([("308 Single", 1.15, 1), ("9mm Single", 0.75, 0.6)], 0.95, -12),
+    "ak47": ([("762x39 Single WAV", 1.0, 1)], 0.75, -12.5),
+    "m4a4": ([("556 Single WAV", 1.0, 1)], 0.70, -13),
+    "mdr": ([("308 Single", 1.2, 1), ("556 Single WAV", 1.0, 0.6)], 0.65, -13),
+    "m249": ([("556 Single WAV", 0.88, 1)], 0.65, -12.5),
+    "ump45": ([("9mm Single", 0.84, 1)], 0.50, -13.5),
+    "p90": ([("22LR Single WAV", 0.9, 1), ("9mm Single", 1.08, 0.7)], 0.42, -14),
+    "sg200": ([("20 Gauge Single", 0.95, 1)], 1.20, -12.5),
+    "sawed_off": ([("20 Gauge Single", 0.82, 1)], 1.40, -12),
+    "ssg08": ([("308 Single", 1.0, 1)], 1.80, -12),
+    "awp": ([("762x54r Single WAV", 0.92, 1), ("308 Single", 0.85, 0.4)], 2.00, -11.5),
 }
 
-# ---- everything else -------------------------------------------------------------------------------------------------
-# A piece is (seconds from the start, recording, start, length, speed, level). PARTS are groups of pieces used by name.
-K = "kenney/impact_"
+# A piece is (recording, the moment in it that belongs to the time of the part, start, end, speed, level).
 PARTS = {
-    "mag_out": [(0, "sse/g-slide", 1.935, 0.22, 1.05, 0.7), (0.01, K + "metal_medium_004", 0, 0.11, 1.35, 0.35)],
-    "mag_in": [(0, "sse/g-slide", 5.535, 0.20, 0.95, 0.8), (0.004, K + "metal_medium_002", 0, 0.12, 1.0, 0.7),
-               (0.008, K + "metal_light_004", 0, 0.18, 0.9, 0.18)],
-    "slide_back": [(0, "sse/g-slide", 7.150, 0.22, 1.1, 0.9), (0, K + "metal_light_001", 0, 0.15, 1.2, 0.12)],
-    "slide_home": [(0, "sse/g-slide", 7.500, 0.20, 1.1, 1.0), (0.004, K + "metal_medium_001", 0, 0.14, 1.3, 0.55)],
-    "charge_back": [(0, "sse/g-cock", 0.590, 0.26, 0.95, 0.9)],
-    "charge_home": [(0, "sse/g-cock", 1.110, 0.20, 0.9, 1.0), (0.004, K + "metal_medium_004", 0, 0.11, 0.9, 0.7)],
-    "bolt_open": [(0, "sse/g-bolt", 0.185, 0.16, 1.0, 0.7), (0.13, "sse/g-bolt", 0.605, 0.26, 1.0, 0.8)],
-    "bolt_shut": [(0, "sse/g-bolt", 2.525, 0.18, 1.0, 0.8), (0.14, "sse/g-bolt", 3.290, 0.16, 1.0, 0.9)],
-    "shell": [(0, "sse/g-shotgun", 8.080, 0.18, 1.0, 0.8), (0.05, "sse/g-shotgun", 9.565, 0.14, 1.0, 0.8),
-              (0.05, K + "generic_light_002", 0, 0.14, 1.4, 0.35)],
-    "pump": [(0, "sse/g-shotgun", 9.880, 0.12, 1.0, 0.9), (0.14, "sse/g-shotgun", 6.085, 0.26, 1.05, 1.0)],
-    "break_open": [(0, "sse/g-shotgun", 1.965, 0.16, 0.95, 0.9), (0.02, K + "metal_medium_000", 0, 0.24, 0.9, 0.35)],
-    "break_shut": [(0, "sse/g-shotgun", 17.680, 0.22, 0.95, 1.0), (0.004, K + "metal_heavy_003", 0, 0.18, 1.1, 0.7)],
-    "cylinder_open": [(0, "sse/g-hammer", 7.885, 0.12, 0.9, 0.7), (0.05, "sse/g-revolver", 11.320, 0.30, 0.95, 0.6)],
-    "cylinder_shut": [(0, "sse/g-revolver", 9.330, 0.10, 0.9, 0.7), (0.05, "sse/g-slide", 7.500, 0.18, 0.9, 1.0),
-                      (0.054, K + "metal_heavy_003", 0, 0.10, 1.2, 0.5)],
-    "hammer": [(0, "sse/g-hammer", 14.080, 0.14, 0.95, 0.8)],
-    "cover_open": [(0, "sse/g-shotgun", 1.965, 0.18, 0.8, 0.9), (0.09, "sse/g-shotgun", 9.880, 0.12, 0.8, 0.6)],
-    "cover_shut": [(0, "sse/g-shotgun", 17.680, 0.24, 0.75, 1.0), (0.004, K + "metal_heavy_001", 0, 0.12, 0.9, 0.8)],
-    "belt": [(0, "sse/lock", 8.690, 0.26, 0.85, 0.5), (0.24, "sse/lock", 10.115, 0.24, 0.85, 0.4)],
-    "handling": [(0, "sse/lock", 7.130, 0.30, 0.9, 0.5)],
-    "cloth": [(0, "noise/cloth", 0, 0.22, 1.0, 0.22)],
+    "pistol_out": [("9mm Pistol Reload 1", 0.01, 0, 0.38, 1, 0.6)],
+    "pistol_in": [("9mm Pistol Reload 2", 0.30, 0.05, 0.56, 1, 0.8)],
+    "slide_rack": [("9mm Pistol Rack Full", 0.225, 0, 0.60, 1, 1)],
+    "slide_release": [("9mm Pistol Slide Release", 0.02, 0, 0.31, 1, 1)],
+    "ar_out": [("AR Reload Part 1 WAV", 0.215, 0.02, 0.56, 1, 0.8)],
+    "ar_in": [("AR Reload Part 2 WAV", 0.37, 0, 0.90, 1, 0.9)],
+    "ar_charge": [("AR Charging Handle WAV", 0.31, 0, 0.95, 1, 1)],
+    "ar_bolt": [("AR Bolt Release WAV", 0.03, 0, 0.50, 1, 1)],
+    "ak_out": [("AK Reload Part 1 WAV", 0.02, 0, 0.60, 1, 0.9)],
+    "ak_in": [("AK Reload Part 2 WAV", 0.255, 0, 0.75, 1, 0.9)],
+    "ak_rack": [("AK Rack WAV", 0.395, 0, 1.00, 1, 1)],
+    "semi_out": [("Semi 22LR Reload Part 1 WAV", 0.15, 0, 0.70, 1, 0.8)],
+    "semi_rack": [("Semi 22LR Rack WAV", 0.38, 0, 0.75, 1, 1)],
+    "poly_out": [("AR PolyMag Unpack", 0.20, 0, 0.44, 1, 0.8)],
+    "poly_in": [("AR PolyMag Pack", 0.265, 0, 0.52, 1, 0.9)],
+    "bolt_mag_out": [("308 Magazine Part 1 WAV", 0.305, 0.10, 0.56, 1, 0.8)],
+    "bolt_mag_in": [("308 Magazine Part 2 WAV", 0.545, 0.15, 0.81, 1, 0.9)],
+    "bolt_cycle": [("308 Bolt Cycle WAV", 0.685, 0, 0.96, 1, 1)],
+    "awp_mag_out": [("Angel Mag Reload Part 1 WAV", 0.27, 0.05, 0.75, 1, 0.8)],
+    "awp_mag_in": [("Angel Mag Reload Part 2 WAV", 0.70, 0.40, 1.10, 1, 0.9)],
+    "awp_cycle": [("Mosin Bolt Cycle WAV", 0.805, 0.05, 1.20, 1, 1)],
+    "cylinder_open": [("44 Magnum Open Cylinder", 0.245, 0.05, 0.55, 1, 0.8)],
+    "eject": [("44 Magnum Eject Empty Full", 0.145, 0, 0.42, 1, 0.7)],
+    "cartridge": [("44 Magnum Single Load", 0.205, 0.05, 0.38, 1, 0.7)],
+    "cylinder_shut": [("44 Magnum Close Cylinder", 0.12, 0, 0.34, 1, 1)],
+    "hammer": [("44 Magnum Cock Hammer", 0.115, 0, 0.30, 1, 1)],
+    "shell": [("Pump Shell Load WAV", 0.225, 0.05, 0.42, 1, 0.7)],
+    "pump": [("Pump Reload Full Fast WAV", 0.03, 0, 0.80, 1, 1)],
+    "break_open": [("Single Shot Reload Part 1 WAV", 0.265, 0.03, 0.56, 1, 0.9)],
+    "break_shell": [("Single Shotgun Load", 0.17, 0, 0.45, 1, 0.7)],
+    "break_shut": [("Single Shot Reload Part 2 WAV", 0.245, 0.03, 0.70, 1, 1)],
+    "cover_open": [("Single Shot Reload Part 1 WAV", 0.265, 0.03, 0.56, 0.9, 0.8)],
+    "belt": [("Mosin Top Load", 0.41, 0.20, 0.95, 1, 0.5)],
+    "cover_shut": [("Bipod Impact One Leg", 0.01, 0, 0.50, 1, 1)],
+    "cloth": [("noise/cloth", 0, 0, 0.22, 1, 0.22)],
 }
 OUT_, IN_, BACK, HOME = 0.24, 0.59, 0.78, 0.86  # moments of the reload animation (gen_gun_anim.py magazine_reload)
-MAGAZINE = [(OUT_, "mag_out"), (IN_, "mag_in")]
 RELOAD = {  # gun: (reload time in ms as in GunConfigs.cpp, [(moment 0..1, part)], pitch)
-    "glock17": (1250, [*MAGAZINE, (HOME, "slide_home")], 1.05),
-    "usp_s": (1400, [*MAGAZINE, (BACK, "slide_back"), (HOME, "slide_home")], 1.0),
-    "skorpion": (1600, [*MAGAZINE, (BACK, "slide_back"), (HOME, "slide_home")], 0.95),
-    "deagle": (2000, [(0.16, "cylinder_open"), (0.40, "shell"), (0.50, "shell"), (IN_, "shell"), (HOME, "cylinder_shut")], 0.95),
-    "ak47": (2250, [*MAGAZINE, (BACK, "charge_back"), (HOME, "charge_home")], 0.88),
-    "m4a4": (2000, [*MAGAZINE, (BACK, "charge_back"), (HOME, "charge_home")], 1.0),
-    "mdr": (2250, [*MAGAZINE, (BACK, "charge_back"), (HOME, "charge_home")], 0.94),
-    "m249": (4500, [(0.10, "cover_open"), (OUT_, "mag_out"), (0.40, "belt"), (IN_, "cover_shut"), (BACK, "charge_back"),
-                    (HOME, "charge_home")], 0.85),
-    "ump45": (2250, [*MAGAZINE, (BACK, "charge_back"), (HOME, "charge_home")], 1.05),
-    "p90": (2500, [*MAGAZINE, (BACK, "charge_back"), (HOME, "charge_home")], 1.1),
+    "glock17": (1250, [(OUT_, "pistol_out"), (IN_, "pistol_in"), (HOME, "slide_release")], 1.0),
+    "usp_s": (1400, [(OUT_, "pistol_out"), (IN_, "pistol_in"), (HOME, "slide_rack")], 0.94),
+    "skorpion": (1600, [(OUT_, "semi_out"), (IN_, "pistol_in"), (HOME, "semi_rack")], 1.06),
+    "deagle": (2000, [(0.14, "cylinder_open"), (0.28, "eject"), (0.44, "cartridge"), (0.54, "cartridge"), (0.64, "cartridge"),
+                      (HOME, "cylinder_shut")], 0.95),
+    "ak47": (2250, [(OUT_, "ak_out"), (IN_, "ak_in"), (HOME, "ak_rack")], 1.0),
+    "m4a4": (2000, [(OUT_, "ar_out"), (IN_, "ar_in"), (HOME, "ar_bolt")], 1.0),
+    "mdr": (2250, [(OUT_, "poly_out"), (IN_, "ar_in"), (HOME, "ar_charge")], 0.95),
+    "m249": (4500, [(0.10, "cover_open"), (OUT_, "bolt_mag_out"), (0.42, "belt"), (IN_, "cover_shut"), (HOME, "ar_charge")], 0.85),
+    "ump45": (2250, [(OUT_, "semi_out"), (IN_, "poly_in"), (HOME, "semi_rack")], 0.92),
+    "p90": (2500, [(OUT_, "poly_out"), (IN_, "poly_in"), (HOME, "ar_charge")], 1.1),
     "sg200": (2000, [*[(0.14 + (i + 0.55) * 0.62 / 6, "shell") for i in range(6)], (0.80, "pump")], 1.0),
-    "sawed_off": (2000, [(0.17, "break_open"), (0.48, "shell"), (0.64, "shell"), (0.82, "break_shut")], 0.95),
-    "ssg08": (2500, [*MAGAZINE, (BACK - 0.05, "bolt_open"), (HOME, "bolt_shut")], 1.0),
-    "awp": (3000, [*MAGAZINE, (BACK - 0.05, "bolt_open"), (HOME, "bolt_shut")], 0.88),
+    "sawed_off": (2000, [(0.17, "break_open"), (0.48, "break_shell"), (0.64, "break_shell"), (0.82, "break_shut")], 0.95),
+    "ssg08": (2500, [(OUT_, "bolt_mag_out"), (IN_ - 0.05, "bolt_mag_in"), (HOME, "bolt_cycle")], 1.0),
+    "awp": (3000, [(OUT_, "awp_mag_out"), (IN_ - 0.05, "awp_mag_in"), (HOME, "awp_cycle")], 0.97),
 }
 RAISE = {  # shared by guns of a kind (sound_definitions.json): ([(seconds, part)], pitch, length)
-    "glock17": ([(0, "cloth"), (0.10, "slide_home")], 1.1, 0.40),
-    "deagle": ([(0, "cloth"), (0.10, "hammer"), (0.20, "cylinder_shut")], 1.0, 0.55),
-    "p90": ([(0, "cloth"), (0.08, "handling"), (0.28, "slide_home")], 1.05, 0.60),
-    "m4a4": ([(0, "cloth"), (0.10, "handling"), (0.36, "charge_home")], 1.05, 0.70),
-    "ak47": ([(0, "cloth"), (0.10, "handling"), (0.36, "charge_home")], 0.9, 0.70),
-    "sg200": ([(0, "cloth"), (0.12, "handling"), (0.40, "pump")], 1.0, 0.90),
-    "awp": ([(0, "cloth"), (0.12, "handling"), (0.42, "bolt_shut")], 0.92, 0.90),
+    "glock17": ([(0, "cloth"), (0.14, "slide_release")], 1.0, 0.45),
+    "deagle": ([(0, "cloth"), (0.20, "hammer")], 0.95, 0.45),
+    "p90": ([(0, "cloth"), (0.24, "poly_out")], 1.05, 0.55),
+    "m4a4": ([(0, "cloth"), (0.22, "ar_bolt")], 1.0, 0.75),
+    "ak47": ([(0, "cloth"), (0.44, "ak_rack")], 1.05, 0.95),
+    "sg200": ([(0, "cloth"), (0.18, "pump")], 1.0, 0.95),
+    "awp": ([(0, "cloth"), (0.74, "bolt_cycle")], 1.0, 1.05),
 }
+
+# ---- everything else ------------------------------------------------------------------------------------------------
+# Bands in Hz and the share of each in dB, for explosions:
+BANDS = (30, 80, 160, 400, 1000, 2500, 6000, 12000, 20000)
+SHARP = (-9.5, -7.5, -9, -9.5, -8, -7, -8, -14)
 BLAST = (-7, -5.5, -7, -9, -9, -9, -11.5, -19)
 BIG_BLAST = (-5, -4.5, -7, -10, -11, -12, -15, -23)
 
@@ -129,10 +135,10 @@ def take(name, start, length, speed=1.0):
     return np.interp(start * RATE + np.arange(int(length * RATE)) * speed, np.arange(len(source)), source, left=0.0, right=0.0)
 
 
-def onset(name, near):
-    """First sample of the shot whose time is given to within a few hundredths of a second."""
-    first = int(max(0, near - 0.05) * RATE)
-    x = np.abs(recording(name)[first:first + int(0.12 * RATE)])
+def onset(name, near=None):
+    """First sample of the shot, or of the one at `near`, given to within a few hundredths of a second."""
+    first = int(max(0, near - 0.05) * RATE) if near else 0
+    x = np.abs(recording(name)[first:first + int(0.12 * RATE)] if near else recording(name))
     return (first + int(np.argmax(x > 0.1 * x.max()))) / RATE - 0.0005
 
 
@@ -164,11 +170,11 @@ def even(x, release):
 
 
 def tame(x):
-    """Lowers single peaks after the blast (a casing, one hard echo), which would be heard as a second click."""
+    """Lowers single peaks after the blast (the bolt, one hard echo), which would be heard as a second shot."""
     e, step = envelope(x, 0.004), int(0.002 * RATE)
     blocks = np.array([e[i:i + step].max() for i in range(0, len(e), step)])
     usual = np.array([np.median(blocks[max(0, i - 15):i + 16]) for i in range(len(blocks))])
-    gain = np.minimum(1, 1.5 * usual / np.maximum(blocks, 1e-9))
+    gain = np.minimum(1, 1.2 * usual / np.maximum(blocks, 1e-9))
     gain[:15] = 1  # the blast itself
     gain = np.array([gain[max(0, i - 1):i + 2].min() for i in range(len(gain))])
     return x * np.interp(np.arange(len(x)), (np.arange(len(gain)) + 0.5) * step, gain)
@@ -234,33 +240,35 @@ def unit(x):
     return x / np.abs(x).max()
 
 
-def shot(near, start, far, far_start, speed, far_level, low, fall, length, bands, loud):
-    t = np.arange(int(length * RATE)) / RATE
-    x = unit(compress(take("firearms/" + near, onset("firearms/" + near, start), length, speed), 2.6) * 10 ** (-t / 0.08))
-    # Only the echoes, which start 60 to 100 ms after the shot: moved right behind the blast they fill the gap that would
-    # otherwise be heard as a second shot.
-    space = even(take("firearms/" + far, onset("firearms/" + far, far_start) + ECHO, length, speed), 0.04)
-    x += far_level * unit(space * 10 ** (-t / fall)) * np.minimum(t / 0.006, 1)
-    # the crack: a few milliseconds of the highest frequencies, which decide how sharp the shot sounds
-    x += 0.5 * unit(band(NOISE.standard_normal(len(t)), 3000, 16000)) * np.exp(-t / 0.006)
-    x += low[1] * thump(length, low[0], 0.035)
-    return finish(tame(match(x, bands)), loud)
+def tone_shape(x):
+    """A little more punch and crack, a little less of the range that sounds muffled."""
+    f = np.log2(np.maximum(np.fft.rfftfreq(2 * len(x), 1 / RATE), 1))
+    at = lambda hz: f - np.log2(hz)
+    gain = 3 / (1 + np.exp(4 * at(110))) - 2.5 * np.exp(-(at(400) / 1.1) ** 2) + 2 / (1 + np.exp(-3 * at(2800)))
+    return np.fft.irfft(np.fft.rfft(x, 2 * len(x)) * 10 ** (gain / 20))[:len(x)]
+
+
+def shot(gun, variant):
+    layers, length, loud = FIRE[gun]
+    x = np.zeros(int(length * RATE))
+    for name, speed, level in layers:
+        x += level * unit(take(N + name, onset(N + name), length, speed * variant))
+    if gun == "usp_s":  # the silencer keeps the crack in
+        return finish(band(x, 120, 4500), loud, 0.8)
+    return finish(tame(tone_shape(x)), loud, 0.8)
 
 
 def assemble(length, parts, pitch, loud, fade=0.12):
     x = np.zeros(int(length * RATE))
     for at, part in parts:
-        for offset, name, start, piece_length, speed, level in PARTS[part]:
-            piece = take(name, max(0, start - 0.003), piece_length / pitch, speed * pitch)
-            piece = unit(piece) if not name.startswith("noise/") else piece / 0.25
+        for name, moment, start, end, speed, level in PARTS[part]:
+            speed *= pitch
+            piece = take(name if "/" in name else N + name, start, (end - start) / speed, speed)
+            piece = unit(piece) if "/" not in name else piece / 0.25
             n = len(piece) // 3
             piece[-n:] *= np.linspace(1, 0, n)
             piece[:48] *= np.linspace(0, 1, 48)
-            if name.startswith("kenney/"):  # only the knock: these plates ring on at one pitch, like a small bell
-                piece *= np.exp(-np.arange(len(piece)) / RATE / 0.009)
-            if name.startswith("sse/"):
-                piece = air(band(piece, 150, 20000), 0.12)
-            add(x, at + offset / pitch, piece, level)
+            add(x, max(0, at - (moment - start) / speed), piece, level)
     return finish(x, loud, fade)
 
 
@@ -288,7 +296,7 @@ def explosion(length, crack, body, pitch, fall, bands, loud, debris=None):
 def flash_explode():
     length = 1.6
     t = np.arange(int(length * RATE)) / RATE
-    x = explosion(length, ("D_32P", 0.704, 0.8), ("exp-sharp", 0.045, 1.5), 90, 0.25, SNIPER, -11)
+    x = explosion(length, ("D_32P", 0.704, 0.8), ("exp-sharp", 0.045, 1.5), 90, 0.25, SHARP, -11)
     ring = np.sin(2 * np.pi * 3150 * t) + 0.5 * np.sin(2 * np.pi * 6310 * t)
     return x + 0.03 * ring * np.minimum(t / 0.05, 1) * np.exp(-t / 0.5) * np.minimum((length - t) / 0.2, 1)
 
@@ -388,10 +396,7 @@ def announce(name):
 
 
 def empty():
-    x = np.zeros(int(0.22 * RATE))
-    add(x, 0, air(unit(take("sse/g-hammer", 20.395, 0.12)), 0.12), 1.0)
-    add(x, 0.002, unit(take(K + "metal_light_004", 0, 0.12, 1.5)), 0.25)
-    return finish(x, -17, 0.4)
+    return finish(take(N + "9mm Pistol Dry Fire", 0, 0.28), -17, 0.4)
 
 
 SOUNDS = {
@@ -416,9 +421,9 @@ SOUNDS = {
     "c4/c4_defused": lambda: announce("defused"),
     "game/30_sec_left": lambda: announce("thirty"),
 }
-for _gun, (_near, _starts, *_rest) in FIRE.items():
-    for _i, _start in enumerate(_starts):  # one file per recorded shot; the client picks one at random
-        SOUNDS[f"gun/fire/{_gun}" + (f"_{_i + 1}" if _i else "")] = lambda a=(_near, _start, *_rest): shot(*a)
+for _gun in FIRE:
+    for _i, _speed in enumerate(VARIANTS):
+        SOUNDS[f"gun/fire/{_gun}" + (f"_{_i + 1}" if _i else "")] = lambda gun=_gun, speed=_speed: shot(gun, speed)
 for _gun, (_ms, _parts, _pitch) in RELOAD.items():
     SOUNDS[f"gun/reload/{_gun}"] = lambda ms=_ms, parts=_parts, pitch=_pitch: assemble(
         ms / 1000 + 0.1, [(m * ms / 1000, p) for m, p in parts], pitch, -16)

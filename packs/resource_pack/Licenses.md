@@ -42,12 +42,17 @@
 
 All sounds are cut, mixed and processed by tools/rp/gen_sounds.py; tools/rp/source/README.md lists the recordings used.
 
-- **The Free Firearm Sound Library** (gunshots, explosions)
+- **Snake's Authentic Gun Sounds**, **Snake's SECOND Authentic Gun Sounds Pack** (all gun sounds, edited)
+  - Source: https://f8studios.itch.io/snakes-authentic-gun-sounds , https://f8studios.itch.io/snakes-second-authentic-gun-sounds-pack
+  - Author: SnakeF8 (F8 Studios)
+  - License: free, also for commercial use, credit not needed, may be edited (stated on both pages)
+
+- **The Free Firearm Sound Library** (explosions)
   - Source: https://opengameart.org/content/the-free-firearm-sound-library
   - Authors: Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (Still North Media)
   - License: CC0 1.0 (public domain)
 
-- **SSE Library** (GUNS, EXPLOSIONS, AIR, MECHANICAL, CHAINS: reloading, explosions, gas, metal)
+- **SSE Library** (GUNS, EXPLOSIONS, AIR, MECHANICAL, CHAINS: explosions, gas, metal)
   - Source: https://archive.org/details/SSE_Library_GUNS (the other parts have the same address with their own name)
   - Recordings: Sunset Editorial / USC Cinema, digitized tapes provided by Craig Smith; uploaded by Jason Scott
   - License: CC0 1.0 (public domain), as stated on those pages

@@ -26,39 +26,39 @@ M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與�
 資源包的所有音效都由這個腳本從下列免費素材剪輯、混合或直接合成（C4 的嗶聲、火焰、布料與揮動聲）。素材沒有放進儲存庫，重新產生時請依下列檔名放在同一個資料夾：
 
 ```
-<資料夾>/firearms/  槍聲            <資料夾>/kenney/  金屬與按鍵聲
-<資料夾>/sse/       機械、爆炸、氣體  <資料夾>/voice/   語音
+<資料夾>/snake/      槍聲與換彈      <資料夾>/kenney/  金屬與按鍵聲
+<資料夾>/firearms/   爆炸的衝擊聲    <資料夾>/voice/   語音
+<資料夾>/sse/        機械、爆炸、氣體
 ```
 
-### `firearms/`：槍聲與爆炸的衝擊聲
+### `snake/`：所有槍的開槍、換彈、掏槍與空槍聲
+
+- 名稱：Snake's Authentic Gun Sounds（第一包）、Snake's SECOND Authentic Gun Sounds Pack（第二包）
+- 作者：SnakeF8（F8 Studios）
+- 來源：https://f8studios.itch.io/snakes-authentic-gun-sounds 、https://f8studios.itch.io/snakes-second-authentic-gun-sounds-pack （免費，需手動下載）
+- 授權：兩個頁面都寫明可用於商業用途、不需署名、可直接使用或修改；作者另在第二包的留言中表示是公眾領域
+- 把兩個 zip 裡 `WAV` 資料夾的檔案複製到 `snake/`，檔名不變。使用的檔案見腳本中的 `FIRE`、`PARTS` 與 `empty()`
+
+| 槍聲錄音 | 用於 |
+|---|---|
+| `9mm Single` | Glock17、Skorpion、UMP45、P90、Deagle |
+| `22LR Single WAV` | USP-S、Skorpion、P90 |
+| `556 Single WAV` | M4A4、M249、MDR |
+| `762x39 Single WAV` | AK47 |
+| `762x54r Single WAV` | AWP |
+| `308 Single` | SSG 08、MDR、Deagle、AWP |
+| `20 Gauge Single` | SG200、Sawed-off |
+
+### `firearms/`：爆炸的衝擊聲
 
 - 名稱：The Free Firearm Sound Library（Prepared SFX Library，2014 年）
 - 作者：Ben Jaszczak、Brian Nelson、Kevin Heras、Matthew Nanney（Still North Media）
 - 來源：https://opengameart.org/content/the-free-firearm-sound-library ；下載自作者的 [MediaFire 資料夾](https://www.mediafire.com/folder/p3uh49jhsrm8e)
 - 授權：CC0 1.0（公眾領域），https://creativecommons.org/publicdomain/zero/1.0/
 
-檔名是錄音編號加 `.wav`：
+檔名是錄音編號加 `.wav`：破片手雷使用 `O_21P`（Benelli Nova），C4 爆炸使用 `N_30P`（Mossberg），閃光彈使用 `D_32P`（AR-15）。
 
-| 槍 | 近距離錄音 | 遠距離錄音（回音） | 錄音的槍 |
-|---|---|---|---|
-| Glock17 | `X_39P` | `X_31P` | Walther PPQ（9 mm） |
-| USP-S | `R_35P` | `X_31P` | Ruger Mark III（.22）、Walther PPQ（9 mm） |
-| Skorpion | `F_47P` | `F_41P` | Bersa（.380） |
-| Deagle | `A_42P` | `I_17P` | M1911（.45）、Marlin 336（.30-30） |
-| AK47 | `C_28P` | `C_31P` | AK-47 |
-| M4A4 | `D_32P` | `D_24P` | AR-15（5.56 mm） |
-| MDR | `T_27P` | `T_17P` | Savage Model 10（.300 AAC Blackout） |
-| M249 | `C_28P` | `D_24P` | AK-47、AR-15（5.56 mm） |
-| UMP45 | `A_42P` | `A_34P` | M1911（.45） |
-| P90 | `P_30P` | `G_20P` | PPSh、Carl Gustav M45（衝鋒槍） |
-| SG200 | `N_30P` | `N_26P` | Mossberg（12 gauge） |
-| Sawed-off | `O_21P` | `O_17P` | Benelli Nova（12 gauge） |
-| SSG 08 | `W_29P` | `W_24P` | Tikka T3（.30-06） |
-| AWP | `M_21P` | `M_26P` | Mosin-Nagant |
-
-破片手雷另外使用 `O_21P`，C4 爆炸使用 `N_30P`，閃光彈使用 `D_32P`。
-
-### `sse/`：換彈、掏槍、爆炸、煙霧
+### `sse/`：爆炸、煙霧、拆除 C4、投擲物拉環
 
 - 名稱：SSE Library（電影音效錄音帶的數位化，錄音來自 Sunset Editorial／USC，由 Craig Smith 提供）
 - 來源：`https://archive.org/details/SSE_Library_<分類>`，例如 https://archive.org/details/SSE_Library_GUNS（上傳者 Jason Scott）
@@ -74,11 +74,6 @@ M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與�
 | `lock` | MECHANICAL | `LOCK/MECHLock_Lock opens; could be door; gun or other small_CS_USC.wav` |
 | `chain` | CHAINS | `MOVEMENT/CHAINMvmt_Rattling chains or spurs; high metal clinks_CS_USC.wav` |
 | `g-hammer` | GUNS | `MECHANISM/GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.wav` |
-| `g-cock` | GUNS | `MECHANISM/GUNMech_Cocking a rifle; indoors_CS_USC.wav` |
-| `g-bolt` | GUNS | `MECHANISM/GUNMech_Cocking bolt action rifle; indoors_CS_USC.wav` |
-| `g-shotgun` | GUNS | `MECHANISM/GUNMech_Loading shotgun; indoors_CS_USC.wav` |
-| `g-revolver` | GUNS | `MECHANISM/GUNMech_Pistol revolvers spins and fires without_CS_USC.wav` |
-| `g-slide` | GUNS | `MECHANISM/GUNMech_Slide breech pistol; indoors_CS_USC.wav` |
 
 ### `kenney/`：金屬撞擊、玻璃、按鍵
 
