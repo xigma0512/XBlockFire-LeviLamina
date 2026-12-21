@@ -63,7 +63,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"shop.card.selected", "使用中"},
         {"shop.card.free", "免費"},
         {"shop.deathmatch.header", "§7點選要使用的武器"},
-        {"shop.error.prefix", "%1"},
         {"shop.error.no_points", "裝備點數不足"},
         {"shop.error.item_limit_reached", "已達到該裝備上限"},
         {"shop.error.throwable_total_limit_reached", "已達到投擲物總上限"},

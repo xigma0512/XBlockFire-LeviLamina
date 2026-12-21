@@ -26,7 +26,6 @@ void FragmentationHandler::execute() {
         .radius        = FRAGMENTATION_EXPLOSION_RADIUS,
         .minDamage     = FRAGMENTATION_MIN_DAMAGE,
         .maxDamage     = FRAGMENTATION_MAX_DAMAGE,
-        .source        = entityId(),
         .sourcePlayer  = ownerId, // PORT-FIX: credit the thrower (the original passed no source: no kill feed)
         .weapon        = "fragmentation",
         .particleType  = "minecraft:huge_explosion_emitter",

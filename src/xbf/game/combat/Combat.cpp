@@ -2,7 +2,6 @@
 
 #include "xbf/game/combat/weapon/actors/item/GunActors.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
-#include "xbf/game/combat/weapon/systems/bullet/BulletSystem.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeBounce.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
@@ -40,7 +39,6 @@ void init() {
         if (actor && actor->hasComponent(ComponentId::Gun)) setLockMode(item, ItemLockMode::None);
     };
 
-    BulletSystem::init();
     GrenadeBounce::init();
     GrenadeSystem::init();
     FlashGlow::init();
@@ -64,7 +62,6 @@ void shutdown() {
     FlashGlow::shutdown();
     GrenadeSystem::shutdown();
     GrenadeBounce::shutdown();
-    BulletSystem::shutdown();
     hotbarWeaponHooks() = {};
     ActorManager::shutdown();
 }

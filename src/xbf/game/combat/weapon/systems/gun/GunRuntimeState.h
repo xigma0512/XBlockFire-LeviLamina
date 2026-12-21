@@ -48,16 +48,13 @@ public:
 
     // Reload
     void                         setReloadSession(PlayerId playerId, ReloadSession session);
-    std::optional<ReloadSession> getReloadSession(PlayerId playerId);
-    bool                         hasReloadSession(PlayerId playerId);
     std::optional<ReloadSession> cancelReload(PlayerId playerId);
     std::optional<ReloadSession> completeReload(PlayerId playerId);
 
     // Raise
-    void               setRaiseDuration(PlayerId playerId, int duration);
-    std::optional<int> getRaiseDuration(PlayerId playerId);
-    bool               isRaiseComplete(PlayerId playerId, int remainingCooldown);
-    void               clearRaiseDuration(PlayerId playerId);
+    void setRaiseDuration(PlayerId playerId, int duration);
+    bool isRaiseComplete(PlayerId playerId, int remainingCooldown);
+    void clearRaiseDuration(PlayerId playerId);
 
     // State control
     void cleanupPlayer(PlayerId playerId);

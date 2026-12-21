@@ -29,8 +29,6 @@ void Scheduler::clearRun(TaskId id) {
     if (id != kNoTask) mTasks.erase(id);
 }
 
-bool Scheduler::isActive(TaskId id) const { return mTasks.contains(id); }
-
 void Scheduler::tick() {
     ++mTick;
     std::vector<TaskId> due;

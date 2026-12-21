@@ -3,12 +3,11 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/player/TeamEnum.h"
-#include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Variable.h"
 
+#include <optional>
 #include <string>
 #include <utility>
-#include <variant>
 #include <vector>
 
 namespace xbf::game::PhaseHelpers {
@@ -20,15 +19,6 @@ inline void shufflePlayers(std::vector<Player*>& players) {
         if (j >= i) j = i - 1;
         std::swap(players[i - 1], players[j]);
     }
-}
-
-// Template-literal rendering of `variable(key)`: "undefined" when the key was never set.
-inline std::string jsVariableText(std::string const& key) {
-    auto v = variable(key);
-    if (!v) return "undefined";
-    if (auto const* d = std::get_if<double>(&*v)) return Lang::detail::numberToString(*d);
-    if (auto const* b = std::get_if<bool>(&*v)) return *b ? "true" : "false";
-    return std::get<std::string>(*v);
 }
 
 // `variable(key) as TeamEnum` compared against Attacker/Defender: nullopt for anything else / unset.

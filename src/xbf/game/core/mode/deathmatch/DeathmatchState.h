@@ -3,7 +3,6 @@
 #include "xbf/api/Server.h"
 #include "xbf/game/player/TeamEnum.h"
 
-#include <string>
 #include <vector>
 
 namespace xbf::game {
@@ -26,9 +25,6 @@ TeamEnum getWinner();
 
 bool isSuddenDeath();
 void startSuddenDeath();
-
-int getKills(std::string const& playerName);
-int getDeaths(std::string const& playerName);
 
 } // namespace DeathmatchState
 

@@ -20,13 +20,6 @@ int ThrowableMap::get(std::string const& productId) const {
     return 0;
 }
 
-bool ThrowableMap::has(std::string const& productId) const {
-    for (auto const& entry : mEntries) {
-        if (entry.first == productId) return true;
-    }
-    return false;
-}
-
 void ThrowableMap::set(std::string const& productId, int amount) {
     for (auto& entry : mEntries) {
         if (entry.first == productId) {
@@ -132,11 +125,7 @@ void initialize(Player& player) {
     loadouts()[idOf(player)] = std::move(loadout);
 }
 
-void initializePlayer(Player& player) { initialize(player); }
-
 void remove(PlayerId id) { loadouts().erase(id); }
-
-void removePlayer(PlayerId id) { remove(id); }
 
 PlayerLoadout& getLoadout(Player& player) {
     auto it = loadouts().find(idOf(player));
@@ -195,35 +184,6 @@ void removeThrowable(Player& player, std::string const& productId) {
 void clearThrowables(Player& player) {
     getLoadout(player).throwables.clear();
     applyHotbar(player);
-}
-
-LoadoutDescription describeLoadout(Player& player) {
-    auto& loadout = getLoadout(player);
-
-    LoadoutDescription out;
-    if (loadout.primary) {
-        auto const* p = ShopCatalogLookup::getProduct(*loadout.primary);
-        // `getProduct(...)?.name` is undefined (rendered "undefined") for an unknown id.
-        out.primary = p ? p->name : "undefined";
-    } else {
-        out.primary = "無";
-    }
-    {
-        auto const* p = ShopCatalogLookup::getProduct(loadout.secondary);
-        out.secondary = p ? p->name : "Glock17";
-    }
-    {
-        auto const* p = ShopCatalogLookup::getArmorProduct(loadout.armorTier);
-        out.armor = p ? p->name : "無護甲";
-    }
-    std::string joined;
-    for (auto const& [productId, amount] : loadout.throwables.entries()) {
-        auto const* p = ShopCatalogLookup::getProduct(productId);
-        if (!joined.empty()) joined += ", ";
-        joined += (p ? p->name : productId) + " x" + std::to_string(amount);
-    }
-    out.throwables = joined.empty() ? "None" : joined;
-    return out;
 }
 
 ItemShopProduct const* requireItemProduct(std::string const& productId, ShopCategoryId category) {

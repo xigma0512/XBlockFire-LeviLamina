@@ -60,10 +60,6 @@ void GunRuntimeState::setReloadSession(PlayerId playerId, ReloadSession session)
     get(playerId).reloadSession = std::move(session);
 }
 
-std::optional<ReloadSession> GunRuntimeState::getReloadSession(PlayerId playerId) { return get(playerId).reloadSession; }
-
-bool GunRuntimeState::hasReloadSession(PlayerId playerId) { return get(playerId).reloadSession.has_value(); }
-
 std::optional<ReloadSession> GunRuntimeState::cancelReload(PlayerId playerId) {
     auto& state = get(playerId);
     if (!state.reloadSession) return std::nullopt;
@@ -88,8 +84,6 @@ std::optional<ReloadSession> GunRuntimeState::completeReload(PlayerId playerId) 
 
 // Raise
 void GunRuntimeState::setRaiseDuration(PlayerId playerId, int duration) { get(playerId).raiseDuration = duration; }
-
-std::optional<int> GunRuntimeState::getRaiseDuration(PlayerId playerId) { return get(playerId).raiseDuration; }
 
 bool GunRuntimeState::isRaiseComplete(PlayerId playerId, int remainingCooldown) {
     auto& state = get(playerId);

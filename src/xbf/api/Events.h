@@ -39,15 +39,11 @@ Signal<Player&, ItemStack const&, int>& itemCompleteUse();
 
 // afterEvents.playerSpawn with initialSpawn == true (player fully joined the world).
 Signal<Player&>& playerJoin();
-// Player respawned after death (playerSpawn with initialSpawn == false).
-Signal<Player&>& playerRespawn();
 // beforeEvents.playerLeave — the Player is still valid during the callback.
 Signal<Player&>& playerLeave();
 
 // afterEvents.entityDie for players. killer = damaging entity (may be nullptr).
 Signal<Player&, Actor*>& playerDie();
-// afterEvents.entityDie for non-player mobs.
-Signal<Actor&, Actor*>& mobDie();
 
 // afterEvents.entityHurt — fires only when damage was actually applied.
 // attacker = damaging entity (nullptr for environmental damage).

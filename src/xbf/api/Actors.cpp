@@ -230,11 +230,6 @@ bool applyDamage(Actor& target, float amount, DamageCause cause, Actor* attacker
 
 void kill(Actor& actor) { actor.kill(); }
 
-float movementSpeed(Actor const& actor) {
-    auto* a = attr(actor, SharedAttributes::MOVEMENT_SPEED());
-    return a ? a->mCurrentValue : 0.1f;
-}
-
 float defaultMovementSpeed(Actor const& actor) {
     auto* a = attr(actor, SharedAttributes::MOVEMENT_SPEED());
     return a ? a->mDefaultValue : 0.1f;
@@ -279,11 +274,8 @@ void removeEffect(Actor& actor, std::string const& name) {
     if (id >= 0) actor.removeEffect(id);
 }
 
-void clearEffects(Actor& actor) { actor.removeAllEffects(); }
-
 // ---- player ---------------------------------------------------------------------
-void     setGameMode(Player& player, GameMode mode) { player.setPlayerGameType(static_cast<GameType>((int)mode)); }
-GameMode gameModeOf(Player const& player) { return static_cast<GameMode>((int)player.getPlayerGameType()); }
+void setGameMode(Player& player, GameMode mode) { player.setPlayerGameType(static_cast<GameType>((int)mode)); }
 
 void resetLevel(Player& player) { player.resetPlayerLevel(); }
 void addLevels(Player& player, int levels) { player.addLevels(levels); }
@@ -297,11 +289,6 @@ int levelOf(Player const& player) {
 int totalXp(Player& player) {
     int lvl = levelOf(player);
     return (int)Player::getXpNeededForLevelRange(0, lvl) + player.getXpEarnedAtCurrentLevel();
-}
-
-float hungerOf(Player const& player) {
-    auto* a = attr(player, Player::HUNGER());
-    return a ? a->mCurrentValue : 20.0f;
 }
 
 void setFood(Player& player, float hunger, float saturation) {

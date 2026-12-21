@@ -20,11 +20,10 @@ using LoadoutError = std::optional<std::string>;
 // a key to the end after delete + set).
 class ThrowableMap {
 public:
-    [[nodiscard]] int  get(std::string const& productId) const; // 0 when absent
-    [[nodiscard]] bool has(std::string const& productId) const;
-    void               set(std::string const& productId, int amount);
-    void               erase(std::string const& productId);
-    void               clear() { mEntries.clear(); }
+    [[nodiscard]] int get(std::string const& productId) const; // 0 when absent
+    void              set(std::string const& productId, int amount);
+    void              erase(std::string const& productId);
+    void              clear() { mEntries.clear(); }
 
     [[nodiscard]] std::vector<std::pair<std::string, int>> const& entries() const { return mEntries; }
     [[nodiscard]] bool                                            empty() const { return mEntries.empty(); }
@@ -40,13 +39,6 @@ struct PlayerLoadout {
     ThrowableMap               throwables;
 };
 
-struct LoadoutDescription {
-    std::string primary;
-    std::string secondary;
-    std::string armor;
-    std::string throwables;
-};
-
 // modules/core/LoadoutManager.ts. Keyed by PlayerId (the original keyed by Player object identity, so a rejoining
 // player got a fresh loadout: the entry is dropped on playerLeave to keep that).
 namespace LoadoutManager {
@@ -56,9 +48,7 @@ void init();
 void shutdown();
 
 void initialize(Player& player);
-void initializePlayer(Player& player);
 void remove(PlayerId id);
-void removePlayer(PlayerId id);
 
 // Lazily creates the default loadout. The reference stays valid until the entry is removed.
 PlayerLoadout& getLoadout(Player& player);
@@ -73,8 +63,6 @@ bool isProductSelected(Player& player, ShopProduct const& product);
 void clearPrimary(Player& player);
 void removeThrowable(Player& player, std::string const& productId);
 void clearThrowables(Player& player);
-
-LoadoutDescription describeLoadout(Player& player);
 
 // nullptr (and a LoadoutError key via the setters) when the product is missing or of another category.
 ItemShopProduct const* requireItemProduct(std::string const& productId, ShopCategoryId category);

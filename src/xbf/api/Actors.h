@@ -86,7 +86,6 @@ bool applyDamage(Actor& target, float amount, DamageCause cause = DamageCause::O
 void kill(Actor& actor);
 
 // ---- movement speed attribute (Script getComponent('movement')) --------------
-[[nodiscard]] float movementSpeed(Actor const& actor);
 [[nodiscard]] float defaultMovementSpeed(Actor const& actor);
 void                setMovementSpeed(Actor& actor, float value);
 
@@ -94,12 +93,10 @@ void                setMovementSpeed(Actor& actor, float value);
 // name: Script effect id without namespace ("slowness", "regeneration", "saturation", "blindness", ...).
 void addEffect(Actor& actor, std::string const& name, int durationTicks, int amplifier = 0, bool showParticles = true);
 void removeEffect(Actor& actor, std::string const& name);
-void clearEffects(Actor& actor);
 
 // ---- player only -------------------------------------------------------------
 enum class GameMode { Survival = 0, Creative = 1, Adventure = 2, Spectator = 6 };
-void                   setGameMode(Player& player, GameMode mode);
-[[nodiscard]] GameMode gameModeOf(Player const& player);
+void setGameMode(Player& player, GameMode mode);
 // XP (Script player.resetLevel / addLevels / addExperience / level / getTotalXp).
 void              resetLevel(Player& player);
 void              addLevels(Player& player, int levels);
@@ -108,7 +105,6 @@ void              addExperience(Player& player, int xp);
 [[nodiscard]] int totalXp(Player& player);
 // Food bar (0..20) and saturation; clears the exhaustion. Does nothing when the player already has these values.
 void setFood(Player& player, float hunger, float saturation);
-[[nodiscard]] float hungerOf(Player const& player);
 // inputpermission set <player> movement|lateral_movement|camera|... enabled|disabled
 void setInputPermission(Player& player, std::string const& permission, bool enabled);
 

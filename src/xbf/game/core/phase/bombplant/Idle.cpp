@@ -23,7 +23,7 @@ constexpr const char* WAITING_COUNTDOWN_CANCEL_SOUND_ID = "block.false_permissio
 
 void initializePlayers() {
     for (auto* player : MemberManager::getPlayers()) {
-        LoadoutManager::initializePlayer(*player);
+        LoadoutManager::initialize(*player);
         HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn());
     }
 

@@ -163,7 +163,6 @@ bool onPlayerDrop(Player& player, ItemStack const& item) {
                 if (isEmpty(getSlot(*p, s))) target = s;
             if (target < 0) return; // no room at all (cannot happen with a 36-slot inventory holding < 36 items)
             setSlot(*p, target, copy);
-            refreshInventory(*p);
         }
         // Q also interrupts: stop full-auto fire, disarm a scoped AWP (a later release must not fire), end the item
         // use, and stop the client predicting a shot for the gun that is about to reload.

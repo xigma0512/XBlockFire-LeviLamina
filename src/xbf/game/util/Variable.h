@@ -11,7 +11,6 @@ namespace xbf::game {
 using VarValue = std::variant<double, bool, std::string>;
 
 std::optional<VarValue> variable(std::string const& name);
-void                    clearVariable(std::string const& name);
 void                    resetVariables();
 
 void setVariable(std::string const& name, bool value);

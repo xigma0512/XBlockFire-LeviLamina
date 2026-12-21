@@ -17,7 +17,7 @@ constexpr const char* WAITING_COUNTDOWN_START_SOUND_ID  = "random.toast";
 constexpr const char* WAITING_COUNTDOWN_CANCEL_SOUND_ID = "block.false_permissions";
 
 void initializePlayers() {
-    for (auto* player : MemberManager::getPlayers()) LoadoutManager::initializePlayer(*player);
+    for (auto* player : MemberManager::getPlayers()) LoadoutManager::initialize(*player);
 }
 
 void initializeVariables() { DeathmatchState::reset(MemberManager::getPlayers()); }

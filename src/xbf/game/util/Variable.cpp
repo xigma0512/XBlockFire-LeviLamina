@@ -17,7 +17,6 @@ std::optional<VarValue> variable(std::string const& name) {
     return it->second;
 }
 
-void clearVariable(std::string const& name) { store().erase(name); }
 void resetVariables() { store().clear(); }
 
 void setVariable(std::string const& name, bool value) { store()[name] = value; }
