@@ -107,8 +107,9 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"menu.bot.add", "新增機器人"},
         {"menu.bot.clear", "全部移除"},
 
-        {"menu.debug.body", "在比賽外取得武器來測試，備彈無限。\n主武器與手槍各帶一把，比賽開始時會收回。"},
+        {"menu.debug.body", "在比賽外取得武器來測試，備彈無限。\n主武器與手槍各帶一把，比賽開始時會收回。\n標示「模型預覽」的新槍還不能開火。"},
         {"menu.debug.give", "取得"},
+        {"menu.debug.preview", "模型預覽"},
         {"menu.debug.clear", "收回武器"},
         {"menu.debug.clear.sub", "清除測試武器"},
 
