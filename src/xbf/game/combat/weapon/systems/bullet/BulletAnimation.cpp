@@ -6,6 +6,7 @@
 #include "xbf/api/Output.h"
 
 #include <cmath>
+#include <vector>
 
 namespace xbf::game::BulletAnimation {
 
@@ -16,7 +17,10 @@ struct GunOffset {
     double forward;
 };
 constexpr GunOffset GUN_OFFSET = {-0.45, 0.1, 1.5};
-constexpr double    STEP       = 0.5;
+
+// One particle packet draws a piece of the line of at most this length, instead of one dot. The particle puts 20 dots at
+// random places along (dx, dy, dz).
+constexpr double MAX_SEGMENT = 10;
 
 Vec3 getOffsetLocation(Player& player, GunOffset const& offset) {
     Vec3 viewDir = viewDirection(player);
@@ -42,35 +46,31 @@ Vec3 getOffsetLocation(Player& player, GunOffset const& offset) {
     );
 }
 
-void renderTraceLine(Player& viewer, Vec3 const& start, Vec3 const& end) {
+void renderTraceLine(std::vector<Player*> const& viewers, Vec3 const& start, Vec3 const& end) {
     double distance = math::distance(start, end);
-    if (distance == 0) return;
+    if (distance <= 0) return;
+    int  segments = (int)std::ceil(distance / MAX_SEGMENT);
+    Vec3 line     = math::scale(math::sub(end, start), 1.0 / segments);
 
-    double step  = STEP;
-    int    count = (int)std::floor(distance / step);
-
-    for (int i = 0; i <= count; ++i) {
-        Vec3 pos = math::lerp(start, end, (i * step) / distance);
-        // PORT-FIX: Dimension.spawnParticle is visible to everyone, which duplicated the tracer once per online
-        // player in the original. Send it to this viewer only (the intended per-viewer behaviour).
-        spawnParticleFor(viewer, "xblockfire:bullet_trajectory", pos);
+    for (int i = 0; i < segments; ++i) {
+        spawnParticleFor(
+            viewers,
+            "xblockfire:bullet_trajectory",
+            math::lerp(start, end, (double)i / segments),
+            {{"variable.dx", line.x}, {"variable.dy", line.y}, {"variable.dz", line.z}}
+        );
     }
 }
 
-void showTraceToViewer(Player& viewer, Player& shooter, Vec3 const& muzzlePos, Vec3 const& hitLocation) {
-    if (dimensionOf(viewer) != dimensionOf(shooter)) return; // PORT-FIX: see renderTraceLine
-    bool   isShooter = idOf(viewer) == idOf(shooter);
+void showTrace(Player& shooter, Vec3 const& muzzlePos, Vec3 const& hitLocation) {
+    // PORT-FIX: Dimension.spawnParticle is visible to everyone, which duplicated the tracer once per online player in
+    // the original. Everybody in the dimension gets it once; the shooter's own starts further from the camera.
+    auto others = playersInDimension(dimensionOf(shooter));
+    std::erase(others, &shooter);
+    renderTraceLine(others, muzzlePos, hitLocation);
+
     double totalDist = math::distance(muzzlePos, hitLocation);
-
-    Vec3 displayStart = muzzlePos;
-
-    if (isShooter) {
-        if (totalDist <= 2) return;
-        double lerpFactor = 2 / totalDist;
-        displayStart      = math::lerp(muzzlePos, hitLocation, lerpFactor);
-    }
-
-    renderTraceLine(viewer, displayStart, hitLocation);
+    if (totalDist > 2) renderTraceLine({&shooter}, math::lerp(muzzlePos, hitLocation, 2 / totalDist), hitLocation);
 }
 
 void spawnBulletHole(int dimId, BlockHit const& raycast) {
@@ -122,7 +122,7 @@ void spawnBulletEffects(Player& shooter, Vec3 const& hitLocation, std::optional<
 
     Vec3 muzzlePos = getOffsetLocation(shooter, GUN_OFFSET);
 
-    for (auto* viewer : allPlayers()) showTraceToViewer(*viewer, shooter, muzzlePos, hitLocation);
+    showTrace(shooter, muzzlePos, hitLocation);
 }
 
 } // namespace xbf::game::BulletAnimation

@@ -18,18 +18,6 @@
 
 namespace xbf {
 
-const char* faceName(BlockFace face) {
-    switch (face) {
-    case BlockFace::Down: return "Down";
-    case BlockFace::Up: return "Up";
-    case BlockFace::North: return "North";
-    case BlockFace::South: return "South";
-    case BlockFace::West: return "West";
-    case BlockFace::East: return "East";
-    }
-    return "Up";
-}
-
 std::optional<BlockHit> getBlockFromRay(int dimId, Vec3 const& origin, Vec3 const& direction, BlockRayOptions const& options) {
     auto* bs = blockSource(dimId);
     if (!bs) return std::nullopt;

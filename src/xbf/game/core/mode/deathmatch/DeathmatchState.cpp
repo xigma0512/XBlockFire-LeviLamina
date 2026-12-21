@@ -56,8 +56,4 @@ bool isSuddenDeath() { return variableBool(SUDDEN_DEATH, false); }
 
 void startSuddenDeath() { setVariable(SUDDEN_DEATH, true); }
 
-int getKills(std::string const& playerName) { return (int)variableNumber(killsKey(playerName), 0); }
-
-int getDeaths(std::string const& playerName) { return (int)variableNumber(deathsKey(playerName), 0); }
-
 } // namespace xbf::game::DeathmatchState

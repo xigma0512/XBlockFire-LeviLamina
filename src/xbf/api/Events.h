@@ -39,15 +39,11 @@ Signal<Player&, ItemStack const&, int>& itemCompleteUse();
 
 // afterEvents.playerSpawn with initialSpawn == true (player fully joined the world).
 Signal<Player&>& playerJoin();
-// Player respawned after death (playerSpawn with initialSpawn == false).
-Signal<Player&>& playerRespawn();
 // beforeEvents.playerLeave — the Player is still valid during the callback.
 Signal<Player&>& playerLeave();
 
 // afterEvents.entityDie for players. killer = damaging entity (may be nullptr).
 Signal<Player&, Actor*>& playerDie();
-// afterEvents.entityDie for non-player mobs.
-Signal<Actor&, Actor*>& mobDie();
 
 // afterEvents.entityHurt — fires only when damage was actually applied.
 // attacker = damaging entity (nullptr for environmental damage).
@@ -93,9 +89,14 @@ void runAfterPacket(std::function<void()> fn);
 using PlayerPickUpHandler = std::function<bool(Player& player, Actor& itemEntity)>;
 void setPlayerPickUpHandler(PlayerPickUpHandler handler);
 
+// Runs `fn` on the thread that ticks the level and returns when it is done. LeviLamina disables mods on another thread
+// while the level may still be ticking.
+void runOnTickThread(std::function<void()> fn);
+
 // Internal lifecycle.
 void flushAfterPacket();
 void install();
+void stopTicking(); // tick() and everything polled every tick; call on the tick thread
 void uninstall();
 
 } // namespace xbf::events

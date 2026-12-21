@@ -32,7 +32,6 @@ namespace xbf::game::DroppedWeapons {
 namespace {
 constexpr const char* kGunEntity   = "xblockfire:dropped_gun";
 constexpr const char* kGunIndex    = "xblockfire:gun_index";
-constexpr const char* kItemEntity  = "minecraft:item";
 constexpr int         kThrowStart  = 4; // throwable hotbar slots 4..7
 constexpr int         kThrowEnd    = 7;
 

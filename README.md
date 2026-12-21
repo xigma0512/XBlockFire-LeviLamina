@@ -150,6 +150,8 @@
 | [設定說明](docs/CONFIGURATION.md) | 設定檔欄位、地圖、遊戲常數、商店價格與點數上限 |
 | [開發文件](docs/DEVELOPMENT.md) | 建置、部署、專案結構、資源包產生工具、測試方式 |
 | [技術說明](docs/TECHNICAL.md) | 各項功能的實作原理 |
+| [效能紀錄](docs/PERFORMANCE.md) | 效能測量結果與試過的最佳化 |
+| [更新紀錄](CHANGELOG.md) | 各正式版的變更 |
 | [移植資料](docs/porting/README.md) | 從 Script API 版本移植時的約定、檔案對照與原版規格（歷史資料） |
 
 ## 授權

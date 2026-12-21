@@ -150,6 +150,30 @@ cd <伺服器目錄>
 
 手感、畫面、音效相關的改動仍需要進遊戲確認。
 
+### 效能
+
+最佳化前後的測量數字與試過的做法記錄在[效能紀錄](PERFORMANCE.md)。側邊欄的 MSPT 是伺服器每個 tick 實際花的時間（上限 50 ms），改動每 tick 執行的程式碼後請留意它。
+
+## 分支與發布
+
+| 分支 | 用途 |
+|---|---|
+| `main` | 只放最新的正式版，不直接在上面開發 |
+| `develop` | 日常開發；從這裡建置與測試 |
+
+版本號採用[語意化版本](https://semver.org/lang/zh-TW/)，寫在 `xmake.lua` 的 `modVersion`；行為包與資源包有各自的版本號（見[更新行為包或資源包時](#更新行為包或資源包時)）。發布步驟：
+
+1. 在 `develop` 提高 `modVersion`，把變更寫進 [`CHANGELOG.md`](../CHANGELOG.md)，建置並跑過煙霧測試後提交。
+2. 合併到 `main` 並加上標籤，再讓 `develop` 跟上：
+
+    ```bash
+    git switch main && git merge --no-ff develop -m "chore(release): v<版本>"
+    git tag -a v<版本> -m "XBlockFire v<版本>"
+    git switch develop && git merge --ff-only main
+    ```
+
+3. 推送 `main`、`develop` 與標籤。
+
 ## Commit 格式
 
 ```

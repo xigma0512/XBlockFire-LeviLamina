@@ -21,10 +21,8 @@
 namespace xbf::game {
 
 namespace {
-constexpr const char* ROUND_END_SOUND_ID  = "mob.wolf.whine";
+constexpr const char* ROUND_END_SOUND_ID   = "mob.wolf.whine";
 constexpr const char* SWITCH_SIDE_SOUND_ID = "beacon.activate";
-constexpr const char* ROUND_WIN_SOUND_ID  = "random.levelup";
-constexpr const char* ROUND_LOSE_SOUND_ID = "respawn_anchor.deplete";
 
 void announceSides(const char* titleKey) {
     xbf::logger().info(
@@ -57,23 +55,6 @@ void switchSide(const char* titleKey) {
     announceSides(titleKey);
 }
 
-void playRoundResultSounds() {
-    auto winnerTeam = PhaseHelpers::variableTeam("round_winner");
-    if (!winnerTeam) return;
-
-    TeamEnum loserTeam = *winnerTeam == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
-    Sound::playTo(
-        ROUND_WIN_SOUND_ID,
-        MemberManager::getPlayers({.team = *winnerTeam}),
-        SoundOptions{.volume = 1.0f, .pitch = 1.2f}
-    );
-    Sound::playTo(
-        ROUND_LOSE_SOUND_ID,
-        MemberManager::getPlayers({.team = loserTeam}),
-        SoundOptions{.volume = 1.0f, .pitch = 0.8f}
-    );
-}
-
 void processWinner() {
     auto winnerTeam = PhaseHelpers::variableTeam("round_winner");
     if (winnerTeam == TeamEnum::Attacker) {
@@ -87,7 +68,7 @@ void processWinner() {
 void RoundEndPhase::on_entry() {
     mCurrentTick = BombPlantConfig::ROUND_END_TIME;
     processWinner();
-    playRoundResultSounds();
+    if (auto winner = PhaseHelpers::variableTeam("round_winner")) PhaseHelpers::playRoundResultSounds(*winner);
     Sound::playTo(
         ROUND_END_SOUND_ID,
         MemberManager::getPlayers(),

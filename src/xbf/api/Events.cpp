@@ -6,14 +6,12 @@
 
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/ListenerBase.h"
-#include "ll/api/event/entity/MobDieEvent.h"
 #include "ll/api/event/player/PlayerAttackEvent.h"
 #include "ll/api/event/player/PlayerChatEvent.h"
 #include "ll/api/event/player/PlayerDieEvent.h"
 #include "ll/api/event/player/PlayerDisconnectEvent.h"
 #include "ll/api/event/player/PlayerJoinEvent.h"
 #include "ll/api/event/player/PlayerPickUpItemEvent.h"
-#include "ll/api/event/player/PlayerRespawnEvent.h"
 #include "ll/api/event/player/PlayerUseItemEvent.h"
 #include "ll/api/event/world/ServerLevelTickEvent.h"
 #include "ll/api/memory/Hook.h"
@@ -36,10 +34,16 @@
 #include "mc/world/level/Level.h"
 #include "mc/world/phys/HitResult.h"
 
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
 #include <optional>
 #include <set>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 namespace xbf::events {
 
@@ -55,10 +59,8 @@ XBF_SIGNAL(itemReleaseUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(itemStopUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(itemCompleteUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(playerJoin, Player&)
-XBF_SIGNAL(playerRespawn, Player&)
 XBF_SIGNAL(playerLeave, Player&)
 XBF_SIGNAL(playerDie, Player&, Actor*)
-XBF_SIGNAL(mobDie, Actor&, Actor*)
 XBF_SIGNAL(actorHurt, Actor&, Actor*, float)
 XBF_SIGNAL(playerAttack, Player&, Actor&)
 XBF_SIGNAL(actorSpawn, Actor&)
@@ -72,7 +74,7 @@ XBF_SIGNAL(worldLoad)
 
 namespace {
 
-bool                      gInstalled = false;
+std::atomic<bool>         gInstalled = false; // the tick does nothing while false
 ProjectileHitBlockHandler gProjectileHandler;
 PlayerDropHandler         gDropHandler;
 PlayerPickUpHandler       gPickUpHandler;
@@ -180,7 +182,23 @@ void pollPlayers() {
     }
 }
 
+// ---- runOnTickThread ----------------------------------------------------------
+std::atomic<std::thread::id> gTickThread;
+std::mutex                   gTickMutex; // also guards gHandoff
+std::condition_variable      gHandoffDone;
+std::function<void()>        gHandoff;
+
+void takeHandoff() {
+    if (!gHandoff) return;
+    std::exchange(gHandoff, nullptr)();
+    gHandoffDone.notify_all();
+}
+
 void onTick() {
+    gTickThread = std::this_thread::get_id();
+    std::lock_guard lock(gTickMutex); // for the whole tick: runOnTickThread() returns only between two ticks
+    takeHandoff();
+    if (!gInstalled) return;
     flushAfterPacket();
     Scheduler::get().tick();
     pollPlayers();
@@ -189,6 +207,17 @@ void onTick() {
 }
 
 } // namespace
+
+void runOnTickThread(std::function<void()> fn) {
+    if (std::this_thread::get_id() == gTickThread.load()) {
+        fn();
+        return;
+    }
+    std::unique_lock lock(gTickMutex);
+    gHandoff = std::move(fn);
+    if (gHandoffDone.wait_for(lock, std::chrono::seconds(5), [] { return !gHandoff; })) return;
+    std::exchange(gHandoff, nullptr)(); // no tick for 5 s: the level has stopped ticking
+}
 
 void watchPlayerProperty(std::string const& name) {
     for (auto const& n : gWatchedProps)
@@ -372,10 +401,6 @@ void install() {
         playerJoin().emit(p);
     }));
 
-    gListeners.push_back(bus.emplaceListener<ll::event::PlayerRespawnEvent>([](ll::event::PlayerRespawnEvent& ev) {
-        playerRespawn().emit(ev.self());
-    }));
-
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerDisconnectEvent>([](ll::event::PlayerDisconnectEvent& ev) {
         Player& p  = ev.self();
         PlayerId id = idOf(p);
@@ -389,23 +414,18 @@ void install() {
         playerDie().emit(ev.self(), damagingEntity(ev.source()));
     }));
 
-    gListeners.push_back(bus.emplaceListener<ll::event::MobDieEvent>([](ll::event::MobDieEvent& ev) {
-        if (ev.self().isPlayer()) return;
-        mobDie().emit(ev.self(), damagingEntity(ev.source()));
-    }));
-
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerAttackEvent>([](ll::event::PlayerAttackEvent& ev) {
         playerAttack().emit(ev.self(), ev.target());
     }));
 }
 
+void stopTicking() { gInstalled = false; }
+
 void uninstall() {
-    if (!gInstalled) return;
+    stopTicking();
     auto& bus = ll::event::EventBus::getInstance();
     for (auto& l : gListeners) bus.removeListener(l);
     gListeners.clear();
-    gInstalled = false;
-    Scheduler::get().clearAll();
 }
 
 } // namespace xbf::events

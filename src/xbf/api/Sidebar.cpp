@@ -43,9 +43,12 @@ Objective* ensureObjective(Scoreboard& sb, std::string const& title) {
 void setSidebar(std::string const& title, std::vector<std::string> const& lines) {
     auto* lv = level();
     if (!lv) return;
-    auto& sb  = lv->getScoreboard();
+    static std::vector<std::string> shownLines;
+    auto&                           sb = lv->getScoreboard();
+    if (lines == shownLines && sb.getObjective(kObjective)) return; // called every tick, mostly unchanged
     auto* obj = ensureObjective(sb, title);
     if (!obj) return;
+    shownLines = lines;
     sb.setDisplayObjective(std::string("sidebar"), *obj, ObjectiveSortOrder::Descending);
 
     // Desired: line text -> score (first line highest). Duplicate lines collapse (later one wins).
@@ -54,16 +57,10 @@ void setSidebar(std::string const& title, std::vector<std::string> const& lines)
     for (auto const& line : lines) desired[line] = score--;
 
     // Remove participants that are no longer present.
+    std::unordered_set<ScoreboardId> kept;
+    for (auto const& [text, s] : desired) kept.insert(sb.getScoreboardId(text));
     for (auto const& id : participants(*obj)) {
-        bool keep = false;
-        for (auto const& [text, s] : desired) {
-            auto const& lineId = sb.getScoreboardId(text);
-            if (lineId == id) {
-                keep = true;
-                break;
-            }
-        }
-        if (!keep) sb.resetPlayerScore(id, *obj);
+        if (!kept.contains(id)) sb.resetPlayerScore(id, *obj);
     }
 
     for (auto const& [text, s] : desired) {
@@ -74,15 +71,6 @@ void setSidebar(std::string const& title, std::vector<std::string> const& lines)
         ScoreboardOperationResult result{};
         sb.modifyPlayerScore(result, id, *obj, s, PlayerScoreSetFunction::Set);
     }
-}
-
-void clearSidebar() {
-    auto* lv = level();
-    if (!lv) return;
-    auto& sb  = lv->getScoreboard();
-    auto* obj = sb.getObjective(kObjective);
-    if (!obj) return;
-    for (auto const& id : participants(*obj)) sb.resetPlayerScore(id, *obj);
 }
 
 } // namespace xbf

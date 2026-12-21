@@ -6,8 +6,6 @@
 namespace xbf::game {
 
 // systems/gun/GunRaiseSystem.ts
-inline constexpr const char* GUN_RAISE_COOLDOWN_CATEGORY = "xblockfire:raise_gun";
-
 namespace GunRaiseSystem {
 void init();
 void shutdown();

@@ -36,7 +36,7 @@
 | `system.waitTicks(n)`（async） | 用 `runTimeout` 改寫成回呼 |
 | `world.beforeEvents.itemUse`（可取消） | `xbf::events::itemUse()`，設定 `ev.cancel = true` |
 | `afterEvents.itemReleaseUse / itemStopUse / itemCompleteUse` | `events::itemReleaseUse() / itemStopUse() / itemCompleteUse()` |
-| `afterEvents.playerSpawn`（initialSpawn） / 非 initial | `events::playerJoin()` / `events::playerRespawn()` |
+| `afterEvents.playerSpawn`（initialSpawn） / 非 initial | `events::playerJoin()` / （未使用） |
 | `beforeEvents.playerLeave` / `afterEvents.playerLeave` | `events::playerLeave()`（player 仍有效；after 語意用 `scheduler().run` 延後並只用 id/name） |
 | `afterEvents.entityDie`（玩家） | `events::playerDie()`（killer 可能為 nullptr） |
 | `afterEvents.entityHurt` | `events::actorHurt()` |
@@ -58,7 +58,7 @@
 | `dimension.spawnEntity`、`entity.remove()` | `xbf::spawnEntity`、`xbf::removeEntity` |
 | `entity.teleport / setRotation / getRotation / location / getHeadLocation / getViewDirection` | `xbf::teleport / setRotation / rotation / location / headLocation / viewDirection` |
 | `getComponent('health')` | `xbf::currentHealth / setHealth / resetHealthToMax / maxHealth` |
-| `getComponent('movement')` | `xbf::movementSpeed / defaultMovementSpeed / setMovementSpeed` |
+| `getComponent('movement')` | `xbf::defaultMovementSpeed / setMovementSpeed` |
 | `player.applyDamage` / `kill` | `xbf::applyDamage` / `xbf::kill` |
 | `addEffect('name', ticks, {amplifier, showParticles})` | `xbf::addEffect(actor, "name", ticks, amp, showParticles)` |
 | `setGameMode` | `xbf::setGameMode` |
@@ -70,7 +70,7 @@
 | `getComponent('equippable').setEquipment(Head...)` | `xbf::setArmor` |
 | `new ItemStack(id, n)` + `nameTag/setLore/keepOnDeath/lockMode` | `xbf::makeItem(ItemSpec{...})` |
 | `runCommand('...')` | `xbf::runCommand("...")`（以主控台身分；`@s` 要換成 `xbf::target(player)`） |
-| `world.scoreboard` sidebar | `xbf::setSidebar(title, lines) / clearSidebar()` |
+| `world.scoreboard` sidebar | `xbf::setSidebar(title, lines)`（空的 lines 會清除） |
 | `world.getDefaultSpawnLocation()` | `xbf::defaultSpawnLocation()` |
 | `player.addTag/hasTag/removeTag` | `xbf::addTag/hasTag/removeTag` |
 | `player.isSneaking` | `xbf::isSneaking` |

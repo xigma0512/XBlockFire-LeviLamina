@@ -52,16 +52,12 @@ bool removeActor(std::string const& uuid) {
     return true;
 }
 
-bool isActor(ItemStack const& item) { return getActor(item) != nullptr; }
-
 std::shared_ptr<ItemActor> getActor(ItemStack const& item) {
     auto id = prop::itemUuid(item);
     if (!id) return nullptr;
     auto it = gItems.find(*id);
     return it == gItems.end() ? nullptr : it->second;
 }
-
-bool isActor(ActorId entityId) { return gEntities.contains(entityId); }
 
 std::shared_ptr<EntityActor> getActor(ActorId entityId) {
     auto it = gEntities.find(entityId);

@@ -3,12 +3,11 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/player/TeamEnum.h"
-#include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Variable.h"
 
+#include <optional>
 #include <string>
 #include <utility>
-#include <variant>
 #include <vector>
 
 namespace xbf::game::PhaseHelpers {
@@ -22,15 +21,6 @@ inline void shufflePlayers(std::vector<Player*>& players) {
     }
 }
 
-// Template-literal rendering of `variable(key)`: "undefined" when the key was never set.
-inline std::string jsVariableText(std::string const& key) {
-    auto v = variable(key);
-    if (!v) return "undefined";
-    if (auto const* d = std::get_if<double>(&*v)) return Lang::detail::numberToString(*d);
-    if (auto const* b = std::get_if<bool>(&*v)) return *b ? "true" : "false";
-    return std::get<std::string>(*v);
-}
-
 // `variable(key) as TeamEnum` compared against Attacker/Defender: nullopt for anything else / unset.
 inline std::optional<TeamEnum> variableTeam(std::string const& key) {
     auto s = variableString(key);
@@ -38,5 +28,22 @@ inline std::optional<TeamEnum> variableTeam(std::string const& key) {
     if (s == "Defender") return TeamEnum::Defender;
     return std::nullopt;
 }
+
+// One tick of a mode's waiting phase: counts down while there are enough players, else starts over at `fullTime`.
+void tickWaitingCountdown(int& currentTick, int fullTime);
+
+// Start of a round: the freeze time's opening sound, its last five seconds, and the moment everybody may move.
+void playRoundStartSound();
+void playFreezeCountdown(int currentTick);
+void playActionStartSound();
+
+// Win / lose sound for the two teams. Any other winner is silent.
+void playRoundResultSounds(TeamEnum winner);
+
+// Bomb plant: every defender carries a defuse kit in slot 3.
+void giveDefusers();
+
+// After a match: everybody back at the lobby spawn; not "alive", so nobody can be hit there.
+void returnPlayersToLobby();
 
 } // namespace xbf::game::PhaseHelpers

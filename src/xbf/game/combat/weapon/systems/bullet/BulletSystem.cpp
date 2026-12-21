@@ -45,9 +45,6 @@ std::optional<HitEntity> getHitEntityRaycast(
 }
 } // namespace
 
-void init() {}
-void shutdown() {}
-
 void shoot(Player& owner, std::shared_ptr<ItemActor> const& gunActor) {
     int  dimId       = dimensionOf(owner);
     Vec3 eyeLocation = math::add(headLocation(owner), math::v3(0, 0.12, 0));

@@ -21,10 +21,7 @@ void setActor(std::shared_ptr<ItemActor> actor);
 // Removes the actor with this uuid from both registries.
 bool removeActor(std::string const& uuid);
 
-bool                       isActor(ItemStack const& item);
-std::shared_ptr<ItemActor> getActor(ItemStack const& item); // nullptr when not an actor item
-
-bool                         isActor(ActorId entityId);
+std::shared_ptr<ItemActor>   getActor(ItemStack const& item); // nullptr when not an actor item
 std::shared_ptr<EntityActor> getActor(ActorId entityId);
 
 } // namespace ActorManager

@@ -1,9 +1,11 @@
 #include "xbf/game/ui/hud/components/DebugInfo.h"
 
+#include "xbf/api/Scheduler.h"
 #include "xbf/game/settings/Config.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Performance.h"
 
+#include <cstdint>
 #include <cstdio>
 
 namespace xbf::game::DebugInfo {
@@ -19,13 +21,18 @@ std::string toFixed(double v, int digits) {
 std::vector<std::string> format() {
     if (!Config::game::DEBUG) return {};
 
-    auto tps  = toFixed(Performance::tps(), 1);
-    auto mspt = toFixed(Performance::mspt(), 1);
-
-    return {
-        "", // Spacer
-        cat(FC::Gray, "TPS: ", FC::Green, tps, " ", FC::Gray, "MSPT: ", FC::Yellow, mspt),
-    };
+    // Once a second: every change replaces a sidebar line for all players.
+    static std::string   line;
+    static std::uint64_t updatedAt = 0;
+    auto                 now       = scheduler().currentTick();
+    if (line.empty() || now >= updatedAt + 20) {
+        updatedAt = now;
+        line      = cat(
+            FC::Gray, "TPS: ", FC::Green, toFixed(Performance::tps(), 1), " ",
+            FC::Gray, "MSPT: ", FC::Yellow, toFixed(Performance::mspt(), 1)
+        );
+    }
+    return {"", line}; // spacer first
 }
 
 } // namespace xbf::game::DebugInfo

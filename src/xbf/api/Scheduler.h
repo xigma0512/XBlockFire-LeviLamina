@@ -24,7 +24,6 @@ public:
     TaskId runTimeout(std::function<void()> fn, int ticks);
     TaskId runInterval(std::function<void()> fn, int period = 1);
     void   clearRun(TaskId id);
-    [[nodiscard]] bool isActive(TaskId id) const;
 
     // Internal: advance one tick and execute due tasks.
     void tick();

@@ -5,6 +5,8 @@
 #include "mc/deps/core/string/HashedString.h"
 #include "mc/network/MinecraftPacketIds.h"
 #include "mc/network/MinecraftPackets.h"
+#include "mc/network/NetworkIdentifierWithSubId.h"
+#include "mc/network/PacketSender.h"
 #include "mc/deps/minecraft_camera/CameraShakeAction.h"
 #include "mc/deps/minecraft_camera/CameraShakeType.h"
 #include "mc/network/packet/BossEventPacket.h"
@@ -19,6 +21,7 @@
 #include "mc/util/MolangVariableMap.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/level/BlockPos.h"
+#include "mc/world/level/Level.h"
 
 #include <cmath>
 #include <format>
@@ -134,13 +137,21 @@ makeParticle(int dimId, std::string const& id, Vec3 const& pos, MolangFloats con
 } // namespace
 
 void spawnParticle(int dimId, std::string const& id, Vec3 const& pos, MolangFloats const& vars) {
-    auto pkt = makeParticle(dimId, id, pos, vars);
-    for (auto* p : playersInDimension(dimId)) pkt->sendTo(*p);
+    spawnParticleFor(playersInDimension(dimId), id, pos, vars);
 }
 
-void spawnParticleFor(Player& player, std::string const& id, Vec3 const& pos, MolangFloats const& vars) {
-    auto pkt = makeParticle((int)player.getDimensionId(), id, pos, vars);
-    pkt->sendTo(player);
+void spawnParticleFor(
+    std::vector<Player*> const& players,
+    std::string const&          id,
+    Vec3 const&                 pos,
+    MolangFloats const&         vars
+) {
+    if (players.empty()) return;
+    auto pkt = makeParticle((int)players.front()->getDimensionId(), id, pos, vars);
+    // One call for all: the packet is encoded once, and encoding variables is what costs time.
+    std::vector<NetworkIdentifierWithSubId> clients;
+    for (auto* p : players) clients.push_back({p->getNetworkIdentifier(), p->getClientSubId()});
+    level()->getPacketSender()->sendToClients(clients, *pkt);
 }
 
 void cameraShake(Player& player, float intensity, float seconds, bool rotational) {

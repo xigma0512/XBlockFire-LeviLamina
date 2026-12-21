@@ -12,7 +12,6 @@ class Actor;
 namespace xbf {
 
 enum class BlockFace { Down = 0, Up = 1, North = 2, South = 3, West = 4, East = 5 };
-const char* faceName(BlockFace face); // "Down" | "Up" | "North" | "South" | "West" | "East"
 
 // Script BlockRaycastHit.
 struct BlockHit {
