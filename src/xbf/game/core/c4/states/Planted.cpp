@@ -11,6 +11,7 @@
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
+#include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
@@ -87,6 +88,7 @@ void C4PlantedState::on_entry() {
 
         // defuseComplete(source)
         if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::C4Planted) {
+            MatchStats::addDefuse(source);
             setVariable("round_winner", toString(TeamEnum::Defender));
             UiStateManager::setRoundEndMessage(TeamEnum::Defender);
             if (auto const& make = c4PhaseHooks().createRoundEndPhase) PhaseManager::updatePhase(make());

@@ -1,4 +1,4 @@
-"""Generate the one-page shop (buy menu) inside packs/resource_pack/ui/server_form.json.
+"""Generate the one-page shop (buy menu) and the match results page inside packs/resource_pack/ui/server_form.json.
 
 Usage (from the repository root): python tools/rp/gen_shop_form.py [resource_pack_dir]   (default: packs/resource_pack)
 Server side: src/xbf/game/ui/form/shop/ShopForm.cpp. The form is a plain SimpleForm:
@@ -6,6 +6,8 @@ Server side: src/xbf/game/ui/form/shop/ShopForm.cpp. The form is a plain SimpleF
   - every button text is "xs" + category letter (P S T A) + state letter (O owned, N available, X not affordable) +
     ":" + the label. Each category group runs the same button factory and only shows its own letter (invisible
     controls take no room in a stack panel; the lobby menu's tabs rely on the same thing).
+The results page (src/xbf/game/ui/form/results/MatchResults.cpp) is a SimpleForm too: every button is a column of a
+team's table, "xr" + team (A D) + kind (N name, V value) + ":" + one line per row, drawn as a plain label.
 Only expressions already proven in game are used: '%.Ns' truncation, comparison, and subtracting a literal.
 The script replaces its own xbf_shop_* controls and leaves the rest of the file alone; it is idempotent.
 """
@@ -20,6 +22,7 @@ PATH = RP / "ui" / "server_form.json"
 TABBED = "§c§u§s§t§o§m"
 SHOP = "§s§h§o§p"
 MARKER = {"full": SHOP + "§b§r", "guns": SHOP + "§d§r"}
+RESULTS = SHOP + "§e§r"  # shares the prefix: the default form is hidden for it as well
 
 CARD_H, GAP, HEADER_H, TOP_H, PAD, COL_W, COL_GAP = 31, 2, 13, 26, 8, 124, 6
 MAX_ROWS = 5
@@ -149,6 +152,67 @@ def panel(layout):
     }
 
 
+# ---- match results ----
+NAME_W, VALUE_W, VALUES = 110, 38, 7       # value columns: kills deaths assists damage headshots plants defuses
+TABLE_H, TABLE_GAP = 98, 5                 # a heading and MatchResults.cpp MAX_ROWS (7) lines
+TEAM_COLOR = {"A": [1.0, 0.67, 0.0], "D": [0.33, 1.0, 1.0]}
+RESULTS_W = 2 * PAD + 6 + NAME_W + VALUES * VALUE_W
+
+
+def result_cell(team, kind):
+    tag = f"xr{team}{kind}"
+    return {
+        "type": "label", "text": "#cell_text", "color": [1, 1, 1], "layer": 4, "font_type": "smooth", "line_padding": 2,
+        "text_alignment": "left" if kind == "N" else "center", "size": [NAME_W if kind == "N" else VALUE_W, "default"],
+        "bindings": [text_binding(), view(f"(('%.4s' * #form_button_text) = '{tag}')"),
+                     view(f"(#form_button_text - '{tag}:')", "#cell_text")],
+    }
+
+
+def result_group(team, kind):
+    return {
+        "type": "stack_panel", "orientation": "horizontal", "size": ["100%c", "100%"], "layer": 3,
+        "anchor_from": "top_left", "anchor_to": "top_left", "offset": [6 if kind == "N" else 6 + NAME_W, 5],
+        "factory": {"name": "buttons", "control_name": f"server_form.xbf_shop_result_cell_{team}{kind}"},
+        "collection_name": "form_buttons",
+        "bindings": [{"binding_name": "#form_button_length", "binding_name_override": "#collection_length"}],
+    }
+
+
+def result_table(index, team):
+    return {
+        "type": "panel", "size": [RESULTS_W - 2 * PAD, TABLE_H], "layer": 2,
+        "anchor_from": "top_left", "anchor_to": "top_left", "offset": [PAD, TOP_H + index * (TABLE_H + TABLE_GAP)],
+        "controls": [
+            {"bg": fill([0.12, 0.14, 0.18], 0.95)},
+            {"head": fill([0.19, 0.22, 0.27], 0.95, 2, ("100%", 16), anchor_from="top_left", anchor_to="top_left")},
+            {"accent": fill(TEAM_COLOR[team], 1.0, 3, (2, "100%"), anchor_from="left_middle", anchor_to="left_middle")},
+            *[{f"group_{kind}@server_form.xbf_shop_result_group_{team}{kind}": {}} for kind in "NV"],
+        ],
+    }
+
+
+def results_panel():
+    return {
+        "type": "panel", "size": [RESULTS_W, TOP_H + 2 * TABLE_H + TABLE_GAP + PAD], "layer": 2,
+        "bindings": [{"binding_name": "#title_text"}, view(f"(not ((#title_text - '{RESULTS}') = #title_text))")],
+        "controls": [
+            {"bg": fill(BG, 0.93)},
+            {"top": fill(HEAD, 0.97, 2, ("100%", TOP_H - 4), anchor_from="top_left", anchor_to="top_left")},
+            {"title": {
+                "type": "label", "text": "#results_title", "color": [0.72, 0.78, 0.86], "layer": 4, "font_type": "smooth",
+                "offset": [PAD, 7], "anchor_from": "top_left", "anchor_to": "top_left",
+                "bindings": [{"binding_name": "#title_text"}, view(f"(#title_text - '{RESULTS}')", "#results_title")]}},
+            {"outcome": {
+                "type": "label", "text": "#results_outcome", "color": [1, 1, 1], "layer": 4, "font_scale_factor": 1.3,
+                "text_alignment": "center", "offset": [0, 5], "anchor_from": "top_middle", "anchor_to": "top_middle",
+                "bindings": [{"binding_name": "#form_text"}, view("#form_text", "#results_outcome")]}},
+            {"close@common.close_button": {"$close_button_offset": [0, 1], "layer": 10}},
+            *[{f"table_{team}": result_table(i, team)} for i, team in enumerate("AD")],
+        ],
+    }
+
+
 def main():
     raw = PATH.read_text(encoding="utf-8")
     raw = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda m: m.group(1) or "", raw, flags=re.S)
@@ -162,6 +226,12 @@ def main():
     for layout in LAYOUTS:
         forms.append({f"xbf_shop_{layout}@server_form.xbf_shop_panel_{layout}": {}})
         doc[f"xbf_shop_panel_{layout}"] = panel(layout)
+    forms.append({"xbf_shop_results@server_form.xbf_shop_panel_results": {}})
+    doc["xbf_shop_panel_results"] = results_panel()
+    for team in "AD":
+        for kind in "NV":
+            doc[f"xbf_shop_result_group_{team}{kind}"] = result_group(team, kind)
+            doc[f"xbf_shop_result_cell_{team}{kind}"] = result_cell(team, kind)
     doc["long_form"]["controls"] = forms
     for cat in "SPTA":
         doc[f"xbf_shop_group_{cat}"] = group(cat)

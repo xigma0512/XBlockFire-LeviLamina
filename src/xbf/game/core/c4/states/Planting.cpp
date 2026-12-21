@@ -9,6 +9,7 @@
 #include "xbf/game/core/c4/states/Planted.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
+#include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/media/Sound.h"
@@ -49,6 +50,7 @@ void C4PlantingState::on_entry() {
         auto phaseId = PhaseManager::getPhase().phaseId();
         if (phaseId != BombPlantPhaseEnum::Action && phaseId != BombPlantPhaseEnum::RoundEnd) return;
 
+        if (phaseId == BombPlantPhaseEnum::Action) MatchStats::addPlant(source);
         clearItemType(source, C4_ITEM_ID); // clear @s xblockfire:c4
         Sound::playTo(C4_PLANTED_SOUND_ID, MemberManager::getPlayers());
 

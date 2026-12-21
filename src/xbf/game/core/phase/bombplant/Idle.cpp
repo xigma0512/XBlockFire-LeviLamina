@@ -7,6 +7,7 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
+#include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Config.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
@@ -58,6 +59,7 @@ void initializePlayers() {
 
 void initializeVariable() {
     resetVariables();
+    MatchStats::reset();
     setVariable("attacker_score", 0);
     setVariable("defender_score", 0);
     for (auto* player : MemberManager::getPlayers()) {

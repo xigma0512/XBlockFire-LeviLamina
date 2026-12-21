@@ -9,7 +9,7 @@
 #include "xbf/game/core/phase/deathmatch/Idle.h"
 #include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
+#include "xbf/game/ui/form/results/MatchResults.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/Property.h"
@@ -20,16 +20,6 @@ namespace {
 constexpr const char* ROUND_END_SOUND_ID  = "mob.wolf.whine";
 constexpr const char* ROUND_WIN_SOUND_ID  = "random.levelup";
 constexpr const char* ROUND_LOSE_SOUND_ID = "respawn_anchor.deplete";
-
-void showScoreboard() {
-    std::string stat;
-    for (auto* player : MemberManager::getPlayers()) {
-        auto name = xbf::nameOf(*player);
-        stat += name + " | K:" + std::to_string(DeathmatchState::getKills(name))
-              + " D:" + std::to_string(DeathmatchState::getDeaths(name)) + "\n";
-    }
-    HudDriver::chat(stat);
-}
 } // namespace
 
 void DeathmatchGameOverPhase::on_entry() {
@@ -64,7 +54,12 @@ void DeathmatchGameOverPhase::on_entry() {
         );
     }
 
-    showScoreboard();
+    auto scores = DeathmatchState::getScores();
+    MatchResults::show({
+        .winner        = winner == TeamEnum::Spectator ? std::nullopt : std::optional{winner},
+        .attackerScore = scores.attacker,
+        .defenderScore = scores.defender,
+    });
 }
 
 void DeathmatchGameOverPhase::on_running() {

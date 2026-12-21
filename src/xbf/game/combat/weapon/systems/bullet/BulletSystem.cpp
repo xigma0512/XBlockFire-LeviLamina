@@ -79,8 +79,8 @@ void shoot(Player& owner, std::shared_ptr<ItemActor> const& gunActor) {
     if (hitEntity && hitEntity->isPlayer) {
         auto* target = findPlayer(hitEntity->id);
         if (target && isValid(target)) {
-            double hitHeight = eyeLocation.y + shootVector.y * hitEntity->distance;
-            DamageSystem::applyBulletDamage(owner, *target, *gunActor, hitHeight);
+            Vec3 hitLocation = math::add(eyeLocation, math::scale(shootVector, hitEntity->distance));
+            DamageSystem::applyBulletDamage(owner, *target, *gunActor, hitLocation);
         }
     }
 }

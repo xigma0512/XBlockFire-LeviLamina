@@ -10,7 +10,7 @@
 #include "xbf/game/core/phase/bombplant/Idle.h"
 #include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
+#include "xbf/game/ui/form/results/MatchResults.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/Property.h"
@@ -33,16 +33,6 @@ void respawnPlayers() {
         prop::setNative(*player, prop::kCanUseItem, false);
     }
 }
-
-void showScoreboard() {
-    std::string stat;
-    for (auto* player : MemberManager::getPlayers()) {
-        auto name = xbf::nameOf(*player);
-        stat += name + " | K:" + PhaseHelpers::jsVariableText(name + ".kills")
-              + " D:" + PhaseHelpers::jsVariableText(name + ".deaths") + "\n";
-    }
-    HudDriver::chat(stat);
-}
 } // namespace
 
 void GameOverPhase::on_entry() {
@@ -55,6 +45,12 @@ void GameOverPhase::on_entry() {
     );
 
     Sound::playTo(ROUND_END_SOUND_ID, xbf::allPlayers(), SoundOptions{.volume = 1.0f, .pitch = 0.8f});
+    MatchResults::show({
+        .winner        = winner,
+        .attackerScore = (int)variableNumber("attacker_score", 0),
+        .defenderScore = (int)variableNumber("defender_score", 0),
+        .bombPlant     = true,
+    });
 }
 
 void GameOverPhase::on_running() {
@@ -67,7 +63,6 @@ void GameOverPhase::on_exit() {
     DroppedWeapons::clearAll();
     resetC4ToIdle();
     respawnPlayers();
-    showScoreboard();
 }
 
 void GameOverPhase::transitions() {

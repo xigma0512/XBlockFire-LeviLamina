@@ -3,9 +3,11 @@
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Math.h"
+#include "xbf/api/Output.h"
 #include "xbf/game/combat/CombatHooks.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/components/gun/GunDamageComponent.h"
+#include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/media/Sound.h"
@@ -42,27 +44,34 @@ BulletHitPartType getHitPart(Player& target, double hitHeight) {
 }
 } // namespace
 
-void applyBulletDamage(Player& attacker, Player& target, ItemActor const& gunActor, double hitHeight) {
+void applyBulletDamage(Player& attacker, Player& target, ItemActor const& gunActor, Vec3 const& hitLocation) {
     if (isTeamDamage(attacker, target)) return;
 
     auto* damageComp = gunActor.getComponent<GunDamageComponent>();
     if (!damageComp) return;
 
     DamageDistanceType distance  = getDistance(attacker, target);
-    BulletHitPartType  hitPart   = getHitPart(target, hitHeight);
-    applyPlayerDamage(attacker, target, damageComp->at(distance).at(hitPart));
+    BulletHitPartType  hitPart   = getHitPart(target, hitLocation.y);
+    playHitEffect(target, hitLocation);
+    applyPlayerDamage(attacker, target, damageComp->at(distance).at(hitPart), hitPart == BulletHitPartType::Head);
 }
 
-void applyPlayerDamage(Player& attacker, Player& target, int rawDamage) {
+void playHitEffect(Player& target, Vec3 const& at) {
+    spawnParticle(dimensionOf(target), "xblockfire:knife_hit", at);
+    spawnParticle(dimensionOf(target), "minecraft:critical_hit_emitter", at);
+}
+
+void applyPlayerDamage(Player& attacker, Player& target, int rawDamage, bool headshot) {
     if (isTeamDamage(attacker, target)) return;
 
     int damage = applyArmorReduction(target, rawDamage);
 
+    MatchStats::addDamage(attacker, target, damage);
     float current = currentHealth(target);
     if (current - damage > 0) {
         setHealth(target, current - (float)damage);
     } else {
-        gameEvents::playerDied().emit(PlayerDiedEvent{idOf(target), actorIdOf(attacker)});
+        gameEvents::playerDied().emit(PlayerDiedEvent{idOf(target), actorIdOf(attacker), headshot});
     }
 
     addEffect(target, "slowness", 5, 0, false);

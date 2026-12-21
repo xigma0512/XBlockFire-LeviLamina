@@ -4,6 +4,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
@@ -127,9 +128,11 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     bool friendly = attacker && MemberManager::includePlayer(*attacker)
                  && (attacker == deadPlayer
                      || MemberManager::getPlayerTeam(*attacker) == MemberManager::getPlayerTeam(*deadPlayer));
+    bool enemyKill = attacker && !friendly && attacker != deadPlayer;
+    MatchStats::onDeath(*deadPlayer, enemyKill ? attacker : nullptr, ev.headshot);
     if (friendly) {
         showFriendlyDeathMessage(*deadPlayer, *attacker);
-    } else if (attacker && attacker != deadPlayer) {
+    } else if (enemyKill) {
         showDeathMessage(*deadPlayer, *attacker);
         auto attackerName = nameOf(*attacker);
         setVariable(attackerName + ".kills", variableNumber(attackerName + ".kills", 0) + 1);

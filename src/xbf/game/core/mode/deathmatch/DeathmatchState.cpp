@@ -1,5 +1,6 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 
+#include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/util/Variable.h"
 
 namespace xbf::game::DeathmatchState {
@@ -16,6 +17,7 @@ std::string deathsKey(std::string const& playerName) { return playerName + ".dea
 
 void reset(std::vector<Player*> const& players) {
     resetVariables();
+    MatchStats::reset();
     setVariable(ATTACKER_SCORE, 0);
     setVariable(DEFENDER_SCORE, 0);
     setVariable(WINNER, toString(TeamEnum::Spectator));

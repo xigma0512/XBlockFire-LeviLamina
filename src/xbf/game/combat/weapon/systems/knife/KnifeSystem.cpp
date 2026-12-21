@@ -114,12 +114,6 @@ void playSlash(Player& player) {
     );
 }
 
-void playHit(Player& target) {
-    Vec3 chest = math::add(location(target), math::v3(0, 1.2, 0));
-    spawnParticle(dimensionOf(target), "xblockfire:knife_hit", chest);
-    spawnParticle(dimensionOf(target), "minecraft:critical_hit_emitter", chest);
-}
-
 bool canAttack(Player& player) {
     return isFighter(player) && prop::nativeBool(player, prop::kCanUseItem).value_or(false);
 }
@@ -139,7 +133,7 @@ void trySwing(Player& player) {
     playSlash(player);
     if (Player* target = findTarget(player)) {
         Sound::playAt(kHitSound, dimensionOf(player), at);
-        playHit(*target);
+        DamageSystem::playHitEffect(*target, math::add(location(*target), math::v3(0, 1.2, 0)));
         DamageSystem::applyPlayerDamage(player, *target, settings().damage);
     } else {
         Sound::playAt(kMissSound, dimensionOf(player), at);

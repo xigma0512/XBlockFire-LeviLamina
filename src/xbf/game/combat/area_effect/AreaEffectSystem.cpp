@@ -5,6 +5,7 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/media/Sound.h"
@@ -24,6 +25,7 @@ namespace {
 constexpr const char* PLAYER_HURT_SOUND_ID = "game.player.hurt";
 
 void applyDamage(Player& player, double damage, std::optional<PlayerId> attacker) {
+    if (auto* source = attacker ? findPlayer(*attacker) : nullptr) MatchStats::addDamage(*source, player, damage);
     double current = currentHealth(player);
     if (current - damage > 0) {
         setHealth(player, (float)(current - damage));

@@ -13,6 +13,7 @@ namespace xbf::game {
 struct PlayerDiedEvent {
     PlayerId                deadPlayer;
     std::optional<ActorId>  attacker; // any entity (player, projectile owner, grenade...). Consumers keep Players only.
+    bool                    headshot = false; // the last hit was a bullet to the head
 };
 
 struct GunFiredEvent {
