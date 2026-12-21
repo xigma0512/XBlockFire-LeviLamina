@@ -2,7 +2,7 @@
 
 namespace xbf::game::Performance {
 
-// utils/others/Performance.ts: rolling 20-tick average, sampled every tick.
+// Rolling 20-tick averages. tps: from the time between ticks; mspt: how long the level tick itself took.
 void   init();
 void   shutdown();
 double tps();
