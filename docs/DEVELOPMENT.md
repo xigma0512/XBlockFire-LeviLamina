@@ -1,0 +1,132 @@
+# 開發文件
+
+[← 回到 README](../README.md)
+
+## 環境需求
+
+| 工具 | 說明 |
+|---|---|
+| [xmake](https://xmake.io/) | 建置系統，會自動下載 LeviLamina 26.60.14 開發套件 |
+| clang-cl（LLVM 22） | 與 LeviLamina 官方 CI 相同；舊版 clang 編不過 LeviLamina 本身 |
+| MSVC（Visual Studio Build Tools） | 提供 Windows SDK 與標準函式庫 |
+| Python 3 + Pillow | 只有執行[資源包產生工具](#資源包產生工具)時需要 |
+| Git Bash | 執行 `scripts/deploy.sh` |
+
+## 建置
+
+```bash
+export PATH="<LLVM 22 安裝目錄>/bin:$PATH"
+xmake -y
+```
+
+看到 `build ok` 即完成，輸出在 `bin/xblockfire/`（`xblockfire.dll` 與 `manifest.json`）。
+
+## 部署
+
+```bash
+WORLD_SRC=<解壓後的 xblockfire.mcworld 目錄> scripts/deploy.sh <伺服器目錄>
+```
+
+腳本會做以下事情：
+
+1. 世界不存在時，把 `WORLD_SRC` 複製到 `worlds/xblockfire`（已存在就不動，只有第一次需要 `WORLD_SRC`）。
+2. 把 `packs/behavior_pack`、`packs/resource_pack` 安裝到世界內，並寫入 `world_behavior_packs.json`／`world_resource_packs.json`。
+3. 修改 `server.properties`：`level-name=xblockfire`、`texturepack-required=true`、`content-log-console-output-enabled=true`。
+4. 把 `bin/xblockfire/` 複製到 `mods/xblockfire`（舊版 LeviLamina 為 `plugins/xblockfire`）。
+
+> 伺服器執行中時 DLL 被鎖住，複製會失敗（`Device or resource busy`），請先關閉伺服器。
+
+### 更新行為包或資源包時
+
+客戶端會快取資源包，**內容有改動就必須提高版本號**，否則玩家看到的還是舊版：
+
+1. `packs/<pack>/manifest.json` 的 `header.version` 與 `modules[].version`。
+2. `scripts/deploy.sh` 裡對應 `pack_id` 的 `version`。
+
+## 專案結構
+
+```
+src/xbf/XBlockFire.*        插件進入點（load / enable / disable）
+src/xbf/api/                平台抽象層：排程、事件 hook、封包、物品、實體、射線、側邊欄
+src/xbf/xray/               隊伍透視
+src/xbf/game/
+  combat/                   武器（槍、子彈、手榴彈、刀）、爆炸、燃燒區域、無敵時間
+  core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、死亡掉落
+  player/                   隊伍成員、死亡處理、大廳物品、測試機器人
+  ui/                       HUD、頂部計分列、快捷欄、表單（商店、大廳選單）
+  command/                  指令
+  settings/                 遊戲常數、地圖、語言
+packs/behavior_pack/        行為包（原附加包的行為包，已移除腳本模組）
+packs/resource_pack/        資源包
+tools/rp/                   資源包產生工具
+scripts/deploy.sh           部署到本機 BDS
+docs/                       文件
+```
+
+`src/xbf/api/` 把 LeviLamina／BDS 的 API 包裝成接近 Script API 的介面（例如 `events::itemUse()`、`scheduler().runInterval()`），遊戲邏輯只依賴這一層。
+
+## 資源包產生工具
+
+資源包中有一部分檔案是由 `tools/rp/` 的腳本產生的，**請修改腳本後重新產生，不要直接手改產出的檔案**：
+
+| 腳本 | 產生的檔案 |
+|---|---|
+| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 透視、客戶端預測開火與揮刀的動畫控制器 |
+| `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換） |
+
+```bash
+# 在專案根目錄執行
+python tools/rp/gen_rp.py
+python tools/rp/gen_dropped_gun.py packs/resource_pack
+```
+
+`tools/rp/base/` 是產生時使用的原版檔案：
+
+- `vp2660.json`：原版 26.60 的 `player.entity.json`。
+- `hud_resolved.json`：原版 26.60 的 `hud_screen.json`，已合併原附加包的自訂內容。
+
+升級 Minecraft 版本時，先把這兩個檔案換成新版原版內容再重新產生。
+
+## 測試
+
+### 測試機器人
+
+`/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。它們不會移動或攻擊，死亡 1 秒後自動重生（比賽中會和玩家一樣觀戰到下一回合）。插件停用或伺服器關閉時會自動移除。
+
+### 伺服器煙霧測試
+
+不進遊戲也能確認插件載入、模式能開始。把指令依序送進伺服器主控台：
+
+```bash
+cd <伺服器目錄>
+(sleep 25; echo "xblockfire:bot.add attacker"; sleep 2; echo "xblockfire:bot.add defender"; sleep 2;
+ echo "xblockfire:forcestart"; sleep 20; echo "kill Bot1"; sleep 3;
+ echo "testfor @e[type=xblockfire:dropped_gun]"; sleep 2; echo stop) | timeout 100 ./bedrock_server_mod.exe > test.log
+```
+
+在記錄中確認：
+
+- 行為包版本（`Pack Stack`）是剛提高的版本。
+- `[xblockfire] Weapon: ...` 等設定載入訊息出現，且沒有錯誤。
+- `Found ...` 代表 `testfor` 找到目標（例如機器人死亡後地上有槍）。
+- 最後出現 `Quit correctly`。
+
+手感、畫面、音效相關的改動仍需要進遊戲確認。
+
+## Commit 格式
+
+```
+type(scope): 中文描述
+
+- 選填的條列說明
+```
+
+`type` 使用 `feat`、`fix`、`refactor`、`perf`、`docs` 等。
+
+## 移植資料
+
+本專案是從 Script API 版本（`scripts_addon`）移植而來：
+
+- [移植約定](PORTING.md)：移植時遵守的原則（忠實移植、`PORT-FIX` 註解等）。
+- [移植對照](port-map.md)：TypeScript 檔案與 C++ 檔案的對照。
+- [`port-spec/`](port-spec/)：原版各模組的行為規格，以及 LeviLamina API 筆記。
