@@ -68,6 +68,8 @@ void onSlotChange(Player& player, int newSlot) {
 
 void init() {
     gSubs.add(events::hotbarSlotChange(), [](Player& player, int, int newSlot) { onSlotChange(player, newSlot); });
+    // the property is saved with the player: leaving during a raise would keep it false
+    gSubs.add(events::playerJoin(), [](Player& player) { setRaised(player, true); });
     gSubs.add(events::playerLeave(), [](Player& player) {
         auto it = gStates.find(idOf(player));
         if (it == gStates.end()) return;

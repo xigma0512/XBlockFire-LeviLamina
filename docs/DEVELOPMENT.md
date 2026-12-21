@@ -127,12 +127,12 @@ python tools/rp/gen_dropped_gun.py packs/resource_pack
 
 管理員可以不開始比賽就拿到武器：大廳選單（指南針）的「測試武器」分頁，或指令 `/xblockfire:debug.weapon <武器> [玩家]`。
 
-只有模型、還不能開火的新槍用 `/give @s xblockfire:<名稱>` 取得：`ump45`、`skorpion`、`mdr`、`m249`、`ssg08`、`sawed_off`、`python`、`usp_s`。
-
 - 武器名稱：`glock17`、`deagle`、`ak47`、`m4a4`、`p90`、`sg200`、`awp`、`smoke_grenade`、`flashbang`、`fragmentation`、`incendiary_grenade`；`clear` 收回所有測試武器。
 - 武器放在比賽中的固定格子，所以主武器與手槍各只能帶一把，再拿一把會取代原本的。
 - 換彈不消耗備彈。大廳中沒有人是「存活」狀態，因此不會造成傷害，傷害請在比賽中用機器人測試。
 - 只能在沒有比賽時使用；比賽開始時裝備會被重設。
+
+只有模型、還不能開火的新槍用 `/give @s xblockfire:<名稱>` 取得：`ump45`、`skorpion`、`mdr`、`m249`、`ssg08`、`sawed_off`、`python`、`usp_s`。
 
 ### 伺服器煙霧測試
 
