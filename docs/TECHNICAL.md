@@ -44,6 +44,8 @@
 
 **同 tick 處理**：伺服器收到開火（`PlayerUseItemEvent`）後，在同一個 tick 內完成射線判定、傷害、彈道與鏡頭晃動。原版 Script API 的 before-event 是唯讀的，必須用 `system.run` 延後 1 tick；原生插件沒有這個限制。
 
+**彈道**：每 10 格彈道只用一個粒子封包，由資源包的粒子在這一段上隨機畫 20 個點；同一個封包只編碼一次就送給所有人（`BulletAnimation.cpp`、`spawnParticleFor`）。
+
 **客戶端預測**（`FirePrediction.cpp` 與資源包 `xbf_predicted_fire` 動畫控制器）：
 
 1. 伺服器每 tick 同步 `player:predict_gun`：現在按下扳機會開火的槍，否則為 `none`。換彈、沒子彈、舉槍中、射速冷卻中都是 `none`。
