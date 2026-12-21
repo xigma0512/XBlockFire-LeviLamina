@@ -575,7 +575,7 @@ desc["scripts"]["animate"].append(
 # Knife swing (src/xbf/game/combat/weapon/systems/knife/KnifeSystem.h): right click attacks; the arm swings on every
 # client that sees the knife in use (query.is_using_item is synced for other players too), so no server round trip.
 # The server's hit / miss sound follows. Two alternating states: a state cannot transition to itself.
-KNIFE_PERIOD = round(1 / 3, 3)  # WeaponSettings knife.attacksPerSecond default
+KNIFE_PERIOD = 0.5  # WeaponSettings knife.attacksPerSecond default
 desc["animations"]["xbf_knife_swing_controller"] = "controller.animation.xbf.knife_swing"
 desc["animations"]["xbf_knife_swing"] = "animation.xbf.knife_swing"
 desc["scripts"]["animate"].append({"xbf_knife_swing_controller": "!variable.map_face_icon"})

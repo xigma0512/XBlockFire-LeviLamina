@@ -118,8 +118,8 @@ bool canAttack(Player& player) {
     return isFighter(player) && prop::nativeBool(player, prop::kCanUseItem).value_or(false);
 }
 
-// One swing if the attack interval has passed. Holding keeps a fractional schedule so 3/s really is 3 per 20 ticks
-// (7, 7, 6 ticks) instead of rounding every interval up.
+// One swing if the attack interval has passed. Holding keeps a fractional schedule so e.g. 3/s really is 3 per 20
+// ticks (7, 7, 6) instead of rounding every interval up.
 void trySwing(Player& player) {
     if (!canAttack(player)) return;
     auto&  state  = gStates[idOf(player)];
