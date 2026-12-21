@@ -191,6 +191,10 @@ void hideHudElements(Player& player, std::vector<std::string> const& elements) {
     for (auto const& e : elements) runCommand(std::format("hud {} hide {}", target(player), e));
 }
 
+void showHudElement(Player& player, std::string const& element) {
+    runCommand(std::format("hud {} reset {}", target(player), element));
+}
+
 } // namespace xbf
 
 namespace xbf {

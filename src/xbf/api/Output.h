@@ -55,5 +55,7 @@ void clearCameraFov(Player& player);
 void setCameraPreset(Player& player, std::string const& preset);
 // hud <player> hide <element> for each element (armor, air_bubbles, status_effects, hunger, item_text, ...)
 void hideHudElements(Player& player, std::vector<std::string> const& elements);
+// hud <player> reset <element>
+void showHudElement(Player& player, std::string const& element);
 
 } // namespace xbf

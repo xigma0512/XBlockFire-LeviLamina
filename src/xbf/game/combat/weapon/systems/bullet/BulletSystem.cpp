@@ -48,7 +48,7 @@ std::optional<HitEntity> getHitEntityRaycast(
 
 void shoot(Player& owner, std::shared_ptr<ItemActor> const& gunActor) {
     int  dimId       = dimensionOf(owner);
-    Vec3 eyeLocation = math::add(headLocation(owner), math::v3(0, 0.12, 0));
+    Vec3 eyeLocation = math::add(headLocation(owner), math::v3(0, 0.1, 0)); // the camera
 
     Vec3   viewVector   = viewDirection(owner);
     double playerOffset = getPlayerGunOffset(owner, *gunActor);

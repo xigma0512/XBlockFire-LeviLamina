@@ -71,7 +71,7 @@ XBlockFire 的設定分成兩種：
 
 | 檔案 | 內容 |
 |---|---|
-| `src/xbf/game/settings/Config.h` | 自動開始的最少人數（`AUTO_START_MIN_PLAYER`，10）、語言、除錯模式（`DEBUG`，預設開啟：在側邊欄顯示 TPS、MSPT 與槍械時鐘的 Hz，正常為 100） |
+| `src/xbf/game/settings/Config.h` | 自動開始的最少人數（`AUTO_START_MIN_PLAYER`，10）、語言、除錯模式（`DEBUG`，預設關閉；開啟後在側邊欄顯示 TPS、MSPT 與槍械時鐘的 Hz，正常為 100） |
 | `src/xbf/game/combat/TeamArmor.cpp` | 兩隊皮革裝甲的染色（進攻方 `#FBAC2D`、防守方 `#3AB3DA`） |
 | `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（大廳等待 20 秒、購買 10 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 6 秒）、勝利回合數（5）與換邊回合（第 4 回合後） |
 | `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 10、20、33、40；4:4 決勝局為 40（見下方說明） |
@@ -125,7 +125,7 @@ XBlockFire 的設定分成兩種：
 | P90 | 近 | 0.40／1.04／– | 0.40／1.04／– | 50 發，移動中仍然準 |
 | SG200 | 近 | 0.80／–／– | 0／–／– | 蹲下貼近時一發（有護甲要 2 發），6 發彈匣 |
 | Sawed-off | 近 | 0.40／–／– | 0.40／–／– | 副武器。只有 2 發，兩發都要命中才能擊殺，移動快 |
-| SSG 08 | 遠 | 1.20／1.20／1.20 | 同左 | 爆頭一發（重型護甲也是），身體 2 發；移動中不準 |
+| SSG 08 | 遠 | 1.20／1.20／1.20 | 同左 | 爆頭一發（重型護甲也是），身體 2 發；站定時完全準確，移動中不準 |
 | AWP | 遠 | 0／0／0 | 同左 | 身體一發（重型護甲 2 發） |
 
 ### 每回合的點數上限

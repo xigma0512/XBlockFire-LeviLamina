@@ -52,20 +52,20 @@ std::map<std::string, GunConfigType> build() {
     // ---- pistols ----
     m["glock17"] = make(
         "glock17", "xblockfire:glock17", "Glock17", 0.12, GunTypeEnum::Glock17, 350, 15, 3, FireModeEnum::SemiAuto, false, 1, 150,
-        {0.02, 0.2}, {0.04, 0.2}, {8, 6, 5}, {6, 5, 4}, {5, 4, 2}, 1250, 0, 0.005, 0.004
+        {0.02, 0.2}, {0.04, 0.2}, {8, 6, 5}, {6, 5, 4}, {5, 4, 2}, 1250, 0, 0.004, 0.002
     );
     m["usp_s"] = make(
         "usp_s", "xblockfire:usp_s", "USP-S", 0.12, GunTypeEnum::USPS, 350, 12, 3, FireModeEnum::SemiAuto, false, 1, 200,
-        {0.02, 0.2}, {0.03, 0.2}, {10, 7, 5}, {10, 7, 5}, {9, 7, 5}, 1400, 0, 0.003, 0.02
+        {0.02, 0.2}, {0.03, 0.2}, {10, 7, 5}, {10, 7, 5}, {9, 7, 5}, 1400, 0, 0.003, 0.005
     );
     m["usp_s"].fire.silenced = true;
     m["skorpion"] = make(
         "skorpion", "xblockfire:skorpion", "Skorpion", 0.12, GunTypeEnum::Skorpion, 400, 20, 3, FireModeEnum::FullyAuto, false, 1, 100,
-        {0.02, 0.2}, {0.05, 0.2}, {7, 5, 4}, {3, 2, 2}, {1, 1, 1}, 1600, 0.02, 0.035, 0.01
+        {0.02, 0.2}, {0.05, 0.2}, {7, 5, 4}, {3, 2, 2}, {1, 1, 1}, 1600, 0.02, 0.028, 0.004
     );
     m["deagle"] = make(
         "deagle", "xblockfire:deagle", "Deagle", 0.115, GunTypeEnum::Deagle, 450, 7, 3, FireModeEnum::SemiAuto, false, 1, 600,
-        {0.04, 0.2}, {0.09, 0.2}, {29, 19, 12}, {29, 19, 12}, {29, 19, 12}, 2000, 0.001, 0.01, 0.05
+        {0.04, 0.2}, {0.09, 0.2}, {29, 19, 12}, {29, 19, 12}, {29, 19, 12}, 2000, 0.001, 0.008, 0.014
     );
     // ---- balanced: rifles and the machine gun ----
     m["ak47"] = make(
@@ -106,12 +106,12 @@ std::map<std::string, GunConfigType> build() {
     // ---- far ----
     m["ssg08"] = make(
         "ssg08", "xblockfire:ssg08", "SSG 08", 0.11, GunTypeEnum::SSG08, 800, 8, 3, FireModeEnum::SemiAuto, true, 1, 1200,
-        {0.05, 0.2}, {0.08, 0.2}, {100, 26, 18}, {100, 28, 20}, {100, 30, 22}, 2500, 0, 0.008, 0.3
+        {0.05, 0.2}, {0.08, 0.2}, {100, 26, 18}, {100, 28, 20}, {100, 30, 22}, 2500, 0, 0, 0.3
     );
     m["ssg08"].fire.customScope = true;
     m["awp"] = make(
         "awp", "minecraft:spyglass", "AWP", 0.095, GunTypeEnum::AWP, 1000, 5, 3, FireModeEnum::SemiAuto, true, 1, 1000,
-        {0.06, 0.2}, {0.1, 0.2}, {100, 58, 45}, {100, 58, 43}, {100, 58, 40}, 3000, 0, 0.008, 0.5
+        {0.06, 0.2}, {0.1, 0.2}, {100, 58, 45}, {100, 58, 43}, {100, 58, 40}, 3000, 0, 0, 0.5
     );
     return m;
 }

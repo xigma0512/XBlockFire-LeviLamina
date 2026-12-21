@@ -22,23 +22,25 @@ NOISE = np.random.default_rng(1)
 # The gun recordings are finished sounds: they are only cut, sped up or slowed down, layered,
 # slightly equalized (tone_shape) and set to a loudness.
 N = "snake/"
+DEEP = 0.88  # speed of every sound compared with its recording: about two semitones lower
 VARIANTS = (1.0, 1.025)  # speed of each file of a gun; the client picks one at random, so automatic fire is less uniform
-# gun: ([(recording, speed (1.1 = higher and shorter), level)], length, loudness in dB)
+# gun: ([(recording, speed (1.1 = higher and shorter), level)], length, loudness in dB, (Hz, level) of a low thump, which
+#       the recordings hardly have)
 FIRE = {
-    "glock17": ([("9mm Single", 1.0, 1)], 0.55, -14),
-    "usp_s": ([("22LR Single WAV", 0.75, 1)], 0.26, -20),  # silenced: see shot()
-    "skorpion": ([("9mm Single", 1.18, 1), ("22LR Single WAV", 1.0, 0.4)], 0.42, -14.5),
-    "deagle": ([("308 Single", 1.15, 1), ("9mm Single", 0.75, 0.6)], 0.95, -12),
-    "ak47": ([("762x39 Single WAV", 1.0, 1)], 0.75, -12.5),
-    "m4a4": ([("556 Single WAV", 1.0, 1)], 0.70, -13),
-    "mdr": ([("308 Single", 1.2, 1), ("556 Single WAV", 1.0, 0.6)], 0.65, -13),
-    "m249": ([("556 Single WAV", 0.88, 1)], 0.65, -12.5),
-    "ump45": ([("9mm Single", 0.84, 1)], 0.50, -13.5),
-    "p90": ([("22LR Single WAV", 0.9, 1), ("9mm Single", 1.08, 0.7)], 0.42, -14),
-    "sg200": ([("20 Gauge Single", 0.95, 1)], 1.20, -12.5),
-    "sawed_off": ([("20 Gauge Single", 0.82, 1)], 1.40, -12),
-    "ssg08": ([("308 Single", 1.0, 1)], 1.80, -12),
-    "awp": ([("762x54r Single WAV", 0.92, 1), ("308 Single", 0.85, 0.4)], 2.00, -11.5),
+    "glock17": ([("9mm Single", 1.0, 1)], 0.55, -14, (80, 0.23)),
+    "usp_s": ([("22LR Single WAV", 0.75, 1)], 0.26, -20, (90, 0.07)),  # silenced: see shot()
+    "skorpion": ([("9mm Single", 1.18, 1), ("22LR Single WAV", 1.0, 0.4)], 0.42, -14.5, (85, 0.18)),
+    "deagle": ([("308 Single", 1.15, 1), ("9mm Single", 0.75, 0.6)], 0.95, -12, (58, 0.3)),
+    "ak47": ([("762x39 Single WAV", 1.0, 1)], 0.75, -12.5, (64, 0.26)),
+    "m4a4": ([("556 Single WAV", 1.0, 1)], 0.70, -13, (70, 0.29)),
+    "mdr": ([("308 Single", 1.2, 1), ("556 Single WAV", 1.0, 0.6)], 0.65, -13, (68, 0.29)),
+    "m249": ([("556 Single WAV", 0.88, 1)], 0.65, -12.5, (62, 0.34)),
+    "ump45": ([("9mm Single", 0.84, 1)], 0.50, -13.5, (72, 0.27)),
+    "p90": ([("22LR Single WAV", 0.9, 1), ("9mm Single", 1.08, 0.7)], 0.42, -14, (82, 0.18)),
+    "sg200": ([("20 Gauge Single", 0.95, 1)], 1.20, -12.5, (54, 0.31)),
+    "sawed_off": ([("20 Gauge Single", 0.82, 1)], 1.40, -12, (50, 0.33)),
+    "ssg08": ([("308 Single", 1.0, 1)], 1.80, -12, (55, 0.28)),
+    "awp": ([("762x54r Single WAV", 0.92, 1), ("308 Single", 0.85, 0.4)], 2.00, -11.5, (46, 0.33)),
 }
 
 # A piece is (recording, the moment in it that belongs to the time of the part, start, end, speed, level).
@@ -241,28 +243,39 @@ def unit(x):
 
 
 def tone_shape(x):
-    """A little more punch and crack, a little less of the range that sounds muffled."""
+    """More weight, a little less of the range that sounds muffled."""
     f = np.log2(np.maximum(np.fft.rfftfreq(2 * len(x), 1 / RATE), 1))
     at = lambda hz: f - np.log2(hz)
-    gain = 3 / (1 + np.exp(4 * at(110))) - 2.5 * np.exp(-(at(400) / 1.1) ** 2) + 2 / (1 + np.exp(-3 * at(2800)))
+    gain = 4 / (1 + np.exp(4 * at(170))) - 2.5 * np.exp(-(at(400) / 1.1) ** 2)
     return np.fft.irfft(np.fft.rfft(x, 2 * len(x)) * 10 ** (gain / 20))[:len(x)]
 
 
+def lower(x):
+    """Plays a finished sound slower and brings out its low half, at the loudness it had."""
+    y = np.interp(np.arange(int(len(x) / DEEP)) * DEEP, np.arange(len(x)), x)
+    f = np.log2(np.maximum(np.fft.rfftfreq(2 * len(y), 1 / RATE), 1))
+    gain = 3 / (1 + np.exp(4 * (f - np.log2(220))))
+    y = np.fft.irfft(np.fft.rfft(y, 2 * len(y)) * 10 ** (gain / 20))[:len(y)]
+    return y * min(10 ** ((loudness(x) - loudness(y)) / 20), 0.75 / np.abs(y).max())
+
+
 def shot(gun, variant):
-    layers, length, loud = FIRE[gun]
+    layers, length, loud, (low, low_level) = FIRE[gun]
     x = np.zeros(int(length * RATE))
     for name, speed, level in layers:
-        x += level * unit(take(N + name, onset(N + name), length, speed * variant))
+        x += level * unit(take(N + name, onset(N + name), length, speed * variant * DEEP))
     if gun == "usp_s":  # the silencer keeps the crack in
-        return finish(band(x, 120, 4500), loud, 0.8)
-    return finish(tame(tone_shape(x)), loud, 0.8)
+        x = band(x, 90, 4000)
+    else:
+        x = tame(tone_shape(x))
+    return finish(unit(x) + low_level * thump(length, low, 0.05), loud, 0.8)
 
 
 def assemble(length, parts, pitch, loud, fade=0.12):
     x = np.zeros(int(length * RATE))
     for at, part in parts:
         for name, moment, start, end, speed, level in PARTS[part]:
-            speed *= pitch
+            speed *= pitch * DEEP
             piece = take(name if "/" in name else N + name, start, (end - start) / speed, speed)
             piece = unit(piece) if "/" not in name else piece / 0.25
             n = len(piece) // 3
@@ -317,7 +330,7 @@ def fire_explode():
 
 
 def smoke_explode():
-    length = 14.0
+    length = 14.0 * DEEP  # 14 s, the time the smoke stays, once lowered
     n = int(length * RATE)
     x, piece, step = np.zeros(n), band(even(take("sse/co2-long", 1.6, 3.6), 0.15), 350, 12000), int(2.6 * RATE)
     window = np.sqrt(np.minimum(1, np.minimum(np.arange(len(piece)), np.arange(len(piece))[::-1]) / RATE))
@@ -351,7 +364,7 @@ def throw(pitch, clink):
 
 def tone(length, *partials):
     t = np.arange(int(length * RATE)) / RATE
-    x = sum(level * np.sin(2 * np.pi * f * t) for f, level in partials)
+    x = sum(level * np.sin(2 * np.pi * f * DEEP * t) for f, level in partials)
     return x * np.minimum(t / 0.002, 1) * np.minimum((length - t) / 0.012, 1)
 
 
@@ -396,7 +409,7 @@ def announce(name):
 
 
 def empty():
-    return finish(take(N + "9mm Pistol Dry Fire", 0, 0.28), -17, 0.4)
+    return finish(take(N + "9mm Pistol Dry Fire", 0, 0.28, DEEP), -17, 0.4)
 
 
 SOUNDS = {
@@ -434,4 +447,7 @@ if __name__ == "__main__":
     for name, make in SOUNDS.items():
         if name.startswith(ONLY):
             NOISE = np.random.default_rng(sum(name.encode()))  # each sound on its own gives the same file as all of them
-            save(name, make())
+            x = make()
+            if not name.startswith("gun/") and name not in ("c4/c4_beep", "c4/planting"):  # those lower themselves
+                x = lower(x)
+            save(name, x)
