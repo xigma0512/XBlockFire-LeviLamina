@@ -44,27 +44,23 @@ std::string cardText(ShopCard const& card) {
 } // namespace
 
 void show(
-    Player&                                                  player,
-    ShopLayout                                               layout,
-    std::string const&                                       title,
-    std::string const&                                       header,
-    std::vector<ShopCard> const&                             cards,
-    std::function<void(Player&, ShopProduct const* product)> onSelect
+    Player&                                            player,
+    ShopLayout                                         layout,
+    std::string const&                                 title,
+    std::string const&                                 header,
+    std::vector<ShopCard> const&                       cards,
+    std::function<void(Player&, ShopCard const* card)> onSelect
 ) {
     ll::form::SimpleForm form{
         std::string(layout == ShopLayout::Full ? TITLE_MARKER_FULL : TITLE_MARKER_GUNS) + title,
         header
     };
-    std::vector<ShopProduct const*> products; // entries of the static catalog
-    for (auto const& card : cards) {
-        form.appendButton(cardText(card), card.product->iconPath, "path");
-        products.push_back(card.product);
-    }
+    for (auto const& card : cards) form.appendButton(cardText(card), card.product->iconPath, "path");
     form.sendTo(
         player,
-        [products = std::move(products), onSelect = std::move(onSelect)](Player& p, int selection, ll::form::FormCancelReason) {
-            bool valid = selection >= 0 && (std::size_t)selection < products.size();
-            onSelect(p, valid ? products[(std::size_t)selection] : nullptr);
+        [cards, onSelect = std::move(onSelect)](Player& p, int selection, ll::form::FormCancelReason) {
+            bool valid = selection >= 0 && (std::size_t)selection < cards.size();
+            onSelect(p, valid ? &cards[(std::size_t)selection] : nullptr);
         }
     );
 }

@@ -48,15 +48,6 @@ ShopCard makeCard(Player& player, ShopProduct const& product, int pointLimit) {
     std::string price    = std::to_string(product.pointCost) + "P";
     bool        selected = LoadoutManager::isProductSelected(player, product);
 
-    if (product.category == ShopCategoryId::Throwable) {
-        int  amount = LoadoutManager::getThrowableAmount(player, product.productId);
-        bool canAdd = canAddThrowable(player, product, pointLimit);
-        if (product.maxAmount > 1) card.name += " " + std::to_string(amount) + "/" + std::to_string(product.maxAmount);
-        card.state  = selected ? ShopCardState::Owned : canAdd ? ShopCardState::Available : ShopCardState::Unavailable;
-        card.detail = !selected ? price : canAdd ? L::translate("shop.card.add", price) : L::translate("shop.card.refund", price);
-        return card;
-    }
-
     if (selected) {
         card.state  = ShopCardState::Owned;
         card.detail = product.pointCost > 0 ? L::translate("shop.card.refund", price) : L::translate("shop.card.default");
@@ -68,9 +59,31 @@ ShopCard makeCard(Player& player, ShopProduct const& product, int pointLimit) {
     return card;
 }
 
-// Buys the product, or refunds it when it is already owned. Returns the lang key of the failure, nullopt on success.
-LoadoutError toggleProduct(Player& player, ShopProduct const& product, int pointLimit) {
-    bool selected = LoadoutManager::isProductSelected(player, product);
+// A throwable that can be carried more than once gets one card per piece, so every lit card is one owned piece and
+// clicking it refunds that piece, like everything else in the shop. `copy` counts from 1.
+ShopCard makeThrowableCard(Player& player, ShopProduct const& product, int copy, int pointLimit) {
+    ShopCard    card{.product = &product, .name = product.name};
+    std::string price = std::to_string(product.pointCost) + "P";
+    if (product.maxAmount > 1) card.name += " " + std::to_string(copy) + "/" + std::to_string(product.maxAmount);
+
+    if (LoadoutManager::getThrowableAmount(player, product.productId) >= copy) {
+        card.state  = ShopCardState::Owned;
+        card.detail = L::translate("shop.card.refund", price);
+    } else if (canAddThrowable(player, product, pointLimit)) {
+        card.state  = ShopCardState::Available;
+        card.detail = price;
+    } else {
+        bool full   = LoadoutManager::getThrowableTotal(player) >= THROWABLE_TOTAL_LIMIT;
+        card.state  = ShopCardState::Unavailable;
+        card.detail = full ? L::translate("shop.card.throwables_full", THROWABLE_TOTAL_LIMIT) : price;
+    }
+    return card;
+}
+
+// Buys the card's product, or refunds it when the card is lit. Returns the lang key of the failure, nullopt on success.
+LoadoutError toggleCard(Player& player, ShopCard const& card, int pointLimit) {
+    auto const& product  = *card.product;
+    bool        selected = card.state == ShopCardState::Owned;
     switch (product.category) {
     case ShopCategoryId::Primary:
         if (!selected) return EconomyManager::setPrimary(player, product.productId, pointLimit);
@@ -81,19 +94,15 @@ LoadoutError toggleProduct(Player& player, ShopProduct const& product, int point
     case ShopCategoryId::Armor:
         return EconomyManager::setArmor(player, selected ? ArmorTier::None : product.armorTier, pointLimit);
     case ShopCategoryId::Throwable:
-        // more of it while possible, then the next click refunds them all
-        if (!selected || canAddThrowable(player, product, pointLimit)) {
-            return EconomyManager::addThrowable(player, product.productId, pointLimit);
-        }
-        LoadoutManager::getLoadout(player).throwables.erase(product.productId);
-        LoadoutManager::applyCurrentHotbar(player);
+        if (!selected) return EconomyManager::addThrowable(player, product.productId, pointLimit);
+        LoadoutManager::removeThrowable(player, product.productId);
         return std::nullopt;
     }
     return std::nullopt;
 }
 
-void onSelect(Player& player, ShopProduct const* product) {
-    if (!product) {
+void onSelect(Player& player, ShopCard const* card) {
+    if (!card) {
         Sound::playTo(SHOP_CLOSE_SOUND_ID, player);
         return;
     }
@@ -104,7 +113,7 @@ void onSelect(Player& player, ShopProduct const* product) {
         return;
     }
 
-    if (auto error = toggleProduct(player, *product, getCurrentPointLimit())) {
+    if (auto error = toggleCard(player, *card, getCurrentPointLimit())) {
         sendMessage(player, cat(FC::Red, L::translate(*error)));
         Sound::playTo(SHOP_NO_SOUND_ID, player);
     } else {
@@ -126,6 +135,12 @@ void openShop(Player& player, bool playOpenSound) {
     std::vector<ShopCard> cards;
     for (auto const& product : shopCatalog()) {
         if (product.category == ShopCategoryId::Armor && product.armorTier == ArmorTier::None) continue; // = refunded
+        if (product.category == ShopCategoryId::Throwable) {
+            for (int copy = 1; copy <= product.maxAmount; ++copy) {
+                cards.push_back(makeThrowableCard(player, product, copy, pointLimit));
+            }
+            continue;
+        }
         cards.push_back(makeCard(player, product, pointLimit));
     }
 

@@ -63,14 +63,14 @@ void open(Player& player, bool playOpenSound, std::function<bool()> canOpen) {
         L::translate("shop.title"),
         L::translate("shop.deathmatch.header"),
         cards,
-        [canOpen](Player& p, ShopProduct const* product) {
-            if (!product) {
+        [canOpen](Player& p, ShopCard const* card) {
+            if (!card) {
                 Sound::playTo(SHOP_CLOSE_SOUND_ID, p);
                 return;
             }
             if (canOpen && !canOpen()) return; // the shop time ran out while the form was open
 
-            if (auto error = handleProduct(p, product)) {
+            if (auto error = handleProduct(p, card->product)) {
                 sendMessage(p, cat(FC::Red, L::translate(*error)));
                 Sound::playTo(SHOP_NO_SOUND_ID, p);
             } else {

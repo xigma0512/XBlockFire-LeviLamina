@@ -49,7 +49,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"shop.title", "商店"},
         {"shop.points", "§7剩餘點數 §e%1§7 / %2"},
         {"shop.card.refund", "%1 · 再點退還"},
-        {"shop.card.add", "%1 · 再點加購"},
+        {"shop.card.throwables_full", "投擲物最多 %1 個"},
         {"shop.card.default", "預設手槍"},
         {"shop.card.selected", "使用中"},
         {"shop.card.free", "免費"},
@@ -106,6 +106,23 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"debug.no_player", "找不到玩家"},
         {"debug.given", "已給予 %1：%2"},
         {"debug.cleared", "已收回 %1 的測試武器"},
+
+        // Match results
+        {"results.title", "比賽結算"},
+        {"results.win", "勝利"},
+        {"results.lose", "落敗"},
+        {"results.draw", "平手"},
+        {"results.attacker_win", "進攻方獲勝"},
+        {"results.defender_win", "防守方獲勝"},
+        {"results.attacker", "進攻方"},
+        {"results.defender", "防守方"},
+        {"results.kills", "擊殺"},
+        {"results.deaths", "死亡"},
+        {"results.assists", "助攻"},
+        {"results.damage", "傷害"},
+        {"results.headshot", "爆頭率"},
+        {"results.plants", "裝包"},
+        {"results.defuses", "拆包"},
 
         // Test bots
         {"bot.too_many", "一次最多新增 %1 個機器人"},

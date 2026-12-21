@@ -108,7 +108,7 @@ std::vector<ShopProduct> const& shopCatalog() {
         ),
         armor("armor_none", "無護甲", 0, ArmorTier::None, "textures/blocks/barrier"),
         armor("armor_light", "輕型護甲(30)", 4, ArmorTier::Light, "textures/items/iron_chestplate"),
-        armor("armor_heavy", "重型護甲(45)", 8, ArmorTier::Heavy, "textures/items/diamond_chestplate"),
+        armor("armor_heavy", "重型護甲(45)", 11, ArmorTier::Heavy, "textures/items/diamond_chestplate"),
     };
     return catalog;
 }

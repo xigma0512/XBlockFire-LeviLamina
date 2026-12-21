@@ -28,14 +28,14 @@ enum class ShopLayout {
 
 namespace ShopForm {
 
-// `onSelect` gets the clicked product, or nullptr when the form was closed.
+// `onSelect` gets the clicked card, or nullptr when the form was closed.
 void show(
-    Player&                                                  player,
-    ShopLayout                                               layout,
-    std::string const&                                       title,
-    std::string const&                                       header,
-    std::vector<ShopCard> const&                             cards,
-    std::function<void(Player&, ShopProduct const* product)> onSelect
+    Player&                                            player,
+    ShopLayout                                         layout,
+    std::string const&                                 title,
+    std::string const&                                 header,
+    std::vector<ShopCard> const&                       cards,
+    std::function<void(Player&, ShopCard const* card)> onSelect
 );
 
 } // namespace ShopForm

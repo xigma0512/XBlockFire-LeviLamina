@@ -8,13 +8,14 @@
 namespace xbf::game::EquipmentPointManager {
 
 namespace {
-// Rounds 1-4 of each half, tuned against ShopCatalog.cpp prices (P90 / SG200 13, rifle 14, AWP 24, heavy armor 8, all throwables 8):
-//   1: pistol round, the cheapest primary costs 13
+// Rounds 1-4 of each half, tuned against ShopCatalog.cpp prices (P90 / SG200 13, rifle 14, AWP 24, heavy armor 11, one of each
+// throwable 8):
+//   1: pistol round, the cheapest primary costs 13, heavy armor 11
 //   2: a primary, but not with heavy armor or every throwable on top
-//   3: rifle + heavy armor + every throwable; the AWP leaves 6 points (light armor or a few throwables)
-//   4: everything, AWP included
+//   3: rifle + heavy armor + one of each throwable; the AWP leaves 9 points (light armor and a few throwables, no heavy armor)
+//   4: rifle + heavy armor + every throwable, or AWP + heavy armor + 5 points of throwables
 // The deciding round (4:4) also gets the full limit.
-constexpr std::array<int, BombPlantConfig::SWITCH_SIDE_ROUNDS> POINT_LIMITS{10, 20, 30, 40};
+constexpr std::array<int, BombPlantConfig::SWITCH_SIDE_ROUNDS> POINT_LIMITS{10, 20, 33, 40};
 constexpr int DECIDER_POINT_LIMIT = POINT_LIMITS.back();
 }
 
