@@ -72,7 +72,6 @@ M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與�
 | `exp-violent` | EXPLOSIONS | `REAL/EXPLReal_Violent explosion and debris; 2 takes_CHS_USC.wav` |
 | `co2-long` | AIR | `BURST/AIRBrst_Carbon dioxide fire extinguisher; long blast_CS_USC.wav` |
 | `lock` | MECHANICAL | `LOCK/MECHLock_Lock opens; could be door; gun or other small_CS_USC.wav` |
-| `armor` | WEAPONS | `ARMOR/WEAPArmr_metal armor helmet open & close; hinges and_CS_USC.wav` |
 | `chain` | CHAINS | `MOVEMENT/CHAINMvmt_Rattling chains or spurs; high metal clinks_CS_USC.wav` |
 | `g-hammer` | GUNS | `MECHANISM/GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.wav` |
 | `g-cock` | GUNS | `MECHANISM/GUNMech_Cocking a rifle; indoors_CS_USC.wav` |

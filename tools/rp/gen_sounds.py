@@ -68,11 +68,12 @@ PARTS = {
     "break_open": [(0, "sse/g-shotgun", 1.965, 0.16, 0.95, 0.9), (0.02, K + "metal_medium_000", 0, 0.24, 0.9, 0.35)],
     "break_shut": [(0, "sse/g-shotgun", 17.680, 0.22, 0.95, 1.0), (0.004, K + "metal_heavy_003", 0, 0.18, 1.1, 0.7)],
     "cylinder_open": [(0, "sse/g-hammer", 7.885, 0.12, 0.9, 0.7), (0.05, "sse/g-revolver", 11.320, 0.30, 0.95, 0.6)],
-    "cylinder_shut": [(0, "sse/g-revolver", 9.330, 0.10, 0.9, 0.7), (0.05, K + "metal_medium_003", 0, 0.25, 1.1, 0.7)],
+    "cylinder_shut": [(0, "sse/g-revolver", 9.330, 0.10, 0.9, 0.7), (0.05, "sse/g-slide", 7.500, 0.18, 0.9, 1.0),
+                      (0.054, K + "metal_heavy_003", 0, 0.10, 1.2, 0.5)],
     "hammer": [(0, "sse/g-hammer", 14.080, 0.14, 0.95, 0.8)],
-    "cover_open": [(0, "sse/armor", 11.570, 0.22, 1.1, 0.8), (0, K + "metal_medium_003", 0, 0.25, 0.8, 0.5)],
-    "cover_shut": [(0, "sse/armor", 29.405, 0.24, 1.0, 0.9), (0.003, K + "metal_heavy_001", 0, 0.36, 1.0, 0.9)],
-    "belt": [(0, "sse/chain", 5.135, 0.30, 0.55, 0.2), (0.10, "sse/chain", 14.015, 0.30, 0.6, 0.2)],
+    "cover_open": [(0, "sse/g-shotgun", 1.965, 0.18, 0.8, 0.9), (0.09, "sse/g-shotgun", 9.880, 0.12, 0.8, 0.6)],
+    "cover_shut": [(0, "sse/g-shotgun", 17.680, 0.24, 0.75, 1.0), (0.004, K + "metal_heavy_001", 0, 0.12, 0.9, 0.8)],
+    "belt": [(0, "sse/lock", 8.690, 0.26, 0.85, 0.5), (0.24, "sse/lock", 10.115, 0.24, 0.85, 0.4)],
     "handling": [(0, "sse/lock", 7.130, 0.30, 0.9, 0.5)],
     "cloth": [(0, "noise/cloth", 0, 0.22, 1.0, 0.22)],
 }
@@ -255,6 +256,8 @@ def assemble(length, parts, pitch, loud, fade=0.12):
             n = len(piece) // 3
             piece[-n:] *= np.linspace(1, 0, n)
             piece[:48] *= np.linspace(0, 1, 48)
+            if name.startswith("kenney/"):  # only the knock: these plates ring on at one pitch, like a small bell
+                piece *= np.exp(-np.arange(len(piece)) / RATE / 0.009)
             if name.startswith("sse/"):
                 piece = air(band(piece, 150, 20000), 0.12)
             add(x, at + offset / pitch, piece, level)

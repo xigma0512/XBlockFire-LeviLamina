@@ -47,7 +47,7 @@ All sounds are cut, mixed and processed by tools/rp/gen_sounds.py; tools/rp/sour
   - Authors: Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (Still North Media)
   - License: CC0 1.0 (public domain)
 
-- **SSE Library** (GUNS, EXPLOSIONS, AIR, MECHANICAL, WEAPONS, CHAINS: reloading, explosions, gas, metal)
+- **SSE Library** (GUNS, EXPLOSIONS, AIR, MECHANICAL, CHAINS: reloading, explosions, gas, metal)
   - Source: https://archive.org/details/SSE_Library_GUNS (the other parts have the same address with their own name)
   - Recordings: Sunset Editorial / USC Cinema, digitized tapes provided by Craig Smith; uploaded by Jason Scott
   - License: CC0 1.0 (public domain), as stated on those pages
