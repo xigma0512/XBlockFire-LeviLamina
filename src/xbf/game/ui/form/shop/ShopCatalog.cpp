@@ -4,16 +4,6 @@
 
 namespace xbf::game {
 
-char const* shopCategoryName(ShopCategoryId category) {
-    switch (category) {
-    case ShopCategoryId::Secondary: return "副武器";
-    case ShopCategoryId::Primary: return "主武器";
-    case ShopCategoryId::Throwable: return "投擲物";
-    case ShopCategoryId::Armor: return "護甲";
-    }
-    return "";
-}
-
 namespace {
 
 template <class T>
@@ -75,11 +65,11 @@ std::vector<ShopProduct> const& shopCatalog() {
     static std::vector<ShopProduct> const catalog = {
         gun<Glock17>("glock17", ShopCategoryId::Secondary, "Glock17", 0, 1, "textures/items/gun/glock17"),
         gun<Deagle>("deagle", ShopCategoryId::Secondary, "Deagle", 4, 1, "textures/items/gun/deagle"),
-        gun<AK47>("ak47", ShopCategoryId::Primary, "AK47", 8, 0, "textures/items/gun/ak47"),
-        gun<M4A4>("m4a4", ShopCategoryId::Primary, "M4A4", 8, 0, "textures/items/gun/m4a4"),
-        gun<SG200>("sg200", ShopCategoryId::Primary, "SG200", 6, 0, "textures/items/gun/sg200"),
-        gun<P90>("p90", ShopCategoryId::Primary, "P90", 5, 0, "textures/items/gun/p90"),
-        gun<AWP>("awp", ShopCategoryId::Primary, "AWP", 12, 0, "textures/items/gun/awp"),
+        gun<AK47>("ak47", ShopCategoryId::Primary, "AK47", 14, 0, "textures/items/gun/ak47"),
+        gun<M4A4>("m4a4", ShopCategoryId::Primary, "M4A4", 14, 0, "textures/items/gun/m4a4"),
+        gun<SG200>("sg200", ShopCategoryId::Primary, "SG200", 13, 0, "textures/items/gun/sg200"),
+        gun<P90>("p90", ShopCategoryId::Primary, "P90", 13, 0, "textures/items/gun/p90"),
+        gun<AWP>("awp", ShopCategoryId::Primary, "AWP", 24, 0, "textures/items/gun/awp"),
         throwable(
             "smoke_grenade",
             "煙霧彈",
@@ -105,7 +95,7 @@ std::vector<ShopProduct> const& shopCatalog() {
             6,
             1,
             "xblockfire:fragmentation_item",
-            "textures/items/grenade/flashbang_item"
+            "textures/items/grenade/fragmentation_item"
         ),
         throwable(
             "incendiary_grenade",
@@ -114,7 +104,7 @@ std::vector<ShopProduct> const& shopCatalog() {
             7,
             1,
             "xblockfire:incendiary_grenade_item",
-            "textures/items/grenade/flashbang_item"
+            "textures/items/grenade/incendiary_grenade_item"
         ),
         armor("armor_none", "無護甲", 0, ArmorTier::None, "textures/blocks/barrier"),
         armor("armor_light", "輕型護甲(30)", 4, ArmorTier::Light, "textures/items/iron_chestplate"),

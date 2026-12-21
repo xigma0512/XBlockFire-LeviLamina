@@ -9,9 +9,6 @@ namespace xbf::game {
 // ui/form/shop/ShopCatalog.ts
 inline constexpr int THROWABLE_TOTAL_LIMIT = 4;
 
-// ShopCategories record (category -> display name).
-char const* shopCategoryName(ShopCategoryId category);
-
 // Catalog in the original declaration order.
 std::vector<ShopProduct> const& shopCatalog();
 

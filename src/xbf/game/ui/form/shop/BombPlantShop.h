@@ -1,15 +1,15 @@
 #pragma once
 
 #include "xbf/api/Server.h"
-#include "xbf/game/ui/form/shop/ShopTypes.h"
 
 namespace xbf::game {
 
-// ui/form/shop/BombPlantShop.ts (`class Shop`)
+// ui/form/shop/BombPlantShop.ts (`class Shop`), reworked into a one-page buy menu.
 namespace Shop {
 
-// Opens the shop; after every purchase attempt the shop reopens itself on the next tick (same tab, no open sound).
-void openShop(Player& player, ShopCategoryId tabId = ShopCategoryId::Secondary, bool playOpenSound = true);
+// Click an item to buy it, click an owned (lit) item to refund it. After every click the shop reopens itself on the
+// next tick with the new state, as long as the buying phase lasts.
+void openShop(Player& player, bool playOpenSound = true);
 
 } // namespace Shop
 

@@ -77,7 +77,7 @@ void DeathmatchMode::openShop(Player& player) {
     }
 
     scheduler().run([id] {
-        if (auto* p = xbf::findPlayer(id)) DeathmatchShop::open(*p, ShopCategoryId::Primary, true, canOpenShop);
+        if (auto* p = xbf::findPlayer(id)) DeathmatchShop::open(*p, true, canOpenShop);
     });
 }
 

@@ -47,19 +47,13 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"prestart.fov_adjust", "* 設定->視訊->視野可透過遊戲控制調整%1(關閉)"},
 
         {"shop.title", "商店"},
-        {"shop.body",
-         "---\n"
-         "§e本回合裝備點數上限 §7- %1\n"
-         "§c剩餘裝備點數 §7- %2\n"
-         "---\n"
-         "§f主武器 §7- %3\n"
-         "§f副武器 §7- %4\n"
-         "§f投擲物 §7- %5\n"
-         "§f護甲 §7- %6\n"
-         "---"},
-        {"shop.remaining_points", "剩餘 %1P"},
-        {"shop.primary.clear", "清空"},
-        {"shop.throwable.clear", "清空 (%1/%2)"},
+        {"shop.points", "§7剩餘點數 §e%1§7 / %2"},
+        {"shop.card.refund", "%1 · 再點退還"},
+        {"shop.card.add", "%1 · 再點加購"},
+        {"shop.card.default", "預設手槍"},
+        {"shop.card.selected", "使用中"},
+        {"shop.card.free", "免費"},
+        {"shop.deathmatch.header", "§7點選要使用的武器"},
         {"shop.error.prefix", "%1"},
         {"shop.error.no_points", "裝備點數不足"},
         {"shop.error.item_limit_reached", "已達到該裝備上限"},
