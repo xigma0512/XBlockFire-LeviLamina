@@ -7,7 +7,7 @@ namespace xbf::game {
 // ui/hud/views/GunFireCooldownView.ts: shows the fire cooldown / raise progress on the experience bar.
 namespace GunFireCooldownView {
 
-// Subscribes gunFired (semi-auto only) and playerLeave.
+// Subscribes gunFired (all but full auto) and playerLeave.
 void init();
 void shutdown();
 

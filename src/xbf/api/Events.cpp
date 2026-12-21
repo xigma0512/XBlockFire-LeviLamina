@@ -2,6 +2,7 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Items.h"
+#include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
 
 #include "ll/api/event/EventBus.h"
@@ -14,6 +15,8 @@
 #include "ll/api/event/player/PlayerPickUpItemEvent.h"
 #include "ll/api/event/player/PlayerUseItemEvent.h"
 #include "ll/api/event/world/ServerLevelTickEvent.h"
+#include "ll/api/io/Logger.h"
+#include "ll/api/utils/ErrorUtils.h"
 #include "ll/api/memory/Hook.h"
 
 #include "mc/entity/components_json_legacy/ProjectileComponent.h"
@@ -31,6 +34,7 @@
 #include "mc/world/actor/Mob.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/player/PlayerItemInUse.h"
+#include "mc/world/Minecraft.h"
 #include "mc/world/level/Level.h"
 #include "mc/world/phys/HitResult.h"
 
@@ -200,10 +204,23 @@ void onTick() {
     takeHandoff();
     if (!gInstalled) return;
     flushAfterPacket();
+    preciseClock::onLevelTick();
     Scheduler::get().tick();
     pollPlayers();
     pollActors();
     tick().emit();
+}
+
+// The server's main loop: also runs between two level ticks. The level tick itself happens inside.
+void onMainLoop() {
+    if (std::this_thread::get_id() != gTickThread.load()) return; // before the first level tick
+    std::lock_guard lock(gTickMutex);
+    if (!gInstalled) return;
+    try {
+        preciseClock::onMainLoop();
+    } catch (...) { // not inside an event listener: nothing else would catch it before the server's main loop
+        ll::error_utils::printCurrentException(logger());
+    }
 }
 
 } // namespace
@@ -368,6 +385,12 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
         if (events::gProjectileHandler(owner, bh, hitVector)) return;
     }
     origin(owner, hit);
+}
+
+LL_AUTO_TYPE_INSTANCE_HOOK(XbfMainLoopHook, HookPriority::Normal, Minecraft, &Minecraft::update, bool) {
+    bool result = origin();
+    xbf::events::onMainLoop();
+    return result;
 }
 
 namespace xbf::events {

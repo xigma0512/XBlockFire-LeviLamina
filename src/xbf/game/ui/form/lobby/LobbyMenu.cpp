@@ -268,9 +268,10 @@ void open(Player& player, std::string const& tabId) {
             form.tab("debug", L::translate("menu.tab.debug"), L::translate("menu.debug.body"));
             for (auto const& product : shopCatalog()) {
                 if (product.category == ShopCategoryId::Armor) continue;
+                bool gun = product.category != ShopCategoryId::Throwable;
                 form.button(
                     "debug",
-                    {cat(FC::White, product.name, "\n", FC::Gray, L::translate("menu.debug.give")),
+                    {cat(FC::White, product.name, "\n", FC::Gray, L::translate(gun ? roleKey(product.role) : "menu.debug.give")),
                      product.iconPath,
                      Action::give_weapon,
                      product.productId}

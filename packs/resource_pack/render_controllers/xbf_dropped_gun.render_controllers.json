@@ -4,15 +4,51 @@
     "controller.render.xbf_dropped_gun": {
       "arrays": {
         "geometries": {
-          "Array.geos": ["Geometry.glock17", "Geometry.deagle", "Geometry.ak47", "Geometry.m4a4", "Geometry.awp", "Geometry.p90", "Geometry.sg200"]
+          "Array.geos": [
+            "Geometry.glock17",
+            "Geometry.deagle",
+            "Geometry.ak47",
+            "Geometry.m4a4",
+            "Geometry.awp",
+            "Geometry.p90",
+            "Geometry.sg200",
+            "Geometry.ump45",
+            "Geometry.skorpion",
+            "Geometry.mdr",
+            "Geometry.m249",
+            "Geometry.ssg08",
+            "Geometry.sawed_off",
+            "Geometry.usp_s"
+          ]
         },
         "textures": {
-          "Array.texs": ["Texture.glock17", "Texture.deagle", "Texture.ak47", "Texture.m4a4", "Texture.awp", "Texture.p90", "Texture.sg200"]
+          "Array.texs": [
+            "Texture.glock17",
+            "Texture.deagle",
+            "Texture.ak47",
+            "Texture.m4a4",
+            "Texture.awp",
+            "Texture.p90",
+            "Texture.sg200",
+            "Texture.ump45",
+            "Texture.skorpion",
+            "Texture.mdr",
+            "Texture.m249",
+            "Texture.ssg08",
+            "Texture.sawed_off",
+            "Texture.usp_s"
+          ]
         }
       },
       "geometry": "Array.geos[q.property('xblockfire:gun_index') - 1]",
-      "materials": [{ "*": "Material.default" }],
-      "textures": ["Array.texs[q.property('xblockfire:gun_index') - 1]"]
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.texs[q.property('xblockfire:gun_index') - 1]"
+      ]
     }
   }
 }

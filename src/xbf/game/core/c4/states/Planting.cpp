@@ -23,8 +23,7 @@ namespace xbf::game {
 
 namespace {
 
-constexpr const char* C4_ITEM_ID       = "xblockfire:c4";
-constexpr int         C4_PLANTING_TIME = 4 * 20;
+constexpr const char* C4_ITEM_ID = "xblockfire:c4";
 
 constexpr const char* C4_PLANTED_SOUND_ID          = "xblockfire.c4_planted";
 constexpr const char* PLANTING_SELF_SOUND_ID       = "xblockfire.planting.self";
@@ -79,7 +78,7 @@ void C4PlantingState::on_running() {
         C4Manager::updateState(std::make_unique<C4IdleState>());
         return;
     }
-    std::string progress = progressBar(C4_PLANTING_TIME, mCurrentTime--, 30);
+    std::string progress = progressBar(PLANTING_TIME, mCurrentTime--, 30);
     HudDriver::pushActionbar(*source, progress, 2);
 }
 

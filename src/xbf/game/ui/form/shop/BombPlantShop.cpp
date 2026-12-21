@@ -55,6 +55,8 @@ ShopCard makeCard(Player& player, ShopProduct const& product, int pointLimit) {
         card.state  = EconomyManager::canAffordProduct(player, product, pointLimit) ? ShopCardState::Available
                                                                                     : ShopCardState::Unavailable;
         card.detail = price;
+        // the primaries stand under a heading with their role
+        if (product.category == ShopCategoryId::Secondary) card.detail += " · " + L::translate(roleKey(product.role));
     }
     return card;
 }

@@ -11,6 +11,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"c4.planted.title", "<<C4已被安裝>>"},
         {"c4.defuse.no_range", "範圍內沒有 C4 可以拆除"},
         {"c4.planting.not_attacker", "只有進攻方能夠安裝C4"},
+        {"c4.planting.not_raised", "C4 還沒拿好，請放開再按一次"},
         {"c4.planting.outside_range", "此處無法安裝C4"},
 
         {"game.assigned.attacker", "你已被分配到 §6進攻方 (Attacker)"},
@@ -27,7 +28,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"killfeed.headshot", "爆頭"},
         {"killfeed.kill", "%1 §f擊殺 %2"},
         {"killfeed.suicide", "%1 §7被自己的投擲物擊殺"},
-        {"killfeed.team_kill", "%1 §7誤殺隊友 %2"},
 
         // Player chat
         {"chat.format", "%1[%2] %3§r§7: §f%4"},
@@ -58,10 +58,13 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"shop.title", "商店"},
         {"shop.points", "§7剩餘點數 §e%1§7 / %2"},
         {"shop.card.refund", "%1 · 再點退還"},
-        {"shop.card.throwables_full", "投擲物最多 %1 個"},
+        {"shop.card.throwables_full", "最多帶 %1 個"},
         {"shop.card.default", "預設手槍"},
         {"shop.card.selected", "使用中"},
         {"shop.card.free", "免費"},
+        {"shop.role.balanced", "均衡"},
+        {"shop.role.near", "近距離"},
+        {"shop.role.far", "遠距離"},
         {"shop.deathmatch.header", "§7點選要使用的武器"},
         {"shop.error.no_points", "裝備點數不足"},
         {"shop.error.item_limit_reached", "已達到該裝備上限"},

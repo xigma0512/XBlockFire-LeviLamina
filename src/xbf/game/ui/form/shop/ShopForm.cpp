@@ -13,9 +13,15 @@ namespace {
 constexpr char const* TITLE_MARKER_FULL = "§s§h§o§p§b§r";
 constexpr char const* TITLE_MARKER_GUNS = "§s§h§o§p§d§r";
 
-char categoryLetter(ShopCategoryId category) {
-    switch (category) {
-    case ShopCategoryId::Primary: return 'P';
+char groupLetter(ShopProduct const& product) {
+    switch (product.category) {
+    case ShopCategoryId::Primary:
+        switch (product.role) {
+        case GunRole::Balanced: return 'P';
+        case GunRole::Near: return 'C';
+        case GunRole::Far: return 'F';
+        }
+        return 'P';
     case ShopCategoryId::Secondary: return 'S';
     case ShopCategoryId::Throwable: return 'T';
     case ShopCategoryId::Armor: return 'A';
@@ -36,7 +42,7 @@ std::string cardText(ShopCard const& card) {
         nameColor  = FC::Gray;
         priceColor = FC::Red;
     }
-    std::string text = std::string("xs") + categoryLetter(card.product->category) + state + ":" + nameColor + card.name;
+    std::string text = std::string("xs") + groupLetter(*card.product) + state + ":" + nameColor + card.name;
     if (!card.detail.empty()) text += std::string("\n") + priceColor + card.detail;
     return text;
 }

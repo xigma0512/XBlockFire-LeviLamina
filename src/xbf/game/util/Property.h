@@ -17,6 +17,7 @@ inline constexpr const char* kStateReload    = "player:state.reload";
 inline constexpr const char* kShotSeq        = "player:shot_seq"; // +1 (mod 16) per shot, drives the fire animation
 inline constexpr const char* kFlashGlow      = "player:flash_glow"; // see FlashGlow.h
 inline constexpr const char* kCanUseItem     = "player:can_use_item";
+inline constexpr const char* kItemRaised     = "player:item_raised"; // see ItemRaise.h
 inline constexpr const char* kGrenadeThrowingType = "grenade:throwing_type";
 inline constexpr const char* kGrenadeType    = "grenade:type";
 

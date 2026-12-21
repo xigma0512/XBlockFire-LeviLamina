@@ -41,6 +41,21 @@ GrenadeBounceFace faceOf(BlockFace face) {
 
 std::unordered_map<ActorId, int> bounces;
 
+// The engine still moves the projectile by its new velocity in the tick of the hit, without another collision check: in
+// a corner that step would carry it through the next block. Mirrors the velocity at every block in the way as well.
+Vec3 keepStepClear(int dimension, Vec3 const& from, Vec3 velocity) {
+    constexpr double MARGIN = 0.05; // stay a little off the surface
+    for (int i = 0; i < 3; ++i) {
+        double step = math::length(velocity);
+        if (step <= 0) return velocity;
+        auto hit = getBlockFromRay(dimension, from, velocity, BlockRayOptions{.maxDistance = (float)(step + MARGIN)});
+        if (!hit) return velocity;
+        Vec3 mirror = mirrorOf(faceOf(hit->face));
+        velocity    = math::v3(velocity.x * mirror.x, velocity.y * mirror.y, velocity.z * mirror.z);
+    }
+    return math::v3(0, 0, 0); // no way out in this tick: let it drop from here
+}
+
 bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hitVector) {
     if (!isValid(&projectile)) return false;
 
@@ -63,7 +78,8 @@ bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hi
     // block origin + faceLocation (the true hit point, already on the surface) + a small push off the face.
     // PORT-FIX: positive faces no longer add a whole block (see BulletAnimation::spawnBulletHole).
     Vec3 blockOrigin = math::v3(hit.block.x, hit.block.y, hit.block.z);
-    teleport(projectile, math::add(math::add(blockOrigin, hit.faceLocation), getGrenadeTeleportOffset(face)));
+    Vec3 position    = math::add(math::add(blockOrigin, hit.faceLocation), getGrenadeTeleportOffset(face));
+    teleport(projectile, position);
 
     bounces[id] = count + 1;
 
@@ -72,7 +88,7 @@ bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hi
     Vec3 reboundVector = calculateGrenadeReboundVector(hitVector, face, reboundComp->bounceFactor, count);
     if (math::length(reboundVector) <= 0.01) return false;
 
-    setVelocity(projectile, reboundVector);
+    setVelocity(projectile, keepStepClear(dimensionOf(projectile), position, reboundVector));
     if (auto* grenadeComp = handler->entityActor->getComponent<GrenadeComponent>()) {
         if (grenadeComp->bounce_sound) {
             Sound::playAt(*grenadeComp->bounce_sound, dimensionOf(projectile), location(projectile), 2.0f);

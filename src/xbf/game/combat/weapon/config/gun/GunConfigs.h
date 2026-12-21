@@ -6,7 +6,7 @@
 
 namespace xbf::game {
 
-// config/gun/GunConfigs.ts `GUN_CONFIGS`: keys glock17, deagle, ak47, m4a4, awp, p90, sg200.
+// config/gun/GunConfigs.ts `GUN_CONFIGS`. Keys: the gun ids of ShopCatalog.cpp.
 GunConfigType const& gunConfig(std::string const& id);
 
 } // namespace xbf::game

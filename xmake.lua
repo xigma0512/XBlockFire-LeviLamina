@@ -17,7 +17,7 @@ end
 
 target("xblockfire")
     add_rules("@levibuildscript/linkrule")
-    add_rules("@levibuildscript/modpacker", {modName = "xblockfire", modVersion = "1.0.0"})
+    add_rules("@levibuildscript/modpacker", {modName = "xblockfire", modVersion = "1.0.1"})
     if is_plat("windows") then
         add_defines("NOMINMAX", "UNICODE", "_HAS_CXX23=1")
         set_exceptions("none")
@@ -38,6 +38,7 @@ target("xblockfire")
         set_toolchains("clang-cl")
     end
     add_packages("levilamina")
+    add_syslinks("winmm") -- timeBeginPeriod (PreciseClock.cpp)
     set_kind("shared")
     set_languages("c++20")
     set_symbols("debug")

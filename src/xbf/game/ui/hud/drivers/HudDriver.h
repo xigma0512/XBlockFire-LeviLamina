@@ -23,6 +23,9 @@ void pushSubtitle(Targets const& target, std::string const& text, int duration, 
 // Last one wins: empties the player's actionbar queue first.
 void pushActionbar(Targets const& target, std::string const& text, int duration, std::string const& category = "default");
 
+// Scope overlay of the resource pack (ui/hud_screen.json "xbf_scope"): a marker in the subtitle that shows no text.
+void setScoped(Player& player, bool scoped);
+
 void setSidebar(std::vector<std::string> const& lines);
 void clearSidebar();
 

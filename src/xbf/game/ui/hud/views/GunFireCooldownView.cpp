@@ -4,6 +4,7 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Math.h"
+#include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/weapon/WeaponEnum.h"
 #include "xbf/game/event/GameEvents.h"
@@ -47,11 +48,11 @@ void startProgress(Player& player, double duration, bool raise) {
     if (existing != gStates.end()) scheduler().clearRun(existing->second.taskId);
 
     int      originalTotalXp = existing != gStates.end() ? existing->second.originalTotalXp : totalXp(player);
-    uint64_t startTick       = scheduler().currentTick();
+    int64_t  startMs         = preciseClock::nowMs();
 
     auto taskIdHolder = std::make_shared<TaskId>(kNoTask);
     *taskIdHolder     = scheduler().runInterval(
-        [id, duration, raise, startTick, originalTotalXp, taskIdHolder] {
+        [id, duration, raise, startMs, originalTotalXp, taskIdHolder] {
             auto* p = findPlayer(id);
             if (!p) {
                 // The player is gone (leave cleanup normally handles this): drop the state.
@@ -61,7 +62,7 @@ void startProgress(Player& player, double duration, bool raise) {
                 return;
             }
 
-            double elapsed  = std::min((double)(scheduler().currentTick() - startTick), duration);
+            double elapsed  = std::min((double)(preciseClock::nowMs() - startMs), duration);
             double progress = raise ? elapsed / duration : 1 - elapsed / duration;
             setExperienceBarProgress(*p, progress);
 
@@ -88,7 +89,7 @@ void startProgress(Player& player, double duration, bool raise) {
 
 void init() {
     gGunFiredSub = gameEvents::gunFired().subscribe([](GunFiredEvent const& ev) {
-        if (ev.fireMode != FireModeEnum::SemiAuto) return;
+        if (ev.fireMode == FireModeEnum::FullyAuto) return;
 
         auto* shooter = findPlayer(ev.shooter);
         if (!shooter) return;

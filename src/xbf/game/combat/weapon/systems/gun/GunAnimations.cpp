@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Output.h"
+#include "xbf/game/combat/weapon/components/gun/GunFireComponent.h"
 #include "xbf/game/combat/weapon/components/gun/GunRecoilComponent.h"
 #include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
 #include "xbf/game/ui/media/Sound.h"
@@ -24,7 +25,9 @@ void playGunFireAnimation(Player& owner, ItemActor const& gunActor, bool firstOf
     // First-person fire animation: the attachable's controller (tools/rp/gen_gun_anim.py) kicks once per change.
     prop::setNative(owner, prop::kShotSeq, (prop::nativeInt(owner, prop::kShotSeq).value_or(0) + 1) % 16);
 
-    std::string sound = "xblockfire.fire." + gunActor.typeId;
+    std::string sound    = "xblockfire.fire." + gunActor.typeId;
+    auto*       fireComp = gunActor.getComponent<GunFireComponent>();
+    bool        silenced = fireComp && fireComp->silenced;
 
     Sound::playPerspective(PerspectiveSoundRequest{
         .owner     = owner,
@@ -34,7 +37,7 @@ void playGunFireAnimation(Player& owner, ItemActor const& gunActor, bool firstOf
         .self      = firstOfPress && FirePrediction::predictsFor(owner) ? std::string() : sound,
         .world     = sound + ".3d",
         .location  = location(owner),
-        .options   = SoundOptions{.volume = 4.0f},
+        .options   = SoundOptions{.volume = silenced ? 1.0f : 4.0f}, // above 1 it also carries further
     });
 }
 

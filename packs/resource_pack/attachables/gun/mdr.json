@@ -1,0 +1,62 @@
+{
+  "format_version": "1.20.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "xblockfire:mdr",
+      "materials": {
+        "default": "entity_alphatest",
+        "enchanted": "entity_alphatest_glint"
+      },
+      "textures": {
+        "default": "textures/models/gun/mdr",
+        "enchanted": "textures/misc/enchanted_item_glint"
+      },
+      "geometry": {
+        "default": "geometry.mdr"
+      },
+      "animations": {
+        "fpp_hold": "animation.mdr.fpp_hold",
+        "tpp_hold": "animation.mdr.tpp_hold",
+        "xbf_draw": "animation.xbf.mdr.draw",
+        "xbf_fire": "animation.xbf.mdr.fire",
+        "xbf_reload": "animation.xbf.mdr.reload",
+        "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
+        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp"
+      },
+      "scripts": {
+        "pre_animation": [
+          "v.xbf_seq = c.owning_entity->q.property('player:shot_seq');",
+          "v.xbf_reloading = c.owning_entity->q.property('player:state.reload') == 'reloading';",
+          "v.xbf_can_fire = c.owning_entity->q.property('player:predict_gun') == 'mdr';",
+          "v.xbf_using = c.owning_entity->q.is_using_item;",
+          "v.xbf_armed = v.xbf_using ? ((v.xbf_armed ?? 0.0) && v.xbf_can_fire) : 1.0;",
+          "v.xbf_seen = v.xbf_seen ?? v.xbf_seq;",
+          "v.xbf_owed = (q.life_time < (v.xbf_owed_until ?? 0.0)) ? (v.xbf_owed ?? 0.0) : 0.0;",
+          "v.xbf_late = v.xbf_owed > 0.0 && v.xbf_seq != v.xbf_seen;",
+          "v.xbf_seen = v.xbf_late ? v.xbf_seq : v.xbf_seen;",
+          "v.xbf_owed = v.xbf_late ? (v.xbf_owed - 1.0) : v.xbf_owed;",
+          "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",
+          "v.xbf_time = q.life_time;",
+          "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);"
+        ],
+        "animate": [
+          {
+            "fpp_hold": "c.is_first_person"
+          },
+          {
+            "tpp_hold": "!c.is_first_person"
+          },
+          {
+            "xbf_gun_fpp": "c.is_first_person"
+          },
+          {
+            "xbf_gun_tpp": "!c.is_first_person"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.item_default"
+      ]
+    }
+  }
+}

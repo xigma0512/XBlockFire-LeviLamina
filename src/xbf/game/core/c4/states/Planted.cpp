@@ -36,7 +36,7 @@ namespace {
 constexpr const char* DEFUSER_ITEM_ID        = "xblockfire:defuser";
 constexpr const char* PLANTED_C4_ENTITY_ID   = "xblockfire:planted_c4";
 constexpr double      DEFUSE_RANGE           = 1.5;
-constexpr int         DEFUSING_TIME          = 6 * 20;
+constexpr int         DEFUSING_TIME          = 5 * 20; // same as use_duration in items/defuser.json
 constexpr int         COUNTDOWN_TIME         = 50 * 20;
 constexpr const char* C4_BEEP_SOUND_ID       = "xblockfire.c4_beep";
 constexpr const char* C4_EXPLOSION_SOUND_ID  = "xblockfire.c4_explosion";

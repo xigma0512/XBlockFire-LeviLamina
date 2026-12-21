@@ -3,8 +3,8 @@
 Usage (from the repository root): python tools/rp/gen_shop_form.py [resource_pack_dir]   (default: packs/resource_pack)
 Server side: src/xbf/game/ui/form/shop/ShopForm.cpp. The form is a plain SimpleForm:
   - the title starts with a marker that selects the layout (and hides the other two form layouts);
-  - every button text is "xs" + category letter (P S T A) + state letter (O owned, N available, X not affordable) +
-    ":" + the label. Each category group runs the same button factory and only shows its own letter (invisible
+  - every button text is "xs" + group letter (GROUPS) + state letter (O owned, N available, X not affordable) +
+    ":" + the label. Each group runs the same button factory and only shows its own letter (invisible
     controls take no room in a stack panel; the lobby menu's tabs rely on the same thing).
 The results page (src/xbf/game/ui/form/results/MatchResults.cpp) is a SimpleForm too: every button is a column of a
 team's table, "xr" + team (A D) + kind (N name, V value) + ":" + one line per row, drawn as a plain label.
@@ -24,13 +24,17 @@ SHOP = "§s§h§o§p"
 MARKER = {"full": SHOP + "§b§r", "guns": SHOP + "§d§r"}
 RESULTS = SHOP + "§e§r"  # shares the prefix: the default form is hidden for it as well
 
-CARD_H, GAP, HEADER_H, TOP_H, PAD, COL_W, COL_GAP = 31, 2, 13, 26, 8, 124, 6
-MAX_ROWS = 5
-HEIGHT = TOP_H + HEADER_H + MAX_ROWS * (CARD_H + GAP) + PAD
+# Must fit the smallest usual GUI space (about 450 x 240 at the default GUI scale).
+CARD_H, GAP, HEADER_H, TOP_H, PAD, COL_W, COL_GAP = 26, 2, 13, 26, 6, 106, 4
+ICON = 22
+MAX_ROWS, MAX_HEADERS = 6, 2  # of one column
+HEIGHT = TOP_H + MAX_HEADERS * HEADER_H + MAX_ROWS * (CARD_H + GAP) + PAD
 WHITE = "textures/ui/white_background"
-LAYOUTS = {  # columns of (category letter, heading)
-    "full": [[("S", "副武器"), ("A", "護甲")], [("P", "主武器")], [("T", "投擲物")]],
-    "guns": [[("S", "副武器")], [("P", "主武器")]],
+GROUPS = "SPCFTA"  # ShopForm.cpp groupLetter
+PRIMARIES = [[("P", "主武器 · 均衡"), ("F", "主武器 · 遠距離")], [("C", "主武器 · 近距離")]]
+LAYOUTS = {  # columns of (group letter, heading)
+    "full": [[("S", "副武器")], *PRIMARIES, [("T", "投擲物"), ("A", "護甲")]],
+    "guns": [[("S", "副武器")], *PRIMARIES],
 }
 HINT = {"full": "點一下購買，再點一次退還", "guns": ""}
 
@@ -64,7 +68,7 @@ def card(cat):
                                              anchor_to="left_middle", bindings=is_state(s))})
     controls += [
         {"icon": {
-            "type": "image", "size": [27, 27], "offset": [5, 0], "layer": 3,
+            "type": "image", "size": [ICON, ICON], "offset": [4, 0], "layer": 3,
             "anchor_from": "left_middle", "anchor_to": "left_middle",
             "bindings": [
                 {"binding_name": "#form_button_texture", "binding_name_override": "#texture",
@@ -73,11 +77,11 @@ def card(cat):
                  "binding_type": "collection", "binding_collection_name": "form_buttons"},
                 view("(not ((#texture = '') or (#texture = 'loading')))"),
             ]}},
-        {"dim": fill([0, 0, 0], 0.5, 4, (32, "100%"), anchor_from="left_middle", anchor_to="left_middle",
+        {"dim": fill([0, 0, 0], 0.5, 4, (ICON + 4, "100%"), anchor_from="left_middle", anchor_to="left_middle",
                      offset=[2, 0], bindings=is_state("X"))},
         {"label": {
             "type": "label", "text": "#card_text", "color": [1, 1, 1], "layer": 5, "font_type": "smooth",
-            "text_alignment": "left", "line_padding": 1, "size": ["100% - 40px", "default"], "offset": [37, 0],
+            "text_alignment": "left", "line_padding": 0, "size": [COL_W - ICON - 9, "default"], "offset": [ICON + 8, 0],
             "anchor_from": "left_middle", "anchor_to": "left_middle",
             "bindings": [text_binding(), view(label, "#card_text")]}},
         {"hit@common.button": {
@@ -233,7 +237,7 @@ def main():
             doc[f"xbf_shop_result_group_{team}{kind}"] = result_group(team, kind)
             doc[f"xbf_shop_result_cell_{team}{kind}"] = result_cell(team, kind)
     doc["long_form"]["controls"] = forms
-    for cat in "SPTA":
+    for cat in GROUPS:
         doc[f"xbf_shop_group_{cat}"] = group(cat)
         doc[f"xbf_shop_card_{cat}"] = card(cat)
     PATH.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")

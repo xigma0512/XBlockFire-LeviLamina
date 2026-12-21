@@ -56,6 +56,11 @@ void emptySlot(ItemStack& slot) {
 
 bool isWeapon(ShopProduct const& product) { return product.category != ShopCategoryId::Armor; }
 
+ShopProduct const* findWeapon(std::string const& productId) {
+    auto const* product = ShopCatalogLookup::getProduct(productId);
+    return product && isWeapon(*product) ? product : nullptr;
+}
+
 // Is this one of the items give() hands out for that slot (not something the player put there)?
 bool holdsProduct(ItemStack const& item, ShopProduct const& product) {
     if (isEmpty(item)) return false;
@@ -74,8 +79,8 @@ std::string namesOf(std::vector<Player*> const& players) {
 CommandResult give(std::vector<Player*> const& players, std::string const& productId) {
     if (!allowed()) return fail(L::translate("debug.in_match"));
     if (players.empty()) return fail(L::translate("debug.no_player"));
-    auto const* product = ShopCatalogLookup::getProduct(productId);
-    if (!product || !isWeapon(*product)) return fail(L::translate("shop.error.product_not_found"));
+    auto const* product = findWeapon(productId);
+    if (!product) return fail(L::translate("shop.error.product_not_found"));
 
     for (auto* player : players) {
         stopUsingGun(*player);
@@ -127,6 +132,13 @@ enum class DebugWeaponParam {
     flashbang,
     fragmentation,
     incendiary_grenade,
+    ump45,
+    mdr,
+    m249,
+    ssg08,
+    sawed_off,
+    skorpion,
+    usp_s,
     clear
 };
 } // namespace xbf::game::DebugWeaponCommand
@@ -152,6 +164,7 @@ namespace {
 constexpr char const* kNames[] = {
     "glock17", "deagle", "ak47", "m4a4", "p90", "sg200", "awp",
     "smoke_grenade", "flashbang", "fragmentation", "incendiary_grenade",
+    "ump45", "mdr", "m249", "ssg08", "sawed_off", "skorpion", "usp_s",
 };
 
 void execute(CommandOutput& output, std::vector<Player*> const& players, DebugWeaponParam weapon) {

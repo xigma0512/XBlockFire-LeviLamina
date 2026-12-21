@@ -17,8 +17,10 @@ public:
     void on_exit() override;
 
 private:
+    static constexpr int PLANTING_TIME = 70; // ticks: 3.5 s, same as use_duration in items/c4.json
+
     PlayerId       mSource;
-    int            mCurrentTime = 4 * 20; // C4_PLANTING_TIME
+    int            mCurrentTime = PLANTING_TIME; // ticks left
     SubscriptionId mCompleteSub = 0;
     SubscriptionId mStopSub     = 0;
 };

@@ -21,7 +21,7 @@ struct PlayerDiedEvent {
 struct GunFiredEvent {
     PlayerId     shooter;
     FireModeEnum fireMode;
-    double       fireRate;
+    double       fireRate; // ms
 };
 
 // event/EventEmitter.ts `gameEvents`: typed synchronous bus built on xbf::Signal.

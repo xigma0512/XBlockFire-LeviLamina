@@ -49,11 +49,13 @@ void open(Player& player, bool playOpenSound, std::function<bool()> canOpen) {
     for (auto const& product : shopCatalog()) {
         if (product.category != ShopCategoryId::Primary && product.category != ShopCategoryId::Secondary) continue;
         bool selected = LoadoutManager::isProductSelected(player, product);
+        std::string free     = L::translate("shop.card.free");
+        if (product.category == ShopCategoryId::Secondary) free += " · " + L::translate(roleKey(product.role));
         cards.push_back(ShopCard{
             .product = &product,
             .state   = selected ? ShopCardState::Owned : ShopCardState::Available,
             .name    = product.name,
-            .detail  = selected ? L::translate("shop.card.selected") : L::translate("shop.card.free"),
+            .detail  = selected ? L::translate("shop.card.selected") : free,
         });
     }
 

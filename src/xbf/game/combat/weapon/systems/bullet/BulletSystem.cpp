@@ -5,6 +5,7 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Raycast.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
+#include "xbf/game/combat/weapon/components/gun/GunFireComponent.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletAnimation.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
 #include "xbf/game/combat/weapon/systems/bullet/OffsetCaculator.h"
@@ -47,7 +48,7 @@ std::optional<HitEntity> getHitEntityRaycast(
 
 void shoot(Player& owner, std::shared_ptr<ItemActor> const& gunActor) {
     int  dimId       = dimensionOf(owner);
-    Vec3 eyeLocation = math::add(headLocation(owner), math::v3(0, 0.12, 0));
+    Vec3 eyeLocation = math::add(headLocation(owner), math::v3(0, 0.1, 0)); // the camera
 
     Vec3   viewVector   = viewDirection(owner);
     double playerOffset = getPlayerGunOffset(owner, *gunActor);
@@ -71,7 +72,8 @@ void shoot(Player& owner, std::shared_ptr<ItemActor> const& gunActor) {
     // Exact physical hit location: Start + (Direction * Distance)
     Vec3 exactHitLocation = math::add(eyeLocation, math::scale(shootVector, finalDistance));
 
-    BulletAnimation::spawnBulletEffects(owner, exactHitLocation, hitBlock);
+    auto* fire = gunActor->getComponent<GunFireComponent>();
+    BulletAnimation::spawnBulletEffects(owner, exactHitLocation, hitBlock, !fire || !fire->silenced);
 
     if (hitEntity && hitEntity->isPlayer) {
         auto* target = findPlayer(hitEntity->id);

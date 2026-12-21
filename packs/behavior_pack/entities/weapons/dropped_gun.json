@@ -9,7 +9,7 @@
             "properties": {
                 "xblockfire:gun_index": {
                     "type": "int",
-                    "range": [0, 7],
+                    "range": [0, 14],
                     "default": 0,
                     "client_sync": true
                 }

@@ -177,12 +177,22 @@ void cameraFade(Player& player, float fadeIn, float hold, float fadeOut, float r
     ));
 }
 
+void cameraFov(Player& player, float degrees, float easeTime) {
+    runCommand(std::format("camera {} fov_set {} {} linear", target(player), degrees, easeTime));
+}
+
+void clearCameraFov(Player& player) { runCommand(std::format("camera {} fov_clear", target(player))); }
+
 void setCameraPreset(Player& player, std::string const& preset) {
     runCommand(std::format("camera {} set {}", target(player), preset));
 }
 
 void hideHudElements(Player& player, std::vector<std::string> const& elements) {
     for (auto const& e : elements) runCommand(std::format("hud {} hide {}", target(player), e));
+}
+
+void showHudElement(Player& player, std::string const& element) {
+    runCommand(std::format("hud {} reset {}", target(player), element));
 }
 
 } // namespace xbf
