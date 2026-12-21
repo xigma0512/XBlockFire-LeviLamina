@@ -11,6 +11,10 @@ namespace GunAnimations {
 // predicted on the shooter's client (FirePrediction), so only then is the shooter's own sound left out.
 void playGunFireAnimation(Player& owner, ItemActor const& gunActor, bool firstOfPress = false);
 void playGunReloadAnimation(Player& owner, ItemActor const& gunActor);
+// The bolt being worked after a shot of a sniper rifle, to be played BOLT_DELAY_MS after it (the animation is part of the
+// fire animation in tools/rp/gen_gun_anim.py).
+constexpr int BOLT_DELAY_MS = 400;
+void          playGunBoltAnimation(Player& owner, ItemActor const& gunActor);
 void playGunRaiseAnimation(Player& owner, ItemActor const& gunActor);
 } // namespace GunAnimations
 

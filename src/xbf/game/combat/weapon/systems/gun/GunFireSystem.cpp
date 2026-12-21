@@ -8,7 +8,6 @@
 #include "xbf/game/combat/weapon/components/gun/GunMagazineComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletSystem.h"
-#include "xbf/game/combat/weapon/systems/bullet/LagCalibration.h"
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
@@ -40,7 +39,6 @@ bool fire(Player& player, std::shared_ptr<ItemActor> const& gunActor, bool first
         return false;
     }
 
-    LagCalibration::onShot(player);
     magazineComp->ammo--;
     auto* gunFireComp = gunActor->getComponent<GunFireComponent>();
     for (int i = 0; i < gunFireComp->bullet_spread; ++i) BulletSystem::shoot(player, gunActor);
@@ -116,6 +114,19 @@ void burstFire(Player& player, std::shared_ptr<ItemActor> const& actor) {
     gunRuntimeState().setFullAutoTask(id, taskId, true);
 }
 
+// The guns that fire on release are bolt-action rifles.
+void workBoltLater(PlayerId id, std::shared_ptr<ItemActor> const& actor) {
+    preciseClock::scheduler().runTimeout(
+        [id, actor] {
+            auto* player = findPlayer(id);
+            if (!player || !player->isAlive() || !holdsGun(*player, *actor) || !GunRaiseSystem::isRaised(*player)) return;
+            if (prop::nativeString(*player, prop::kStateReload) == GunReloadState::Reloading) return;
+            GunAnimations::playGunBoltAnimation(*player, *actor);
+        },
+        preciseClock::steps(GunAnimations::BOLT_DELAY_MS)
+    );
+}
+
 void semiAutoFire(Player& player, std::shared_ptr<ItemActor> const& actor) {
     PlayerId id          = idOf(player);
     auto*    gunFireComp = actor->getComponent<GunFireComponent>();
@@ -163,7 +174,10 @@ void init() {
         if (!GunRaiseSystem::isRaised(player)) return;
         if (gunRuntimeState().isFireCoolingDown(id)) return;
 
-        if (fireFromRelease(player, pending->actor)) emitGunFiredFromRelease(player, pending->fireMode, pending->fireRate);
+        if (fireFromRelease(player, pending->actor)) {
+            emitGunFiredFromRelease(player, pending->fireMode, pending->fireRate);
+            workBoltLater(id, pending->actor);
+        }
 
         startFireCooldownFor(id, pending->fireRate);
     });

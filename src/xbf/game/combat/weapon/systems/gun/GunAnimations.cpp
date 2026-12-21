@@ -54,6 +54,19 @@ void playGunReloadAnimation(Player& owner, ItemActor const& gunActor) {
     });
 }
 
+void playGunBoltAnimation(Player& owner, ItemActor const& gunActor) {
+    std::string sound = "xblockfire.bolt." + gunActor.typeId;
+
+    Sound::playPerspective(PerspectiveSoundRequest{
+        .owner     = owner,
+        .listeners = Targets(),
+        .self      = sound,
+        .world     = sound + ".3d",
+        .location  = location(owner),
+        .options   = SoundOptions{.volume = 2.0f},
+    });
+}
+
 void playGunRaiseAnimation(Player& owner, ItemActor const& gunActor) {
     std::string sound = "xblockfire.raise." + gunActor.typeId;
 

@@ -573,6 +573,30 @@
             ],
             "category": "block"
         },
+        "xblockfire.bolt.ssg08": {
+            "sounds": [
+                { "name": "sounds/gun/bolt/ssg08", "is3D": false }
+            ],
+            "category": "block"
+        },
+        "xblockfire.bolt.ssg08.3d": {
+            "sounds": [
+                { "name": "sounds/gun/bolt/ssg08", "volume": 1.5 }
+            ],
+            "category": "block"
+        },
+        "xblockfire.bolt.awp": {
+            "sounds": [
+                { "name": "sounds/gun/bolt/awp", "is3D": false }
+            ],
+            "category": "block"
+        },
+        "xblockfire.bolt.awp.3d": {
+            "sounds": [
+                { "name": "sounds/gun/bolt/awp", "volume": 1.5 }
+            ],
+            "category": "block"
+        },
         "xblockfire.raise.usp_s": {
             "sounds": [
                 { "name": "sounds/gun/raise/glock17", "is3D": false, "pitch": 0.95 }
