@@ -8,6 +8,7 @@
 #include "xbf/game/combat/weapon/components/gun/GunFireComponent.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletAnimation.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
+#include "xbf/game/combat/weapon/systems/bullet/LagCompensation.h"
 #include "xbf/game/combat/weapon/systems/bullet/OffsetCaculator.h"
 #include "xbf/game/combat/weapon/systems/gun/GunOffsetSystem.h"
 #include "xbf/game/util/Property.h"
@@ -19,30 +20,25 @@ namespace xbf::game::BulletSystem {
 namespace {
 constexpr double MAX_DISTANCE = 100;
 
-struct HitEntity {
-    ActorId                  id;
-    bool                     isPlayer;
-    double                   distance;
+struct Hit {
+    Player* target;
+    double  distance;
+    double  feetHeight; // y of the target's feet at the moment the shooter saw it
 };
 
-std::optional<HitEntity> getHitEntityRaycast(
-    int dimId, Vec3 const& origin, Vec3 const& shootVector, std::string const& shooterName, double distance
-) {
-    if (distance == -1) distance = MAX_DISTANCE;
-    auto hits = getEntitiesFromRay(
-        dimId, origin, shootVector, EntityRayOptions{.maxDistance = (float)distance, .excludeNames = {shooterName}}
-    );
-
-    for (auto const& hit : hits) {
-        if (!hit.actor) continue;
-        // entity_dynamic_property(entity, 'player:is_alive') truthy: removes every non-player entity.
-        if (!getDynamicBool(actorIdOf(*hit.actor), prop::kIsAlive, false)) continue;
-        if (auto* player = asPlayer(hit.actor)) {
-            if (InvincibilitySystem::isInvincible(*player)) continue;
-        }
-        return HitEntity{actorIdOf(*hit.actor), isPlayer(*hit.actor), hit.distance};
+// The closest living player on the ray, teammates too: they stop bullets.
+std::optional<Hit> findHit(Player& shooter, Vec3 const& eye, Vec3 const& direction, double maxDistance) {
+    double             rewind = LagCompensation::rewindMs(shooter);
+    int                dim    = dimensionOf(shooter);
+    std::optional<Hit> closest;
+    for (auto* player : allPlayers()) {
+        if (player == &shooter || dimensionOf(*player) != dim || !isValid(player)) continue;
+        if (!prop::isAlive(*player).value_or(false) || InvincibilitySystem::isInvincible(*player)) continue;
+        AABB box      = LagCompensation::boxAt(*player, rewind);
+        auto distance = rayBox(eye, direction, box, closest ? closest->distance : maxDistance);
+        if (distance) closest = Hit{player, *distance, box.min.y};
     }
-    return std::nullopt;
+    return closest;
 }
 } // namespace
 
@@ -54,34 +50,20 @@ void shoot(Player& owner, std::shared_ptr<ItemActor> const& gunActor) {
     double playerOffset = getPlayerGunOffset(owner, *gunActor);
     Vec3   shootVector  = OffsetCalculator::addRandomOffset(viewVector, playerOffset);
 
-    // getHitBlockRaycast
     auto hitBlock = getBlockFromRay(dimId, eyeLocation, shootVector, BlockRayOptions{.maxDistance = (float)MAX_DISTANCE});
-    // getHitBlockDistance: distance to the block's integer origin corner (original imprecision kept).
-    double hitBlockDistance = MAX_DISTANCE;
-    if (hitBlock) {
-        hitBlockDistance = math::distance(eyeLocation, math::v3(hitBlock->block.x, hitBlock->block.y, hitBlock->block.z));
-    }
+    // PORT-FIX: the original measured to the corner of the block, up to a block and a half off: players right behind a
+    // wall were hit, those right in front of it were not.
+    double distance = hitBlock ? math::distance(eyeLocation, hitBlock->hitPos) : MAX_DISTANCE;
 
-    auto hitEntity = getHitEntityRaycast(dimId, eyeLocation, shootVector, nameOf(owner), hitBlockDistance);
+    auto hit = findHit(owner, eyeLocation, shootVector, distance);
+    if (hit) distance = hit->distance;
 
     // PORT-FIX (latency): effects and damage used to be deferred one tick (Script API system.run); they now happen in
     // the same tick as the raycast.
-    double finalDistance = hitBlockDistance;
-    if (hitEntity && hitEntity->distance < hitBlockDistance) finalDistance = hitEntity->distance;
-
-    // Exact physical hit location: Start + (Direction * Distance)
-    Vec3 exactHitLocation = math::add(eyeLocation, math::scale(shootVector, finalDistance));
-
-    auto* fire = gunActor->getComponent<GunFireComponent>();
-    BulletAnimation::spawnBulletEffects(owner, exactHitLocation, hitBlock, !fire || !fire->silenced);
-
-    if (hitEntity && hitEntity->isPlayer) {
-        auto* target = findPlayer(hitEntity->id);
-        if (target && isValid(target)) {
-            Vec3 hitLocation = math::add(eyeLocation, math::scale(shootVector, hitEntity->distance));
-            DamageSystem::applyBulletDamage(owner, *target, *gunActor, hitLocation);
-        }
-    }
+    Vec3  hitLocation = math::add(eyeLocation, math::scale(shootVector, distance));
+    auto* fire        = gunActor->getComponent<GunFireComponent>();
+    BulletAnimation::spawnBulletEffects(owner, hitLocation, hitBlock, !fire || !fire->silenced);
+    if (hit) DamageSystem::applyBulletDamage(owner, *hit->target, *gunActor, hitLocation, hit->feetHeight);
 }
 
 } // namespace xbf::game::BulletSystem

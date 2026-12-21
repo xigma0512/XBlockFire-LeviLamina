@@ -33,9 +33,7 @@ DamageDistanceType getDistance(Player& attacker, Player& target) {
     return DamageDistanceType::Far;
 }
 
-BulletHitPartType getHitPart(Player& target, double hitHeight) {
-    double targetFeetHeight = location(target).y;
-
+BulletHitPartType getHitPart(double hitHeight, double targetFeetHeight) {
     double height = std::abs(hitHeight - targetFeetHeight);
 
     if (height <= 0.85) return BulletHitPartType::Legs;
@@ -44,14 +42,14 @@ BulletHitPartType getHitPart(Player& target, double hitHeight) {
 }
 } // namespace
 
-void applyBulletDamage(Player& attacker, Player& target, ItemActor const& gunActor, Vec3 const& hitLocation) {
+void applyBulletDamage(Player& attacker, Player& target, ItemActor const& gunActor, Vec3 const& hitLocation, double targetFeetHeight) {
     if (isTeamDamage(attacker, target)) return;
 
     auto* damageComp = gunActor.getComponent<GunDamageComponent>();
     if (!damageComp) return;
 
     DamageDistanceType distance  = getDistance(attacker, target);
-    BulletHitPartType  hitPart   = getHitPart(target, hitLocation.y);
+    BulletHitPartType  hitPart   = getHitPart(hitLocation.y, targetFeetHeight);
     bool               headshot  = hitPart == BulletHitPartType::Head;
     playHitEffect(target, hitLocation, headshot);
     applyPlayerDamage(attacker, target, damageComp->at(distance).at(hitPart), gunActor.typeId, headshot);

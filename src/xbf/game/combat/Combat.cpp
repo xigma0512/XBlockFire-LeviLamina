@@ -3,6 +3,8 @@
 #include "xbf/game/combat/weapon/actors/item/GunActors.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
+#include "xbf/game/combat/weapon/systems/bullet/LagCalibration.h"
+#include "xbf/game/combat/weapon/systems/bullet/LagCompensation.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeBounce.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
@@ -44,6 +46,8 @@ void init() {
     GrenadeBounce::init();
     GrenadeSystem::init();
     FlashGlow::init();
+    LagCompensation::init();
+    LagCalibration::init();
     GunFireSystem::init();
     FirePrediction::init();
     GunRaiseSystem::init();
@@ -65,6 +69,8 @@ void shutdown() {
     GunRaiseSystem::shutdown();
     FirePrediction::shutdown();
     GunFireSystem::shutdown();
+    LagCalibration::shutdown();
+    LagCompensation::shutdown();
     FlashGlow::shutdown();
     GrenadeSystem::shutdown();
     GrenadeBounce::shutdown();

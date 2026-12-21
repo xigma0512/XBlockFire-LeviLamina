@@ -53,7 +53,7 @@
 | `player.sendMessage` / `world.sendMessage` | `xbf::sendMessage`（world = 對 `allPlayers()` 逐一發送） |
 | `player.playSound/stopSound`、`dimension.playSound` | `xbf::playSound/stopSound/playSoundAt` |
 | `dimension.spawnParticle`、`player.spawnParticle` | `xbf::spawnParticle/spawnParticleFor`（MolangVariableMap → `MolangFloats`；RGBA 變數展開為 `.r/.g/.b/.a`） |
-| `dimension.getBlockFromRay / getEntitiesFromRay` | `xbf::getBlockFromRay / getEntitiesFromRay` |
+| `dimension.getBlockFromRay / getEntitiesFromRay` | `xbf::getBlockFromRay`；實體：`xbf::rayBox` 對每個玩家的碰撞箱 |
 | `dimension.getEntities({type/location/maxDistance})` | `xbf::actorsOfType / actorsNear` |
 | `dimension.spawnEntity`、`entity.remove()` | `xbf::spawnEntity`、`xbf::removeEntity` |
 | `entity.teleport / setRotation / getRotation / location / getHeadLocation / getViewDirection` | `xbf::teleport / setRotation / rotation / location / headLocation / viewDirection` |

@@ -166,6 +166,7 @@
 |---|---|
 | `xray/TeamXray.h/cpp` | 隊伍透視與 C4 外框 |
 | `game/combat/TeamArmor.h/cpp` | 隊伍染色皮革甲 |
+| `game/combat/weapon/systems/bullet/LagCompensation.h/cpp`、`LagCalibration.h/cpp` | 延遲補償與平滑時間的測量 |
 | `game/combat/weapon/systems/gun/FirePrediction.h/cpp` | 客戶端預測開火 |
 | `game/combat/weapon/systems/gun/GunSlotGuard.h/cpp` | 把槍保持在固定格子（Q 換彈） |
 | `game/combat/weapon/systems/gun/WeaponSettings.h/cpp` | 設定檔 `weapon.json` |

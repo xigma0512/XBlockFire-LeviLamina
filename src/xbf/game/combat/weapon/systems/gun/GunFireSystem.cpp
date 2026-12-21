@@ -8,6 +8,7 @@
 #include "xbf/game/combat/weapon/components/gun/GunMagazineComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletSystem.h"
+#include "xbf/game/combat/weapon/systems/bullet/LagCalibration.h"
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
@@ -39,6 +40,7 @@ bool fire(Player& player, std::shared_ptr<ItemActor> const& gunActor, bool first
         return false;
     }
 
+    LagCalibration::onShot(player);
     magazineComp->ammo--;
     auto* gunFireComp = gunActor->getComponent<GunFireComponent>();
     for (int i = 0; i < gunFireComp->bullet_spread; ++i) BulletSystem::shoot(player, gunActor);

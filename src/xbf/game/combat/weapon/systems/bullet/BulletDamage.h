@@ -11,7 +11,7 @@ namespace xbf::game {
 
 // systems/bullet/BulletDamage.ts (class DamageSystem)
 namespace DamageSystem {
-void applyBulletDamage(Player& attacker, Player& target, ItemActor const& gunActor, Vec3 const& hitLocation);
+void applyBulletDamage(Player& attacker, Player& target, ItemActor const& gunActor, Vec3 const& hitLocation, double targetFeetHeight);
 // Armor, health / death event, hit feedback. No damage between teammates.
 // weapon: id for the kill feed (see PlayerDiedEvent).
 void applyPlayerDamage(

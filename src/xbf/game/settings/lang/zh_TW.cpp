@@ -147,6 +147,16 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"bot.cleared", "已移除 %1 個機器人"},
         {"bot.list_empty", "目前沒有機器人"},
         {"bot.list_header", "機器人（%1 個）："},
+
+        // Lag measurement
+        {"lagtest.not_in_match", "只能在沒有比賽時測量"},
+        {"lagtest.no_room", "前方 8 格處要有左右各 4 格的空曠平地，請換個位置或方向"},
+        {"lagtest.started", "開始測量。拿手槍對準機器人走道的中央，準星固定不動，看到機器人走到準星正中央時開槍；共 %1 發。再輸入一次指令可提早結束"},
+        {"lagtest.turned", "機器人剛轉向，這發不算"},
+        {"lagtest.missed", "沒有對準機器人，這發不算"},
+        {"lagtest.shot", "第 %1 發：落後 %2 ms（ping %3）；目前的平滑時間 %4 ms"},
+        {"lagtest.too_few", "只有 %1 發有效，至少要 %2 發，設定沒有改變"},
+        {"lagtest.saved", "測量完成（%1 發）：平滑時間 %2 → %3 ms，已寫入 weapon.json"},
     };
     return dict;
 }

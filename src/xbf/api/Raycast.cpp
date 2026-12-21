@@ -68,45 +68,22 @@ std::optional<BlockHit> getBlockFromRay(int dimId, Vec3 const& origin, Vec3 cons
     return out;
 }
 
-namespace {
-// Slab test. Returns entry distance along a normalized ray, or nullopt.
-std::optional<float> rayAabb(Vec3 const& o, Vec3 const& d, AABB const& box, float maxDist) {
-    double tmin = 0.0, tmax = maxDist;
+std::optional<double> rayBox(Vec3 const& o, Vec3 const& d, AABB const& box, double maxDistance) {
+    double tmin = 0.0, tmax = maxDistance; // slab test
     double oo[3] = {o.x, o.y, o.z}, dd[3] = {d.x, d.y, d.z};
     double mn[3] = {box.min.x, box.min.y, box.min.z}, mx[3] = {box.max.x, box.max.y, box.max.z};
     for (int i = 0; i < 3; ++i) {
         if (std::abs(dd[i]) < 1e-9) {
             if (oo[i] < mn[i] || oo[i] > mx[i]) return std::nullopt;
-        } else {
-            double t1 = (mn[i] - oo[i]) / dd[i];
-            double t2 = (mx[i] - oo[i]) / dd[i];
-            if (t1 > t2) std::swap(t1, t2);
-            tmin = std::max(tmin, t1);
-            tmax = std::min(tmax, t2);
-            if (tmin > tmax) return std::nullopt;
-        }
-    }
-    return (float)tmin;
-}
-} // namespace
-
-std::vector<EntityHit> getEntitiesFromRay(int dimId, Vec3 const& origin, Vec3 const& direction, EntityRayOptions const& options) {
-    std::vector<EntityHit> hits;
-    Vec3                   dir = math::normalize(direction);
-    if (math::length(dir) <= 0) return hits;
-    for (auto* a : actorsOfType(dimId, options.type)) {
-        if (!options.excludeTypes.empty()
-            && std::find(options.excludeTypes.begin(), options.excludeTypes.end(), a->getTypeName()) != options.excludeTypes.end())
             continue;
-        if (!options.excludeNames.empty()) {
-            std::string name = a->isPlayer() ? static_cast<Player*>(a)->getRealName() : a->getNameTag();
-            if (std::find(options.excludeNames.begin(), options.excludeNames.end(), name) != options.excludeNames.end()) continue;
         }
-        auto t = rayAabb(origin, dir, a->getAABB(), options.maxDistance);
-        if (t) hits.push_back({a, *t});
+        double t1 = (mn[i] - oo[i]) / dd[i], t2 = (mx[i] - oo[i]) / dd[i];
+        if (t1 > t2) std::swap(t1, t2);
+        tmin = std::max(tmin, t1);
+        tmax = std::min(tmax, t2);
+        if (tmin > tmax) return std::nullopt;
     }
-    std::sort(hits.begin(), hits.end(), [](EntityHit const& x, EntityHit const& y) { return x.distance < y.distance; });
-    return hits;
+    return tmin;
 }
 
 bool isLineBlocked(int dimId, Vec3 const& a, Vec3 const& b) {
