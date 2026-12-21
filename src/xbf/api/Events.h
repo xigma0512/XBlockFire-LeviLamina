@@ -93,6 +93,10 @@ void runAfterPacket(std::function<void()> fn);
 using PlayerPickUpHandler = std::function<bool(Player& player, Actor& itemEntity)>;
 void setPlayerPickUpHandler(PlayerPickUpHandler handler);
 
+// Runs `fn` on the thread that ticks the level and returns when it is done. LeviLamina disables mods on another thread
+// while the level may still be ticking.
+void runOnTickThread(std::function<void()> fn);
+
 // Internal lifecycle.
 void flushAfterPacket();
 void install();

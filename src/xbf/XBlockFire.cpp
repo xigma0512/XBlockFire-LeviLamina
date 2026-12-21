@@ -28,7 +28,7 @@ bool XBlockFire::enable() {
 }
 
 bool XBlockFire::disable() {
-    game::shutdown();
+    events::runOnTickThread(game::shutdown);
     events::uninstall();
     return true;
 }

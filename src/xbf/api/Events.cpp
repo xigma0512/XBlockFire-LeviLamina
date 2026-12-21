@@ -36,10 +36,16 @@
 #include "mc/world/level/Level.h"
 #include "mc/world/phys/HitResult.h"
 
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
 #include <optional>
 #include <set>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 namespace xbf::events {
 
@@ -180,7 +186,22 @@ void pollPlayers() {
     }
 }
 
+// ---- runOnTickThread ----------------------------------------------------------
+std::atomic<std::thread::id> gTickThread;
+std::mutex                   gHandoffMutex;
+std::condition_variable      gHandoffDone;
+std::function<void()>        gHandoff;
+
+void takeHandoff() {
+    std::lock_guard lock(gHandoffMutex); // held while the job runs: the other thread waits for all of it
+    if (!gHandoff) return;
+    std::exchange(gHandoff, nullptr)();
+    gHandoffDone.notify_all();
+}
+
 void onTick() {
+    gTickThread = std::this_thread::get_id();
+    takeHandoff();
     flushAfterPacket();
     Scheduler::get().tick();
     pollPlayers();
@@ -189,6 +210,17 @@ void onTick() {
 }
 
 } // namespace
+
+void runOnTickThread(std::function<void()> fn) {
+    if (std::this_thread::get_id() == gTickThread.load()) {
+        fn();
+        return;
+    }
+    std::unique_lock lock(gHandoffMutex);
+    gHandoff = std::move(fn);
+    if (gHandoffDone.wait_for(lock, std::chrono::seconds(1), [] { return !gHandoff; })) return;
+    std::exchange(gHandoff, nullptr)(); // no tick for a second: the level has stopped, nothing runs at the same time
+}
 
 void watchPlayerProperty(std::string const& name) {
     for (auto const& n : gWatchedProps)
@@ -405,7 +437,6 @@ void uninstall() {
     for (auto& l : gListeners) bus.removeListener(l);
     gListeners.clear();
     gInstalled = false;
-    Scheduler::get().clearAll();
 }
 
 } // namespace xbf::events
