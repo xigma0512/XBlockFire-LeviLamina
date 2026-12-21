@@ -1,9 +1,10 @@
-"""Generate the fragmentation grenade and incendiary (petrol bomb) models, textures, icons, entities and attachables.
+"""Generate the models, textures, icons and attachables of the defuser, the fragmentation grenade and the incendiary
+(petrol bomb), and the thrown entities of the two grenades.
 
-Usage (from the repository root): python tools/rp/gen_grenades.py [resource_pack_dir]   Requires Pillow.
+Usage (from the repository root): python tools/rp/gen_item_models.py [resource_pack_dir]   Requires Pillow.
 Original models made for this project (no third-party assets); same licence as the repository. Built from pixel-textured
-cubes like the flashbang and smoke grenade models, in the coordinates of the flashbang model (24 units tall), so its
-hold animations are reused. The inventory icon is a perspective "screenshot" of the finished model.
+cubes like the flashbang and smoke grenade models, in the coordinates of the flashbang model (24 units tall): the
+grenades reuse its hold animations, the defuser has its own in the same hand space. The inventory icon is a perspective "screenshot" of the finished model.
 """
 import json
 import math
@@ -19,7 +20,7 @@ TEX = 128
 PLAIN = {
     "steel": (112, 114, 116), "steel_dark": (72, 74, 77), "ring": (168, 170, 172), "cork": (120, 92, 62),
     "cloth": (186, 176, 152), "cloth_burnt": (70, 56, 46), "flame": (238, 130, 34), "flame_hot": (252, 206, 92),
-    "glass_top": (58, 78, 46), "olive_dark": (52, 58, 38),
+    "glass_top": (58, 78, 46), "olive_dark": (52, 58, 38), "blade": (190, 193, 196), "grip_dark": (44, 45, 48),
 }
 
 
@@ -42,6 +43,8 @@ def paint(material, x, y, w, h, up, rng):
                 c = (150, 60, 42)
         elif x == 1 and y < 10:
             c = tuple(v + 26 for v in c)  # highlight
+    elif material == "grip":  # ribbed red rubber
+        c = (122, 26, 26) if not up and y % 3 == 2 else (182, 42, 38)
     else:
         c = PLAIN[material]
         if material.startswith("flame"):
@@ -145,6 +148,27 @@ def incendiary():
     return m
 
 
+def defuser():
+    """Wire cutters: bowed handles with red rubber grips, a bolt, short tapered jaws with bright cutting edges."""
+    m = Model(5)
+    for side in (1, -1):
+        def part(x, y, w, h, d, material, pivot, roll):  # drawn for the right half, mirrored for the left one
+            m.cube([x if side > 0 else -x - w, y, -d / 2], [w, h, d], material,
+                   (side * pivot[0], pivot[1]), side * roll)
+        part(-1.2, 10, 2.4, 6, 2, "steel_dark", (0, 15), 28)       # arm from the bolt to the grip
+        part(1, -1.5, 2.6, 12.5, 3, "grip", (2.3, 11), 9)
+        part(0.7, 10.2, 3.2, 1.2, 3.5, "grip_dark", (2.3, 11), 9)  # guard
+        part(0.7, -2.7, 3.2, 1.4, 3.5, "grip_dark", (2.3, 11), 9)  # end cap
+        part(0, 17, 3.2, 3, 2.6, "steel", (0, 17), -4)
+        part(0, 20, 2.4, 3, 2.4, "steel", (0, 17), -4)
+        part(0, 23, 1.6, 2, 2, "steel", (0, 17), -4)
+        part(-0.3, 18.5, 0.7, 6.3, 2.8, "blade", (0, 17), -4)
+    m.cube([-3, 13.5, -1.5], [6, 4, 3], "steel")
+    m.cube([-1.5, 14, -2], [3, 3, 4], "ring")       # bolt
+    m.cube([-0.5, 15, -2.25], [1, 1, 4.5], "steel_dark")
+    return m
+
+
 def write(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(obj, ensure_ascii=False) + "\n" if path.name.endswith(".geo.json")
@@ -200,15 +224,31 @@ def icon(model, path, size=400, scale=2, yaw=38, pitch=20, distance=75):
     img.resize((size, size), Image.LANCZOS).save(path, optimize=True)
 
 
+def held_model(name, item, model, folder, thrown=False):
+    """Geometry, texture, icon and the attachable's references of one item."""
+    geometries = [geometry(f"geometry.{name}", model, True)]
+    if thrown:
+        geometries.append(geometry(f"geometry.{name}_thrown", model, False))
+    write(RP / "models" / "entity" / folder / f"{name}.geo.json",
+          {"format_version": "1.16.0", "minecraft:geometry": geometries})
+    texture = RP / "textures" / "models" / folder / f"{name}.png"
+    texture.parent.mkdir(parents=True, exist_ok=True)
+    model.image.save(texture)
+    icon(model, RP / icon_path(item, folder))
+    path = RP / "textures" / "item_texture.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["texture_data"][item]["textures"] = icon_path(item, folder).removesuffix(".png")
+    write(path, doc)
+    print(name, len(model.cubes), "cubes")
+
+
+def icon_path(item, folder):
+    return f"textures/items/{item}.png" if folder == item else f"textures/items/{folder}/{item}.png"
+
+
 for name, item, build in (("fragmentation", "fragmentation_item", fragmentation),
                           ("incendiary_grenade", "incendiary_grenade_item", incendiary)):
-    model = build()
-    write(RP / "models" / "entity" / "grenade" / f"{name}.geo.json", {
-        "format_version": "1.16.0",
-        "minecraft:geometry": [geometry(f"geometry.{name}", model, True), geometry(f"geometry.{name}_thrown", model, False)],
-    })
-    model.image.save(RP / "textures" / "models" / "grenade" / f"{name}.png")
-    icon(model, RP / "textures" / "items" / "grenade" / f"{item}.png")
+    held_model(name, item, build(), "grenade", thrown=True)
 
     path = RP / "attachables" / "grenade" / f"{item}.json"
     doc = json.loads(path.read_text(encoding="utf-8"))
@@ -224,8 +264,26 @@ for name, item, build in (("fragmentation", "fragmentation_item", fragmentation)
     desc["geometry"]["default"] = f"geometry.{name}_thrown"
     write(path, doc)
 
-    path = RP / "textures" / "item_texture.json"
-    doc = json.loads(path.read_text(encoding="utf-8"))
-    doc["texture_data"][item]["textures"] = f"textures/items/grenade/{item}"
-    write(path, doc)
-    print(name, len(model.cubes), "cubes")
+held_model("defuser", "defuser", defuser(), "defuser")
+write(RP / "attachables" / "defuser" / "defuser.json", {
+    "format_version": "1.20.0",
+    "minecraft:attachable": {"description": {
+        "identifier": "xblockfire:defuser",
+        "materials": {"default": "entity_alphatest", "enchanted": "entity_alphatest_glint"},
+        "textures": {"default": "textures/models/defuser/defuser", "enchanted": "textures/misc/enchanted_item_glint"},
+        "geometry": {"default": "geometry.defuser"},
+        "animations": {"fpp_hold": "animation.defuser.fpp_hold", "tpp_hold": "animation.defuser.tpp_hold"},
+        "scripts": {"animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"}]},
+        "render_controllers": ["controller.render.item_default"],
+    }},
+})
+# same hand space as animation.flashbang_item.*, larger, and held by the grips in third person
+write(RP / "animations" / "defuser" / "defuser.animation.json", {
+    "format_version": "1.8.0",
+    "animations": {
+        "animation.defuser.fpp_hold": {"loop": True, "bones": {"body": {
+            "rotation": [-296.37407, -59.15255, 148.52945], "position": [-10.98, 1.49, -3.72], "scale": 0.5}}},
+        "animation.defuser.tpp_hold": {"loop": True, "bones": {"body": {
+            "rotation": [80, 0, 0], "position": [-3.5, 3.8, -8.95], "scale": 0.3}}},
+    },
+})
