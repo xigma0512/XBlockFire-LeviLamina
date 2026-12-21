@@ -611,7 +611,7 @@ GUNS = {  # id: (mode, fire rate ticks)   mode: auto | semi | release
     "glock17": ("server", 3), "deagle": ("server", 12), "ak47": ("auto", 3), "m4a4": ("auto", 2),
     "awp": ("release", 20), "p90": ("auto", 2), "sg200": ("semi", 16),
     "ump45": ("auto", 3), "skorpion": ("auto", 2), "m249": ("auto", 2),
-    "usp_s": ("server", 4), "mdr": ("server", 10), "sawed_off": ("server", 6), "ssg08": ("release", 24),
+    "usp_s": ("server", 4), "mdr": ("server", 10), "sawed_off": ("server", 8), "ssg08": ("release", 24),
 }
 desc.setdefault("sound_effects", {})
 for g in GUNS:

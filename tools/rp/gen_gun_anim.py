@@ -35,7 +35,7 @@ GUNS = {
     "mdr": ("bone", 15, 45, 2, "rifle"),  # rate: within the burst
     "m249": ("bone", 24, 90, 2, "rifle"),
     "ssg08": ("bone", 16, 50, 24, "sniper"),
-    "sawed_off": ("bone", 12, 40, 6, "double"),
+    "sawed_off": ("bone", 12, 40, 8, "double"),
     "usp_s": ("bone", 7, 28, 4, "pistol"),
 }
 SCOPED = {"ssg08"}  # customScope in GunConfigs.cpp: the gun is hidden behind the scope overlay
