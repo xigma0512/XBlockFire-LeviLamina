@@ -28,6 +28,28 @@
         "Texture.xbf_ally_outline"
       ]
     },
+    "controller.render.player.xbf_flash": {
+      "arrays": {
+        "textures": {
+          "Array.levels": [
+            "Texture.xbf_flash_1",
+            "Texture.xbf_flash_2",
+            "Texture.xbf_flash_3",
+            "Texture.xbf_flash_4"
+          ]
+        }
+      },
+      "geometry": "Geometry.xbf_flash",
+      "materials": [
+        {
+          "*": "Material.xbf_flash"
+        }
+      ],
+      "textures": [
+        "Array.levels[math.clamp(query.property('player:flash_glow') - 1, 0, 3)]"
+      ],
+      "ignore_lighting": true
+    },
     "controller.render.xbf_c4_xray": {
       "geometry": "Geometry.xbf_frame",
       "materials": [

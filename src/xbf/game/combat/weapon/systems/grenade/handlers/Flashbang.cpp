@@ -5,6 +5,7 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Raycast.h"
+#include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashbangBlind.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/player/MemberManager.h"
@@ -60,6 +61,7 @@ void FlashbangHandler::execute() {
 
         // applyBlindEffect
         cameraFade(*player, 0.1f, (float)duration, (float)fadeOut, 1.0f, 0.95f, 0.95f);
+        FlashGlow::start(*player, duration, fadeOut);
     }
 
     GrenadeHandler::execute();

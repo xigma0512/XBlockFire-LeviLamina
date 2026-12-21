@@ -17,6 +17,14 @@
       "-states": [
         "DisableCulling"
       ]
+    },
+    "xbf_flash:entity_alphablend": {
+      "+states": [
+        "DisableDepthWrite"
+      ],
+      "-states": [
+        "DisableCulling"
+      ]
     }
   }
 }

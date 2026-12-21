@@ -9,18 +9,24 @@
         "animated": "player_animated",
         "spectator": "player_spectator",
         "xbf_xray_always": "xbf_xray_always",
-        "xbf_outline": "xbf_outline"
+        "xbf_outline": "xbf_outline",
+        "xbf_flash": "xbf_flash"
       },
       "textures": {
         "default": "textures/entity/steve",
         "cape": "textures/entity/cape_invisible",
         "xbf_ally_xray": "textures/entity/xbf_xray/ally",
-        "xbf_ally_outline": "textures/entity/xbf_xray/ally_outline"
+        "xbf_ally_outline": "textures/entity/xbf_xray/ally_outline",
+        "xbf_flash_1": "textures/entity/xbf_flash/level_1",
+        "xbf_flash_2": "textures/entity/xbf_flash/level_2",
+        "xbf_flash_3": "textures/entity/xbf_flash/level_3",
+        "xbf_flash_4": "textures/entity/xbf_flash/level_4"
       },
       "geometry": {
         "default": "geometry.humanoid.custom",
         "cape": "geometry.cape",
-        "xbf_outline": "geometry.xbf_outline"
+        "xbf_outline": "geometry.xbf_outline",
+        "xbf_flash": "geometry.xbf_flash"
       },
       "scripts": {
         "scale": "0.9375",
@@ -161,6 +167,9 @@
         },
         {
           "controller.render.player.xbf_outline": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.mark_variant == 2"
+        },
+        {
+          "controller.render.player.xbf_flash": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('player:flash_glow') > 0"
         }
       ],
       "enable_attachables": true,

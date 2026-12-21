@@ -51,7 +51,7 @@ void WaitingView::updateSidebar() {
     auto const& map = MapRegister::getMap(room.gameMapId());
 
     std::vector<std::string> lines = RoomInfo::format(map.name, toString(room.gameMode()));
-    for (auto& l : PlayerList::format(false)) lines.push_back(std::move(l)); // showKD: false
+    for (auto& l : PlayerList::format(false)) lines.push_back(std::move(l)); // showKDA: false
     for (auto& l : DebugInfo::format()) lines.push_back(std::move(l));
 
     HudDriver::setSidebar(lines);

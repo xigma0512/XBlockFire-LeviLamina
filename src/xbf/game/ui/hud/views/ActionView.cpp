@@ -90,7 +90,7 @@ void ActionView::updateSidebar() {
     auto const& map = MapRegister::getMap(room.gameMapId());
 
     std::vector<std::string> lines = RoomInfo::format(map.name, toString(room.gameMode()));
-    for (auto& l : PlayerList::format(true)) lines.push_back(std::move(l)); // showKD: true
+    for (auto& l : PlayerList::format(true)) lines.push_back(std::move(l)); // showKDA: true
     for (auto& l : DebugInfo::format()) lines.push_back(std::move(l));
 
     HudDriver::setSidebar(lines);

@@ -3,6 +3,7 @@
 #include "xbf/game/combat/weapon/actors/item/GunActors.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletSystem.h"
+#include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeBounce.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
@@ -42,6 +43,7 @@ void init() {
     BulletSystem::init();
     GrenadeBounce::init();
     GrenadeSystem::init();
+    FlashGlow::init();
     GunFireSystem::init();
     FirePrediction::init();
     GunRaiseSystem::init();
@@ -59,6 +61,7 @@ void shutdown() {
     GunRaiseSystem::shutdown();
     FirePrediction::shutdown();
     GunFireSystem::shutdown();
+    FlashGlow::shutdown();
     GrenadeSystem::shutdown();
     GrenadeBounce::shutdown();
     BulletSystem::shutdown();

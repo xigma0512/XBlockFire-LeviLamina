@@ -1,15 +1,17 @@
 #include "xbf/game/ui/hud/components/PlayerList.h"
 
 #include "xbf/api/Scheduler.h"
+#include "xbf/game/core/stats/MatchStats.h"
+#include "xbf/game/player/BotManager.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
-#include "xbf/game/util/Variable.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <unordered_map>
 
@@ -34,8 +36,7 @@ int localeCompare(std::string const& a, std::string const& b) {
 
 constexpr int PING_INTERVAL = 2 * 20; // ticks; every change is a new sidebar line
 
-// "" for a player without a connection (test bots).
-std::string pingText(Player const& player) {
+std::string pingTag(Player const& player) {
     static std::unordered_map<PlayerId, std::optional<int>> pings;
     static std::uint64_t                                    sampledAt = 0;
 
@@ -47,43 +48,42 @@ std::string pingText(Player const& player) {
     }
 
     auto it = pings.find(idOf(player));
-    if (it == pings.end() || !it->second) return {};
+    if (it == pings.end() || !it->second) {
+        return cat(FC::Gray, BotManager::isBot(player) ? "[BOT] " : "[--] ");
+    }
     int  ping  = *it->second;
     auto color = ping < 80 ? FC::Green : ping < 150 ? FC::Yellow : FC::Red;
-    return cat(" ", color, std::to_string(ping), "ms");
+    return cat(FC::Gray, "[", color, std::to_string(ping), "ms", FC::Gray, "] ");
 }
 
-int statOf(std::string const& name, char const* stat) { return (int)variableNumber(name + "." + stat, 0); }
-
 struct Entry {
-    std::string name;
-    int         kills;
-    int         deaths;
-    std::string ping;
+    std::string        name;
+    std::string        ping;
+    MatchStats::Record stats;
 };
 
 std::vector<Entry> sortPlayers(std::vector<Player*> const& players) {
     std::vector<Entry> sorted;
     for (auto* p : players) {
         auto name = nameOf(*p);
-        sorted.push_back({name, statOf(name, "kills"), statOf(name, "deaths"), pingText(*p)});
+        sorted.push_back({name, pingTag(*p), MatchStats::get(name)});
     }
     std::stable_sort(sorted.begin(), sorted.end(), [](Entry const& a, Entry const& b) {
-        if (b.kills != a.kills) return b.kills < a.kills; // kB - kA < 0 => a first when a.kills > b.kills
+        if (a.stats.kills != b.stats.kills) return a.stats.kills > b.stats.kills;
         return localeCompare(a.name, b.name) < 0;
     });
     return sorted;
 }
 
-std::string formatLine(Entry const& e, char const* color, bool showKD) {
-    std::string text = cat(FC::Gray, "- ", color, e.name);
-    if (showKD) text += cat(FC::Gray, "[", std::to_string(e.kills), "/", std::to_string(e.deaths), "]");
-    return text + e.ping;
+std::string formatLine(Entry const& e, char const* color, bool showKDA) {
+    std::string text = cat(e.ping, color, e.name);
+    if (showKDA) text += std::format(" {}[{}/{}/{}]", FC::Gray, e.stats.kills, e.stats.deaths, e.stats.assists);
+    return text;
 }
 
 } // namespace
 
-std::vector<std::string> format(bool showKD) {
+std::vector<std::string> format(bool showKDA) {
     auto attackers  = MemberManager::getPlayers({.team = TeamEnum::Attacker});
     auto defenders  = MemberManager::getPlayers({.team = TeamEnum::Defender});
     auto spectators = MemberManager::getPlayers({.team = TeamEnum::Spectator});
@@ -97,10 +97,10 @@ std::vector<std::string> format(bool showKD) {
     auto sortedDefenders = sortPlayers(defenders);
     auto sortedAttackers = sortPlayers(attackers);
 
-    for (auto const& e : sortedDefenders) lines.push_back(formatLine(e, teamColor(TeamEnum::Defender), showKD));
-    for (auto const& e : sortedAttackers) lines.push_back(formatLine(e, teamColor(TeamEnum::Attacker), showKD));
+    for (auto const& e : sortedDefenders) lines.push_back(formatLine(e, teamColor(TeamEnum::Defender), showKDA));
+    for (auto const& e : sortedAttackers) lines.push_back(formatLine(e, teamColor(TeamEnum::Attacker), showKDA));
 
-    for (auto* p : spectators) lines.push_back(cat(FC::Gray, "- ", nameOf(*p), pingText(*p)));
+    for (auto* p : spectators) lines.push_back(cat(pingTag(*p), FC::Gray, nameOf(*p)));
 
     return lines;
 }

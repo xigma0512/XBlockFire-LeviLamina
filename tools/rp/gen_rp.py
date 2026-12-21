@@ -197,7 +197,7 @@ bind(TOP_BAR, visible=IS_BAR)
 # so a marker is moved by stack panels: one spacer per position bit, and a hidden spacer takes no room.
 MINIMAP_START = POS["mode"] + 1
 MINIMAP_CELLS = 64
-MINIMAP_SCALE = 1.5  # pixels per cell
+MINIMAP_SCALE = 1.75  # pixels per cell
 MINIMAP_BITS = 6
 MINIMAP_MARGIN = 2
 MINIMAP_MAPS = 2
@@ -249,9 +249,9 @@ MINIMAP = {
         {"background": minimap_bg},
         *({f"map_{i}": minimap_image(f"map_{i}", MINIMAP_SIZE, visible=char_is(MINIMAP_START, chr(ord("G") + i)))}
           for i in range(MINIMAP_MAPS)),
-        {"c4": minimap_marker(MINIMAP_TEAMMATES + 1, [("G", "c4")], 8, 2)},
-        *({f"teammate_{i}": minimap_marker(i, [("G", "teammate")], 7, 3)} for i in range(1, MINIMAP_TEAMMATES + 1)),
-        {"self": minimap_marker(0, [(chr(ord("G") + d), f"self_{d}") for d in range(12)], 11, 4)},
+        {"c4": minimap_marker(MINIMAP_TEAMMATES + 1, [("G", "c4")], 9, 2)},
+        *({f"teammate_{i}": minimap_marker(i, [("G", "teammate")], 8, 3)} for i in range(1, MINIMAP_TEAMMATES + 1)),
+        {"self": minimap_marker(0, [(chr(ord("G") + d), f"self_{d}") for d in range(12)], 13, 4)},
     ],
 }
 bind(MINIMAP, visible=all_of(IS_BAR, f"(not {char_is(MINIMAP_START, 'S')})"))
@@ -419,6 +419,8 @@ hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "top_ri
 #    mark 1 = teammate occluded -> green silhouette drawn through walls
 #    mark 2 = teammate visible  -> green inverted-hull outline
 # ---------------------------------------------------------------------------------------------------------------
+FLASH_LEVELS = 4  # FlashGlow::LEVELS
+
 dump(RP / "materials" / "entity.material", {
     "materials": {
         "version": "1.0.0",
@@ -431,6 +433,11 @@ dump(RP / "materials" / "entity.material", {
         # inverted hull: only the back faces of the inflated model are drawn -> a rim around the body
         "xbf_outline:entity_alphatest": {
             "+states": ["InvertCulling"],
+            "-states": ["DisableCulling"],
+        },
+        # white light around a flashed head: blended, hidden by walls like the player
+        "xbf_flash:entity_alphablend": {
+            "+states": ["DisableDepthWrite"],
             "-states": ["DisableCulling"],
         },
     }
@@ -449,6 +456,14 @@ dump(RP / "render_controllers" / "xbf_xray.render_controllers.json", {
             "geometry": "Geometry.xbf_outline",
             "materials": [{"*": "Material.xbf_outline"}],
             "textures": ["Texture.xbf_ally_outline"],
+        },
+        # flashed player (FlashGlow.cpp): one texture per brightness level, unaffected by the light of the place
+        "controller.render.player.xbf_flash": {
+            "arrays": {"textures": {"Array.levels": [f"Texture.xbf_flash_{i}" for i in range(1, FLASH_LEVELS + 1)]}},
+            "geometry": "Geometry.xbf_flash",
+            "materials": [{"*": "Material.xbf_flash"}],
+            "textures": [f"Array.levels[math.clamp(query.property('player:flash_glow') - 1, 0, {FLASH_LEVELS - 1})]"],
+            "ignore_lighting": True,
         },
         # C4 seen through walls (attackers only): an orange frame around it, not the C4 itself
         "controller.render.xbf_c4_xray": {
@@ -491,6 +506,30 @@ dump(RP / "models" / "entity" / "xbf_outline.geo.json", {
     }],
 })
 
+# Flash glow: a bright shell over the head (past helmets) and a wide faint one around it, on the same bones.
+flash_bones = [{k: v for k, v in b.items() if k != "cubes"} for b in bones if b["name"] in ("root", "waist", "body", "head")]
+flash_bones[-1]["cubes"] = [
+    {"origin": [-4, 24, -4], "size": [8, 8, 8], "uv": [0, 0], "inflate": 1.3},
+    {"origin": [-4, 24, -4], "size": [8, 8, 8], "uv": [0, 32], "inflate": 2.8},
+]
+dump(RP / "models" / "entity" / "xbf_flash.geo.json", {
+    "format_version": "1.12.0",
+    "minecraft:geometry": [{
+        "description": {
+            "identifier": "geometry.xbf_flash",
+            "texture_width": 64, "texture_height": 64,
+            "visible_bounds_width": 2, "visible_bounds_height": 3, "visible_bounds_offset": [0, 1.5, 0],
+        },
+        "bones": flash_bones,
+    }],
+})
+flash_dir = RP / "textures" / "entity" / "xbf_flash"
+flash_dir.mkdir(parents=True, exist_ok=True)
+for i in range(1, FLASH_LEVELS + 1):
+    glow = Image.new("RGBA", (64, 64), (255, 255, 255, round(235 * i / FLASH_LEVELS)))
+    glow.paste((255, 255, 255, round(105 * i / FLASH_LEVELS)), (0, 32, 64, 64))
+    glow.save(flash_dir / f"level_{i}.png")
+
 tex_dir = RP / "textures" / "entity" / "xbf_xray"
 tex_dir.mkdir(parents=True, exist_ok=True)
 Image.new("RGBA", (64, 64), (60, 235, 90, 150)).save(tex_dir / "ally.png")
@@ -507,9 +546,14 @@ desc["materials"]["xbf_outline"] = "xbf_outline"
 desc["textures"]["xbf_ally_xray"] = "textures/entity/xbf_xray/ally"
 desc["textures"]["xbf_ally_outline"] = "textures/entity/xbf_xray/ally_outline"
 desc["geometry"]["xbf_outline"] = "geometry.xbf_outline"
+desc["materials"]["xbf_flash"] = "xbf_flash"
+desc["geometry"]["xbf_flash"] = "geometry.xbf_flash"
+for i in range(1, FLASH_LEVELS + 1):
+    desc["textures"][f"xbf_flash_{i}"] = f"textures/entity/xbf_flash/level_{i}"
 third_person = "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator"
 desc["render_controllers"].append({"controller.render.player.xbf_xray": f"{third_person} && query.mark_variant == 1"})
 desc["render_controllers"].append({"controller.render.player.xbf_outline": f"{third_person} && query.mark_variant == 2"})
+desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{third_person} && query.property('player:flash_glow') > 0"})
 
 # Client-predicted gun fire (see src/xbf/game/combat/weapon/systems/gun/FirePrediction.h): the shooter's own client
 # plays the fire sound for the first shot the moment the trigger is pressed. player:predict_gun (server-synced enum)
