@@ -137,7 +137,7 @@
 | `/xblockfire:bot.remove <名稱>` | 管理員 | 移除指定機器人 |
 | `/xblockfire:bot.clear` | 管理員 | 移除所有機器人 |
 | `/xblockfire:bot.list` | 管理員 | 列出機器人與所屬隊伍 |
-| `/xblockfire:lagtest` | 管理員 | 在大廳測量畫面延遲，供延遲補償使用；再輸入一次結束 |
+| `/xblockfire:lagtest` | 管理員 | 在大廳測量客戶端的移動平滑時間，用來檢查延遲補償的設定；再輸入一次結束 |
 | `/xblockfire:debug.weapon <武器> [玩家]` | 管理員 | 在大廳取得武器來測試，備彈無限；武器填 `clear` 可收回 |
 
 大部分操作也能直接在大廳選單（指南針）中完成。

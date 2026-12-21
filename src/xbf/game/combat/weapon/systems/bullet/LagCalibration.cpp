@@ -14,24 +14,28 @@
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Lifetime.h"
 
+#include "ll/api/io/Logger.h"
 #include "mc/server/SimulatedPlayer.h"
 #include "mc/world/actor/player/Player.h"
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <optional>
 #include <vector>
 
 namespace xbf::game::LagCalibration {
 
 namespace {
-constexpr double LANE_DISTANCE = 8;    // blocks in front of the tester
-constexpr double LANE_HALF     = 3;    // the bot turns this far from the middle
-constexpr int    MAX_DELAY_MS  = 500;  // searched delays; the bot must not have turned for as long
-constexpr int    STEP_MS       = 5;
-constexpr double MAX_MISS      = 0.05; // blocks between the line of fire and the middle of the bot at the best delay
-constexpr size_t ENOUGH        = 20;   // shots that end the measurement
-constexpr size_t LEAST         = 8;    // shots needed to keep the result
+// Within reach of a hand. The lane is at 45 degrees to the world axes: every side of the bot's box moves along its normal.
+constexpr double LANE_DISTANCE = 1.9;  // blocks from the tester to the middle of the lane
+constexpr double LANE_HALF     = 0.8;  // the bot turns this far from the middle
+constexpr float  WALK_SPEED    = 0.04f; // movement attribute; slow: longer between two turns
+constexpr int    MAX_DELAY_MS  = 400;  // searched delays; the bot must not have turned for as long
+constexpr int    STEP_MS       = 2;
+constexpr double MAX_ERROR     = 0.02; // blocks between the point that was hit and the bot's surface at the best delay
+constexpr size_t ENOUGH        = 15;   // hits in each direction that end the measurement
+constexpr size_t LEAST         = 5;    // hits in each direction needed for a result
 
 struct Run {
     PlayerId            tester;
@@ -40,32 +44,35 @@ struct Run {
     Vec3                side; // unit vector along the lane
     int                 heading  = 1;
     std::uint64_t       turnedAt = 0;
-    std::vector<double> delays; // ms, without the ping
+    std::vector<double> delays[2]; // ms, without the ping; [0]: walking forth, [1]: back
 };
 
 Subs               gSubs;
 std::optional<Run> gRun;
 
 double median(std::vector<double> values) {
-    std::ranges::sort(values);
-    size_t half = values.size() / 2;
-    return values.size() % 2 ? values[half] : (values[half - 1] + values[half]) / 2;
+    auto middle = values.begin() + (std::ptrdiff_t)values.size() / 2;
+    std::nth_element(values.begin(), middle, values.end());
+    return *middle;
 }
+
+size_t hits(Run const& run) { return std::min(run.delays[0].size(), run.delays[1].size()); }
+
+// The client may pick a box slightly larger than the real one: too early in one direction is as much too late in the other.
+int result(Run const& run) { return (int)std::lround((median(run.delays[0]) + median(run.delays[1])) / 2); }
 
 void walk(SimulatedPlayer& bot) {
     gRun->turnedAt = scheduler().currentTick();
-    bot.simulateWorldMove(math::scale(gRun->side, gRun->heading), 1.0f);
+    bot.simulateWorldMove(math::scale(gRun->side, gRun->heading));
 }
 
-// Ends the run. The median becomes the setting if there are enough shots.
+// Ends the run and tells its result. The setting stays: it is the same for everyone.
 std::string finish() {
     Run run = std::move(*gRun);
     gRun.reset();
     BotManager::remove(run.bot);
-    if (run.delays.size() < LEAST) return L::translate("lagtest.too_few", run.delays.size(), LEAST);
-    int before = WeaponSettings::get().lagCompensation.interpolationMs;
-    WeaponSettings::saveInterpolation((int)std::lround(median(run.delays)));
-    return L::translate("lagtest.saved", run.delays.size(), before, WeaponSettings::get().lagCompensation.interpolationMs);
+    if (hits(run) < LEAST) return L::translate("lagtest.too_few", LEAST);
+    return L::translate("lagtest.result", result(run), WeaponSettings::get().lagCompensation.interpolationMs);
 }
 
 void update() {
@@ -79,15 +86,64 @@ void update() {
         if (tester) sendMessage(*tester, cat(FC::Gray, ">> ", FC::Yellow, text));
         return;
     }
+    setMovementSpeed(*bot, WALK_SPEED); // set again by GunWeight whenever the bot's hand changes
     if (at * gRun->heading < LANE_HALF) return;
     gRun->heading = -gRun->heading;
     walk(static_cast<SimulatedPlayer&>(*bot));
 }
+
+// How far the point the client hit is from where it would be, had the client shown the bot as it was `ms` ago.
+double error(Player const& bot, Player const& tester, Vec3 const& hit, double ms) {
+    AABB box = LagCompensation::boxAt(bot, ms);
+    Vec3 eye = math::add(headLocation(tester), math::v3(0, 0.1, 0));
+    if (double distance = math::distance(eye, hit); distance < 6) {
+        auto entry = rayBox(eye, math::normalize(math::sub(hit, eye)), box, distance + 1);
+        return entry ? std::abs(*entry - distance) : 1e9;
+    }
+    // Relative to the bot (sources disagree about what clients send): the point has to be in the line of sight.
+    Vec3 view = viewDirection(tester);
+    Vec3 to   = math::v3((box.min.x + box.max.x) / 2 + hit.x - eye.x, 0, (box.min.z + box.max.z) / 2 + hit.z - eye.z);
+    return std::abs(view.x * to.z - view.z * to.x) / std::hypot(view.x, view.z);
+}
+
+// Returns true for hits on the bot of the measurement: they do nothing else.
+bool onHit(Player& player, Actor& target, Vec3 const& hit) {
+    if (!gRun || gRun->tester != idOf(player) || !target.isPlayer()) return false;
+    auto& bot = static_cast<Player&>(target);
+    if (nameOf(bot) != gRun->bot) return false;
+    auto reply = [&](std::string const& text) { sendMessage(player, cat(FC::Gray, ">> ", FC::White, text)); };
+
+    if (scheduler().currentTick() < gRun->turnedAt + MAX_DELAY_MS / 50 + 1) {
+        reply(L::translate("lagtest.turned"));
+        return true;
+    }
+    double best = 1e9;
+    int    delay = 0, ping = pingOf(player).value_or(0);
+    for (int ms = 0; ms <= MAX_DELAY_MS; ms += STEP_MS) {
+        double e = error(bot, player, hit, ms);
+        if (e >= best) continue;
+        best  = e;
+        delay = ms;
+    }
+    logger().info("lagtest: hit ({:.3f} {:.3f} {:.3f}) heading {} delay {} error {:.3f} ping {}", hit.x, hit.y, hit.z, gRun->heading, delay, best, ping);
+    if (best > MAX_ERROR) {
+        reply(L::translate("lagtest.missed"));
+        return true;
+    }
+    gRun->delays[gRun->heading > 0 ? 0 : 1].push_back(delay - ping);
+    reply(L::translate("lagtest.hit", gRun->delays[0].size(), gRun->delays[1].size(), ENOUGH));
+    if (hits(*gRun) >= ENOUGH) reply(finish());
+    return true;
+}
 } // namespace
 
-void init() { gSubs.add(events::tick(), update); }
+void init() {
+    gSubs.add(events::tick(), update);
+    events::setActorHitHandler(onHit);
+}
 
 void shutdown() {
+    events::setActorHitHandler({});
     gSubs.clear();
     gRun.reset(); // the bot leaves with all others
 }
@@ -97,17 +153,15 @@ Result toggle(Player& tester) {
     if (!PhaseManager::inLobby()) return {L::translate("lagtest.not_in_match"), false};
 
     Vec3 view    = viewDirection(tester);
-    Vec3 forward = math::normalize(math::v3(view.x, 0, view.z));
+    Vec3 forward = std::abs(view.x) > std::abs(view.z) ? math::v3(std::copysign(1, view.x), 0, 0) : math::v3(0, 0, std::copysign(1, view.z));
     Run  run{.tester = idOf(tester), .middle = math::add(location(tester), math::scale(forward, LANE_DISTANCE))};
-    run.side = math::v3(-forward.z, 0, forward.x);
+    run.side = math::rotateY(forward, std::numbers::pi / 4);
 
-    // Room to walk, and a free view of all of it
-    int  dim = dimensionOf(tester);
-    Vec3 eye = headLocation(tester), up = math::v3(0, 1, 0);
-    Vec3 left  = math::add(math::add(run.middle, up), math::scale(run.side, -LANE_HALF - 1));
-    Vec3 right = math::add(math::add(run.middle, up), math::scale(run.side, LANE_HALF + 1));
-    if (isLineBlocked(dim, left, right) || isLineBlocked(dim, eye, left) || isLineBlocked(dim, eye, right))
-        return {L::translate("lagtest.no_room"), false};
+    int  dim   = dimensionOf(tester);
+    Vec3 up    = math::v3(0, 1, 0);
+    Vec3 start = math::add(math::add(run.middle, up), math::scale(run.side, -LANE_HALF - 0.5));
+    Vec3 end   = math::add(math::add(run.middle, up), math::scale(run.side, LANE_HALF + 0.5));
+    if (isLineBlocked(dim, start, end) || isLineBlocked(dim, headLocation(tester), end)) return {L::translate("lagtest.no_room"), false};
 
     auto  name = BotManager::add(TeamEnum::Defender, run.middle);
     auto* bot  = name ? findPlayerByName(*name) : nullptr;
@@ -116,35 +170,6 @@ Result toggle(Player& tester) {
     gRun    = std::move(run);
     walk(static_cast<SimulatedPlayer&>(*bot));
     return {L::translate("lagtest.started", ENOUGH), true};
-}
-
-void onShot(Player& shooter) {
-    if (!gRun || gRun->tester != idOf(shooter)) return;
-    auto* bot = findPlayerByName(gRun->bot);
-    if (!bot) return;
-    auto reply = [&](std::string const& text) { sendMessage(shooter, cat(FC::Gray, ">> ", FC::White, text)); };
-
-    if (scheduler().currentTick() < gRun->turnedAt + MAX_DELAY_MS / 50 + 2) return reply(L::translate("lagtest.turned"));
-
-    Vec3   eye = headLocation(shooter), view = viewDirection(shooter);
-    double length = std::hypot(view.x, view.z), best = 1e9;
-    int    delay = 0;
-    if (length < 1e-3) return;
-    for (int ms = 0; ms <= MAX_DELAY_MS; ms += STEP_MS) {
-        AABB   box  = LagCompensation::boxAt(*bot, ms);
-        double x    = (box.min.x + box.max.x) / 2 - eye.x, z = (box.min.z + box.max.z) / 2 - eye.z;
-        double miss = std::abs(view.x * z - view.z * x) / length; // seen from above
-        if (miss < best) {
-            best  = miss;
-            delay = ms;
-        }
-    }
-    if (best > MAX_MISS) return reply(L::translate("lagtest.missed"));
-
-    int ping = pingOf(shooter).value_or(0);
-    gRun->delays.push_back(delay - ping);
-    reply(L::translate("lagtest.shot", gRun->delays.size(), delay, ping, std::lround(median(gRun->delays))));
-    if (gRun->delays.size() >= ENOUGH) reply(finish());
 }
 
 } // namespace xbf::game::LagCalibration

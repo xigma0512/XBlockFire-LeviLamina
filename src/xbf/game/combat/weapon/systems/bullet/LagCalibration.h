@@ -5,8 +5,9 @@
 #include <string>
 
 // Measures how long the client takes to show a movement on top of the ping (WeaponSettings: interpolationMs), which cannot
-// be read from anywhere. A bot walks from side to side in front of the tester, who keeps the crosshair still and fires when
-// the bot is in the middle of it. The age of the bot's position that lies on the line of fire is the delay.
+// be read from anywhere. A bot walks to and fro in front of the tester, who hits it with the left button. The client sends
+// along which point of the bot it hit, so the position it was showing is known exactly, no matter when the button was
+// pressed; the time the bot was there is the delay.
 namespace xbf::game::LagCalibration {
 
 void init();
@@ -18,8 +19,5 @@ struct Result {
     bool        ok;
 };
 Result toggle(Player& tester);
-
-// A shot of any player, before its bullets.
-void onShot(Player& shooter);
 
 } // namespace xbf::game::LagCalibration

@@ -20,7 +20,7 @@ void registerCommands() {
 
     auto& cmd = ll::command::CommandRegistrar::getInstance(false).getOrCreateCommand(
         "xblockfire:lagtest",
-        "[管理員] 測量畫面延遲，用於延遲補償；再輸入一次結束",
+        "[管理員] 測量客戶端的移動平滑時間；再輸入一次結束",
         CommandPermissionLevel::GameDirectors,
         CommandFlagValue::None
     );
