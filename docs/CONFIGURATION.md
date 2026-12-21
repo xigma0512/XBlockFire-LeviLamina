@@ -66,9 +66,10 @@ XBlockFire 的設定分成兩種：
 
 | 檔案 | 內容 |
 |---|---|
-| `src/xbf/game/settings/Config.h` | 自動開始的最少人數（`AUTO_START_MIN_PLAYER`）、語言、除錯模式、特殊物品（隊伍盔甲）存放箱的位置與格子 |
+| `src/xbf/game/settings/Config.h` | 自動開始的最少人數（`AUTO_START_MIN_PLAYER`）、語言、除錯模式 |
+| `src/xbf/game/combat/TeamArmor.cpp` | 兩隊皮革裝甲的染色（進攻方 `#FBAC2D`、防守方 `#3AB3DA`） |
 | `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（等待 20 秒、購買 20 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 10 秒）、勝利回合數（5）與換邊回合（第 4 回合後） |
-| `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 10、20、30、40；4:4 決勝局為 40（見下方說明） |
+| `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 10、20、33、40；4:4 決勝局為 40（見下方說明） |
 | `src/xbf/game/core/mode/deathmatch/DeathmatchConfig.h` | 死鬥時間（10 分鐘）、勝利擊殺數（50）、重生等待（5 秒）、投擲物補充間隔（30 秒）、護甲等級 |
 | `src/xbf/game/ui/form/shop/ShopCatalog.cpp` | 商店商品：點數價格、放置格子、投擲物攜帶上限 |
 | `src/xbf/game/combat/weapon/config/gun/GunConfigs.cpp` | 槍械數值：重量（移動速度）、舉槍時間、彈匣、射擊模式與射速、後座力、各距離各部位傷害、換彈時間、擴散 |
@@ -88,7 +89,7 @@ XBlockFire 的設定分成兩種：
 | 煙霧彈／破片手雷 | 2 | 最多 1 個 |
 | 燃燒手雷 | 3 | 最多 1 個 |
 | 輕型護甲 | 4 | 減傷 30% |
-| 重型護甲 | 8 | 減傷 45% |
+| 重型護甲 | 11 | 減傷 45% |
 
 ### 每回合的點數上限
 
@@ -96,7 +97,7 @@ XBlockFire 的設定分成兩種：
 
 | 半場第幾回合 | 上限 | 買得起的裝備 |
 |---|---|---|
-| 1 | 10 | 手槍局：最便宜的主武器要 13 點，買不起 |
+| 1 | 10 | 手槍局：最便宜的主武器要 13 點、重型護甲要 11 點，都買不起 |
 | 2 | 20 | 主武器，加上輕型護甲或部分投擲物；不夠再買重型護甲或買滿投擲物 |
-| 3 | 30 | 步槍、重型護甲與全部投擲物；選 AWP 則只剩 6 點（輕型護甲或部分投擲物） |
-| 4 與決勝局 | 40 | 全部裝備，包含 AWP |
+| 3 | 33 | 步槍、重型護甲與四種投擲物各一；選 AWP 則只剩 9 點（輕型護甲加部分投擲物，買不起重型護甲） |
+| 4 與決勝局 | 40 | 步槍、重型護甲與全部投擲物；或 AWP、重型護甲，再加 5 點投擲物 |
