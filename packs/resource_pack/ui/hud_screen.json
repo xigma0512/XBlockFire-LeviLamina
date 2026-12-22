@@ -8779,29 +8779,21 @@
       },
       {
         "notify": {
-          "type": "label",
+          "type": "image",
+          "texture": "textures/ui/Black",
+          "size": [
+            "100%c + 20px",
+            "100%c + 8px"
+          ],
           "anchor_from": "top_middle",
           "anchor_to": "top_middle",
           "offset": [
             0,
             38
           ],
-          "color": [
-            1,
-            1,
-            1
-          ],
-          "layer": 32,
-          "font_type": "smooth",
-          "shadow": true,
-          "localize": false,
-          "text_alignment": "center",
-          "font_scale_factor": 1.0,
-          "text": "#text",
-          "size": [
-            "default",
-            "default"
-          ],
+          "layer": 31,
+          "keep_ratio": false,
+          "alpha": 0.6,
           "property_bag": {
             "#xt": ""
           },
@@ -8813,8 +8805,53 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "((((((((((((((#xt - 'xbfhud:') - 'G') - 'H') - 'I') - 'J') - 'K') - 'L') - 'M') - 'N') - 'O') - 'P') - 'Q') - 'R') - 'S')",
-              "target_property_name": "#text"
+              "source_property_name": "(not (((((((((((((((#xt - 'xbfhud:') - 'G') - 'H') - 'I') - 'J') - 'K') - 'L') - 'M') - 'N') - 'O') - 'P') - 'Q') - 'R') - 'S') = ''))",
+              "target_property_name": "#visible"
+            }
+          ],
+          "controls": [
+            {
+              "text": {
+                "type": "label",
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "offset": [
+                  0,
+                  0
+                ],
+                "color": [
+                  1,
+                  1,
+                  1
+                ],
+                "layer": 32,
+                "font_type": "smooth",
+                "shadow": true,
+                "localize": false,
+                "text_alignment": "center",
+                "font_scale_factor": 1.5,
+                "text": "#text",
+                "size": [
+                  "default",
+                  "default"
+                ],
+                "property_bag": {
+                  "#xt": ""
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#xt",
+                    "binding_type": "global"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "((((((((((((((#xt - 'xbfhud:') - 'G') - 'H') - 'I') - 'J') - 'K') - 'L') - 'M') - 'N') - 'O') - 'P') - 'Q') - 'R') - 'S')",
+                    "target_property_name": "#text"
+                  }
+                ],
+                "locked_alpha": 1.0
+              }
             }
           ]
         }

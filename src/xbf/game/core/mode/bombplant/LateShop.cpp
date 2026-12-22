@@ -1,0 +1,100 @@
+#include "xbf/game/core/mode/bombplant/LateShop.h"
+
+#include "xbf/api/Actors.h"
+#include "xbf/api/Events.h"
+#include "xbf/api/Items.h"
+#include "xbf/api/Output.h"
+#include "xbf/api/Scheduler.h"
+#include "xbf/api/Server.h"
+#include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
+#include "xbf/game/util/Lifetime.h"
+#include "xbf/game/util/Property.h"
+
+#include "mc/world/actor/player/Player.h"
+#include "mc/world/item/ItemStack.h"
+
+#include <cmath>
+#include <cstdint>
+#include <unordered_map>
+
+namespace xbf::game::LateShop {
+
+namespace {
+constexpr const char* SHOP_ITEM_ID = "minecraft:feather";
+
+struct Entry {
+    Vec3          start;
+    std::uint64_t endTick;
+    bool          closed = false; // only the item is left to remove
+};
+
+Subs                                gSubs;
+std::unordered_map<PlayerId, Entry> gEntries;
+
+void close(Player& player, Entry& entry) {
+    if (entry.closed) return;
+    entry.closed = true;
+    closeAllForms(player);
+}
+
+bool walkedAway(Player& player, Entry const& entry) {
+    Vec3 now = location(player);
+    return std::hypot(now.x - entry.start.x, now.z - entry.start.z) > BombPlantConfig::LATE_SHOP_RANGE;
+}
+
+void update() {
+    for (auto it = gEntries.begin(); it != gEntries.end();) {
+        auto* player = findPlayer(it->first);
+        if (!player) {
+            it = gEntries.erase(it);
+            continue;
+        }
+        auto& entry = it->second;
+        if (scheduler().currentTick() >= entry.endTick || !prop::isAlive(*player).value_or(false)
+            || walkedAway(*player, entry))
+            close(*player, entry);
+        // Removing the item sends the inventory again: not while the trigger is held.
+        if (entry.closed && isEmpty(*player->mItemInUse->mItem)) {
+            clearItemType(*player, SHOP_ITEM_ID);
+            it = gEntries.erase(it);
+            continue;
+        }
+        ++it;
+    }
+}
+} // namespace
+
+void init() {
+    gSubs.add(events::tick(), update);
+    gSubs.add(events::itemUse(), [](events::ItemUse& ev) {
+        if (typeOf(ev.item) == SHOP_ITEM_ID) return;
+        auto it = gEntries.find(idOf(ev.player));
+        if (it != gEntries.end()) close(ev.player, it->second);
+    });
+}
+
+void shutdown() {
+    gSubs.clear();
+    gEntries.clear();
+}
+
+void open(Player& player) {
+    gEntries[idOf(player)] = Entry{location(player), scheduler().currentTick() + BombPlantConfig::LATE_SHOP_TIME};
+}
+
+void closeAll() {
+    for (auto& [id, entry] : gEntries) {
+        auto* player = findPlayer(id);
+        if (!player) continue;
+        close(*player, entry);
+        clearItemType(*player, SHOP_ITEM_ID);
+    }
+    gEntries.clear();
+}
+
+bool isOpen(Player& player) {
+    auto it = gEntries.find(idOf(player));
+    return it != gEntries.end() && !it->second.closed;
+}
+
+} // namespace xbf::game::LateShop

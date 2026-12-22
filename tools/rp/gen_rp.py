@@ -154,10 +154,15 @@ def pips(name, x, start_pos, color):
 ATTACKER = char_is(POS["side"], "G")
 DEFENDER = char_is(POS["side"], "H")
 
-notify = label("", [0, 38], WHITE, 1.0)
-notify["text"] = "#text"
+# The box is as big as its text and only there while there is one.
+notify = label("#text", [0, 0], WHITE, 1.5)
 notify["size"] = ["default", "default"]
+notify["anchor_from"] = notify["anchor_to"] = "center"
 bind(notify, text=REST)
+notify_box = image("textures/ui/Black", ["100%c + 20px", "100%c + 8px"], [0, 38], alpha=0.6, visible=f"(not ({REST} = ''))", layer=31)
+notify_box["controls"] = [{"text": notify}]
+# or the text would be see-through as well
+notify["locked_alpha"] = 1.0
 
 TOP_BAR = {
     "type": "panel",
@@ -187,7 +192,7 @@ TOP_BAR = {
         {"enemy_side_attacker": label("進攻方", [92, 6], RED, 0.9, visible=DEFENDER)},
         pips("enemy_pips", 49, POS["rpips"], RED),
         # notifications (round result, etc.) under the bar
-        {"notify": notify},
+        {"notify": notify_box},
     ],
 }
 bind(TOP_BAR, visible=IS_BAR)

@@ -25,6 +25,7 @@
 #include "xbf/game/player/PlayerChat.h"
 #include "xbf/game/player/PlayerDeathHandler.h"
 #include "xbf/game/player/SprintLock.h"
+#include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/ui/hud/components/KillFeed.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
@@ -59,6 +60,7 @@ void init() {
     // LoadoutManager (armor reduction hook) and the C4 state machine (created on first import in the original).
     LoadoutManager::init();
     C4Manager::init();
+    LateShop::init();
     PhaseManager::init();
 
     // ---- modules/player ----
@@ -108,6 +110,7 @@ void shutdown() {
     PlayerChat::shutdown();
     PlayerDeathHandler::shutdown();
     PhaseManager::shutdown();
+    LateShop::shutdown();
     C4Manager::shutdown();
     LoadoutManager::shutdown();
     resetGameRoom();

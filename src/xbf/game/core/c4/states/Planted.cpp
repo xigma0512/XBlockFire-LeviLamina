@@ -152,6 +152,7 @@ void C4PlantedState::on_running() {
         options.radius        = 20;
         options.maxDamage     = 999;
         options.minDamage     = 40;
+        options.weapon        = "c4";
         options.particleType  = "minecraft:huge_explosion_emitter";
         options.particleCount = 6;
         options.obstacleBlocked = false;

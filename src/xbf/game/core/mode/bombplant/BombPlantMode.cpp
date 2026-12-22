@@ -52,9 +52,8 @@ std::optional<int> BombPlantMode::getShopPointLimit(int attackerScore, int defen
 }
 
 void BombPlantMode::openShop(Player& player) {
-    PlayerId id    = xbf::idOf(player);
-    auto&    phase = PhaseManager::getPhase();
-    if (phase.phaseId() != BombPlantPhaseEnum::Buying) {
+    PlayerId id = xbf::idOf(player);
+    if (!Shop::canBuy(player)) {
         scheduler().run([id] {
             if (auto* p = xbf::findPlayer(id)) xbf::sendMessage(*p, cat(FC::Red, L::translate("shop.error.not_buying")));
         });

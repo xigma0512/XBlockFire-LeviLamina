@@ -6,6 +6,7 @@
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
+#include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
@@ -26,8 +27,6 @@ constexpr char const* SHOP_OPEN_SOUND_ID  = "ui.chest_open";
 constexpr char const* SHOP_CLOSE_SOUND_ID = "ui.chest_close";
 constexpr char const* SHOP_YES_SOUND_ID   = "mob.villager.yes";
 constexpr char const* SHOP_NO_SOUND_ID    = "mob.villager.no";
-
-bool isBuyingPhase() { return PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Buying; }
 
 int getCurrentPointLimit() {
     int attacker = (int)variableNumber("attacker_score", 0);
@@ -108,8 +107,8 @@ void onSelect(Player& player, ShopCard const* card) {
         Sound::playTo(SHOP_CLOSE_SOUND_ID, player);
         return;
     }
-    // The form may still be open when the round starts: buying then would hand out fresh ammo mid-round.
-    if (!isBuyingPhase()) {
+    // The form may still be open when the shop closes: buying then would hand out fresh ammo mid-round.
+    if (!canBuy(player)) {
         sendMessage(player, cat(FC::Red, L::translate("shop.error.not_buying")));
         Sound::playTo(SHOP_NO_SOUND_ID, player);
         return;
@@ -124,11 +123,15 @@ void onSelect(Player& player, ShopCard const* card) {
 
     scheduler().run([id = idOf(player)] {
         auto* again = findPlayer(id);
-        if (again && isBuyingPhase()) openShop(*again, false);
+        if (again && canBuy(*again)) openShop(*again, false);
     });
 }
 
 } // namespace
+
+bool canBuy(Player& player) {
+    return PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Buying || LateShop::isOpen(player);
+}
 
 void openShop(Player& player, bool playOpenSound) {
     if (playOpenSound) Sound::playTo(SHOP_OPEN_SOUND_ID, player);

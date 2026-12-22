@@ -1,6 +1,7 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/game/core/phase/bombplant/Action.h"
 
+#include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Gameover.h"
 #include "xbf/game/core/phase/bombplant/RoundEnd.h"
@@ -29,6 +30,8 @@ void ActionPhase::on_running() {
     mHud.update();
     transitions();
 }
+
+void ActionPhase::on_exit() { LateShop::closeAll(); }
 
 void ActionPhase::transitions() {
     if (PhaseManager::isPhaseTransitioning()) return;

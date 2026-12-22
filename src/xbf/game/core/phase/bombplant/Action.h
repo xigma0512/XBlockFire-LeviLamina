@@ -15,7 +15,7 @@ public:
 
     void on_entry() override;
     void on_running() override;
-    void on_exit() override {}
+    void on_exit() override;
 
 private:
     void transitions();

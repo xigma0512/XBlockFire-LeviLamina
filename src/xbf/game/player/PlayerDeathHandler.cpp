@@ -35,7 +35,11 @@ std::map<PlayerId, LastDamage>  lastDamageByPlayer;
 
 constexpr std::uint64_t LAST_DAMAGE_TTL         = 10 * 20;
 constexpr const char*   PLAYER_DEATH_SOUND_ID   = "random.hurt";
-constexpr const char*   KILL_ICON               = "\xEE\x84\x89"; // \uE109 (custom font glyph)
+constexpr const char*   KILL_ICON               = "\xEE\x84\x89"; // \uE109 (vanilla glyph: wooden sword)
+// font/glyph_E2.png of the resource pack, drawn by tools/rp/gen_glyphs.py
+constexpr const char*   C4_ICON                 = "\xEE\x88\x80"; // \uE200
+constexpr const char*   EXPLOSION_ICON          = "\xEE\x88\x81"; // \uE201
+constexpr const char*   HEADSHOT_ICON           = "\xEE\x88\x82"; // \uE202
 
 SubscriptionId hurtSub  = 0;
 SubscriptionId dieSub   = 0;
@@ -65,15 +69,20 @@ std::string weaponName(std::string const& weapon) {
     return weapon == "knife" ? L::translate("killfeed.knife") : weapon;
 }
 
-// "attacker kills victim (weapon headshot)"
+// "attacker kills victim (weapon skull)"; the skull marks a headshot
 void pushKillFeed(Player& deadPlayer, Player& attacker, PlayerDiedEvent const& ev) {
     auto line = &attacker == &deadPlayer ? L::translate("killfeed.suicide", coloredName(deadPlayer))
                                          : L::translate("killfeed.kill", coloredName(attacker), coloredName(deadPlayer));
     if (!ev.weapon.empty()) {
-        auto headshot = ev.headshot ? cat(" ", FC::Red, L::translate("killfeed.headshot"), FC::Gray) : std::string();
+        auto headshot = ev.headshot ? cat(" ", FC::White, HEADSHOT_ICON, FC::Gray) : std::string();
         line += cat(" ", FC::Gray, "(", weaponName(ev.weapon), headshot, ")");
     }
     KillFeed::push(line);
+}
+
+// "victim (C4 explosion)": nobody is credited with the kills of the C4
+void pushC4Death(Player& deadPlayer) {
+    KillFeed::push(cat(coloredName(deadPlayer), " ", FC::Gray, "(", FC::White, C4_ICON, EXPLOSION_ICON, FC::Gray, ")"));
 }
 
 void showKillMessage(Player& deadPlayer, Player& attacker) {
@@ -116,6 +125,7 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     bool enemyKill = attacker && !friendly && attacker != deadPlayer;
     MatchStats::onDeath(*deadPlayer, enemyKill ? attacker : nullptr, ev.headshot);
     if (friendly || enemyKill) pushKillFeed(*deadPlayer, *attacker, ev);
+    else if (ev.weapon == "c4") pushC4Death(*deadPlayer);
     if (enemyKill) {
         showKillMessage(*deadPlayer, *attacker);
         auto attackerName = nameOf(*attacker);

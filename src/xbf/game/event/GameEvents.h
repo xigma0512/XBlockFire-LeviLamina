@@ -15,7 +15,7 @@ struct PlayerDiedEvent {
     PlayerId                deadPlayer;
     std::optional<ActorId>  attacker; // any entity (player, projectile owner, grenade...). Consumers keep Players only.
     bool                    headshot = false; // the last hit was a bullet to the head
-    std::string             weapon;           // shop product id or "knife"; empty when unknown
+    std::string             weapon;           // shop product id, "knife" or "c4" (no attacker); empty when unknown
 };
 
 struct GunFiredEvent {
