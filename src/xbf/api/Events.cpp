@@ -297,6 +297,7 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
         xbf::events::flushAfterPacket();                                                                               \
     }
 
+XBF_AFTER_PACKET_HOOK(XbfAfterInventoryTransactionHook, std::shared_ptr<InventoryTransactionPacket>)
 XBF_AFTER_PACKET_HOOK(XbfAfterItemStackRequestHook, ItemStackRequestPacket const&)
 XBF_AFTER_PACKET_HOOK(XbfAfterPlayerActionHook, PlayerActionPacket const&)
 
@@ -319,22 +320,6 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     events::flushAfterPacket();
     if (!events::gInstalled) return;
     if (auto* player = events::playerOf(source)) events::authInput().emit(*player, rot);
-}
-
-LL_AUTO_TYPE_INSTANCE_HOOK(
-    XbfInventoryTransactionHook,
-    HookPriority::Normal,
-    ServerNetworkHandler,
-    static_cast<void (ServerNetworkHandler::*)(NetworkIdentifier const&, std::shared_ptr<InventoryTransactionPacket>)>(
-        &ServerNetworkHandler::$handle
-    ),
-    void,
-    NetworkIdentifier const&                    source,
-    std::shared_ptr<InventoryTransactionPacket> packet
-) {
-    using namespace xbf;
-    origin(source, std::move(packet));
-    events::flushAfterPacket();
 }
 
 LL_AUTO_TYPE_INSTANCE_HOOK(XbfReleaseUsingItemHook, HookPriority::Normal, Player, &Player::releaseUsingItem, void) {
