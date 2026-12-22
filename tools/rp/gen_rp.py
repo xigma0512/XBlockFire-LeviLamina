@@ -405,23 +405,59 @@ old_boss = '''    "size": [ 182, 20 ],
         }
       }
     ],'''
+FEED_LINES = 4  # KillFeed.cpp MAX_LINES
+FEED_COLORS = {"kill": [0.10, 0.62, 0.22], "death": [0.80, 0.12, 0.12]}
+FEED_NAME = {"binding_name": "#bossName", "binding_type": "collection", "binding_collection_name": "boss_bars"}
+
+
+def feed_marker(kind, count, index):
+    """Hidden in the text when line `index` of `count` is a kill or the death of the viewer (KillFeed.cpp marker)."""
+    return f"§{'2' if kind == 'death' else '1'}§{count}§{index}§r"
+
+
+def feed_highlight(kind, count, index):
+    return {"type": "image", "texture": WHITE_TEX, "color": FEED_COLORS[kind], "size": ["100%", "100%"], "keep_ratio": False,
+            "locked_alpha": 0.55, "layer": 1, "bindings": [FEED_NAME, {
+                "binding_type": "view", "target_property_name": "#visible",
+                "source_property_name": f"(not ((#bossName - '{feed_marker(kind, count, index)}') = #bossName))"}]}
+
+
+# One set of rows for every number of lines: a row is that part of the text's height, so it fits whatever a line measures.
+FEED_ROWS = [{f"rows_{count}": {
+    "type": "stack_panel", "orientation": "vertical", "size": ["100%", "100% - 4px"], "controls": [
+        {f"row_{index}": {"type": "panel", "size": ["100%", f"{100 / count:.4g}%"], "controls": [
+            {kind: feed_highlight(kind, count, index)} for kind in FEED_COLORS]}}
+        for index in range(count)]}} for count in range(1, FEED_LINES + 1)]
+
 new_boss = '''    "size": [ 240, 44 ],
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "controls": [
       {
         "xbf_kill_feed": {
-          "type": "image",
-          "texture": "textures/ui/Black",
-          "alpha": 0.5,
-          "size": [ "100%c + 8px", "100%c + 4px" ],
+          "type": "panel",
+          "size": [ "100%cm", "100%cm" ],
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "layer": 31,
           "controls": [
             {
+              "background": {
+                "type": "image",
+                "texture": "textures/ui/Black",
+                "alpha": 0.5,
+                "size": [ "100%sm + 8px", "100%sm + 4px" ],
+                "anchor_from": "top_right",
+                "anchor_to": "top_right",
+                "controls": ''' + json.dumps(FEED_ROWS, ensure_ascii=False) + '''
+              }
+            },
+            {
               "lines": {
                 "type": "label",
+                "anchor_from": "top_right",
+                "anchor_to": "top_right",
+                "offset": [ -4, 2 ],
                 "text": "#bossName",
                 "color": [ 1, 1, 1 ],
                 "locked_alpha": 1.0,
@@ -429,7 +465,7 @@ new_boss = '''    "size": [ 240, 44 ],
                 "shadow": true,
                 "localize": false,
                 "text_alignment": "right",
-                "layer": 1,
+                "layer": 3,
                 "bindings": [
                   {
                     "binding_name": "#bossName",

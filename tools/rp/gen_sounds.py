@@ -437,6 +437,20 @@ def announce(name):
     return finish(x, -16, 0.04)
 
 
+def kill(headshot):
+    """Confirms a kill to the shooter only: a dry, low knock; for a headshot the ring of struck metal is on top of it. Made
+    without recordings, so any source directory will do."""
+    x = np.zeros(int((0.42 if headshot else 0.26) * RATE))
+    t = np.arange(len(x)) / RATE
+    click = band(NOISE.standard_normal(len(x)), 1200, 5000) * np.exp(-t / 0.006)
+    x += 0.8 * thump(len(x) / RATE, 150, 0.045) + 0.35 * unit(click)
+    x += 0.5 * np.sin(2 * np.pi * 430 * t) * np.minimum(t / 0.001, 1) * np.exp(-t / 0.028)  # what small speakers play of it
+    if headshot:
+        for pitch, level, fall in ((2140, 0.55, 0.085), (3390, 0.40, 0.060), (5120, 0.25, 0.040), (7230, 0.12, 0.025)):
+            x += level * np.sin(2 * np.pi * pitch * t) * np.minimum(t / 0.0005, 1) * np.exp(-t / fall)
+    return finish(x, -14, 0.4)
+
+
 def empty():
     return finish(take(N + "9mm Pistol Dry Fire", 0, 0.28, DEEP), -17, 0.4)
 
@@ -462,6 +476,8 @@ SOUNDS = {
     "c4/c4_planted": lambda: announce("planted"),
     "c4/c4_defused": lambda: announce("defused"),
     "game/30_sec_left": lambda: announce("thirty"),
+    "game/kill": lambda: kill(False),
+    "game/kill_headshot": lambda: kill(True),
 }
 for _gun in FIRE:
     for _i, _speed in enumerate(VARIANTS):

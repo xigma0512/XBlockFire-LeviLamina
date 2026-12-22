@@ -9,7 +9,6 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/ui/hud/components/KillFeed.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -35,7 +34,8 @@ std::map<PlayerId, LastDamage>  lastDamageByPlayer;
 
 constexpr std::uint64_t LAST_DAMAGE_TTL         = 10 * 20;
 constexpr const char*   PLAYER_DEATH_SOUND_ID   = "random.hurt";
-constexpr const char*   KILL_ICON               = "\xEE\x84\x89"; // \uE109 (vanilla glyph: wooden sword)
+constexpr const char*   KILL_SOUND_ID           = "xblockfire.kill";
+constexpr const char*   HEADSHOT_KILL_SOUND_ID  = "xblockfire.kill_headshot";
 // font/glyph_E2.png of the resource pack, drawn by tools/rp/gen_glyphs.py
 constexpr const char*   C4_ICON                 = "\xEE\x88\x80"; // \uE200
 constexpr const char*   EXPLOSION_ICON          = "\xEE\x88\x81"; // \uE201
@@ -77,21 +77,16 @@ void pushKillFeed(Player& deadPlayer, Player& attacker, PlayerDiedEvent const& e
         auto headshot = ev.headshot ? cat(" ", FC::White, HEADSHOT_ICON, FC::Gray) : std::string();
         line += cat(" ", FC::Gray, "(", weaponName(ev.weapon), headshot, ")");
     }
-    KillFeed::push(line);
+    KillFeed::push(line, idOf(deadPlayer), idOf(attacker));
 }
 
 // "victim (C4 explosion)": nobody is credited with the kills of the C4
 void pushC4Death(Player& deadPlayer) {
-    KillFeed::push(cat(coloredName(deadPlayer), " ", FC::Gray, "(", FC::White, C4_ICON, EXPLOSION_ICON, FC::Gray, ")"));
+    KillFeed::push(cat(coloredName(deadPlayer), " ", FC::Gray, "(", FC::White, C4_ICON, EXPLOSION_ICON, FC::Gray, ")"), idOf(deadPlayer));
 }
 
-void showKillMessage(Player& deadPlayer, Player& attacker) {
-    auto deadName     = nameOf(deadPlayer);
-    auto attackerName = nameOf(attacker);
-
-    // Fire-and-forget with 4 seconds duration
-    HudDriver::pushSubtitle(attacker, cat(FC::Bold, KILL_ICON, FC::DarkRed, deadName), 4 * 20);
-    HudDriver::pushSubtitle(deadPlayer, cat(FC::Bold, FC::Red, L::translate("game.killed_you", attackerName)), 4 * 20);
+void playKillSounds(Player& deadPlayer, Player& attacker, bool headshot) {
+    Sound::playTo(headshot ? HEADSHOT_KILL_SOUND_ID : KILL_SOUND_ID, attacker);
     Sound::playTo(PLAYER_DEATH_SOUND_ID, deadPlayer, SoundOptions{.volume = 1, .pitch = 0.9f});
 }
 
@@ -117,7 +112,7 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     setVariable(deadName + ".deaths", variableNumber(deadName + ".deaths", 0) + 1);
 
     // Grenade fire / explosions hit everyone (bullets skip the shooter and teammates), so the credited thrower can
-    // be the dead player or a teammate: listed in the feed like any other, but without the kill message and death sound,
+    // be the dead player or a teammate: listed in the feed like any other, but without the kill and death sounds,
     // and it does not count as a kill.
     bool friendly = attacker && MemberManager::includePlayer(*attacker)
                  && (attacker == deadPlayer
@@ -127,7 +122,7 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     if (friendly || enemyKill) pushKillFeed(*deadPlayer, *attacker, ev);
     else if (ev.weapon == "c4") pushC4Death(*deadPlayer);
     if (enemyKill) {
-        showKillMessage(*deadPlayer, *attacker);
+        playKillSounds(*deadPlayer, *attacker, ev.headshot);
         auto attackerName = nameOf(*attacker);
         setVariable(attackerName + ".kills", variableNumber(attackerName + ".kills", 0) + 1);
     }
