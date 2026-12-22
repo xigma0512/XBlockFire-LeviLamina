@@ -628,8 +628,6 @@ tex_dir.mkdir(parents=True, exist_ok=True)
 Image.new("RGBA", (64, 64), (60, 235, 90, 150)).save(tex_dir / "ally.png")
 Image.new("RGBA", (64, 64), (70, 255, 100, 255)).save(tex_dir / "ally_outline.png")
 Image.new("RGBA", (32, 32), (255, 140, 30, 255)).save(tex_dir / "c4.png")
-for old in ("defender.png", "attacker.png"):
-    (tex_dir / old).unlink(missing_ok=True)
 
 # player.entity.json = vanilla 26.60 + the x-ray / outline additions
 player = json.loads((SCRATCH / "vp2660.json").read_text(encoding="utf-8"))
@@ -740,7 +738,6 @@ dump(RP / "animation_controllers" / "xbf_predicted_fire.animation_controllers.js
         "controller.animation.xbf.predicted_fire": {"initial_state": "default", "states": states},
     },
 })
-(RP / "animations" / "xbf_fire_kick.animation.json").unlink(missing_ok=True)  # replaced by gen_gun_anim.py
 
 knife_use = ("query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') "
              "&& query.property('player:can_use_item') && query.property('player:item_raised')")

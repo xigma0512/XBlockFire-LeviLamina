@@ -189,7 +189,3 @@ type(scope): 中文描述
 ```
 
 `type` 使用 `feat`、`fix`、`refactor`、`perf`、`docs` 等。
-
-## 移植資料
-
-本專案是從 Script API 版本（`scripts_addon`）移植而來。移植原則、API 對照、檔案對照與原版規格都放在 [`docs/porting/`](porting/README.md)，屬於歷史資料，現況以程式碼為準。

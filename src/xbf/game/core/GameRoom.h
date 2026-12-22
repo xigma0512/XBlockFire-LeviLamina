@@ -1,11 +1,9 @@
 #pragma once
 
-#include "xbf/api/Scheduler.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/IGameMode.h"
 
 #include <memory>
-#include <vector>
 
 namespace xbf::game {
 
@@ -17,14 +15,13 @@ public:
     [[nodiscard]] int          gameMapId() const { return mGameMapId; }
     [[nodiscard]] IGameMode&   activeMode() const { return *mActiveMode; }
 
-    // Cancels the mode's scheduler tasks (idempotent).
+    // Removes what lies on the ground (idempotent).
     void close();
 
 private:
     GameModeEnum               mGameMode;
     int                        mGameMapId;
     std::shared_ptr<IGameMode> mActiveMode;
-    std::vector<TaskId>        mModeTaskIds;
     bool                       mIsClosed = false;
 };
 

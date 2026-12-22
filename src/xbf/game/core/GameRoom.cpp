@@ -12,16 +12,11 @@ std::unique_ptr<GameRoom> current;
 GameRoom::GameRoom(GameModeEnum gameMode, int gameMapId)
 : mGameMode(gameMode),
   mGameMapId(gameMapId),
-  mActiveMode(GameModeRegistry::getMode(gameMode)) {
-    mModeTaskIds = mActiveMode->setupModeTasks();
-}
+  mActiveMode(GameModeRegistry::getMode(gameMode)) {}
 
 void GameRoom::close() {
     if (mIsClosed) return;
     DroppedWeapons::clearAll();
-
-    for (auto taskId : mModeTaskIds) scheduler().clearRun(taskId);
-    mModeTaskIds.clear();
     mIsClosed = true;
 }
 

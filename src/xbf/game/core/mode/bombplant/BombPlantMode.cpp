@@ -28,12 +28,6 @@ std::unique_ptr<IPhaseHandler> BombPlantMode::createIdlePhase() { return std::ma
 
 std::unique_ptr<IPhaseHandler> BombPlantMode::createForceStartPhase() { return std::make_unique<PreRoundStartPhase>(); }
 
-std::vector<TaskId> BombPlantMode::setupModeTasks() {
-    // The original AlliesMarker loop (teammate particles + an arrow over the dropped C4) was removed: teammates and
-    // the C4 are shown by xbf::xray instead.
-    return {};
-}
-
 void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/) {
     // dropC4 (before the inventory is cleared)
     if (xbf::findItem(deadPlayer, "xblockfire:c4")) {
