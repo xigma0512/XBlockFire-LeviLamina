@@ -23,8 +23,7 @@ scripts/deploy.sh <伺服器目錄>                # 省略目錄會部署到預
 ## 容易踩到的地方
 
 - 資源包有許多檔案由 `tools/rp/*.py` 產生，要改腳本，不要改產出的檔案（對照表在 DEVELOPMENT.md）。
-- 改了 `packs/` 的內容就要提高版本：`manifest.json` 的 header 與 module，以及 `scripts/deploy.sh`。否則客戶端會用快取的舊版。
-- 改 `GunConfigs.cpp` 的舉槍或換彈時間後，要同步 `gen_gun_anim.py` 的時間並重新產生動畫。
+- 改了 `packs/` 的內容就要提高 `manifest.json` 的版本（header 與 module），否則客戶端會用快取的舊版。
+- 槍、C4、刀的時間同時存在於插件與資源包／行為包，要一起改的地方見 `docs/CONFIGURATION.md`「要一起修改的地方」；新增槍的步驟見 DEVELOPMENT.md。
 - 地上槍枝的順序在 `gen_dropped_gun.py` 與 `DroppedWeapons.cpp` 必須相同。
 - HUD 資料藏在標題文字裡，用大寫 G–S 編碼，通知文字不能含有這些字母（格式見 `TopBar.h`）。
-- 工作目錄的檔案混用 CRLF 與 LF，用腳本取代多行文字前要先統一換行。

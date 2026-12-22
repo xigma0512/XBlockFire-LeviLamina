@@ -19,7 +19,7 @@ export PATH="<LLVM 22 安裝目錄>/bin:$PATH"
 xmake -y
 ```
 
-xmake 選項 `target_type` 使用預設的 `server` 即可。看到 `build ok` 即完成，輸出在 `bin/xblockfire/`（`xblockfire.dll` 與 `manifest.json`）。
+xmake 選項 `target_type` 使用預設的 `server` 即可。看到 `build ok` 即完成，輸出在 `bin/xblockfire/`（`xblockfire.dll`、除錯用的 `xblockfire.pdb` 與 `manifest.json`）。
 
 ## 部署
 
@@ -29,19 +29,16 @@ WORLD_SRC=<解壓後的 xblockfire.mcworld 目錄> scripts/deploy.sh <伺服器�
 
 省略 `<伺服器目錄>` 時使用腳本內的預設路徑。腳本會做以下事情：
 
-1. 世界不存在時，把 `WORLD_SRC` 複製到 `worlds/xblockfire`（已存在就不動，只有第一次需要 `WORLD_SRC`）。
-2. 把 `packs/behavior_pack`、`packs/resource_pack` 安裝到世界內，並覆寫 `world_behavior_packs.json`／`world_resource_packs.json`（世界原本啟用的其他包會被取代）。
-3. 修改 `server.properties`：`level-name=xblockfire`、`texturepack-required=true`、`content-log-console-output-enabled=true`。
-4. 把 `bin/xblockfire/` 複製到 `mods/xblockfire`（舊版 LeviLamina 為 `plugins/xblockfire`）。
+1. 世界不存在時，把 `WORLD_SRC` 複製到 `worlds/xblockfire`（已存在就不動，只有第一次需要 `WORLD_SRC`）。地圖 `xblockfire.mcworld` 不在儲存庫中。
+2. 把 `bin/xblockfire/` 複製到 `mods/xblockfire`（舊版 LeviLamina 為 `plugins/xblockfire`）。
+3. 把 `packs/behavior_pack`、`packs/resource_pack` 安裝到世界內，並覆寫 `world_behavior_packs.json`／`world_resource_packs.json`（世界原本啟用的其他包會被取代）。版本號從各包的 `manifest.json` 讀取。
+4. 修改 `server.properties`：`level-name=xblockfire`、`texturepack-required=true`、`content-log-console-output-enabled=true`。
 
-> 伺服器執行中時 DLL 被鎖住，複製會失敗（`Device or resource busy`），請先關閉伺服器。
+> 伺服器執行中時 DLL 被鎖住，複製會失敗（`Device or resource busy`），腳本在第 2 步停止，不會改到其他東西。請先關閉伺服器。
 
 ### 更新行為包或資源包時
 
-客戶端會快取資源包，**內容有改動就必須提高版本號**，否則玩家看到的還是舊版：
-
-1. `packs/<pack>/manifest.json` 的 `header.version` 與 `modules[].version`。
-2. `scripts/deploy.sh` 裡對應 `pack_id` 的 `version`。
+客戶端會快取資源包，**內容有改動就必須提高版本號**，否則玩家看到的還是舊版。修改 `packs/<pack>/manifest.json` 的 `header.version` 與 `modules[].version` 即可，部署腳本會自己讀取。
 
 ## 專案結構
 
@@ -50,13 +47,15 @@ src/xbf/XBlockFire.*        插件進入點（load / enable / disable）
 src/xbf/api/                平台抽象層：排程、事件 hook、封包、物品、實體、射線、側邊欄
 src/xbf/xray/               隊伍透視
 src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關閉順序）
-  combat/                   武器（槍、子彈、投擲物、刀）、爆炸、燃燒區域、隊伍裝甲、無敵時間
+  combat/                   武器、爆炸、燃燒與煙霧區域、隊伍裝甲、無敵時間
+    weapon/config/gun/      槍械數值（GunConfigs.cpp）
+    weapon/systems/         gun（開火、換彈、舉槍、狙擊鏡）、bullet（命中、彈道、延遲補償）、grenade、knife
   core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、死亡掉落、戰績統計
   player/                   隊伍成員、死亡處理、聊天、大廳物品、測試機器人
   ui/                       HUD、頂部計分列、小地圖、擊殺訊息、快捷欄、表單（商店、比賽結算、大廳選單）
   command/                  指令
   event/                    遊戲事件（玩家死亡、開槍）
-  world/                    地圖註冊、世界規則
+  world/                    地圖註冊、玩家加入時的 HUD／鏡頭設定與建議設定訊息
   settings/                 遊戲常數、地圖、語言
   util/                     格式、語言、屬性等共用工具
 packs/behavior_pack/        行為包（原附加包的行為包，已移除腳本模組）
@@ -66,7 +65,17 @@ scripts/deploy.sh           部署到本機 BDS
 docs/                       文件
 ```
 
-`src/xbf/api/` 把 LeviLamina／BDS 的 API 包裝成接近 Script API 的介面（例如 `events::itemUse()`、`scheduler().runInterval()`），遊戲邏輯只依賴這一層。各功能的運作方式見[技術說明](TECHNICAL.md)，可調整的數值見[設定說明](CONFIGURATION.md)。
+`src/xbf/api/` 把 LeviLamina／BDS 的 API 包裝成接近 Script API 的介面（例如 `events::itemUse()`、`scheduler().runInterval()`），`game/` 裡的遊戲規則透過這一層操作遊戲世界；表單、指令與記錄直接使用 LeviLamina。各功能的運作方式見[技術說明](TECHNICAL.md)，可調整的數值見[設定說明](CONFIGURATION.md)。
+
+### 新增槍械
+
+1. `GunConfigs.cpp` 加一筆數值，`ShopCatalog.cpp` 加一筆商品（商品 id 就是槍的 id）。
+2. 行為包 `entities/player.json` 的 `player:predict_gun` 加上槍的 id（只有全自動與霰彈槍這類由客戶端預測第一發的槍需要）。
+3. `DebugWeapons.cpp` 的 `DebugWeaponParam` 與 `kNames` 各加一項，順序要相同。
+4. 行為包 `items/guns/` 加物品；資源包加圖示、`textures/item_texture.json`、`sounds/sound_definitions.json` 的開槍、換彈、掏槍音效。
+5. 模型與動畫：`gen_guns.py`（模型）、`gen_gun_anim.py` 的 `GUNS`、`gen_rp.py` 的 `GUNS`、`gen_sounds.py`，再依序執行。
+6. 地上的槍：`gen_dropped_gun.py` 與 `DroppedWeapons.cpp` 的清單各加在最後，順序必須相同；行為包 `entities/weapons/dropped_gun.json` 的 `gun_index` 上限加 1。
+7. 提高行為包與資源包的版本，更新[設定說明](CONFIGURATION.md)的價格表與定位表。
 
 ## 資源包產生工具
 
@@ -74,7 +83,7 @@ docs/                       文件
 
 | 腳本 | 產生的檔案 |
 |---|---|
-| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、SSG 08 的狙擊鏡）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火、揮刀與第三人稱持槍的動畫控制器 |
+| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、SSG 08 的狙擊鏡）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火、揮刀與第三人稱持槍的動畫與控制器、被閃光彈閃到的發光外殼 |
 | `gen_guns.py` | 新槍與 Deagle 的模型（手持與地上）、貼圖、圖示、手持姿勢與 attachable；原始模型與授權見 `tools/rp/source/README.md`。之後要再執行 `gen_gun_anim.py` |
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫：`animations/xbf_gun.animation.json`、`animation_controllers/xbf_gun_fpp…`、`attachables/gun/*.json`，並在 `models/entity/gun/*.geo.json` 加上外層骨架 |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖） |
@@ -107,6 +116,8 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
 
 `gen_minimap.py` 直接讀取世界存檔（`bedrock_world.py`），從出生點找出走得到的範圍並畫成圖片，地下有紅石塊的包點標成紅色。地圖地形改變後也要重新產生。
 
+包點靠地下的紅石塊辨認，所以要先放好紅石塊再執行。
+
 1. 關閉伺服器，複製一份 `worlds/xblockfire/db`（開啟資料庫會改動檔案，不要直接用原本的）。
 2. 在 `gen_minimap.py` 的 `MAPS` 加上地圖編號與出生點，並把 `gen_rp.py` 的 `MINIMAP_MAPS` 改成地圖數量。
 3. 執行：
@@ -123,7 +134,7 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
 
 ### 測試機器人
 
-`/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。它們不會移動或攻擊，死亡 1 秒後自動重生（比賽中會和玩家一樣觀戰到下一回合）。插件停用或伺服器關閉時會自動移除。
+`/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。它們不會移動或攻擊，死亡 1 秒後自動重生（比賽中和玩家一樣：爆破模式觀戰到下一回合，死鬥 5 秒後重生）。插件停用或伺服器關閉時會自動移除。
 
 一次最多新增 16 個，名稱依序為 `Bot1`、`Bot2`…；`bot.list` 列出、`bot.remove <名稱>` 移除、`bot.clear` 全部移除。完整指令見 [README · 指令](../README.md#指令)。
 
@@ -153,6 +164,8 @@ cd <伺服器目錄>
 - `[xblockfire] Weapon: ...` 等設定載入訊息出現，且沒有錯誤。
 - `Found ...` 代表 `testfor` 找到目標（例如機器人死亡後地上有槍）。
 - 最後出現 `Quit correctly`。
+
+玩家斷線時，記錄會寫出 `Disconnect: reason <代碼>, stage ...`，代碼對應 LeviLamina 的 `Connection::DisconnectFailReason`，回報斷線問題時請附上這一行。
 
 手感、畫面、音效相關的改動仍需要進遊戲確認。
 
