@@ -91,7 +91,7 @@ PARTS = {
     "cover_shut": [("Bipod Impact One Leg", 0.01, 0, 0.50, 1, 1)],
     "cloth": [("noise/cloth", 0, 0, 0.22, 1, 0.22)],
 }
-OUT_, IN_, BACK, HOME = 0.24, 0.59, 0.78, 0.86  # moments of the reload animation (gen_gun_anim.py magazine_reload)
+OUT_, IN_, HOME = 0.24, 0.59, 0.86  # moments of the reload animation (gen_gun_anim.py magazine_reload)
 RELOAD = {  # gun: (reload time in ms as in GunConfigs.cpp, [(moment 0..1, part)], pitch)
     "glock17": (1250, [(OUT_, "pistol_out"), (IN_, "pistol_in"), (HOME, "slide_release")], 1.0),
     "usp_s": (1400, [(OUT_, "pistol_out"), (IN_, "pistol_in"), (HOME, "slide_rack")], 0.94),
@@ -493,6 +493,8 @@ for _gun, (_parts, _pitch, _length) in RAISE.items():
     SOUNDS[f"gun/raise/{_gun}"] = lambda a=(_length, _parts, _pitch, -19): assemble(*a)
 
 if __name__ == "__main__":
+    if not any(name.startswith(ONLY) for name in SOUNDS):
+        sys.exit("no sound has this name")
     for name, make in SOUNDS.items():
         if name.startswith(ONLY):
             NOISE = np.random.default_rng(sum(name.encode()))  # each sound on its own gives the same file as all of them

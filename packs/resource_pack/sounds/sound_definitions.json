@@ -750,15 +750,6 @@
             ],
             "category": "block"
         },
-        "xblockfire.raise.awp.3d": {
-            "sounds": [
-                {
-                    "name": "sounds/gun/raise/awp",
-                    "is3D": false
-                }
-            ],
-            "category": "block"
-        },
         "xblockfire.fire.ak47.3d": {
             "sounds": [
                 {
@@ -777,15 +768,6 @@
                 {
                     "name": "sounds/gun/reload/ak47",
                     "volume": 2
-                }
-            ],
-            "category": "block"
-        },
-        "xblockfire.raise.ak47.3d": {
-            "sounds": [
-                {
-                    "name": "sounds/gun/raise/ak47",
-                    "is3D": false
                 }
             ],
             "category": "block"
@@ -812,15 +794,6 @@
             ],
             "category": "block"
         },
-        "xblockfire.raise.m4a4.3d": {
-            "sounds": [
-                {
-                    "name": "sounds/gun/raise/m4a4",
-                    "is3D": false
-                }
-            ],
-            "category": "block"
-        },
         "xblockfire.fire.sg200.3d": {
             "sounds": [
                 {
@@ -839,15 +812,6 @@
                 {
                     "name": "sounds/gun/reload/sg200",
                     "volume": 2
-                }
-            ],
-            "category": "block"
-        },
-        "xblockfire.raise.sg200.3d": {
-            "sounds": [
-                {
-                    "name": "sounds/gun/raise/sg200",
-                    "is3D": false
                 }
             ],
             "category": "block"
@@ -874,15 +838,6 @@
             ],
             "category": "block"
         },
-        "xblockfire.raise.p90.3d": {
-            "sounds": [
-                {
-                    "name": "sounds/gun/raise/p90",
-                    "is3D": false
-                }
-            ],
-            "category": "block"
-        },
         "xblockfire.fire.glock17.3d": {
             "sounds": [
                 {
@@ -905,15 +860,6 @@
             ],
             "category": "block"
         },
-        "xblockfire.raise.glock17.3d": {
-            "sounds": [
-                {
-                    "name": "sounds/gun/raise/glock17",
-                    "is3D": false
-                }
-            ],
-            "category": "block"
-        },
         "xblockfire.fire.deagle.3d": {
             "sounds": [
                 {
@@ -932,15 +878,6 @@
                 {
                     "name": "sounds/gun/reload/deagle",
                     "volume": 2
-                }
-            ],
-            "category": "block"
-        },
-        "xblockfire.raise.deagle.3d": {
-            "sounds": [
-                {
-                    "name": "sounds/gun/raise/deagle",
-                    "is3D": false
                 }
             ],
             "category": "block"

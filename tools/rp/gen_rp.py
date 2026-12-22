@@ -5,7 +5,6 @@ Inputs: tools/rp/base/vp2660.json (vanilla 26.60 player.entity.json), tools/rp/b
 hud_screen.json merged with the pack's original customisations). Requires Pillow.
 """
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -682,7 +681,7 @@ def holding(*guns):
 
 
 desc.setdefault("sound_effects", {})
-for g in GUNS:
+for g in (g for g, (mode, _) in GUNS.items() if mode in ("auto", "semi")):  # the predicted ones
     desc["sound_effects"][f"xbf_fire_{g}"] = f"xblockfire.fire.{g}"
 desc["animations"]["xbf_predicted_fire"] = "controller.animation.xbf.predicted_fire"
 # The same player is also rendered as the HUD paper doll (shown while sneaking / sprinting), the inventory model and

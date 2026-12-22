@@ -20,8 +20,7 @@ import numpy as np
 from PIL import Image
 
 SOURCE = Path(__file__).parent / "source" / "quaternius"
-_argv, sys.argv = sys.argv, sys.argv[:1]
-RP = Path(_argv[1] if len(_argv) > 1 else "packs/resource_pack")
+RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
 TEX, TILE_W, TILE_H = 128, 64, 32
 
 # ---- camera axes in the space of the hand, measured from the existing guns (same values as gen_gun_anim.py) ----
