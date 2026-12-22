@@ -657,6 +657,12 @@ GUNS = {  # id: (mode, fire rate in 50 ms)   mode: auto | semi | release
     "ump45": ("auto", 3), "skorpion": ("auto", 2), "m249": ("auto", 2.2),
     "usp_s": ("server", 4), "mdr": ("server", 10), "sawed_off": ("server", 8), "ssg08": ("release", 24),
 }
+
+
+def holding(*guns):
+    return "query.is_item_name_any('slot.weapon.mainhand', 0, " + ", ".join(f"'xblockfire:{g}'" for g in guns) + ")"
+
+
 desc.setdefault("sound_effects", {})
 for g in GUNS:
     desc["sound_effects"][f"xbf_fire_{g}"] = f"xblockfire.fire.{g}"
@@ -680,6 +686,23 @@ desc["animations"]["xbf_gun_hold_controller"] = "controller.animation.xbf.gun_ho
 desc["animations"]["xbf_gun_hold"] = "animation.xbf.gun_hold"
 desc["scripts"]["animate"].append(
     {"xbf_gun_hold_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"})
+desc["animations"]["xbf_gun_lowered"] = "animation.xbf.gun_lowered"
+# Every shot (player:shot_seq, GunAnimations.cpp) kicks the muzzle up by variable.xbf_kick degrees: up in 0.03 s, then back,
+# slower for the guns that kick more. The sizes are close to the first-person ones (FIRE in gen_gun_anim.py).
+KICKS = {13: ("awp", "ssg08", "sg200", "sawed_off"), 8: ("glock17", "deagle", "usp_s", "skorpion")}  # all others: 5
+kick_size = "5.0"
+for size, guns in KICKS.items():
+    kick_size = holding(*guns) + f" ? {size}.0 : ({kick_size})"
+desc["scripts"]["initialize"] += ["variable.xbf_shot_seen = -1.0;", "variable.xbf_shot_time = -10.0;", "variable.xbf_kick = 0.0;"]
+desc["scripts"]["pre_animation"] += [
+    "variable.xbf_shot_time = (variable.xbf_shot_seen >= 0.0 && query.property('player:shot_seq') != variable.xbf_shot_seen) "
+    "? query.life_time : variable.xbf_shot_time;",
+    "variable.xbf_shot_seen = query.property('player:shot_seq');",
+    "variable.xbf_shot_age = query.life_time - variable.xbf_shot_time;",
+    f"variable.xbf_kick_size = {kick_size};",
+    "variable.xbf_kick = variable.xbf_kick_size * (variable.xbf_shot_age < 0.03 ? math.max(variable.xbf_shot_age, 0.0) / 0.03 "
+    ": math.pow(math.clamp(1.0 - (variable.xbf_shot_age - 0.03) / (0.06 + 0.018 * variable.xbf_kick_size), 0.0, 1.0), 2.0));",
+]
 # Left click with the knife: no vanilla arm swing. variable.attack_time (written by the engine each frame) drives every
 # vanilla swing animation and the values derived from it below, so it is zeroed first while the knife is held.
 desc["scripts"]["pre_animation"].insert(0, "variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, "
@@ -747,20 +770,26 @@ dump(RP / "animations" / "xbf_knife_swing.animation.json", {
     },
 })
 
-gun_held = ("query.is_item_name_any('slot.weapon.mainhand', 0, " + ", ".join(f"'xblockfire:{g}'" for g in GUNS)
-            + ") && !query.is_sleeping && variable.swim_amount <= 0.0")
+gun_held = holding(*GUNS) + " && !query.is_sleeping && variable.swim_amount <= 0.0"
+reloading = "query.property('player:state.reload') == 'reloading'"
 dump(RP / "animation_controllers" / "xbf_gun_hold.animation_controllers.json", {
     "format_version": "1.10.0",
     "animation_controllers": {
         "controller.animation.xbf.gun_hold": {"initial_state": "default", "states": {
             "default": {"transitions": [{"hold": gun_held}], "blend_transition": 0.12},
-            "hold": {"animations": ["xbf_gun_hold"], "transitions": [{"default": f"!({gun_held})"}], "blend_transition": 0.12},
+            "hold": {"animations": ["xbf_gun_hold"], "blend_transition": 0.15,
+                     "transitions": [{"default": f"!({gun_held})"}, {"lowered": reloading}]},
+            "lowered": {"animations": ["xbf_gun_lowered"], "blend_transition": 0.15,
+                        "transitions": [{"default": f"!({gun_held})"}, {"hold": f"!({reloading})"}]},
         }},
     },
 })
 # Like vanilla's crossbow_hold: "- this" takes back what walking, breathing and swinging did to the arm. Sneaking leans the
 # whole body forward by 28 degrees. The left hand reaches across to the gun.
-arm_pitch = "-90.0 + query.target_x_rotation - query.is_sneaking * 28.0 - this"
+# A shot lifts the arms a little and turns the gun in the hand (rightItem) for the rest.
+arm_pitch = "-90.0 + query.target_x_rotation - query.is_sneaking * 28.0 - variable.xbf_kick * 0.35 - this"
+# Reloading: the gun points at the ground in front, whatever the view, and the left hand works on the magazine.
+lowered = "query.is_sneaking * -28.0 - this"
 dump(RP / "animations" / "xbf_gun_hold.animation.json", {
     "format_version": "1.8.0",
     "animations": {
@@ -769,6 +798,14 @@ dump(RP / "animations" / "xbf_gun_hold.animation.json", {
             "bones": {
                 "rightArm": {"rotation": [arm_pitch, "query.target_y_rotation - this", "-this"]},
                 "leftArm": {"rotation": [arm_pitch, "40.0 + query.target_y_rotation - this", "-this"]},
+                "rightItem": {"rotation": ["-variable.xbf_kick * 0.65", 0, 0]},
+            },
+        },
+        "animation.xbf.gun_lowered": {
+            "loop": True,
+            "bones": {
+                "rightArm": {"rotation": [f"-38.0 + {lowered}", "-15.0 - this", "-this"]},
+                "leftArm": {"rotation": [f"-52.0 + 14.0 * math.sin(query.anim_time * 450.0) + {lowered}", "32.0 - this", "-this"]},
             },
         },
     },
