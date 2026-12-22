@@ -40,7 +40,7 @@ void setRoundEndMessage(TeamEnum winner, bool isGameOver) {
             winText = isWinner ? L::translate("round.end.win") : L::translate("round.end.loss");
         }
 
-        roundEndMessages[idOf(*player)] = UiMessage{cat(color, FC::Bold, winText), expireTick};
+        roundEndMessages[idOf(*player)] = UiMessage{cat(color, winText), expireTick};
     }
 }
 

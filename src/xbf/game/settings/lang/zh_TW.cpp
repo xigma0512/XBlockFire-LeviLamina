@@ -8,7 +8,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
 
         {"c4.dropped", "C4 已掉落"},
         {"c4.pickup.broadcast", "玩家 %1 撿起了 C4。"},
-        {"c4.planted.title", "<<C4已被安裝>>"},
+        {"c4.planted.title", "C4已被安裝"},
         {"c4.defuse.no_range", "範圍內沒有 C4 可以拆除"},
         {"c4.planting.not_attacker", "只有進攻方能夠安裝C4"},
         {"c4.planting.not_raised", "C4 還沒拿好，請放開再按一次"},
@@ -31,12 +31,12 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         // Player chat
         {"chat.format", "%1[%2] %3§r§7: §f%4"},
 
-        {"round.end.win", "[ 回合勝利 ]"},
-        {"round.end.loss", "[ 回合失敗 ]"},
+        {"round.end.win", "回合勝利"},
+        {"round.end.loss", "回合失敗"},
 
         // Game Over Messages
-        {"game.over.attacker_win", "<進攻方獲勝>"},
-        {"game.over.defender_win", "<防守方獲勝>"},
+        {"game.over.attacker_win", "進攻方獲勝"},
+        {"game.over.defender_win", "防守方獲勝"},
 
         {"hud.waiting", "等待更多玩家加入遊戲"},
         {"hud.start_in", "遊戲將在 %1 秒後開始。"},

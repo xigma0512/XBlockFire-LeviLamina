@@ -34,7 +34,7 @@ void announceSides(const char* titleKey) {
         MemberManager::getPlayers(),
         SoundOptions{.volume = 1.0f, .pitch = 0.8f}
     );
-    UiStateManager::setNotifyMessage(cat(FC::Bold, FC::Gold, "<<", L::translate(titleKey), ">>"), 20 * 20);
+    UiStateManager::setNotifyMessage(cat(FC::Gold, L::translate(titleKey)), 20 * 20);
 }
 
 void switchSide(const char* titleKey) {

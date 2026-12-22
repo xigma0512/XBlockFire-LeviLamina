@@ -154,8 +154,10 @@ def pips(name, x, start_pos, color):
 ATTACKER = char_is(POS["side"], "G")
 DEFENDER = char_is(POS["side"], "H")
 
-# The box is as big as its text and only there while there is one.
-notify = label("#text", [0, 0], WHITE, 1.5)
+# The box is as big as its text and only there while there is one. Not the smooth font (Chinese characters sit too high in
+# it, see the kill feed); a line of the default font has its free row at the bottom, hence the offset. The messages are not
+# bold either, so that the drawn width cannot differ from the measured one.
+notify = label("#text", [0, 1], WHITE, 1.5, font="default")
 notify["size"] = ["default", "default"]
 notify["anchor_from"] = notify["anchor_to"] = "center"
 bind(notify, text=REST)

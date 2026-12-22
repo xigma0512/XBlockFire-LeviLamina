@@ -13,7 +13,7 @@
 namespace xbf::game {
 
 void C4PlantedPhase::on_entry() {
-    std::string text = cat(FC::Bold, FC::Red, L::translate("c4.planted.title"));
+    std::string text = cat(FC::Red, L::translate("c4.planted.title"));
     UiStateManager::setNotifyMessage(text, 6 * 20);
 }
 

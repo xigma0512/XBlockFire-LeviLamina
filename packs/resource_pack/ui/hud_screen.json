@@ -8817,7 +8817,7 @@
                 "anchor_to": "center",
                 "offset": [
                   0,
-                  0
+                  1
                 ],
                 "color": [
                   1,
@@ -8825,7 +8825,7 @@
                   1
                 ],
                 "layer": 32,
-                "font_type": "smooth",
+                "font_type": "default",
                 "shadow": true,
                 "localize": false,
                 "text_alignment": "center",
