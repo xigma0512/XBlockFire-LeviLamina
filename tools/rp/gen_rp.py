@@ -657,8 +657,12 @@ GUNS = {  # id: (mode, fire rate in 50 ms)   mode: auto | semi | release
 }
 
 
+GUN_ITEMS = {"awp": "minecraft:spyglass"}  # all others: xblockfire:<id> (item ids: GunConfigs.cpp)
+
+
 def holding(*guns):
-    return "query.is_item_name_any('slot.weapon.mainhand', 0, " + ", ".join(f"'xblockfire:{g}'" for g in guns) + ")"
+    items = (GUN_ITEMS.get(g, f"xblockfire:{g}") for g in guns)
+    return "query.is_item_name_any('slot.weapon.mainhand', 0, " + ", ".join(f"'{item}'" for item in items) + ")"
 
 
 desc.setdefault("sound_effects", {})
