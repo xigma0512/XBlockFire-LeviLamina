@@ -128,8 +128,9 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
         setVariable(attackerName + ".kills", variableNumber(attackerName + ".kills", 0) + 1);
     }
 
-    // In the lobby nothing would bring a spectator without a menu back.
-    if (!PhaseManager::inLobby()) gameroom().activeMode().onPlayerDeath(*deadPlayer, attacker);
+    // In the lobby, or on the way there after a match, nothing would bring a spectator without a menu back.
+    bool toLobby = PhaseManager::isPhaseTransitioning() && PhaseManager::getPhase().phaseId().ends_with(".gameover");
+    if (!PhaseManager::inLobby() && !toLobby) gameroom().activeMode().onPlayerDeath(*deadPlayer, attacker);
 }
 
 } // namespace
