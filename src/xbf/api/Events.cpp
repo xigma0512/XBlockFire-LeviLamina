@@ -22,6 +22,8 @@
 #include "mc/entity/components_json_legacy/ProjectileComponent.h"
 #include "mc/network/NetworkIdentifier.h"
 #include "mc/network/ServerNetworkHandler.h"
+#include "mc/network/connection/DisconnectFailReason.h"
+#include "mc/network/connection/DisconnectionStage.h"
 #include "mc/network/packet/InventoryTransactionPacket.h"
 #include "mc/network/packet/ItemStackRequestPacket.h"
 #include "mc/network/packet/PlayerActionPacket.h"
@@ -320,6 +322,25 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     events::flushAfterPacket();
     if (!events::gInstalled) return;
     if (auto* player = events::playerOf(source)) events::authInput().emit(*player, rot);
+}
+
+// The server's own log only says that a player is gone, not why.
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfDisconnectReasonHook,
+    HookPriority::Normal,
+    ServerNetworkHandler,
+    &ServerNetworkHandler::$onDisconnect,
+    void,
+    NetworkIdentifier const&               id,
+    Connection::DisconnectFailReason const reason,
+    Connection::DisconnectionStage const   stage,
+    std::string const&                     message,
+    std::string const&                     body,
+    bool                                   skipMessage,
+    std::string const&                     telemetry
+) {
+    xbf::logger().info("Disconnect: reason {}, stage {}, message '{}' '{}' '{}'", (int)reason, (int)stage, message, body, telemetry);
+    origin(id, reason, stage, message, body, skipMessage, telemetry);
 }
 
 LL_AUTO_TYPE_INSTANCE_HOOK(XbfReleaseUsingItemHook, HookPriority::Normal, Player, &Player::releaseUsingItem, void) {

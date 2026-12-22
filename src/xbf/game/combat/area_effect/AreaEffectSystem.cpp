@@ -105,16 +105,11 @@ void createFireArea(FireAreaOptions const& options) {
 
             // Render visual effects (particles)
             if (state->elapsedTicks % 5 == 0) {
+                // Every flame is a packet to every player: this is already 350 per second.
                 for (auto const& surface : state->validSurfaces) {
-                    double randomOffsetX = (math::random() - 0.5) * 0.8;
-                    double randomOffsetZ = (math::random() - 0.5) * 0.8;
-
-                    for (int i = 0; i < 10; ++i) {
-                        spawnParticle(
-                            opts.dimension,
-                            "minecraft:basic_flame_particle",
-                            math::v3(surface.x + randomOffsetX, surface.y, surface.z + randomOffsetZ)
-                        );
+                    for (int i = 0; i < 3; ++i) {
+                        double x = surface.x + (math::random() - 0.5) * 0.8, z = surface.z + (math::random() - 0.5) * 0.8;
+                        spawnParticle(opts.dimension, "minecraft:basic_flame_particle", math::v3(x, surface.y, z));
                     }
                 }
             }
