@@ -76,6 +76,8 @@ void setBossBarText(Player& player, std::string const& text) {
     if (!text.empty()) sendBossEvent(player, BossEventUpdateType::Add, text);
 }
 
+void changeBossBarText(Player& player, std::string const& text) { sendBossEvent(player, BossEventUpdateType::UpdateName, text); }
+
 namespace {
 void sendSound(Player& player, std::string const& id, Vec3 const& pos, float volume, float pitch) {
     auto  base           = MinecraftPackets::createPacket(MinecraftPacketIds::PlaySound);

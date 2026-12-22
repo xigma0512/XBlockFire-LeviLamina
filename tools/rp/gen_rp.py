@@ -405,28 +405,62 @@ old_boss = '''    "size": [ 182, 20 ],
         }
       }
     ],'''
-FEED_LINES = 4  # KillFeed.cpp MAX_LINES
-FEED_COLORS = {"kill": [0.10, 0.62, 0.22], "death": [0.80, 0.12, 0.12]}
+FEED_LINES = 4   # KillFeed.cpp MAX_LINES
+FEED_LEVELS = 10  # KillFeed.cpp FADE_STEPS: 0 = solid, 9 = nearly gone
+FEED_BOX, FEED_OWN = 0.5, 0.35  # how solid the black box is, and the colour on top of it on lines about the viewer
+FEED_OWN_COLOR = [0.30, 0.45, 1.0]
 FEED_NAME = {"binding_name": "#bossName", "binding_type": "collection", "binding_collection_name": "boss_bars"}
 
 
-def feed_marker(kind, count, index):
-    """Hidden in the text when line `index` of `count` is a kill or the death of the viewer (KillFeed.cpp marker)."""
-    return f"§{'2' if kind == 'death' else '1'}§{count}§{index}§r"
+def feed_if(marker):
+    """Visible while the text holds the marker."""
+    return [FEED_NAME, {"binding_type": "view", "target_property_name": "#visible",
+                        "source_property_name": f"(not ((#bossName - '{marker}') = #bossName))"}]
 
 
-def feed_highlight(kind, count, index):
-    return {"type": "image", "texture": WHITE_TEX, "color": FEED_COLORS[kind], "size": ["100%", "100%"], "keep_ratio": False,
-            "locked_alpha": 0.55, "layer": 1, "bindings": [FEED_NAME, {
-                "binding_type": "view", "target_property_name": "#visible",
-                "source_property_name": f"(not ((#bossName - '{feed_marker(kind, count, index)}') = #bossName))"}]}
+def feed_level_marker(count, index, level):
+    """Hidden in the text: line `index` of `count` is at this step of its fade (KillFeed.cpp markers)."""
+    return f"§1§{count}§{index}§{level}§r"
+
+
+def feed_own_marker(count, index):
+    """Hidden in the text: line `index` of `count` is about the viewer (KillFeed.cpp markers)."""
+    return f"§2§{count}§{index}§r"
+
+
+def feed_alpha(alpha, level):
+    alpha = round(alpha * (1 - level / FEED_LEVELS), 3)
+    return {"alpha": alpha, "locked_alpha": alpha}
+
+
+def feed_text(offset, alpha):
+    return {"type": "label", "anchor_from": "top_right", "anchor_to": "top_right", "offset": offset, "text": "#bossName",
+            "color": [1, 1, 1], "font_type": "default", "shadow": True, "localize": False, "text_alignment": "right",
+            "layer": 3, **alpha, "bindings": [FEED_NAME]}
+
+
+def feed_row(count, index, level):
+    """One line at one step of its fade. JSON UI cannot cut a line out of the text: the row holds the whole text, moved up by
+    `index` rows, and clips the other lines. The box of the first and of the last line is 2 px higher than the line."""
+    top, bottom = 2 * (index == 0), 2 * (index == count - 1)
+
+    def box(texture, alpha, layer, **more):
+        return {"type": "image", "texture": texture, "keep_ratio": False, "size": ["100%", f"100% + {top + bottom}px"],
+                "anchor_from": "top_left", "anchor_to": "top_left", "offset": [0, -top], "layer": layer,
+                **feed_alpha(alpha, level), **more}
+
+    return {"type": "panel", "size": ["100%", "100%"], "bindings": feed_if(feed_level_marker(count, index, level)), "controls": [
+        {"box": box("textures/ui/Black", FEED_BOX, 1)},
+        {"own": box(WHITE_TEX, FEED_OWN, 2, color=FEED_OWN_COLOR, bindings=feed_if(feed_own_marker(count, index)))},
+        {"clip": {"type": "panel", "size": ["100%", "100%"], "clips_children": True, "controls": [
+            {"text": feed_text([-4, f"-{index * 100}%" if index else 0], feed_alpha(1, level))}]}}]}
 
 
 # One set of rows for every number of lines: a row is that part of the text's height, so it fits whatever a line measures.
 FEED_ROWS = [{f"rows_{count}": {
-    "type": "stack_panel", "orientation": "vertical", "size": ["100%", "100% - 4px"], "controls": [
+    "type": "stack_panel", "orientation": "vertical", "size": ["100%", "100%"], "controls": [
         {f"row_{index}": {"type": "panel", "size": ["100%", f"{100 / count:.4g}%"], "controls": [
-            {kind: feed_highlight(kind, count, index)} for kind in FEED_COLORS]}}
+            {f"level_{level}": feed_row(count, index, level)} for level in range(FEED_LEVELS)]}}
         for index in range(count)]}} for count in range(1, FEED_LINES + 1)]
 
 new_boss = '''    "size": [ 240, 44 ],
@@ -442,38 +476,18 @@ new_boss = '''    "size": [ 240, 44 ],
           "layer": 31,
           "controls": [
             {
-              "background": {
-                "type": "image",
-                "texture": "textures/ui/Black",
-                "alpha": 0.5,
-                "size": [ "100%sm + 8px", "100%sm + 4px" ],
+              "rows": {
+                "type": "panel",
+                "size": [ "100%sm + 8px", "100%sm" ],
                 "anchor_from": "top_right",
                 "anchor_to": "top_right",
+                "offset": [ 0, 2 ],
                 "controls": ''' + json.dumps(FEED_ROWS, ensure_ascii=False) + '''
               }
             },
             {
-              "lines": {
-                "type": "label",
-                "anchor_from": "top_right",
-                "anchor_to": "top_right",
-                "offset": [ -4, 2 ],
-                "text": "#bossName",
-                "color": [ 1, 1, 1 ],
-                "locked_alpha": 1.0,
-                "font_type": "default",
-                "shadow": true,
-                "localize": false,
-                "text_alignment": "right",
-                "layer": 3,
-                "bindings": [
-                  {
-                    "binding_name": "#bossName",
-                    "binding_type": "collection",
-                    "binding_collection_name": "boss_bars"
-                  }
-                ]
-              }
+              // not seen, only measured: the rows are as big as the whole text
+              "size": ''' + json.dumps(feed_text([-4, 2], {"alpha": 0.0}), ensure_ascii=False) + '''
             }
           ]
         }
