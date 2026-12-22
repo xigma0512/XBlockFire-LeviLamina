@@ -409,7 +409,7 @@ FEED_LINES = 6    # KillFeed.cpp MAX_LINES
 FEED_LEVELS = 10  # KillFeed.cpp FADE_STEPS: 0 = solid, 9 = nearly gone
 FEED_BOX, FEED_OWN = 0.5, 0.45  # how solid the black box is, and the colour on top of it on lines about the viewer
 FEED_OWN_COLOR = [0.62, 0.62, 0.62]
-FEED_TOP, LINE_HEIGHT = 52, 10  # default font
+FEED_TOP, FEED_ROW = 52, 13  # px; a line of text is 10 px, but the icons are higher than the letters
 FEED_NAME = {"binding_name": "#bossName", "binding_type": "collection", "binding_collection_name": "boss_bars"}
 
 
@@ -419,14 +419,14 @@ def feed_if(marker):
                         "source_property_name": f"(not ((#bossName - '{marker}') = #bossName))"}]
 
 
-def feed_level_marker(count, index, level):
-    """Hidden in the text: line `index` of `count` is at this step of its fade (KillFeed.cpp markers)."""
-    return f"§1§{count}§{index}§{level}§r"
+def feed_level_marker(index, level):
+    """Hidden in the text: there is a line `index`, at this step of its fade (KillFeed.cpp markers)."""
+    return f"§1§{index}§{level}§r"
 
 
-def feed_own_marker(count, index):
-    """Hidden in the text: line `index` of `count` is about the viewer (KillFeed.cpp markers)."""
-    return f"§2§{count}§{index}§r"
+def feed_own_marker(index):
+    """Hidden in the text: line `index` is about the viewer (KillFeed.cpp markers)."""
+    return f"§a§{index}§r"
 
 
 def feed_alpha(alpha, level):
@@ -434,35 +434,35 @@ def feed_alpha(alpha, level):
     return {"alpha": alpha, "locked_alpha": alpha}
 
 
-def feed_text(offset, alpha):
-    return {"type": "label", "anchor_from": "top_right", "anchor_to": "top_right", "offset": offset, "text": "#bossName",
-            "color": [1, 1, 1], "font_type": "default", "shadow": True, "localize": False, "text_alignment": "right",
-            "layer": 3, **alpha, "bindings": [FEED_NAME]}
+def feed_label(text, alpha, **more):
+    return {"type": "label", "anchor_from": "top_right", "anchor_to": "top_right", "text": text, "color": [1, 1, 1],
+            "font_type": "default", "shadow": True, "localize": False, "text_alignment": "right", "layer": 3, **alpha, **more}
 
 
-def feed_row(count, index, level):
-    """One line at one step of its fade. JSON UI cannot cut a line out of the text: the row holds the whole text, moved up by
-    `index` rows, and clips the other lines. The box of the first and of the last line is 2 px higher than the line."""
-    top, bottom = 2 * (index == 0), 2 * (index == count - 1)
+def feed_row(index, level):
+    """One line at one step of its fade. JSON UI cannot cut a line out of the text: the row holds the whole text, moved up to
+    its line, and clips the others. The empty lines that KillFeed.cpp puts between them give the icons room."""
 
     def box(texture, alpha, layer, **more):
-        return {"type": "image", "texture": texture, "keep_ratio": False, "size": ["100%", f"100% + {top + bottom}px"],
-                "anchor_from": "top_left", "anchor_to": "top_left", "offset": [0, -top], "layer": layer,
+        return {"type": "image", "texture": texture, "keep_ratio": False, "size": ["100%", "100%"], "layer": layer,
                 **feed_alpha(alpha, level), **more}
 
-    return {"type": "panel", "size": ["100%", "100%"], "bindings": feed_if(feed_level_marker(count, index, level)), "controls": [
-        {"box": box("textures/ui/Black", FEED_BOX, 1)},
-        {"own": box(WHITE_TEX, FEED_OWN, 2, color=FEED_OWN_COLOR, bindings=feed_if(feed_own_marker(count, index)))},
-        {"clip": {"type": "panel", "size": ["100%", "100%"], "clips_children": True, "controls": [
-            {"text": feed_text([-4, f"-{index * 100}%" if index else 0], feed_alpha(1, level))}]}}]}
+    text = feed_label("#bossName", feed_alpha(1, level), offset=[-4, f"-{index * 200}%" if index else 0], bindings=[FEED_NAME])
+    return {"type": "panel", "size": ["100%", "100%"], "clips_children": True, "bindings": feed_if(feed_level_marker(index, level)),
+            "controls": [
+                {"box": box("textures/ui/Black", FEED_BOX, 1)},
+                {"own": box(WHITE_TEX, FEED_OWN, 2, color=FEED_OWN_COLOR, bindings=feed_if(feed_own_marker(index)))},
+                {"content": {"type": "panel", "size": ["100%", "100%"], "offset": [0, 2], "controls": [
+                    # not seen: makes its neighbour as high as one line of text, which the offset of the text counts in
+                    {"ruler": feed_label("0", {"alpha": 0.0})},
+                    {"line": {"type": "panel", "size": ["100%", "100%sm"], "anchor_from": "top_right", "anchor_to": "top_right",
+                              "controls": [{"text": text}]}},
+                ]}},
+            ]}
 
 
-# One set of rows for every number of lines: a row is that part of the text's height, so it fits whatever a line measures.
-FEED_ROWS = [{f"rows_{count}": {
-    "type": "stack_panel", "orientation": "vertical", "size": ["100%", "100%"], "controls": [
-        {f"row_{index}": {"type": "panel", "size": ["100%", f"{100 / count:.4g}%"], "controls": [
-            {f"level_{level}": feed_row(count, index, level)} for level in range(FEED_LEVELS)]}}
-        for index in range(count)]}} for count in range(1, FEED_LINES + 1)]
+FEED_ROWS = [{f"row_{index}": {"type": "panel", "size": ["100%", FEED_ROW], "controls": [
+    {f"level_{level}": feed_row(index, level)} for level in range(FEED_LEVELS)]}} for index in range(FEED_LINES)]
 
 new_boss = '''    "size": [ 240, 44 ],
     "anchor_from": "top_right",
@@ -478,17 +478,17 @@ new_boss = '''    "size": [ 240, 44 ],
           "controls": [
             {
               "rows": {
-                "type": "panel",
-                "size": [ "100%sm + 8px", "100%sm" ],
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [ "100%sm + 8px", ''' + str(FEED_LINES * FEED_ROW) + ''' ],
                 "anchor_from": "top_right",
                 "anchor_to": "top_right",
-                "offset": [ 0, 2 ],
                 "controls": ''' + json.dumps(FEED_ROWS, ensure_ascii=False) + '''
               }
             },
             {
-              // not seen, only measured: the rows are as big as the whole text
-              "size": ''' + json.dumps(feed_text([-4, 2], {"alpha": 0.0}), ensure_ascii=False) + '''
+              // not seen, only measured: the rows are as wide as the longest line
+              "size": ''' + json.dumps(feed_label("#bossName", {"alpha": 0.0}, bindings=[FEED_NAME]), ensure_ascii=False) + '''
             }
           ]
         }
@@ -510,15 +510,15 @@ old_pos = '''                    "boss_health_grid@boss_health_grid": {
                       "offset": [ 0, 2 ]'''
 assert hud.count(old_pos) == 1, "boss grid position not found"
 # below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; the sidebar starts
-# right below its last line instead of being centred, so it stays there however many players it lists. With ten players
-# (15 lines) it ends at 270, the height of a 1080p screen at GUI scale 4: no room for more lines in the feed.
+# right below its last line instead of being centred, so it stays there however many players it lists. On a 1080p screen at
+# GUI scale 4 (270 px high) there is room for 13 lines of it, which is eight players: no more lines in the feed.
 hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", f"[ -4, {FEED_TOP} ]"))
 old_sidebar = '''        "sidebar@scoreboard.scoreboard_sidebar": {
 '''
 assert hud.count(old_sidebar) == 1, "sidebar not found"
 hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "top_right",
           "anchor_to": "top_right",
-          "offset": [ 0, ''' + str(FEED_TOP + FEED_LINES * LINE_HEIGHT + 4) + ''' ],
+          "offset": [ 0, ''' + str(FEED_TOP + FEED_LINES * FEED_ROW + 4) + ''' ],
 ''')
 
 (RP / "ui" / "hud_screen.json").write_text(hud, encoding="utf-8", newline="\n")

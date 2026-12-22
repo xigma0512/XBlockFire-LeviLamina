@@ -25,6 +25,7 @@ struct Line {
 };
 std::deque<Line> lines;
 std::string      shownLevels; // of all lines, as the players have them
+std::uint64_t    sendTick = 0; // the last tick that asked for a send()
 
 // 0 = solid ... FADE_STEPS - 1 = nearly gone, one digit per line.
 std::string fadeLevels() {
@@ -36,11 +37,11 @@ std::string fadeLevels() {
     return levels;
 }
 
-// Tells the resource pack how to draw line `index` of all lines. Format codes only: nothing of it is drawn. Must match
-// feed_level_marker and feed_own_marker in tools/rp/gen_rp.py.
+// Tells the resource pack how to draw line `index`. Format codes only: nothing of it is drawn. Must match feed_level_marker
+// and feed_own_marker in tools/rp/gen_rp.py.
 std::string markers(size_t index, char level, bool own) {
-    auto line = cat("§", std::to_string(lines.size()), "§", std::to_string(index));
-    return cat("§1", line, "§", std::string(1, level), FC::Reset, own ? cat("§2", line, FC::Reset) : std::string());
+    auto line = cat("§", std::to_string(index));
+    return cat("§1", line, "§", std::string(1, level), FC::Reset, own ? cat("§a", line, FC::Reset) : std::string());
 }
 
 // `fadeOnly`: the lines are the same as before.
@@ -48,7 +49,7 @@ void send(bool fadeOnly) {
     shownLevels = fadeLevels();
     std::string text;
     for (auto const& line : lines) {
-        if (!text.empty()) text += cat("\n", FC::Reset);
+        if (!text.empty()) text += cat("\n\n", FC::Reset); // the resource pack counts on the empty line
         text += line.text;
     }
     for (auto* player : allPlayers()) {
@@ -71,7 +72,11 @@ void update() {
 void push(std::string const& line, PlayerId victim, std::optional<PlayerId> killer) {
     if (lines.size() >= MAX_LINES) lines.pop_front();
     lines.push_back(Line{line, victim, killer, scheduler().currentTick() + LINE_TICKS});
-    send(false);
+    // A grenade kills several players in one tick: once for all of them, the clients build the bar anew each time.
+    if (auto now = scheduler().currentTick(); sendTick != now) {
+        sendTick = now;
+        scheduler().run([] { send(false); });
+    }
     for (int step = 0; step < FADE_STEPS; ++step) scheduler().runTimeout(update, LINE_TICKS - step * STEP_TICKS);
 }
 
