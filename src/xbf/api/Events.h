@@ -10,6 +10,7 @@
 #include <string>
 
 class Actor;
+class Vec2;
 class Player;
 
 namespace xbf::events {
@@ -29,6 +30,10 @@ struct PlayerChat {
     bool               cancel = false;
 };
 Signal<PlayerChat&>& playerChat();
+
+// A PlayerAuthInputPacket has arrived: where the client looks (pitch, yaw), once per client tick. The level applies it on
+// its next tick.
+Signal<Player&, Vec2 const&>& authInput();
 
 // afterEvents.itemReleaseUse / itemStopUse / itemCompleteUse (charged/food-style items).
 // Order on release: itemReleaseUse -> itemStopUse. On completion: itemCompleteUse -> itemStopUse.

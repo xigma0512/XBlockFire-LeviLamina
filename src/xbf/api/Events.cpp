@@ -59,6 +59,7 @@ namespace xbf::events {
 
 XBF_SIGNAL(itemUse, ItemUse&)
 XBF_SIGNAL(playerChat, PlayerChat&)
+XBF_SIGNAL(authInput, Player&, Vec2 const&)
 XBF_SIGNAL(itemReleaseUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(itemStopUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(itemCompleteUse, Player&, ItemStack const&, int)
@@ -117,6 +118,13 @@ Actor* damagingEntity(ActorDamageSource const& source) {
     if (uid.rawID == -1 || uid.rawID == 0) uid = source.getEntityUniqueID();
     auto* lv = level();
     return lv ? lv->fetchEntity(uid, false) : nullptr;
+}
+
+// The player behind a connection; nullptr while joining.
+Player* playerOf(NetworkIdentifier const& source) {
+    for (auto* player : allPlayers())
+        if (!player->isSimulatedPlayer() && player->getNetworkIdentifier() == source) return player;
+    return nullptr;
 }
 
 ItemStack const* itemInUse(Player& player) {
@@ -293,9 +301,27 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
 
 XBF_AFTER_PACKET_HOOK(XbfAfterItemStackRequestHook, ItemStackRequestPacket const&)
 XBF_AFTER_PACKET_HOOK(XbfAfterPlayerActionHook, PlayerActionPacket const&)
-XBF_AFTER_PACKET_HOOK(XbfAfterPlayerAuthInputHook, PlayerAuthInputPacket const&)
 
 #undef XBF_AFTER_PACKET_HOOK
+
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfPlayerAuthInputHook,
+    HookPriority::Normal,
+    ServerNetworkHandler,
+    static_cast<void (ServerNetworkHandler::*)(NetworkIdentifier const&, PlayerAuthInputPacket const&)>(
+        &ServerNetworkHandler::$handle
+    ),
+    void,
+    NetworkIdentifier const&     source,
+    PlayerAuthInputPacket const& packet
+) {
+    using namespace xbf;
+    Vec2 rot = *packet.mRot;
+    origin(source, packet);
+    events::flushAfterPacket();
+    if (!events::gInstalled) return;
+    if (auto* player = events::playerOf(source)) events::authInput().emit(*player, rot);
+}
 
 LL_AUTO_TYPE_INSTANCE_HOOK(
     XbfInventoryTransactionHook,
