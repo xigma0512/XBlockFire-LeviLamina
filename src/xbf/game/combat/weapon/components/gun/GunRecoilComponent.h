@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// components/gun/GunRecoilComponent.ts
 struct Recoil {
     double level;
     double duration;

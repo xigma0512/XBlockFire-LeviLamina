@@ -7,7 +7,7 @@
 
 namespace xbf::game {
 
-// systems/grenade/FlashbangBlind.ts: horizontal angle (degrees) between the view direction and the vector to the
+// Horizontal angle (degrees) between the view direction and the vector to the
 // grenade. Pitch is ignored; returns 180 when either vector has no horizontal component.
 inline double calculateFacingAngleDegrees(Vec3 const& viewDirection, Vec3 const& connectVector) {
     double vx = viewDirection.x, vz = viewDirection.z;

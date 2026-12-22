@@ -1,0 +1,50 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.xbf.gun_hold": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-90.0 + query.target_x_rotation - query.is_sneaking * 28.0 - variable.xbf_kick * 0.35 - this",
+            "query.target_y_rotation - this",
+            "-this"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-90.0 + query.target_x_rotation - query.is_sneaking * 28.0 - variable.xbf_kick * 0.35 - this",
+            "40.0 + query.target_y_rotation - this",
+            "-this"
+          ]
+        },
+        "rightItem": {
+          "rotation": [
+            "-variable.xbf_kick * 0.65",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.xbf.gun_lowered": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-38.0 + query.is_sneaking * -28.0 - this",
+            "-15.0 - this",
+            "-this"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-52.0 + 14.0 * math.sin(query.anim_time * 450.0) + query.is_sneaking * -28.0 - this",
+            "32.0 - this",
+            "-this"
+          ]
+        }
+      }
+    }
+  }
+}

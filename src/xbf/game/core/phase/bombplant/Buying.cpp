@@ -2,13 +2,18 @@
 
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
+#include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
+#include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Action.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
+#include "xbf/game/ui/hud/state/UiState.h"
+#include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/ItemStackFactory.h"
+#include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
 
 namespace xbf::game {
@@ -29,11 +34,11 @@ void restorePlayerDefaults() {
         xbf::setInputPermission(*player, "lateral_movement", true);
         prop::setNative(*player, prop::kCanUseItem, true);
 
-        // clear feather(shop)
-        auto hotbar     = HotbarManager::getPlayerHotbar(*player);
-        hotbar.items[8] = ItemStack{};
-        HotbarManager::sendHotbar(*player, hotbar);
-
+        if (prop::isAlive(*player).value_or(false) && MemberManager::getPlayerTeam(*player) != TeamEnum::Spectator) {
+            LateShop::open(*player);
+            continue;
+        }
+        xbf::clearItemType(*player, "minecraft:feather");
         xbf::closeAllForms(*player);
     }
 }
@@ -42,6 +47,7 @@ void restorePlayerDefaults() {
 void BuyingPhase::on_entry() {
     if (mCurrentTick == BombPlantConfig::BUYING_TIME) {
         PhaseHelpers::playRoundStartSound();
+        UiStateManager::setPhaseMessage(cat(FC::Yellow, L::translate("round.buying")), mCurrentTick);
         sendShopItem();
     }
 }

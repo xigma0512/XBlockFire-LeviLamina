@@ -11,7 +11,6 @@
 #include "xbf/game/ui/hud/components/RoomInfo.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
-#include "xbf/game/util/FormatCode.h"
 #include "xbf/game/world/MapRegister.h"
 
 #include <algorithm>

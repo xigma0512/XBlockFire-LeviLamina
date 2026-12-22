@@ -4,14 +4,12 @@
 
 namespace xbf::game {
 
-// modules/core/gamemodes/BombPlant/BombPlantMode.ts
 class BombPlantMode final : public IGameMode {
 public:
     [[nodiscard]] GameModeEnum modeId() const override { return GameModeEnum::BombPlant; }
 
     std::unique_ptr<IPhaseHandler> createIdlePhase() override;
     std::unique_ptr<IPhaseHandler> createForceStartPhase() override;
-    std::vector<TaskId>            setupModeTasks() override;
 
     void onPlayerDeath(Player& deadPlayer, Player* attacker) override;
     std::optional<int> getShopPointLimit(int attackerScore, int defenderScore) override;

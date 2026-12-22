@@ -22,7 +22,7 @@ void init() {
         PlayerId id = idOf(player);
         scheduler().runTimeout(
             [id] {
-                // PORT-FIX: the player may have left during the 10 s delay.
+                // The player may have left during the 10 s delay.
                 auto* p = findPlayer(id);
                 if (!p) return;
                 sendMessage(*p, cat(FC::Yellow, L::translate("prestart.suggest_settings")));

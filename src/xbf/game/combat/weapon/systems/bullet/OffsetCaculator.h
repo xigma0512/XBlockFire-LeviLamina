@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// systems/bullet/OffsetCaculator.ts
 namespace OffsetCalculator {
 
 // Three independent uniform angles (radians) rotating about the world X / Y / Z axes in that order; normalized.

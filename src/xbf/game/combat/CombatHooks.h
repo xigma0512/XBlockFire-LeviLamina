@@ -6,7 +6,7 @@
 
 namespace xbf::game {
 
-// Seam to modules that are ported in later stages (LoadoutManager). Filled by the stage that ports them.
+// Filled by LoadoutManager, so that combat does not depend on core.
 struct CombatHooks {
     // LoadoutManager.applyArmorReduction(player, damage) = ceil(damage * (1 - reduction)).
     // Unset = no armor (reduction 0), i.e. ceil(damage).

@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// actors/entity/grenade/{Flashbang,Fragmentation,IncendiaryGrenade,SmokeGrenade}.ts, one class each in the original.
 // `throwingType` = native entity property grenade:throwing_type (0 = overhand, 1 = underhand). Components are
 // derived from it; setThrowingType() rebuilds them (the throwing type is re-read lazily one tick after spawn).
 class GrenadeEntityActor : public EntityActor {

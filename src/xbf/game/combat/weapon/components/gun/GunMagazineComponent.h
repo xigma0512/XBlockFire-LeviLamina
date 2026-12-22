@@ -4,7 +4,7 @@
 
 namespace xbf::game {
 
-// components/gun/GunMagazineComponent.ts: ammo / storageAmmo are mutable runtime state.
+// ammo / storageAmmo are mutable runtime state.
 class GunMagazineComponent : public Component {
 public:
     static constexpr ComponentId kId = ComponentId::GunMagazine;

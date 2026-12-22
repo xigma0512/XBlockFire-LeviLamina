@@ -7,7 +7,7 @@
 
 namespace xbf::game {
 
-// systems/grenade/GrenadeRegistry.ts: `new Handler(new Actor(grenade))` for the grenade type.
+// The handler of the grenade type, with its actor.
 std::shared_ptr<GrenadeHandler> createGrenadeHandler(GrenadeTypeEnum grenadeType, ActorId entityId, int throwingType);
 
 } // namespace xbf::game

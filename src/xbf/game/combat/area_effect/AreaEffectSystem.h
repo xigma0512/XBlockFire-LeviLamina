@@ -9,7 +9,6 @@
 
 namespace xbf::game {
 
-// area_effect/AreaEffectSystem.ts
 struct FireAreaOptions {
     int                     dimension = 0; // dimension id
     Vec3                    origin;

@@ -7,9 +7,8 @@
 
 namespace xbf::game {
 
-// modules/core/gamemodes/Deathmatch/DeathmatchThrowableRestock.ts
 // Products (with an itemStackTypeId) whose hotbar slot does not hold exactly `maxAmount` of that item.
-// An empty ItemStack stands for `undefined`.
+// An empty ItemStack stands for an empty slot.
 std::vector<ShopProduct const*> getDeathmatchThrowableRestocks(
     std::vector<ShopProduct const*> const& products,
     xbf::Hotbar const&                     hotbarItems,

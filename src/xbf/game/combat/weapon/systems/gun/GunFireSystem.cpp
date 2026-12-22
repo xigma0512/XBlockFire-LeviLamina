@@ -7,6 +7,7 @@
 #include "xbf/game/combat/weapon/components/gun/GunFireComponent.h"
 #include "xbf/game/combat/weapon/components/gun/GunMagazineComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/bullet/AimSync.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
@@ -50,8 +51,6 @@ bool fire(Player& player, std::shared_ptr<ItemActor> const& gunActor, bool first
     auto* magazineComp = gunActor->getComponent<GunMagazineComponent>();
     if (!magazineComp) return false;
 
-    // PORT-FIX (latency): the original deferred the feedback below with system.run because Script API before-events
-    // are read-only. Native listeners may act at once, so everything runs in the same tick as the trigger.
     if (magazineComp->ammo <= 0) {
         Sound::playTo("xblockfire.empty_gun", player);
         return false;
@@ -59,7 +58,11 @@ bool fire(Player& player, std::shared_ptr<ItemActor> const& gunActor, bool first
 
     magazineComp->ammo--;
     auto* gunFireComp = gunActor->getComponent<GunFireComponent>();
-    for (int i = 0; i < gunFireComp->bullet_spread; ++i) BulletSystem::shoot(player, gunActor);
+    AimSync::aim(player, firstOfPress, [gunActor, shot = BulletSystem::prepare(player, *gunActor)](Player& shooter, Vec3 const& view, double waitedMs) mutable {
+        shot.view     = view;
+        shot.waitedMs = waitedMs;
+        for (int i = 0; i < gunActor->getComponent<GunFireComponent>()->bullet_spread; ++i) BulletSystem::shoot(shooter, gunActor, shot);
+    });
 
     GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress);
     if (gunFireComp->worked_by_hand) workBoltLater(idOf(player), gunActor);

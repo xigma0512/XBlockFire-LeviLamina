@@ -74,7 +74,7 @@ void init() {
         setHandler(id, handler);
 
         // The thrower's spawn_entity fires set_overhand / set_underhand right after the spawn: read
-        // grenade:throwing_type lazily one tick later (see docs/porting/spec/grenades-effects.md section 3), then arm the fuse.
+        // grenade:throwing_type lazily one tick later, then arm the fuse.
         scheduler().run([id] {
             auto h = getHandler(id);
             if (!h) return;
@@ -86,7 +86,7 @@ void init() {
         });
     });
 
-    // PORT-FIX: the original leaks handlers of grenades that never execute (BP timer despawn).
+    // Handlers of grenades that never execute (despawned by the timer of the behavior pack).
     gSubs.add(events::actorRemoved(), [](ActorId id, std::string const& typeId) {
         if (!isGrenadeType(typeId)) return;
         removeHandler(id);

@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// modules/player/LobbyInventory.ts
 inline constexpr const char* LOBBY_MENU_ITEM_ID = "minecraft:compass";
 inline constexpr int         LOBBY_MENU_SLOT    = 8;
 

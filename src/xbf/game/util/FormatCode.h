@@ -5,7 +5,6 @@
 
 namespace xbf::game {
 
-// utils/FormatCode.ts. NOTE: Underline and MaterialRedstone are both "§m" in the original (kept).
 namespace FC {
 inline constexpr const char* Black             = "§0";
 inline constexpr const char* DarkBlue          = "§1";

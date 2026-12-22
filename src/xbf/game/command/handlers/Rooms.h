@@ -9,8 +9,7 @@
 
 namespace xbf::game::RoomCommand {
 
-// command/handlers/Rooms.ts. Handlers return the `{message, status}` result of the original (status 1 = failure);
-// nullopt = the handler returned undefined (no output).
+// status 1 = failure. Handlers return nullopt for no output.
 struct CommandResult {
     std::string message;
     int         status = 0;

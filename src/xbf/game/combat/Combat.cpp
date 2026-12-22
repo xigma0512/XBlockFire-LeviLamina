@@ -3,7 +3,7 @@
 #include "xbf/game/combat/weapon/actors/item/GunActors.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
-#include "xbf/game/combat/weapon/systems/bullet/LagCalibration.h"
+#include "xbf/game/combat/weapon/systems/bullet/AimSync.h"
 #include "xbf/game/combat/weapon/systems/bullet/LagCompensation.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeBounce.h"
@@ -18,7 +18,6 @@
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
 #include "xbf/api/Items.h"
-#include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
 
 namespace xbf::game::Combat {
@@ -27,7 +26,7 @@ void init() {
     WeaponSettings::load();
     ActorManager::init();
 
-    // Hotbar.ts seams: clone actors when the hotbar is re-created, default Glock17 sidearm for slot 1.
+    // Clone actors when the hotbar is re-created, default Glock17 sidearm for slot 1.
     hotbarWeaponHooks().resetActorItem = [](ItemStack const& item) -> std::optional<ItemStack> {
         auto actor = ActorManager::getActor(item);
         if (!actor) return std::nullopt;
@@ -47,7 +46,7 @@ void init() {
     GrenadeSystem::init();
     FlashGlow::init();
     LagCompensation::init();
-    LagCalibration::init();
+    AimSync::init();
     GunFireSystem::init();
     FirePrediction::init();
     GunRaiseSystem::init();
@@ -69,7 +68,7 @@ void shutdown() {
     GunRaiseSystem::shutdown();
     FirePrediction::shutdown();
     GunFireSystem::shutdown();
-    LagCalibration::shutdown();
+    AimSync::shutdown();
     LagCompensation::shutdown();
     FlashGlow::shutdown();
     GrenadeSystem::shutdown();

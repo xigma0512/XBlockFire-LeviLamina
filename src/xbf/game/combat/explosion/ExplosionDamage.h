@@ -6,7 +6,6 @@
 
 namespace xbf::game {
 
-// explosion/ExplosionDamage.ts
 struct ExplosionDamageOptions {
     double distance;
     double radius;

@@ -5,7 +5,6 @@
 
 namespace xbf::game {
 
-// modules/core/c4state/states/Idle.ts
 class C4IdleState : public IC4StateHandler {
 public:
     [[nodiscard]] C4StateEnum stateTag() const override { return C4StateEnum::Idle; }

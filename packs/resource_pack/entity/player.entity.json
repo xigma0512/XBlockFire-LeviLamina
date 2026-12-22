@@ -34,7 +34,10 @@
           "variable.is_holding_right = 0.0;",
           "variable.is_blinking = 0.0;",
           "variable.last_blink_time = 0.0;",
-          "variable.hand_bob = 0.0;"
+          "variable.hand_bob = 0.0;",
+          "variable.xbf_shot_seen = -1.0;",
+          "variable.xbf_shot_time = -10.0;",
+          "variable.xbf_kick = 0.0;"
         ],
         "pre_animation": [
           "variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') ? 0.0 : variable.attack_time;",
@@ -48,7 +51,12 @@
           "variable.hand_bob = query.life_time < 0.01 ? 0.0 : variable.hand_bob + ((query.is_on_ground && query.is_alive ? math.clamp(math.sqrt(math.pow(query.position_delta(0), 2.0) + math.pow(query.position_delta(2), 2.0)), 0.0, 0.1) : 0.0) - variable.hand_bob) * 0.02;",
           "variable.map_angle = math.clamp(1 - variable.player_x_rotation / 45.1, 0.0, 1.0);",
           "variable.item_use_normalized = query.main_hand_item_use_duration / query.main_hand_item_max_duration;",
-          "variable.riding_y_offset = query.is_riding_any_entity_of_type('minecraft:minecart', 'minecraft:boat', 'minecraft:chest_boat', 'minecraft:strider') ? -3.0 : 0.0;"
+          "variable.riding_y_offset = query.is_riding_any_entity_of_type('minecraft:minecart', 'minecraft:boat', 'minecraft:chest_boat', 'minecraft:strider') ? -3.0 : 0.0;",
+          "variable.xbf_shot_time = (variable.xbf_shot_seen >= 0.0 && query.property('player:shot_seq') != variable.xbf_shot_seen) ? query.life_time : variable.xbf_shot_time;",
+          "variable.xbf_shot_seen = query.property('player:shot_seq');",
+          "variable.xbf_shot_age = query.life_time - variable.xbf_shot_time;",
+          "variable.xbf_kick_size = query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:glock17', 'xblockfire:deagle', 'xblockfire:usp_s', 'xblockfire:skorpion') ? 8.0 : (query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:awp', 'xblockfire:ssg08', 'xblockfire:sg200', 'xblockfire:sawed_off') ? 13.0 : (5.0));",
+          "variable.xbf_kick = variable.xbf_kick_size * (variable.xbf_shot_age < 0.03 ? math.max(variable.xbf_shot_age, 0.0) / 0.03 : math.pow(math.clamp(1.0 - (variable.xbf_shot_age - 0.03) / (0.06 + 0.018 * variable.xbf_kick_size), 0.0, 1.0), 2.0));"
         ],
         "animate": [
           "root",
@@ -57,6 +65,9 @@
           },
           {
             "xbf_knife_swing_controller": "!variable.map_face_icon"
+          },
+          {
+            "xbf_gun_hold_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"
           }
         ],
         "variables": {
@@ -144,7 +155,10 @@
         "third_person_melee_spear_controller": "controller.animation.player.melee_spear",
         "xbf_predicted_fire": "controller.animation.xbf.predicted_fire",
         "xbf_knife_swing_controller": "controller.animation.xbf.knife_swing",
-        "xbf_knife_swing": "animation.xbf.knife_swing"
+        "xbf_knife_swing": "animation.xbf.knife_swing",
+        "xbf_gun_hold_controller": "controller.animation.xbf.gun_hold",
+        "xbf_gun_hold": "animation.xbf.gun_hold",
+        "xbf_gun_lowered": "animation.xbf.gun_lowered"
       },
       "render_controllers": [
         {

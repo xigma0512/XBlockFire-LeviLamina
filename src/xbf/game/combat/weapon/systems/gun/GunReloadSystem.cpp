@@ -34,7 +34,7 @@ Subs gSubs;
 
 void setReloadState(Player& player, char const* state) { prop::setNative(player, prop::kStateReload, std::string(state)); }
 
-// class GunReloadSystem in the original (one instance per event, wrapping the player).
+// One instance per event, wrapping the player.
 class PlayerReload {
 public:
     explicit PlayerReload(Player& player) : mPlayerId(idOf(player)) {}

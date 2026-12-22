@@ -44,7 +44,6 @@ constexpr const char* C4_DEFUSED_SOUND_ID    = "xblockfire.c4_defused";
 constexpr const char* C4_DEFUSING_SOUND_ID   = "xblockfire.defusing";
 
 bool canDefuseC4(Actor* c4Entity, Player& player) {
-    // PORT-FIX: the original throws when the entity is invalid; the defuse is simply refused.
     if (!c4Entity || !isValid(c4Entity)) return false;
 
     double distance = xbf::math::distance(location(player), location(*c4Entity));
@@ -115,7 +114,7 @@ void C4PlantedState::on_running() {
 
     // playC4Effect(currentTick, entity)
     Actor* entity = mEntity ? findActor(*mEntity) : nullptr;
-    if (entity && !isValid(entity)) entity = nullptr; // PORT-FIX: guard against a killed / unloaded entity
+    if (entity && !isValid(entity)) entity = nullptr; // killed or unloaded
     {
         double totalTime = COUNTDOWN_TIME;
 
@@ -152,6 +151,7 @@ void C4PlantedState::on_running() {
         options.radius        = 20;
         options.maxDamage     = 999;
         options.minDamage     = 40;
+        options.weapon        = "c4";
         options.particleType  = "minecraft:huge_explosion_emitter";
         options.particleCount = 6;
         options.obstacleBlocked = false;
@@ -167,7 +167,7 @@ void C4PlantedState::on_exit() {
     if (mCompleteUseSub) events::itemCompleteUse().unsubscribe(mCompleteUseSub);
     mItemUseSub = mCompleteUseSub = 0;
 
-    // PORT-FIX: the original left a defusing progress interval running when the state ended without an itemStopUse.
+    // The state may end without an itemStopUse.
     stopAllDefusingProgress();
 
     if (mEntity) {
@@ -179,7 +179,7 @@ void C4PlantedState::on_exit() {
 
 // displayDefusingProgress(source)
 void C4PlantedState::startDefusingProgress(PlayerId source) {
-    stopDefusingProgress(source); // PORT-FIX: never run two progress tasks for the same player
+    stopDefusingProgress(source); // never run two progress tasks for the same player
 
     auto currentTime = std::make_shared<int>(DEFUSING_TIME);
     TaskId task = scheduler().runInterval([this, source, currentTime] {
@@ -193,7 +193,7 @@ void C4PlantedState::startDefusingProgress(PlayerId source) {
     });
     mDefusing[source].task = task;
 
-    // The itemStopUse subscription is deferred one tick like the original.
+    // The itemStopUse subscription is deferred one tick.
     scheduler().run([this, source, task] {
         auto it = mDefusing.find(source);
         if (it == mDefusing.end() || it->second.task != task) return;

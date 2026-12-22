@@ -25,6 +25,7 @@
 #include "xbf/game/player/PlayerChat.h"
 #include "xbf/game/player/PlayerDeathHandler.h"
 #include "xbf/game/player/SprintLock.h"
+#include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/ui/hud/components/KillFeed.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
@@ -36,46 +37,43 @@
 
 namespace xbf::game {
 
-// Initialization order mirrors the original import order (main.ts): combat -> core -> player -> world ->
-// command -> ui. Later stages add their module init() calls at the marked places.
+// Order: combat -> core -> player -> world -> command -> ui.
 void init() {
-    // ---- base services (imported first by combat/InvincibilitySystem) ----
+    // ---- base services ----
     HudDriver::init();
     Performance::init();
 
-    // ---- modules/combat ----
+    // ---- combat ----
     InvincibilitySystem::init();
-    // weapon systems (BulletSystem, GrenadeBounce, GrenadeSystem, GunFireSystem, GunRaiseSystem, GunReloadSystem,
-    // GunWeight) + hotbarWeaponHooks(); GunFireCooldownView is imported by GunRaiseSystem in the original.
     Combat::init();
     GunFireCooldownView::init();
     DroppedWeapons::init();
 
-    // ---- modules/core ----
-    // GameModeRegistry static initialiser (BombPlant, Deathmatch); must run before the first gameroom() call
+    // ---- core ----
+    // Must run before the first gameroom() call
     // (first PhaseManager tick). BombPlant also wires the C4 -> bomb-plant phase hooks.
     registerBombPlantMode();
     registerDeathmatchMode();
-    // LoadoutManager (armor reduction hook) and the C4 state machine (created on first import in the original).
     LoadoutManager::init();
     C4Manager::init();
+    LateShop::init();
     PhaseManager::init();
 
-    // ---- modules/player ----
+    // ---- player ----
     PlayerDeathHandler::init();
     PlayerChat::init();
     MemberManager::init();
     BotManager::init(); // test bots (SimulatedPlayers)
     SprintLock::init();
 
-    // ---- modules/world ----
+    // ---- world ----
     WorldSetup::init();
 
     // ---- command / ui ----
     CommandRegistry::init();
     Ui::init(); // shop listener, lobby menu listener, WeaponView
 
-    // Team x-ray (replaces the AlliesMarker teammate particles).
+    // Team x-ray.
     xray::init(
         [](Player& p) {
             if (!MemberManager::includePlayer(p)) return xray::Team::None;
@@ -108,6 +106,7 @@ void shutdown() {
     PlayerChat::shutdown();
     PlayerDeathHandler::shutdown();
     PhaseManager::shutdown();
+    LateShop::shutdown();
     C4Manager::shutdown();
     LoadoutManager::shutdown();
     resetGameRoom();

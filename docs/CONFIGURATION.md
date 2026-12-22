@@ -33,7 +33,7 @@ XBlockFire 的設定分成兩種：
 | `moveSpeedScale` | `0.85` | 移動速度的總倍率，不論手上拿什麼都套用。原版走路約每秒 4.3 格，步槍（重量 0.1）乘上 0.85 後約 3.7 格。可設定 0.1–2 |
 | `lagCompensation.enabled` | `true` | 延遲補償：子彈以射手當時看到的敵人位置判定（見[技術說明](TECHNICAL.md#延遲補償)） |
 | `lagCompensation.maxRewindMs` | `250` | 最多回溯多久（毫秒）。越高，高 ping 的玩家越好打，但被打的人越容易在躲進掩體後中彈。可設定 0–500 |
-| `lagCompensation.interpolationMs` | `140` | 客戶端把移動變平滑所花的時間（毫秒），不含 ping，所有玩家相同；可用 `/xblockfire:lagtest` 檢查。可設定 0–300 |
+| `lagCompensation.interpolationMs` | `140` | 客戶端把移動變平滑所花的時間（毫秒），不含 ping，所有玩家相同。可設定 0–300 |
 | `knife.damage` | `13` | 刀每一下的傷害（套用護甲前；玩家血量 40），最小 0 |
 | `knife.range` | `1.5` | 刀的攻擊距離（從眼睛到對方碰撞箱，格），可設定 0.5–4 |
 | `knife.attacksPerSecond` | `2.0` | 按住右鍵時每秒攻擊次數，可設定 0.5–20 |
@@ -77,7 +77,7 @@ XBlockFire 的設定分成兩種：
 |---|---|
 | `src/xbf/game/settings/Config.h` | 自動開始的最少人數（`AUTO_START_MIN_PLAYER`，10）、語言、除錯模式（`DEBUG`，預設關閉；開啟後在側邊欄顯示 TPS、MSPT 與槍械時鐘的 Hz，正常為 100） |
 | `src/xbf/game/combat/TeamArmor.cpp` | 兩隊皮革裝甲的染色（進攻方 `#FBAC2D`、防守方 `#3AB3DA`） |
-| `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（大廳等待 20 秒、購買 10 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 6 秒）、勝利回合數（5）與換邊回合（第 4 回合後） |
+| `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（大廳等待 20 秒、購買 10 秒、之後商店再開放 20 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 6 秒）、勝利回合數（5）與換邊回合（第 4 回合後） |
 | `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 10、20、33、40；4:4 決勝局為 40（見下方說明） |
 | `src/xbf/game/core/mode/deathmatch/DeathmatchConfig.h` | 死鬥時間（10 分鐘）、勝利擊殺數（50）、重生等待（5 秒）、投擲物補充間隔（30 秒）、護甲等級 |
 | `src/xbf/game/ui/form/shop/ShopCatalog.cpp` | 商店商品：點數價格、放置格子、投擲物攜帶上限 |

@@ -7,7 +7,7 @@
 
 namespace xbf::game {
 
-// utils/Variable.ts: global in-memory string-keyed store.
+// Global in-memory string-keyed store.
 using VarValue = std::variant<double, bool, std::string>;
 
 std::optional<VarValue> variable(std::string const& name);

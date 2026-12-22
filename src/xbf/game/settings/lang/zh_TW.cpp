@@ -8,7 +8,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
 
         {"c4.dropped", "C4 已掉落"},
         {"c4.pickup.broadcast", "玩家 %1 撿起了 C4。"},
-        {"c4.planted.title", "<<C4已被安裝>>"},
+        {"c4.planted.title", "C4已被安裝"},
         {"c4.defuse.no_range", "範圍內沒有 C4 可以拆除"},
         {"c4.planting.not_attacker", "只有進攻方能夠安裝C4"},
         {"c4.planting.not_raised", "C4 還沒拿好，請放開再按一次"},
@@ -21,23 +21,24 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"game.switch_side.title", "攻守互換"},
         {"game.decider.switch", "決勝局：抽籤結果攻守互換"},
         {"game.decider.keep", "決勝局：抽籤結果攻守不變"},
-        {"game.killed_you", "%1 擊殺了你"},
 
         // Kill feed
         {"killfeed.knife", "刀"},
-        {"killfeed.headshot", "爆頭"},
         {"killfeed.kill", "%1 §f擊殺 %2"},
         {"killfeed.suicide", "%1 §7被自己的投擲物擊殺"},
 
         // Player chat
         {"chat.format", "%1[%2] %3§r§7: §f%4"},
 
-        {"round.end.win", "[ 回合勝利 ]"},
-        {"round.end.loss", "[ 回合失敗 ]"},
+        {"round.buying", "購買階段"},
+        {"round.start", "回合開始"},
+        {"round.end.win", "回合勝利"},
+        {"round.end.loss", "回合失敗"},
 
         // Game Over Messages
-        {"game.over.attacker_win", "<進攻方獲勝>"},
-        {"game.over.defender_win", "<防守方獲勝>"},
+        {"game.over.win", "遊戲勝利"},
+        {"game.over.loss", "遊戲失敗"},
+        {"game.over.spectator", "遊戲結束"},
 
         {"hud.waiting", "等待更多玩家加入遊戲"},
         {"hud.start_in", "遊戲將在 %1 秒後開始。"},
@@ -70,7 +71,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"shop.error.item_limit_reached", "已達到該裝備上限"},
         {"shop.error.throwable_total_limit_reached", "已達到投擲物總上限"},
         {"shop.error.product_not_found", "找不到該商品"},
-        {"shop.error.not_buying", "只能在購買階段開啟商店"},
+        {"shop.error.not_buying", "現在不能使用商店"},
         {"shop.loadout.reset", "上一回合配置超出本回合點數上限，已重置部分裝備。"},
 
         {"deathmatch.sudden_death", "驟死賽開始，下一個有效擊殺決定勝負"},
@@ -149,14 +150,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"bot.list_header", "機器人（%1 個）："},
 
         // Lag measurement
-        {"lagtest.not_in_match", "只能在沒有比賽時測量"},
-        {"lagtest.no_room", "前方要有 3 格的空曠平地，請換個位置或方向"},
-        {"lagtest.started", "開始測量。站著不動，用左鍵點擊面前來回走的機器人，去程與回程各 %1 下；什麼時候點都可以。再輸入一次指令可提早結束"},
-        {"lagtest.turned", "機器人剛轉向，這下不算"},
-        {"lagtest.missed", "位置對不上，這下不算（請站著不動；ping 超過 200 ms 時無法測量）"},
-        {"lagtest.hit", "去程 %1、回程 %2（各需要 %3 下）"},
-        {"lagtest.too_few", "有效的點擊太少，去程與回程至少各要 %1 下"},
-        {"lagtest.result", "你的客戶端平滑時間是 %1 ms；目前所有人使用的設定是 %2 ms"},
     };
     return dict;
 }

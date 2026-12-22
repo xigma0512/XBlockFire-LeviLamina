@@ -4,8 +4,7 @@
 
 namespace xbf::game {
 
-// utils/ItemStackFactory.ts: ItemStackFactory::create(info) == xbf::makeItem(ItemSpec).
-// (canDestroy / canPlaceOn are not used by any caller and not supported.)
+// ItemStackFactory::create(info) == xbf::makeItem(ItemSpec).
 using ItemStackInfo = xbf::ItemSpec;
 
 namespace ItemStackFactory {

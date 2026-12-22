@@ -4,7 +4,7 @@
 
 namespace xbf::game {
 
-// modules/core/gamemodes/BombPlant/EconomyManager.ts. The mutating functions return a LoadoutError (lang key,
+// The mutating functions return a LoadoutError (lang key,
 // e.g. "shop.error.no_points") instead of throwing; nullopt = success.
 namespace EconomyManager {
 

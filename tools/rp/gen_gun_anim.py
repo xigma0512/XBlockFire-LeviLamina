@@ -294,7 +294,6 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
         desc["scripts"]["animate"].append({"xbf_scope_hide": "c.is_first_person && v.xbf_using && !v.xbf_reloading && "
                                                              f"{owner}q.property('player:can_use_item')"})
     dump(path, doc)
-    (RP / "animation_controllers" / "guns" / f"{gun}.animation_controllers.json").unlink(missing_ok=True)
 
 animations["animation.xbf.scope_hide"] = {"loop": True, "bones": {"xbf_root": {"scale": 0.0}}}
 dump(RP / "animations" / "xbf_gun.animation.json", {"format_version": "1.8.0", "animations": animations})

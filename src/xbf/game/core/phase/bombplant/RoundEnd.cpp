@@ -34,13 +34,13 @@ void announceSides(const char* titleKey) {
         MemberManager::getPlayers(),
         SoundOptions{.volume = 1.0f, .pitch = 0.8f}
     );
-    UiStateManager::setNotifyMessage(cat(FC::Bold, FC::Gold, "<<", L::translate(titleKey), ">>"), 20 * 20);
+    UiStateManager::setNotifyMessage(cat(FC::Gold, L::translate(titleKey)), 20 * 20);
 }
 
 void switchSide(const char* titleKey) {
     for (auto* player : MemberManager::getPlayers()) {
         auto playerTeam = MemberManager::getPlayerTeam(*player);
-        if (playerTeam == TeamEnum::Spectator) continue; // PORT-FIX: the original turned spectators into Attackers
+        if (playerTeam == TeamEnum::Spectator) continue;
         MemberManager::setPlayerTeam(*player, playerTeam == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker);
         // clear players inventory
         prop::setAlive(*player, false);

@@ -64,6 +64,7 @@ void ActionView::updateTitle() {
 
         bar.minimap        = Minimap::format(*player);
 
+        if (auto phaseText = UiStateManager::getPhaseMessage()) bar.extraLines.push_back(*phaseText);
         if (auto notify = UiStateManager::getNotifyMessage(*player)) bar.extraLines.push_back(*notify);
         if (auto extra = UiStateManager::getRoundEndMessage(*player)) bar.extraLines.push_back(*extra);
 

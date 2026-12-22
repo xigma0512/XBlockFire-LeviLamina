@@ -1,12 +1,14 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/game/core/phase/bombplant/Action.h"
 
+#include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Gameover.h"
 #include "xbf/game/core/phase/bombplant/RoundEnd.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Variable.h"
 
 #include <optional>
@@ -21,7 +23,10 @@ void voiceBroadcast(int currentTick) {
 }
 } // namespace
 
-void ActionPhase::on_entry() { mCurrentTick = BombPlantConfig::ACTION_TIME; }
+void ActionPhase::on_entry() {
+    mCurrentTick = BombPlantConfig::ACTION_TIME;
+    UiStateManager::setPhaseMessage(L::translate("round.start"), 3 * 20);
+}
 
 void ActionPhase::on_running() {
     mCurrentTick--;
@@ -29,6 +34,8 @@ void ActionPhase::on_running() {
     mHud.update();
     transitions();
 }
+
+void ActionPhase::on_exit() { LateShop::closeAll(); }
 
 void ActionPhase::transitions() {
     if (PhaseManager::isPhaseTransitioning()) return;
@@ -61,7 +68,6 @@ void ActionPhase::transitions() {
     setVariable("round_winner", toString(winner));
     if (isGameOver) setVariable("winner", toString(winner));
 
-    // The next phase is constructed before updatePhase, like the original generator call.
     if (isGameOver) PhaseManager::updatePhase(std::make_unique<GameOverPhase>());
     else PhaseManager::updatePhase(std::make_unique<RoundEndPhase>());
 }

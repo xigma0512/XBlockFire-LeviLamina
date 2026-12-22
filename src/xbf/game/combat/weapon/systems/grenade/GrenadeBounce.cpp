@@ -71,12 +71,12 @@ bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hi
     if (auto* incendiary = dynamic_cast<IncendiaryGrenadeHandler*>(handler.get())) {
         if (face == GrenadeBounceFace::Up) {
             incendiary->trigger();
-            return false; // original: no teleport / bounce; the grenade sticks
+            return false; // no teleport / bounce; the grenade sticks
         }
     }
 
     // block origin + faceLocation (the true hit point, already on the surface) + a small push off the face.
-    // PORT-FIX: positive faces no longer add a whole block (see BulletAnimation::spawnBulletHole).
+    // faceLocation: see BulletAnimation::spawnBulletHole.
     Vec3 blockOrigin = math::v3(hit.block.x, hit.block.y, hit.block.z);
     Vec3 position    = math::add(math::add(blockOrigin, hit.faceLocation), getGrenadeTeleportOffset(face));
     teleport(projectile, position);

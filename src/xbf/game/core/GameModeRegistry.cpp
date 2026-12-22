@@ -12,7 +12,6 @@ public:
     [[nodiscard]] GameModeEnum modeId() const override { return GameModeEnum::BombPlant; }
     std::unique_ptr<IPhaseHandler> createIdlePhase() override { return nullptr; }
     std::unique_ptr<IPhaseHandler> createForceStartPhase() override { return nullptr; }
-    std::vector<TaskId>            setupModeTasks() override { return {}; }
 };
 } // namespace
 

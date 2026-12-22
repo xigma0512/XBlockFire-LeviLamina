@@ -6,7 +6,7 @@
 
 namespace xbf::game {
 
-// modules/core/GameModeEnum.ts (order = command enum order: BombPlant, Deathmatch).
+// In the order of the command enum
 enum class GameModeEnum { BombPlant, Deathmatch };
 
 inline constexpr std::array<GameModeEnum, 2> kAllGameModes = {GameModeEnum::BombPlant, GameModeEnum::Deathmatch};

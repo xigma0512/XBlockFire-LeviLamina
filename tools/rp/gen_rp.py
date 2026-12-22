@@ -154,10 +154,17 @@ def pips(name, x, start_pos, color):
 ATTACKER = char_is(POS["side"], "G")
 DEFENDER = char_is(POS["side"], "H")
 
-notify = label("", [0, 38], WHITE, 1.0)
-notify["text"] = "#text"
+# The box is as big as its text and only there while there is one. Not the smooth font (Chinese characters sit too high in
+# it, see the kill feed); a line of the default font has its free row at the bottom, hence the offset. The messages are not
+# bold either, so that the drawn width cannot differ from the measured one.
+notify = label("#text", [0, 1], WHITE, 1.5, font="default")
 notify["size"] = ["default", "default"]
+notify["anchor_from"] = notify["anchor_to"] = "center"
 bind(notify, text=REST)
+notify_box = image("textures/ui/Black", ["100%c + 20px", "100%c + 8px"], [0, 38], alpha=0.6, visible=f"(not ({REST} = ''))", layer=31)
+notify_box["controls"] = [{"text": notify}]
+# or the text would be see-through as well
+notify["locked_alpha"] = 1.0
 
 TOP_BAR = {
     "type": "panel",
@@ -187,7 +194,7 @@ TOP_BAR = {
         {"enemy_side_attacker": label("進攻方", [92, 6], RED, 0.9, visible=DEFENDER)},
         pips("enemy_pips", 49, POS["rpips"], RED),
         # notifications (round result, etc.) under the bar
-        {"notify": notify},
+        {"notify": notify_box},
     ],
 }
 bind(TOP_BAR, visible=IS_BAR)
@@ -398,23 +405,59 @@ old_boss = '''    "size": [ 182, 20 ],
         }
       }
     ],'''
+FEED_LINES = 4  # KillFeed.cpp MAX_LINES
+FEED_COLORS = {"kill": [0.10, 0.62, 0.22], "death": [0.80, 0.12, 0.12]}
+FEED_NAME = {"binding_name": "#bossName", "binding_type": "collection", "binding_collection_name": "boss_bars"}
+
+
+def feed_marker(kind, count, index):
+    """Hidden in the text when line `index` of `count` is a kill or the death of the viewer (KillFeed.cpp marker)."""
+    return f"§{'2' if kind == 'death' else '1'}§{count}§{index}§r"
+
+
+def feed_highlight(kind, count, index):
+    return {"type": "image", "texture": WHITE_TEX, "color": FEED_COLORS[kind], "size": ["100%", "100%"], "keep_ratio": False,
+            "locked_alpha": 0.55, "layer": 1, "bindings": [FEED_NAME, {
+                "binding_type": "view", "target_property_name": "#visible",
+                "source_property_name": f"(not ((#bossName - '{feed_marker(kind, count, index)}') = #bossName))"}]}
+
+
+# One set of rows for every number of lines: a row is that part of the text's height, so it fits whatever a line measures.
+FEED_ROWS = [{f"rows_{count}": {
+    "type": "stack_panel", "orientation": "vertical", "size": ["100%", "100% - 4px"], "controls": [
+        {f"row_{index}": {"type": "panel", "size": ["100%", f"{100 / count:.4g}%"], "controls": [
+            {kind: feed_highlight(kind, count, index)} for kind in FEED_COLORS]}}
+        for index in range(count)]}} for count in range(1, FEED_LINES + 1)]
+
 new_boss = '''    "size": [ 240, 44 ],
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "controls": [
       {
         "xbf_kill_feed": {
-          "type": "image",
-          "texture": "textures/ui/Black",
-          "alpha": 0.5,
-          "size": [ "100%c + 8px", "100%c + 4px" ],
+          "type": "panel",
+          "size": [ "100%cm", "100%cm" ],
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "layer": 31,
           "controls": [
             {
+              "background": {
+                "type": "image",
+                "texture": "textures/ui/Black",
+                "alpha": 0.5,
+                "size": [ "100%sm + 8px", "100%sm + 4px" ],
+                "anchor_from": "top_right",
+                "anchor_to": "top_right",
+                "controls": ''' + json.dumps(FEED_ROWS, ensure_ascii=False) + '''
+              }
+            },
+            {
               "lines": {
                 "type": "label",
+                "anchor_from": "top_right",
+                "anchor_to": "top_right",
+                "offset": [ -4, 2 ],
                 "text": "#bossName",
                 "color": [ 1, 1, 1 ],
                 "locked_alpha": 1.0,
@@ -422,7 +465,7 @@ new_boss = '''    "size": [ 240, 44 ],
                 "shadow": true,
                 "localize": false,
                 "text_alignment": "right",
-                "layer": 1,
+                "layer": 3,
                 "bindings": [
                   {
                     "binding_name": "#bossName",
@@ -585,8 +628,6 @@ tex_dir.mkdir(parents=True, exist_ok=True)
 Image.new("RGBA", (64, 64), (60, 235, 90, 150)).save(tex_dir / "ally.png")
 Image.new("RGBA", (64, 64), (70, 255, 100, 255)).save(tex_dir / "ally_outline.png")
 Image.new("RGBA", (32, 32), (255, 140, 30, 255)).save(tex_dir / "c4.png")
-for old in ("defender.png", "attacker.png"):
-    (tex_dir / old).unlink(missing_ok=True)
 
 # player.entity.json = vanilla 26.60 + the x-ray / outline additions
 player = json.loads((SCRATCH / "vp2660.json").read_text(encoding="utf-8"))
@@ -614,6 +655,12 @@ GUNS = {  # id: (mode, fire rate in 50 ms)   mode: auto | semi | release
     "ump45": ("auto", 3), "skorpion": ("auto", 2), "m249": ("auto", 2.2),
     "usp_s": ("server", 4), "mdr": ("server", 10), "sawed_off": ("server", 8), "ssg08": ("release", 24),
 }
+
+
+def holding(*guns):
+    return "query.is_item_name_any('slot.weapon.mainhand', 0, " + ", ".join(f"'xblockfire:{g}'" for g in guns) + ")"
+
+
 desc.setdefault("sound_effects", {})
 for g in GUNS:
     desc["sound_effects"][f"xbf_fire_{g}"] = f"xblockfire.fire.{g}"
@@ -631,6 +678,29 @@ KNIFE_PERIOD = 0.5  # WeaponSettings knife.attacksPerSecond default
 desc["animations"]["xbf_knife_swing_controller"] = "controller.animation.xbf.knife_swing"
 desc["animations"]["xbf_knife_swing"] = "animation.xbf.knife_swing"
 desc["scripts"]["animate"].append({"xbf_knife_swing_controller": "!variable.map_face_icon"})
+# Third person: both arms level while a gun is held, following the view up and down. The guns' tpp_hold poses lie along the
+# arm with the sights towards its front, so they need nothing. Last in the list, as it replaces the pose built before it.
+desc["animations"]["xbf_gun_hold_controller"] = "controller.animation.xbf.gun_hold"
+desc["animations"]["xbf_gun_hold"] = "animation.xbf.gun_hold"
+desc["scripts"]["animate"].append(
+    {"xbf_gun_hold_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"})
+desc["animations"]["xbf_gun_lowered"] = "animation.xbf.gun_lowered"
+# Every shot (player:shot_seq, GunAnimations.cpp) kicks the muzzle up by variable.xbf_kick degrees: up in 0.03 s, then back,
+# slower for the guns that kick more. The sizes are close to the first-person ones (FIRE in gen_gun_anim.py).
+KICKS = {13: ("awp", "ssg08", "sg200", "sawed_off"), 8: ("glock17", "deagle", "usp_s", "skorpion")}  # all others: 5
+kick_size = "5.0"
+for size, guns in KICKS.items():
+    kick_size = holding(*guns) + f" ? {size}.0 : ({kick_size})"
+desc["scripts"]["initialize"] += ["variable.xbf_shot_seen = -1.0;", "variable.xbf_shot_time = -10.0;", "variable.xbf_kick = 0.0;"]
+desc["scripts"]["pre_animation"] += [
+    "variable.xbf_shot_time = (variable.xbf_shot_seen >= 0.0 && query.property('player:shot_seq') != variable.xbf_shot_seen) "
+    "? query.life_time : variable.xbf_shot_time;",
+    "variable.xbf_shot_seen = query.property('player:shot_seq');",
+    "variable.xbf_shot_age = query.life_time - variable.xbf_shot_time;",
+    f"variable.xbf_kick_size = {kick_size};",
+    "variable.xbf_kick = variable.xbf_kick_size * (variable.xbf_shot_age < 0.03 ? math.max(variable.xbf_shot_age, 0.0) / 0.03 "
+    ": math.pow(math.clamp(1.0 - (variable.xbf_shot_age - 0.03) / (0.06 + 0.018 * variable.xbf_kick_size), 0.0, 1.0), 2.0));",
+]
 # Left click with the knife: no vanilla arm swing. variable.attack_time (written by the engine each frame) drives every
 # vanilla swing animation and the values derived from it below, so it is zeroed first while the knife is held.
 desc["scripts"]["pre_animation"].insert(0, "variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, "
@@ -668,7 +738,6 @@ dump(RP / "animation_controllers" / "xbf_predicted_fire.animation_controllers.js
         "controller.animation.xbf.predicted_fire": {"initial_state": "default", "states": states},
     },
 })
-(RP / "animations" / "xbf_fire_kick.animation.json").unlink(missing_ok=True)  # replaced by gen_gun_anim.py
 
 knife_use = ("query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') "
              "&& query.property('player:can_use_item') && query.property('player:item_raised')")
@@ -694,6 +763,47 @@ dump(RP / "animations" / "xbf_knife_swing.animation.json", {
             "animation_length": 0.25,
             "bones": {"rightArm": {"rotation": {
                 "0.0": [0, 0, 0], "0.05": [-40, 10, 15], "0.14": [25, -10, -15], "0.25": [0, 0, 0]}}},
+        },
+    },
+})
+
+gun_held = holding(*GUNS) + " && !query.is_sleeping && variable.swim_amount <= 0.0"
+reloading = "query.property('player:state.reload') == 'reloading'"
+dump(RP / "animation_controllers" / "xbf_gun_hold.animation_controllers.json", {
+    "format_version": "1.10.0",
+    "animation_controllers": {
+        "controller.animation.xbf.gun_hold": {"initial_state": "default", "states": {
+            "default": {"transitions": [{"hold": gun_held}], "blend_transition": 0.12},
+            "hold": {"animations": ["xbf_gun_hold"], "blend_transition": 0.15,
+                     "transitions": [{"default": f"!({gun_held})"}, {"lowered": reloading}]},
+            "lowered": {"animations": ["xbf_gun_lowered"], "blend_transition": 0.15,
+                        "transitions": [{"default": f"!({gun_held})"}, {"hold": f"!({reloading})"}]},
+        }},
+    },
+})
+# Like vanilla's crossbow_hold: "- this" takes back what walking, breathing and swinging did to the arm. Sneaking leans the
+# whole body forward by 28 degrees. The left hand reaches across to the gun.
+# A shot lifts the arms a little and turns the gun in the hand (rightItem) for the rest.
+arm_pitch = "-90.0 + query.target_x_rotation - query.is_sneaking * 28.0 - variable.xbf_kick * 0.35 - this"
+# Reloading: the gun points at the ground in front, whatever the view, and the left hand works on the magazine.
+lowered = "query.is_sneaking * -28.0 - this"
+dump(RP / "animations" / "xbf_gun_hold.animation.json", {
+    "format_version": "1.8.0",
+    "animations": {
+        "animation.xbf.gun_hold": {
+            "loop": True,
+            "bones": {
+                "rightArm": {"rotation": [arm_pitch, "query.target_y_rotation - this", "-this"]},
+                "leftArm": {"rotation": [arm_pitch, "40.0 + query.target_y_rotation - this", "-this"]},
+                "rightItem": {"rotation": ["-variable.xbf_kick * 0.65", 0, 0]},
+            },
+        },
+        "animation.xbf.gun_lowered": {
+            "loop": True,
+            "bones": {
+                "rightArm": {"rotation": [f"-38.0 + {lowered}", "-15.0 - this", "-this"]},
+                "leftArm": {"rotation": [f"-52.0 + 14.0 * math.sin(query.anim_time * 450.0) + {lowered}", "32.0 - this", "-this"]},
+            },
         },
     },
 })

@@ -6,7 +6,6 @@
 
 namespace xbf::game {
 
-// modules/core/gamephase/deathmatch/Idle.ts
 class DeathmatchIdlePhase final : public IPhaseHandler {
 public:
     static constexpr int COUNTDOWN_TIME = 20 * 20;

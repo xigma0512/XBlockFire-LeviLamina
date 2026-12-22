@@ -48,7 +48,7 @@ void addTeamScore(TeamEnum team) {
 void setWinner(TeamEnum team) { setVariable(WINNER, toString(team)); }
 
 TeamEnum getWinner() {
-    // `variable(WINNER) as TeamEnum` (undefined when the store was wiped): treat as Spectator (no winner).
+    // Unset when the store was wiped: Spectator (no winner).
     return parseTeam(variableString(WINNER)).value_or(TeamEnum::Spectator);
 }
 

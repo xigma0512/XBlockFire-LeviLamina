@@ -74,11 +74,12 @@ docs/                       文件
 
 | 腳本 | 產生的檔案 |
 |---|---|
-| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、SSG 08 的狙擊鏡）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火與揮刀的動畫控制器 |
+| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、SSG 08 的狙擊鏡）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火、揮刀與第三人稱持槍的動畫控制器 |
 | `gen_guns.py` | 新槍與 Deagle 的模型（手持與地上）、貼圖、圖示、手持姿勢與 attachable；原始模型與授權見 `tools/rp/source/README.md`。之後要再執行 `gen_gun_anim.py` |
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫：`animations/xbf_gun.animation.json`、`animation_controllers/xbf_gun_fpp…`、`attachables/gun/*.json`，並在 `models/entity/gun/*.geo.json` 加上外層骨架 |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖） |
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店與比賽結算頁面（`xbf_shop_*`） |
+| `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示） |
 | `gen_minimap.py` | `textures/ui/xbf_minimap/`（小地圖與標記的圖片，見下方） |
 | `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換；`gen_guns.py` 的槍除外），以及地上槍枝實體的模型清單 |
 | `gen_sounds.py` | 資源包的所有音效 `sounds/{gun,grenade,c4,game}/**/*.ogg`，由免費錄音剪輯與合成；需要 numpy 與 ffmpeg，錄音不在儲存庫中，來源與授權見 `tools/rp/source/README.md` |
@@ -90,6 +91,7 @@ python tools/rp/gen_guns.py
 python tools/rp/gen_gun_anim.py
 python tools/rp/gen_item_models.py
 python tools/rp/gen_shop_form.py
+python tools/rp/gen_glyphs.py
 python tools/rp/gen_dropped_gun.py packs/resource_pack
 python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效時需要；可再加上名稱篩選，例如 gun/fire
 ```
@@ -187,7 +189,3 @@ type(scope): 中文描述
 ```
 
 `type` 使用 `feat`、`fix`、`refactor`、`perf`、`docs` 等。
-
-## 移植資料
-
-本專案是從 Script API 版本（`scripts_addon`）移植而來。移植原則、API 對照、檔案對照與原版規格都放在 [`docs/porting/`](porting/README.md)，屬於歷史資料，現況以程式碼為準。

@@ -13,8 +13,6 @@ std::optional<bool> isAlive(Player const& player) {
 
 void setAlive(Player const& player, bool alive) { setDynamic(idOf(player), kIsAlive, DynamicValue{alive}); }
 
-bool isHoldingGun(Player const& player) { return getDynamicBool(idOf(player), kIsHoldingGun, false); }
-
 std::optional<std::string> itemUuid(ItemStack const& item) { return getItemData(item, kItemUuid); }
 
 void setItemUuid(ItemStack& item, std::string const& uuid) { setItemData(item, kItemUuid, uuid); }

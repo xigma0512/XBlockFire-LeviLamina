@@ -7,7 +7,6 @@
 
 namespace xbf::game {
 
-// modules/core/gamephase/deathmatch/Gameover.ts
 class DeathmatchGameOverPhase final : public IPhaseHandler {
 public:
     [[nodiscard]] std::string_view phaseId() const override { return DeathmatchPhaseEnum::Gameover; }

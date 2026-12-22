@@ -87,10 +87,10 @@ std::optional<CommandResult> adminSelectTeam(std::vector<Player*> const& players
 
 } // namespace xbf::game::RoomCommand
 
-// ---- command parameter enums: registered under the original enum names ---------------------------------------
+// ---- command parameter enums --------------------------------------------------------------------------------
 namespace xbf::game::RoomCommand {
-// PORT-FIX: LL registers enum values in snake_case ("BombPlant" -> "bomb_plant"). "Bombplant" registers as
-// "bombplant", and BDS matches enum values case-insensitively, so the original "BombPlant" input keeps working.
+// LL registers enum values in snake_case ("BombPlant" -> "bomb_plant"). "Bombplant" registers as "bombplant", and BDS
+// matches enum values case-insensitively, so "BombPlant" works as input.
 enum class GameModeParam { Bombplant, Deathmatch };
 enum class TeamParam { Attacker, Defender, Spectator, Auto };
 } // namespace xbf::game::RoomCommand
@@ -147,8 +147,6 @@ void registerCommands() {
 
     auto& registrar = ll::command::CommandRegistrar::getInstance(false);
 
-    // PORT-FIX: names are registered with the same dotted, namespaced form as the original
-    // ("xblockfire:setting.gamemode"); if the engine rejects a '.', rename here only.
     {
         auto& cmd = registrar.getOrCreateCommand(
             "xblockfire:setting.gamemode",

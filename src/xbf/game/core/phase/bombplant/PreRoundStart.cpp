@@ -75,7 +75,6 @@ void teleportPlayers() {
         case TeamEnum::Defender: spawns = &gameMap.positions.spawns.Defender; break;
         case TeamEnum::Spectator: spawns = &gameMap.positions.spawns.Spectator; break;
         }
-        // PORT-FIX: the original crashes on an empty spawn list (modulo by zero / undefined position).
         if (!spawns || spawns->empty()) continue;
 
         int  idx        = nextSpawnIndex[(int)team]++ % (int)spawns->size();

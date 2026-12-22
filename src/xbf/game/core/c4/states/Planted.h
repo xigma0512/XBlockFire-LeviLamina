@@ -10,7 +10,6 @@
 
 namespace xbf::game {
 
-// modules/core/c4state/states/Planted.ts
 class C4PlantedState : public IC4StateHandler {
 public:
     // `position` = DimensionLocation (dimension id + location).

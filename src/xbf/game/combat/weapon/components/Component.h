@@ -2,7 +2,6 @@
 
 namespace xbf::game {
 
-// components/Component.ts: component ids (the keys of `ComponentTypes`).
 enum class ComponentId {
     Gun,
     GunFire,
@@ -14,7 +13,6 @@ enum class ComponentId {
     GunRaise,
     Item,
     ItemWeight,
-    Entity,
     ProjectileRebound,
     Grenade,
 };

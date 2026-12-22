@@ -46,8 +46,7 @@ void init() {
     gHandler = std::make_shared<C4IdleState>();
     auto initial = gHandler;
     scheduler().run([initial] {
-        // PORT-FIX: the original called the *current* handler's on_entry here, which entered a replaced-in-the-
-        // meantime state twice. Only enter the initial state if it is still the active one.
+        // It may have been replaced in the meantime; that state has already been entered.
         if (gHandler == initial) initial->on_entry();
     });
     startRunning();

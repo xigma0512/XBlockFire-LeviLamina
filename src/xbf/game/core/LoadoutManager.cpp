@@ -93,7 +93,7 @@ xbf::SubscriptionId gLeaveSub = 0;
 
 } // namespace
 
-ItemStack createProductItem(ItemShopProduct const& product) {
+ItemStack createProductItem(ShopProduct const& product) {
     if (product.itemActor) {
         auto actor = product.itemActor();
         if (actor) {
@@ -186,7 +186,7 @@ void clearThrowables(Player& player) {
     applyHotbar(player);
 }
 
-ItemShopProduct const* requireItemProduct(std::string const& productId, ShopCategoryId category) {
+ShopProduct const* requireItemProduct(std::string const& productId, ShopCategoryId category) {
     auto const* product = ShopCatalogLookup::getProduct(productId);
     if (!product || product->category != category) return nullptr;
     return product;

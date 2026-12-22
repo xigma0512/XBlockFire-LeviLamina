@@ -31,7 +31,7 @@ void GrenadeHandler::execute() {
         scheduler().runTimeout(
             [id] {
                 GrenadeSystem::removeHandler(id);
-                // PORT-FIX: the entity may already be gone (BP timer despawn); remove only when still valid.
+                // The entity may already be gone (BP timer despawn); remove only when still valid.
                 if (auto* actor = findActor(id); actor && isValid(actor)) removeEntity(*actor);
             },
             3
@@ -48,7 +48,7 @@ void GrenadeHandler::startFuse() {
     ActorId    id    = entityId();
     scheduler().runTimeout(
         [id] {
-            // PORT-FIX: handlers of removed entities are dropped by GrenadeSystem, so a stale fuse is a no-op.
+            // Handlers of removed entities are dropped by GrenadeSystem, so a stale fuse is a no-op.
             if (auto handler = GrenadeSystem::getHandler(id)) handler->execute();
         },
         delay

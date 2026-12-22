@@ -10,6 +10,7 @@
 #include <string>
 
 class Actor;
+class Vec2;
 class Player;
 
 namespace xbf::events {
@@ -29,6 +30,10 @@ struct PlayerChat {
     bool               cancel = false;
 };
 Signal<PlayerChat&>& playerChat();
+
+// A PlayerAuthInputPacket has arrived: where the client looks (pitch, yaw), once per client tick. The level applies it on
+// its next tick.
+Signal<Player&, Vec2 const&>& authInput();
 
 // afterEvents.itemReleaseUse / itemStopUse / itemCompleteUse (charged/food-style items).
 // Order on release: itemReleaseUse -> itemStopUse. On completion: itemCompleteUse -> itemStopUse.
@@ -88,11 +93,6 @@ void runAfterPacket(std::function<void()> fn);
 // handler may change its stack or remove it itself).
 using PlayerPickUpHandler = std::function<bool(Player& player, Actor& itemEntity)>;
 void setPlayerPickUpHandler(PlayerPickUpHandler handler);
-
-// A player hits another actor with the left button. `hitPos` is the point the client saw itself hit. Return true to end it
-// here: no damage, no playerAttack().
-using ActorHitHandler = std::function<bool(Player& player, Actor& target, Vec3 const& hitPos)>;
-void setActorHitHandler(ActorHitHandler handler);
 
 // Runs `fn` on the thread that ticks the level and returns when it is done. LeviLamina disables mods on another thread
 // while the level may still be ticking.

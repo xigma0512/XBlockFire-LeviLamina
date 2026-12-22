@@ -35,11 +35,6 @@ std::unique_ptr<IPhaseHandler> DeathmatchMode::createForceStartPhase() {
     return std::make_unique<DeathmatchPreStartPhase>();
 }
 
-std::vector<TaskId> DeathmatchMode::setupModeTasks() {
-    // The original AlliesMarker loop was removed (teammates are shown by xbf::xray).
-    return {};
-}
-
 void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker) {
     xbf::clearInventory(deadPlayer);
     xbf::setGameMode(deadPlayer, xbf::GameMode::Spectator);

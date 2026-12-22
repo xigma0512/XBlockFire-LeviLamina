@@ -32,7 +32,7 @@ void                      setRotation(Actor& actor, Vec2 const& rot);
 void                      setVelocity(Actor& actor, Vec3 const& v);
 [[nodiscard]] bool        isSneaking(Actor const& actor);
 [[nodiscard]] bool        isOnGround(Actor const& actor);
-// Script semantics: teleport to location keeping dimension (rotation unchanged unless given).
+// Keeps the dimension; the rotation is unchanged unless given.
 void teleport(Actor& actor, Vec3 const& pos);
 void teleport(Actor& actor, Vec3 const& pos, Vec2 const& rot);
 
@@ -72,7 +72,6 @@ bool setProperty(Actor& actor, std::string const& name, PropertyValue const& val
 using DynamicValue = std::variant<bool, double, std::string>;
 void                        setDynamic(ActorId id, std::string const& key, std::optional<DynamicValue> value);
 std::optional<DynamicValue> getDynamic(ActorId id, std::string const& key);
-bool                        getDynamicBool(ActorId id, std::string const& key, bool fallback = false);
 void                        clearDynamic(ActorId id);
 
 // ---- health / damage ---------------------------------------------------------

@@ -13,7 +13,6 @@
 
 namespace xbf::game {
 
-// ui/form/common/TabbedActionForm.ts
 //
 // The resource pack's server_form.json recognises two string markers: the form title starts with TITLE_MARKER and
 // every tab-switch button starts with CATEGORY_MARKER (followed by one space and the tab label). They must stay
@@ -89,7 +88,7 @@ private:
         std::string const&                      selectedTabId,
         Callback                                callback
     ) {
-        if (self->mTabs.empty()) { // PORT-FIX: the original dereferences undefined here.
+        if (self->mTabs.empty()) {
             Result r;
             r.canceled = true;
             callback(player, r);

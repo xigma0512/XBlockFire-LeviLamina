@@ -22,22 +22,4 @@ XBF_GUN_CLONE(USPS)
 
 #undef XBF_GUN_CLONE
 
-std::shared_ptr<ItemActor> createGunActorById(std::string const& id) {
-    if (id == "ak47") return createGunActor<AK47>();
-    if (id == "awp") return createGunActor<AWP>();
-    if (id == "deagle") return createGunActor<Deagle>();
-    if (id == "glock17") return createGunActor<Glock17>();
-    if (id == "m4a4") return createGunActor<M4A4>();
-    if (id == "p90") return createGunActor<P90>();
-    if (id == "sg200") return createGunActor<SG200>();
-    if (id == "ump45") return createGunActor<UMP45>();
-    if (id == "skorpion") return createGunActor<Skorpion>();
-    if (id == "mdr") return createGunActor<MDR>();
-    if (id == "m249") return createGunActor<M249>();
-    if (id == "ssg08") return createGunActor<SSG08>();
-    if (id == "sawed_off") return createGunActor<SawedOff>();
-    if (id == "usp_s") return createGunActor<USPS>();
-    return nullptr;
-}
-
 } // namespace xbf::game

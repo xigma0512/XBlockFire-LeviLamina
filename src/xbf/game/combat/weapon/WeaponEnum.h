@@ -2,7 +2,6 @@
 
 namespace xbf::game {
 
-// modules/combat/weapon/WeaponEnum.ts (the first values match the TS const enums).
 enum class FireModeEnum : int {
     FullyAuto = 0, // 'Fully-Auto'
     SemiAuto  = 1, // 'Semi-Auto'

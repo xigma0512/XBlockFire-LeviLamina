@@ -7,8 +7,7 @@
 
 namespace xbf::game {
 
-// actors/ActorTypeTables.ts `GrenadeActorTable`: grenade type -> actor class. Creates the actor and registers it
-// with the ActorManager (done by the EntityActor constructor in the original).
+// Creates the actor of the grenade type and registers it with the ActorManager.
 std::shared_ptr<GrenadeEntityActor> createGrenadeActor(GrenadeTypeEnum type, ActorId entityId, int throwingType);
 
 } // namespace xbf::game

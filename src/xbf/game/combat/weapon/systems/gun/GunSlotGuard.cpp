@@ -3,7 +3,6 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
-#include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 

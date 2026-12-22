@@ -3,6 +3,24 @@
     "sound_definitions": {
 
         // game
+        "xblockfire.kill": {
+            "sounds": [
+                {
+                    "name": "sounds/game/kill",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.kill_headshot": {
+            "sounds": [
+                {
+                    "name": "sounds/game/kill_headshot",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
         "xblockfire.30_sec_left": {
             "sounds": [
                 {

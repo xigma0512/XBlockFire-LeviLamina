@@ -29,7 +29,7 @@ std::optional<BlockHit> getBlockFromRay(int dimId, Vec3 const& origin, Vec3 cons
         origin,
         end,
         options.includeLiquidBlocks,
-        options.includePassableBlocks ? ShapeType::Outline : ShapeType::Collision,
+        ShapeType::Collision,
         (int)std::ceil(options.maxDistance) + 1,
         false,
         false,

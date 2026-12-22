@@ -8,7 +8,7 @@
 
 namespace xbf::game::prop {
 
-// utils/Property.ts: typed wrappers over the platform layer. Names must match the entity JSON / dynamic keys.
+// Typed wrappers over the platform layer. Names must match the entity JSON / dynamic keys.
 inline constexpr const char* kItemUuid       = "item:uuid";
 inline constexpr const char* kIsAlive        = "player:is_alive";
 inline constexpr const char* kIsHoldingGun   = "player:is_holding_gun";
@@ -21,10 +21,9 @@ inline constexpr const char* kItemRaised     = "player:item_raised"; // see Item
 inline constexpr const char* kGrenadeThrowingType = "grenade:throwing_type";
 inline constexpr const char* kGrenadeType    = "grenade:type";
 
-// ---- entity dynamic properties ('player:is_alive' ...). Unset => std::nullopt (JS `undefined`). ----
+// ---- entity dynamic properties ('player:is_alive' ...). Unset => std::nullopt. ----
 std::optional<bool> isAlive(Player const& player);
 void                setAlive(Player const& player, bool alive);
-bool                isHoldingGun(Player const& player); // falsy when unset
 
 // 'item:uuid' lives on the ItemStack.
 std::optional<std::string> itemUuid(ItemStack const& item);

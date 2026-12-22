@@ -5,7 +5,6 @@
 
 namespace xbf::game {
 
-// actors/item/GunActor.ts
 class GunActor : public ItemActor {
 protected:
     explicit GunActor(GunConfigType const& config);
