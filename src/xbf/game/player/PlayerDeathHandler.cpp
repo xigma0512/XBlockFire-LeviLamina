@@ -70,14 +70,14 @@ std::string weaponName(std::string const& weapon) {
 }
 
 // "attacker kills victim (weapon skull)"; the skull marks a headshot
-void pushKillFeed(Player& deadPlayer, Player& attacker, PlayerDiedEvent const& ev) {
+void pushKillFeed(Player& deadPlayer, Player& attacker, bool enemyKill, PlayerDiedEvent const& ev) {
     auto line = &attacker == &deadPlayer ? L::translate("killfeed.suicide", coloredName(deadPlayer))
                                          : L::translate("killfeed.kill", coloredName(attacker), coloredName(deadPlayer));
     if (!ev.weapon.empty()) {
         auto headshot = ev.headshot ? cat(" ", FC::White, HEADSHOT_ICON, FC::Gray) : std::string();
         line += cat(" ", FC::Gray, "(", weaponName(ev.weapon), headshot, ")");
     }
-    KillFeed::push(line, idOf(deadPlayer), idOf(attacker));
+    KillFeed::push(line, idOf(deadPlayer), enemyKill ? std::optional(idOf(attacker)) : std::nullopt);
 }
 
 // "victim (C4 explosion)": nobody is credited with the kills of the C4
@@ -112,14 +112,14 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     setVariable(deadName + ".deaths", variableNumber(deadName + ".deaths", 0) + 1);
 
     // Grenade fire / explosions hit everyone (bullets skip the shooter and teammates), so the credited thrower can
-    // be the dead player or a teammate: listed in the feed like any other, but without the kill and death sounds,
-    // and it does not count as a kill.
+    // be the dead player or a teammate: listed in the feed, but not highlighted for the thrower, without the
+    // kill and death sounds, and it does not count as a kill.
     bool friendly = attacker && MemberManager::includePlayer(*attacker)
                  && (attacker == deadPlayer
                      || MemberManager::getPlayerTeam(*attacker) == MemberManager::getPlayerTeam(*deadPlayer));
     bool enemyKill = attacker && !friendly && attacker != deadPlayer;
     MatchStats::onDeath(*deadPlayer, enemyKill ? attacker : nullptr, ev.headshot);
-    if (friendly || enemyKill) pushKillFeed(*deadPlayer, *attacker, ev);
+    if (friendly || enemyKill) pushKillFeed(*deadPlayer, *attacker, enemyKill, ev);
     else if (ev.weapon == "c4") pushC4Death(*deadPlayer);
     if (enemyKill) {
         playKillSounds(*deadPlayer, *attacker, ev.headshot);
