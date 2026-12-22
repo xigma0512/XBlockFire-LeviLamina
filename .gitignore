@@ -13,6 +13,7 @@ compile_commands.json
 
 # Compiled
 *.obj
+!tools/rp/source/**/*.obj
 *.pdb
 *.dll
 *.lib
