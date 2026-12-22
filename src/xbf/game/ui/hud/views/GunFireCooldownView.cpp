@@ -6,7 +6,7 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/combat/weapon/WeaponEnum.h"
+#include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/util/Lifetime.h"
 

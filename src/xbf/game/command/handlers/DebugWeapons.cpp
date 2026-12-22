@@ -2,10 +2,9 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Items.h"
-#include "xbf/api/Output.h"
-#include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
+#include "xbf/game/combat/weapon/systems/gun/GunReloadSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/phase/PhaseManager.h"
@@ -43,10 +42,7 @@ void stopUsingGun(Player& player) {
     PlayerId id = idOf(player);
     gunRuntimeState().stopFiring(id);
     gunRuntimeState().clearPendingReleaseFire(id);
-    if (auto session = gunRuntimeState().cancelReload(id)) {
-        if (session->reloadSound) stopSound(player, *session->reloadSound);
-        prop::setNative(player, prop::kStateReload, std::string(GunReloadState::Fail));
-    }
+    GunReloadSystem::cancel(player);
 }
 
 void emptySlot(ItemStack& slot) {
@@ -64,7 +60,7 @@ ShopProduct const* findWeapon(std::string const& productId) {
 // Is this one of the items give() hands out for that slot (not something the player put there)?
 bool holdsProduct(ItemStack const& item, ShopProduct const& product) {
     if (isEmpty(item)) return false;
-    if (auto actor = ActorManager::getActor(item)) return actor->typeId == product.productId;
+    if (auto actor = ActorManager::getActor(item)) return actor->config.id == product.productId;
     return !product.itemStackTypeId.empty() && typeOf(item) == product.itemStackTypeId;
 }
 

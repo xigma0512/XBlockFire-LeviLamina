@@ -7,7 +7,6 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchThrowableRestock.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
-#include "xbf/game/util/ItemStackFactory.h"
 
 namespace xbf::game::DeathmatchLoadout {
 
@@ -36,8 +35,8 @@ void apply(Player& player) {
 
 void applyMeleeItem(Player& player) {
     auto hotbar     = HotbarManager::getPlayerHotbar(player);
-    hotbar.items[2] = ItemStackFactory::create(
-        ItemStackInfo{.type = DeathmatchConfig::MELEE_ITEM_ID, .lockMode = ItemLockMode::LockInSlot}
+    hotbar.items[2] = makeItem(
+        ItemSpec{.type = DeathmatchConfig::MELEE_ITEM_ID, .lockMode = ItemLockMode::LockInSlot}
     );
     HotbarManager::sendHotbar(player, hotbar);
 }
@@ -52,8 +51,8 @@ void restockThrowables(Player& player) {
     for (auto const* product : restocks) {
         if (product->itemStackTypeId.empty()) continue;
 
-        hotbar.items[product->slot] = ItemStackFactory::create(
-            ItemStackInfo{.type = product->itemStackTypeId, .amount = 1, .lockMode = ItemLockMode::LockInSlot}
+        hotbar.items[product->slot] = makeItem(
+            ItemSpec{.type = product->itemStackTypeId, .amount = 1, .lockMode = ItemLockMode::LockInSlot}
         );
     }
 
@@ -62,8 +61,8 @@ void restockThrowables(Player& player) {
 
 void applyShopItem(Player& player) {
     auto hotbar     = HotbarManager::getPlayerHotbar(player);
-    hotbar.items[8] = ItemStackFactory::create(
-        ItemStackInfo{.type = DeathmatchConfig::SHOP_ITEM_ID, .lockMode = ItemLockMode::LockInSlot}
+    hotbar.items[8] = makeItem(
+        ItemSpec{.type = DeathmatchConfig::SHOP_ITEM_ID, .lockMode = ItemLockMode::LockInSlot}
     );
     HotbarManager::sendHotbar(player, hotbar);
 }

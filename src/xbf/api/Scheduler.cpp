@@ -40,8 +40,9 @@ void Scheduler::tick() {
         if (it == mTasks.end()) continue; // cancelled by an earlier task this tick
         if (it->second.period > 0) {
             it->second.nextTick = mTick + static_cast<std::uint64_t>(it->second.period);
-            auto fn             = it->second.fn; // copy: the task may cancel itself
+            auto fn             = std::move(it->second.fn); // the task may cancel itself
             fn();
+            if (it = mTasks.find(id); it != mTasks.end()) it->second.fn = std::move(fn);
         } else {
             auto fn = std::move(it->second.fn);
             mTasks.erase(it);

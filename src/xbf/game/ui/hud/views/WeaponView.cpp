@@ -5,7 +5,6 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
-#include "xbf/game/combat/weapon/components/gun/GunMagazineComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/GunReloadSystem.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
@@ -30,15 +29,11 @@ void WeaponView::updateActionbar() {
         auto const* item = getPlayerHandItem(*player);
         if (!item) continue;
 
-        auto itemActor = ActorManager::getActor(*item);
-        if (!itemActor) continue;
+        auto gun = ActorManager::getActor(*item);
+        if (!gun) continue;
 
-        auto* magazineComp = itemActor->getComponent<GunMagazineComponent>();
-        if (!magazineComp) continue;
-
-        std::string storageAmmoText =
-            GunReloadSystem::hasInfiniteSpareAmmo() ? "∞" : std::to_string(magazineComp->storageAmmo);
-        std::string ammoText = std::to_string(magazineComp->ammo) + "/" + storageAmmoText;
+        std::string storageAmmoText = GunReloadSystem::hasInfiniteSpareAmmo() ? "∞" : std::to_string(gun->storageAmmo);
+        std::string ammoText        = std::to_string(gun->ammo) + "/" + storageAmmoText;
         auto        invText  = InvincibilitySystem::getInvincibilityText(*player);
 
         std::string finalText;

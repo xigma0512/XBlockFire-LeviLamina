@@ -2,9 +2,8 @@
 
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
-#include "xbf/game/combat/CombatHooks.h"
+#include "xbf/game/combat/weapon/GunActor.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
-#include "xbf/game/util/ItemStackFactory.h"
 
 #include "ll/api/io/Logger.h"
 
@@ -94,27 +93,17 @@ xbf::SubscriptionId gLeaveSub = 0;
 } // namespace
 
 ItemStack createProductItem(ShopProduct const& product) {
-    if (product.itemActor) {
-        auto actor = product.itemActor();
-        if (actor) {
-            ItemStack item = actor->item;
-            if (lockModeOf(item) == ItemLockMode::None) setLockMode(item, ItemLockMode::LockInSlot);
-            return item;
-        }
-    }
-
-    return ItemStackFactory::create(ItemStackInfo{.type = product.itemStackTypeId, .lockMode = ItemLockMode::LockInSlot});
+    if (product.isGun()) return createGunActor(product.productId)->item;
+    return makeItem(ItemSpec{.type = product.itemStackTypeId, .lockMode = ItemLockMode::LockInSlot});
 }
 
 void init() {
     gLeaveSub = events::playerLeave().subscribe([](Player& player) { remove(idOf(player)); });
-    combatHooks().applyArmorReduction = [](Player& player, int damage) { return applyArmorReduction(player, damage); };
 }
 
 void shutdown() {
     if (gLeaveSub) events::playerLeave().unsubscribe(gLeaveSub);
     gLeaveSub = 0;
-    combatHooks().applyArmorReduction = nullptr;
     loadouts().clear();
 }
 

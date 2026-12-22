@@ -10,7 +10,6 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
 #include "xbf/game/ui/media/Sound.h"
-#include "xbf/game/util/ItemStackFactory.h"
 #include "xbf/game/util/Property.h"
 
 #include "mc/world/actor/player/Player.h"
@@ -67,8 +66,8 @@ void playRoundResultSounds(TeamEnum winner) {
 void giveDefusers() {
     for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Defender})) {
         auto hotbar     = HotbarManager::getPlayerHotbar(*player);
-        hotbar.items[3] = ItemStackFactory::create(
-            ItemStackInfo{.type = "xblockfire:defuser", .lockMode = ItemLockMode::LockInSlot}
+        hotbar.items[3] = makeItem(
+            ItemSpec{.type = "xblockfire:defuser", .lockMode = ItemLockMode::LockInSlot}
         );
         HotbarManager::sendHotbar(*player, hotbar);
     }
@@ -89,7 +88,7 @@ void returnPlayersToLobby() {
         prop::setAlive(*player, false);
         prop::setNative(*player, prop::kCanUseItem, false);
     }
-    ActorManager::clearItemActors(); // nobody holds a gun of the match any more
+    ActorManager::clear(); // nobody holds a gun of the match any more
 }
 
 } // namespace xbf::game::PhaseHelpers

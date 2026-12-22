@@ -12,7 +12,6 @@ class Player;
 
 namespace xbf {
 
-// Mirrors utils/ItemStackFactory.new(): {typeId, amount, nametag, lore, keepOnDeath, lockMode}.
 struct ItemSpec {
     std::string                type;
     int                        amount = 1;

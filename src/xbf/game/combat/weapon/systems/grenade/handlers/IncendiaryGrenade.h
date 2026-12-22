@@ -8,9 +8,8 @@ class IncendiaryGrenadeHandler : public GrenadeHandler {
 public:
     using GrenadeHandler::GrenadeHandler;
 
-    // No fuse: only triggered by GrenadeBounce on an Up-face hit.
-    void startFuse() override {}
-    void trigger();
+    // Burns where it lands; it has no fuse.
+    bool onLanded() override;
 
 private:
     bool mHasTriggered = false;

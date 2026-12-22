@@ -13,7 +13,6 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
-#include "xbf/game/util/ItemStackFactory.h"
 #include "xbf/game/util/Property.h"
 
 #include "ll/api/io/Logger.h"
@@ -48,12 +47,6 @@ struct Ground {
 std::unordered_map<ActorId, Ground> gGround;
 SubscriptionId                      gAttackSub = 0;
 
-bool isPlaying(Player& player) {
-    if (!MemberManager::includePlayer(player) || !prop::isAlive(player).value_or(false)) return false;
-    auto team = MemberManager::getPlayerTeam(player);
-    return team == TeamEnum::Attacker || team == TeamEnum::Defender;
-}
-
 void forget(ActorId id, bool removeActor) {
     auto it = gGround.find(id);
     if (it == gGround.end()) return;
@@ -74,7 +67,7 @@ bool dropGun(ItemStack const& gunItem, Vec3 const& pos, float yaw) {
     if (!actor) return false;
     int index = 0;
     for (int i = 0; i < (int)kGunOrder.size(); ++i)
-        if (kGunOrder[i] == actor->typeId) index = i + 1;
+        if (kGunOrder[i] == actor->config.id) index = i + 1;
     if (index == 0) return false;
 
     Actor* entity = spawnEntity(0, kGunEntity, pos);
@@ -107,7 +100,7 @@ int throwableRoom(Player& player, ShopProduct const& product) {
 void tryPickupGun(Player& player, ActorId entityId) {
     auto it = gGround.find(entityId);
     if (it == gGround.end() || !it->second.gun) return;
-    if (!isPlaying(player)) return;
+    if (!MemberManager::isFighting(player)) return;
     // a reload in progress belongs to the gun in hand: finish or cancel it first
     if (prop::nativeString(player, prop::kStateReload) == GunReloadState::Reloading) return;
 
@@ -138,14 +131,14 @@ bool onPickUp(Player& player, Actor& entity) {
     if (!stack) return false;
     auto const* product = throwableProduct(typeOf(*stack));
     if (!product) return false; // not a throwable: vanilla behaviour
-    if (!isPlaying(player)) return true;
+    if (!MemberManager::isFighting(player)) return true;
 
     int take = std::min(throwableRoom(player, *product), amountOf(*stack));
     if (take <= 0) return true;
 
     auto hotbar = HotbarManager::getPlayerHotbar(player);
     int  have   = typeOf(hotbar.items[product->slot]) == product->itemStackTypeId ? amountOf(hotbar.items[product->slot]) : 0;
-    ItemStack item = ItemStackFactory::create(ItemStackInfo{.type = product->itemStackTypeId, .lockMode = ItemLockMode::LockInSlot});
+    ItemStack item = makeItem(ItemSpec{.type = product->itemStackTypeId, .lockMode = ItemLockMode::LockInSlot});
     setAmount(item, have + take);
     hotbar.items[product->slot] = std::move(item);
     HotbarManager::sendHotbar(player, hotbar);

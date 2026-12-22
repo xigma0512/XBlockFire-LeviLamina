@@ -12,7 +12,6 @@
 #include "xbf/game/ui/hotbar/Hotbar.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/util/FormatCode.h"
-#include "xbf/game/util/ItemStackFactory.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
 
@@ -22,8 +21,8 @@ namespace {
 void sendShopItem() {
     for (auto* player : MemberManager::getPlayers()) {
         auto hotbar     = HotbarManager::getPlayerHotbar(*player);
-        hotbar.items[8] = ItemStackFactory::create(
-            ItemStackInfo{.type = "minecraft:feather", .lockMode = ItemLockMode::LockInSlot}
+        hotbar.items[8] = makeItem(
+            ItemSpec{.type = "minecraft:feather", .lockMode = ItemLockMode::LockInSlot}
         );
         HotbarManager::sendHotbar(*player, hotbar);
     }

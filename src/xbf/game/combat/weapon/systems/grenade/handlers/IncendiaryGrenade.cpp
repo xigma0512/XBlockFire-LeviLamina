@@ -7,14 +7,14 @@
 
 namespace xbf::game {
 
-void IncendiaryGrenadeHandler::trigger() {
-    if (mHasTriggered) return;
+bool IncendiaryGrenadeHandler::onLanded() {
+    if (mHasTriggered) return true;
     mHasTriggered = true;
 
     auto* entity = findActor(entityId());
     if (!entity || !isValid(entity)) {
         GrenadeSystem::removeHandler(entityId());
-        return;
+        return true;
     }
 
     AreaEffectSystem::createFireArea(FireAreaOptions{
@@ -29,6 +29,7 @@ void IncendiaryGrenadeHandler::trigger() {
     });
 
     GrenadeHandler::execute();
+    return true;
 }
 
 } // namespace xbf::game

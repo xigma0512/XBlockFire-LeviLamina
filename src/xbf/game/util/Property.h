@@ -18,7 +18,6 @@ inline constexpr const char* kFlashGlow      = "player:flash_glow"; // see Flash
 inline constexpr const char* kCanUseItem     = "player:can_use_item";
 inline constexpr const char* kItemRaised     = "player:item_raised"; // see ItemRaise.h
 inline constexpr const char* kGrenadeThrowingType = "grenade:throwing_type";
-inline constexpr const char* kGrenadeType    = "grenade:type";
 
 // Alive in the current round; nullopt when never set (joined during a match).
 std::optional<bool> isAlive(Player const& player);

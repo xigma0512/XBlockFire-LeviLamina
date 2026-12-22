@@ -1,9 +1,5 @@
 #pragma once
 
-#include "xbf/game/combat/weapon/actors/Actor.h"
-
-#include <functional>
-#include <memory>
 #include <string>
 
 namespace xbf::game {
@@ -13,7 +9,7 @@ enum class ShopCategoryId { Primary, Secondary, Throwable, Armor };
 enum class GunRole { Balanced, Near, Far };
 enum class ArmorTier { None, Light, Heavy };
 
-//  - item products (primary/secondary/throwable) use slot, maxAmount and itemActor / itemStackTypeId;
+//  - guns (primary/secondary; the product id is the gun id) and throwables use slot and maxAmount;
 //  - armor products use armorTier.
 struct ShopProduct {
     std::string    productId;
@@ -24,14 +20,14 @@ struct ShopProduct {
     GunRole        role = GunRole::Balanced; // guns only
 
     // items
-    int slot      = 0;
-    int maxAmount = 1;
-    // `new product.itemActor()`: creates a fresh, registered weapon actor. Empty for plain item products.
-    std::function<std::shared_ptr<ItemActor>()> itemActor;
-    std::string                                 itemStackTypeId; // empty: none
+    int         slot      = 0;
+    int         maxAmount = 1;
+    std::string itemStackTypeId; // throwables only
 
     // armor
     ArmorTier armorTier = ArmorTier::None;
+
+    [[nodiscard]] bool isGun() const { return category == ShopCategoryId::Primary || category == ShopCategoryId::Secondary; }
 };
 
 // lang key

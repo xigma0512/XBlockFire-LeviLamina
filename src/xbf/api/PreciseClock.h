@@ -19,6 +19,9 @@ Scheduler& scheduler();
 [[nodiscard]] constexpr int steps(int ms) { return (ms + STEP_MS / 2) / STEP_MS; }
 [[nodiscard]] inline std::int64_t nowMs() { return (std::int64_t)scheduler().currentTick() * STEP_MS; }
 
+// Milliseconds of the system clock, for measuring (not in steps).
+[[nodiscard]] double steadyMs();
+
 // true: 100 Hz between the level ticks; false: every level tick runs its 5 steps at once (20 Hz precision).
 void setFine(bool fine);
 

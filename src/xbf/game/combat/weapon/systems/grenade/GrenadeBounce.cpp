@@ -1,45 +1,40 @@
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeBounce.h"
 
 #include "xbf/api/Actors.h"
-#include "mc/world/actor/player/Player.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Math.h"
-#include "xbf/game/combat/weapon/components/GrenadeComponent.h"
-#include "xbf/game/combat/weapon/components/ProjectileReboundComponent.h"
+#include "xbf/api/Raycast.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
-#include "xbf/game/combat/weapon/systems/grenade/handlers/IncendiaryGrenade.h"
 #include "xbf/game/ui/media/Sound.h"
 
 #include <cmath>
-#include <unordered_map>
 
-namespace xbf::game {
+namespace xbf::game::GrenadeBounce {
 
 namespace {
-constexpr double offsetValue = 0.1;
+constexpr double PUSH = 0.1; // off the face that was hit
 
-Vec3 mirrorOf(GrenadeBounceFace face) {
+Vec3 normalOf(BlockFace face) {
     switch (face) {
-    case GrenadeBounceFace::Down:
-    case GrenadeBounceFace::Up: return math::v3(1, -1, 1);
-    case GrenadeBounceFace::West:
-    case GrenadeBounceFace::East: return math::v3(-1, 1, 1);
-    default: return math::v3(1, 1, -1); // North / South
+    case BlockFace::Down: return math::v3(0, -1, 0);
+    case BlockFace::Up: return math::v3(0, 1, 0);
+    case BlockFace::North: return math::v3(0, 0, -1);
+    case BlockFace::South: return math::v3(0, 0, 1);
+    case BlockFace::West: return math::v3(-1, 0, 0);
+    default: return math::v3(1, 0, 0); // East
     }
 }
 
-GrenadeBounceFace faceOf(BlockFace face) {
+Vec3 mirrored(Vec3 v, BlockFace face) {
     switch (face) {
-    case BlockFace::Down: return GrenadeBounceFace::Down;
-    case BlockFace::Up: return GrenadeBounceFace::Up;
-    case BlockFace::North: return GrenadeBounceFace::North;
-    case BlockFace::South: return GrenadeBounceFace::South;
-    case BlockFace::West: return GrenadeBounceFace::West;
-    default: return GrenadeBounceFace::East;
+    case BlockFace::Down:
+    case BlockFace::Up: v.y = -v.y; break;
+    case BlockFace::North:
+    case BlockFace::South: v.z = -v.z; break;
+    default: v.x = -v.x; // West / East
     }
+    return v;
 }
-
-std::unordered_map<ActorId, int> bounces;
 
 // The engine still moves the projectile by its new velocity in the tick of the hit, without another collision check: in
 // a corner that step would carry it through the next block. Mirrors the velocity at every block in the way as well.
@@ -50,80 +45,35 @@ Vec3 keepStepClear(int dimension, Vec3 const& from, Vec3 velocity) {
         if (step <= 0) return velocity;
         auto hit = getBlockFromRay(dimension, from, velocity, (float)(step + MARGIN));
         if (!hit) return velocity;
-        Vec3 mirror = mirrorOf(faceOf(hit->face));
-        velocity    = math::v3(velocity.x * mirror.x, velocity.y * mirror.y, velocity.z * mirror.z);
+        velocity = mirrored(velocity, hit->face);
     }
     return math::v3(0, 0, 0); // no way out in this tick: let it drop from here
 }
 
+// false: vanilla behaviour, the projectile sticks in the block
 bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hitVector) {
     if (!isValid(&projectile)) return false;
 
-    ActorId id      = actorIdOf(projectile);
-    auto    handler = GrenadeSystem::getHandler(id);
-    if (!handler) return false; // not a grenade (or no handler): vanilla stick_in_ground
+    auto handler = GrenadeSystem::getHandler(actorIdOf(projectile));
+    if (!handler) return false; // not a grenade
+    if (hit.face == BlockFace::Up && handler->onLanded()) return false;
 
-    if (!bounces.contains(id)) bounces[id] = 1;
-
-    int  count = bounces[id];
-    auto face  = faceOf(hit.face);
-
-    if (auto* incendiary = dynamic_cast<IncendiaryGrenadeHandler*>(handler.get())) {
-        if (face == GrenadeBounceFace::Up) {
-            incendiary->trigger();
-            return false; // no teleport / bounce; the grenade sticks
-        }
-    }
-
-    Vec3 position = math::add(hit.hitPos, getGrenadeTeleportOffset(face)); // a small push off the face
+    Vec3 position = math::add(hit.hitPos, math::scale(normalOf(hit.face), PUSH));
     teleport(projectile, position);
 
-    bounces[id] = count + 1;
+    // slower with every bounce
+    double falloff  = std::pow(handler->bounceFactor(), ++handler->bounces);
+    Vec3   velocity = mirrored(math::scale(hitVector, falloff), hit.face);
+    if (math::length(velocity) <= 0.01) return false;
 
-    auto* reboundComp = handler->entityActor->getComponent<ProjectileReboundComponent>();
-    if (!reboundComp) return false;
-    Vec3 reboundVector = calculateGrenadeReboundVector(hitVector, face, reboundComp->bounceFactor, count);
-    if (math::length(reboundVector) <= 0.01) return false;
-
-    setVelocity(projectile, keepStepClear(dimensionOf(projectile), position, reboundVector));
-    if (auto* grenadeComp = handler->entityActor->getComponent<GrenadeComponent>()) {
-        if (grenadeComp->bounce_sound) {
-            Sound::playAt(*grenadeComp->bounce_sound, dimensionOf(projectile), location(projectile), 2.0f);
-        }
-    }
+    setVelocity(projectile, keepStepClear(dimensionOf(projectile), position, velocity));
+    Sound::playAt(handler->config().bounceSound, dimensionOf(projectile), location(projectile), 2.0f);
     return true;
 }
 } // namespace
 
-Vec3 getGrenadeTeleportOffset(GrenadeBounceFace face) {
-    switch (face) {
-    case GrenadeBounceFace::Up: return math::v3(0, offsetValue, 0);
-    case GrenadeBounceFace::Down: return math::v3(0, -offsetValue, 0);
-    case GrenadeBounceFace::South: return math::v3(0, 0, offsetValue);
-    case GrenadeBounceFace::North: return math::v3(0, 0, -offsetValue);
-    case GrenadeBounceFace::East: return math::v3(offsetValue, 0, 0);
-    default: return math::v3(-offsetValue, 0, 0); // West
-    }
-}
-
-Vec3 calculateGrenadeReboundVector(Vec3 const& hitVector, GrenadeBounceFace face, double bounceFactor, int bounceCount) {
-    double falloff = std::pow(bounceFactor, bounceCount);
-    Vec3   mirror  = mirrorOf(face);
-
-    return math::v3(hitVector.x * falloff * mirror.x, hitVector.y * falloff * mirror.y, hitVector.z * falloff * mirror.z);
-}
-
-namespace GrenadeBounce {
-
 void init() { events::setProjectileHitBlockHandler(onProjectileHitBlock); }
 
-void shutdown() {
-    events::setProjectileHitBlockHandler(nullptr);
-    bounces.clear();
-}
+void shutdown() { events::setProjectileHitBlockHandler(nullptr); }
 
-void forget(ActorId entityId) { bounces.erase(entityId); }
-
-} // namespace GrenadeBounce
-
-} // namespace xbf::game
+} // namespace xbf::game::GrenadeBounce

@@ -37,8 +37,8 @@ void guard(Player& player) {
 std::optional<int> homeSlot(ItemStack const& item) {
     if (isEmpty(item)) return std::nullopt;
     auto actor = ActorManager::getActor(item);
-    if (!actor || !actor->hasComponent(ComponentId::Gun)) return std::nullopt;
-    auto const* product = ShopCatalogLookup::getProduct(actor->typeId);
+    if (!actor) return std::nullopt;
+    auto const* product = ShopCatalogLookup::getProduct(actor->config.id);
     if (!product) return std::nullopt;
     return product->slot;
 }

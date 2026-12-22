@@ -2,7 +2,7 @@
 
 #include "xbf/api/Server.h"
 #include "xbf/api/Signal.h"
-#include "xbf/game/combat/weapon/WeaponEnum.h"
+#include "xbf/game/combat/weapon/WeaponTypes.h"
 
 #include <optional>
 #include <string>

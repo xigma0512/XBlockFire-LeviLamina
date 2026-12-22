@@ -45,12 +45,6 @@ std::unordered_map<PlayerId, State>  gStates;
 
 WeaponSettings::Knife const& settings() { return WeaponSettings::get().knife; }
 
-bool isFighter(Player& player) {
-    if (!MemberManager::includePlayer(player) || !prop::isAlive(player).value_or(false)) return false;
-    auto team = MemberManager::getPlayerTeam(player);
-    return team == TeamEnum::Attacker || team == TeamEnum::Defender;
-}
-
 // The closest living enemy whose (slightly widened) hitbox the view ray enters within range, not behind a wall.
 Player* findTarget(Player& attacker) {
     int    dim   = dimensionOf(attacker);
@@ -62,8 +56,8 @@ Player* findTarget(Player& attacker) {
     Player* best     = nullptr;
     double  bestDist = range;
     for (auto* other : allPlayers()) {
-        if (!other || other == &attacker || dimensionOf(*other) != dim) continue;
-        if (!isFighter(*other) || MemberManager::getPlayerTeam(*other) == team) continue;
+        if (other == &attacker || dimensionOf(*other) != dim) continue;
+        if (!MemberManager::isFighting(*other) || MemberManager::getPlayerTeam(*other) == team) continue;
         if (InvincibilitySystem::isInvincible(*other)) continue;
 
         Vec3 slack = math::v3(kHitboxSlack, kHitboxSlack, kHitboxSlack);
@@ -99,7 +93,7 @@ void playSlash(Player& player) {
 }
 
 bool canAttack(Player& player) {
-    return isFighter(player) && prop::nativeBool(player, prop::kCanUseItem).value_or(false)
+    return MemberManager::isFighting(player) && prop::nativeBool(player, prop::kCanUseItem).value_or(false)
         && ItemRaise::isRaised(player);
 }
 

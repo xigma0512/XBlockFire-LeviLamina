@@ -1,5 +1,6 @@
 #pragma once
 
+#include "xbf/api/Items.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 
@@ -41,7 +42,6 @@ struct PlayerLoadout {
 // Keyed by PlayerId. The entry is dropped on playerLeave: a rejoining player gets a fresh loadout.
 namespace LoadoutManager {
 
-// Subscribes playerLeave and installs combatHooks().applyArmorReduction.
 void init();
 void shutdown();
 
