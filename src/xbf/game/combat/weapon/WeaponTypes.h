@@ -6,7 +6,6 @@ namespace xbf::game {
 // (PendingReleaseFire / ReloadSession of the .d.ts are stale; the real ones live in GunRuntimeState.h.)
 namespace GunReloadState {
 inline constexpr const char* Idle      = "idle";
-inline constexpr const char* PreReload = "pre_reload";
 inline constexpr const char* Reloading = "reloading";
 inline constexpr const char* Success   = "success";
 inline constexpr const char* Fail      = "fail";

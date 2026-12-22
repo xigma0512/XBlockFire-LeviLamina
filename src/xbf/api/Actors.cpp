@@ -181,13 +181,6 @@ std::optional<DynamicValue> getDynamic(ActorId id, std::string const& key) {
     return jt->second;
 }
 
-bool getDynamicBool(ActorId id, std::string const& key, bool fallback) {
-    auto v = getDynamic(id, key);
-    if (!v) return fallback;
-    if (auto* b = std::get_if<bool>(&*v)) return *b;
-    return fallback;
-}
-
 void clearDynamic(ActorId id) { dynStore().erase(id); }
 
 // ---- health -------------------------------------------------------------------

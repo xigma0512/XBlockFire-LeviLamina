@@ -14,7 +14,6 @@ enum class ComponentId {
     GunRaise,
     Item,
     ItemWeight,
-    Entity,
     ProjectileRebound,
     Grenade,
 };

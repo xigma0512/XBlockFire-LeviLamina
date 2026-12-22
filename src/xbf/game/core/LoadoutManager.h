@@ -65,10 +65,10 @@ void removeThrowable(Player& player, std::string const& productId);
 void clearThrowables(Player& player);
 
 // nullptr (and a LoadoutError key via the setters) when the product is missing or of another category.
-ItemShopProduct const* requireItemProduct(std::string const& productId, ShopCategoryId category);
+ShopProduct const* requireItemProduct(std::string const& productId, ShopCategoryId category);
 
 // A fresh item for a primary / secondary / throwable (guns get a new, fully loaded weapon actor).
-ItemStack createProductItem(ItemShopProduct const& product);
+ItemStack createProductItem(ShopProduct const& product);
 
 LoadoutError setPrimaryFree(Player& player, std::string const& productId);
 LoadoutError setSecondaryFree(Player& player, std::string const& productId);

@@ -150,14 +150,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"bot.list_header", "機器人（%1 個）："},
 
         // Lag measurement
-        {"lagtest.not_in_match", "只能在沒有比賽時測量"},
-        {"lagtest.no_room", "前方要有 3 格的空曠平地，請換個位置或方向"},
-        {"lagtest.started", "開始測量。站著不動，用左鍵點擊面前來回走的機器人，去程與回程各 %1 下；什麼時候點都可以。再輸入一次指令可提早結束"},
-        {"lagtest.turned", "機器人剛轉向，這下不算"},
-        {"lagtest.missed", "位置對不上，這下不算（請站著不動；ping 超過 200 ms 時無法測量）"},
-        {"lagtest.hit", "去程 %1、回程 %2（各需要 %3 下）"},
-        {"lagtest.too_few", "有效的點擊太少，去程與回程至少各要 %1 下"},
-        {"lagtest.result", "你的客戶端平滑時間是 %1 ms；目前所有人使用的設定是 %2 ms"},
     };
     return dict;
 }

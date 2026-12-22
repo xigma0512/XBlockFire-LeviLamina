@@ -83,7 +83,6 @@ std::atomic<bool>         gInstalled = false; // the tick does nothing while fal
 ProjectileHitBlockHandler gProjectileHandler;
 PlayerDropHandler         gDropHandler;
 PlayerPickUpHandler       gPickUpHandler;
-ActorHitHandler           gActorHitHandler;
 std::vector<std::function<void()>> gAfterPacket;
 
 std::vector<ll::event::ListenerPtr> gListeners;
@@ -254,7 +253,6 @@ void watchPlayerProperty(std::string const& name) {
 void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler) { gProjectileHandler = std::move(handler); }
 void setPlayerDropHandler(PlayerDropHandler handler) { gDropHandler = std::move(handler); }
 void setPlayerPickUpHandler(PlayerPickUpHandler handler) { gPickUpHandler = std::move(handler); }
-void setActorHitHandler(ActorHitHandler handler) { gActorHitHandler = std::move(handler); }
 void runAfterPacket(std::function<void()> fn) { gAfterPacket.push_back(std::move(fn)); }
 void flushAfterPacket() {
     while (!gAfterPacket.empty()) {
@@ -335,14 +333,6 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     std::shared_ptr<InventoryTransactionPacket> packet
 ) {
     using namespace xbf;
-    auto const* hit = std::get_if<ItemUseOnActorInventoryTransaction>(&*packet->mVariantTransaction);
-    if (events::gActorHitHandler && hit && hit->mActionType == ItemUseOnActorInventoryTransaction::ActionType::Attack) {
-        for (auto* player : allPlayers()) {
-            if (player->isSimulatedPlayer() || player->getNetworkIdentifier() != source) continue;
-            auto* target = player->getLevel().getRuntimeEntity(hit->mRuntimeId, false);
-            if (target && events::gActorHitHandler(*player, *target, hit->mHitPos)) return;
-        }
-    }
     origin(source, std::move(packet));
     events::flushAfterPacket();
 }

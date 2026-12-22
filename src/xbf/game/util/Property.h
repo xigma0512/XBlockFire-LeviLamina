@@ -24,7 +24,6 @@ inline constexpr const char* kGrenadeType    = "grenade:type";
 // ---- entity dynamic properties ('player:is_alive' ...). Unset => std::nullopt (JS `undefined`). ----
 std::optional<bool> isAlive(Player const& player);
 void                setAlive(Player const& player, bool alive);
-bool                isHoldingGun(Player const& player); // falsy when unset
 
 // 'item:uuid' lives on the ItemStack.
 std::optional<std::string> itemUuid(ItemStack const& item);

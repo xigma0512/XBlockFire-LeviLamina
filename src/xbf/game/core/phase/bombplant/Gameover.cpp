@@ -6,7 +6,6 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Idle.h"
-#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/results/MatchResults.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/media/Sound.h"

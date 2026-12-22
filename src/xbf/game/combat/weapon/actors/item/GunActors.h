@@ -40,7 +40,4 @@ std::shared_ptr<T> createGunActor() {
     return actor;
 }
 
-// Shop/loadout helper: gun actor by shop product id ("glock17", "ak47", ...). nullptr for unknown ids.
-std::shared_ptr<ItemActor> createGunActorById(std::string const& id);
-
 } // namespace xbf::game

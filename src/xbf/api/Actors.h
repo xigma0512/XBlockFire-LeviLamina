@@ -72,7 +72,6 @@ bool setProperty(Actor& actor, std::string const& name, PropertyValue const& val
 using DynamicValue = std::variant<bool, double, std::string>;
 void                        setDynamic(ActorId id, std::string const& key, std::optional<DynamicValue> value);
 std::optional<DynamicValue> getDynamic(ActorId id, std::string const& key);
-bool                        getDynamicBool(ActorId id, std::string const& key, bool fallback = false);
 void                        clearDynamic(ActorId id);
 
 // ---- health / damage ---------------------------------------------------------

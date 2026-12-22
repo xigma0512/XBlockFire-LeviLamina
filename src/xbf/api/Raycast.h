@@ -22,9 +22,8 @@ struct BlockHit {
 };
 
 struct BlockRayOptions {
-    float maxDistance           = 100.0f;
-    bool  includeLiquidBlocks   = false;
-    bool  includePassableBlocks = false;
+    float maxDistance         = 100.0f;
+    bool  includeLiquidBlocks = false;
 };
 
 // dimension.getBlockFromRay(location, direction, options). direction need not be normalized.

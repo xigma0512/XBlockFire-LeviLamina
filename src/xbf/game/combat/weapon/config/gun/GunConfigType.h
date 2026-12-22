@@ -2,11 +2,9 @@
 
 #include "xbf/game/combat/weapon/WeaponEnum.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
-#include "xbf/game/combat/weapon/components/Component.h"
 
 #include "mc/world/item/ItemLockMode.h"
 
-#include <array>
 #include <string>
 #include <vector>
 
@@ -62,12 +60,6 @@ struct GunConfigType {
         double hipfire;
         double movement;
     } offset;
-};
-
-// REQUIRED_GUN_COMPONENTS (declared in the original, never validated).
-inline constexpr std::array<ComponentId, 10> REQUIRED_GUN_COMPONENTS = {
-    ComponentId::Item,    ComponentId::ItemWeight, ComponentId::Gun,       ComponentId::GunRaise,  ComponentId::GunMagazine,
-    ComponentId::GunFire, ComponentId::GunRecoil,  ComponentId::GunDamage, ComponentId::GunReload, ComponentId::GunOffset,
 };
 
 } // namespace xbf::game

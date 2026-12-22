@@ -14,17 +14,8 @@
 //    takes the direction in between; sound and recoil do not wait.
 namespace xbf::game::AimSync {
 
-enum class Mode {
-    Server, // the direction the server has applied, at once (before AimSync)
-    Latest, // the direction in the newest input, applied or not, at once
-    Wait,   // as described above
-};
-
 void init();
 void shutdown();
-
-void setMode(Mode mode);
-[[nodiscard]] Mode mode();
 
 // `waitedMs`: how long ago the shot was fired.
 using Shot = std::function<void(Player& shooter, Vec3 const& view, double waitedMs)>;
@@ -32,8 +23,5 @@ using Shot = std::function<void(Player& shooter, Vec3 const& view, double waited
 // Calls `shot` once the direction is known: at once, or with the next input (100 ms at most). Not at all when the player leaves before that.
 // `trigger`: fired by a packet of the player; otherwise by the weapon clock (automatic fire, bursts).
 void aim(Player& shooter, bool trigger, Shot shot);
-
-// Writes every shot of the player to the log and the chat. Returns whether it is on now.
-bool toggleTrace(Player const& player);
 
 } // namespace xbf::game::AimSync

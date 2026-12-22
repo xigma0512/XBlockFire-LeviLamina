@@ -15,7 +15,6 @@ struct LagCompensation {
     // Upper limit: the higher, the later after reaching cover one can still be hit.
     int maxRewindMs = 250;
     // How long clients take to show a movement, on top of the ping: the same for everyone (docs/TECHNICAL.md).
-    // /xblockfire:lagtest checks it.
     int interpolationMs = 140;
 };
 

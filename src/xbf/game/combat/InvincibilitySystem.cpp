@@ -3,7 +3,6 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/Format.h"
-#include "xbf/game/util/Property.h"
 
 #include <algorithm>
 #include <map>
@@ -76,7 +75,7 @@ void update() {
         }
 
         auto* player = findPlayerByName(it->first);
-        if (player && !prop::isHoldingGun(*player)) {
+        if (player) { // WeaponView runs later and replaces it by its own line for a gun
             HudDriver::pushActionbar(*player, formatText(it->second, remainingTicks), 2, "invincibility");
         }
         ++it;
