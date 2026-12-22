@@ -10,6 +10,7 @@
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/state/UiState.h"
+#include "xbf/game/ui/hud/views/ActionView.h"
 #include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -65,8 +66,18 @@ void processWinner() {
 }
 } // namespace
 
+void endRound(TeamEnum winner, bool matchOver) {
+    UiStateManager::setRoundEndMessage(winner, matchOver);
+    setVariable("round_winner", toString(winner));
+    if (matchOver) {
+        setVariable("winner", toString(winner));
+        PhaseManager::updatePhase(std::make_unique<GameOverPhase>());
+    } else {
+        PhaseManager::updatePhase(std::make_unique<RoundEndPhase>());
+    }
+}
+
 void RoundEndPhase::on_entry() {
-    mCurrentTick = BombPlantConfig::ROUND_END_TIME;
     processWinner();
     if (auto winner = PhaseHelpers::variableTeam("round_winner")) PhaseHelpers::playRoundResultSounds(*winner);
     Sound::playTo(
@@ -78,7 +89,7 @@ void RoundEndPhase::on_entry() {
 
 void RoundEndPhase::on_running() {
     mCurrentTick--;
-    mHud.update();
+    ActionView::update();
     transitions();
 }
 

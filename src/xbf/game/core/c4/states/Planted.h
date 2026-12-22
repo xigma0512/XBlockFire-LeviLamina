@@ -3,6 +3,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Signal.h"
 #include "xbf/game/core/c4/IC4StateHandler.h"
+#include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
 
 #include "mc/deps/core/math/Vec3.h"
 
@@ -12,7 +13,6 @@ namespace xbf::game {
 
 class C4PlantedState : public IC4StateHandler {
 public:
-    // `position` = DimensionLocation (dimension id + location).
     C4PlantedState(int dimension, Vec3 const& position) : mDimension(dimension), mPosition(position) {}
 
     [[nodiscard]] C4StateEnum           stateTag() const override { return C4StateEnum::Planted; }
@@ -35,7 +35,7 @@ private:
     int                    mDimension;
     Vec3                   mPosition;
     std::optional<ActorId> mEntity;
-    int                    mCurrentTick = 50 * 20; // COUNTDOWN_TIME
+    int                    mCurrentTick = BombPlantConfig::C4_PLANTED_TIME;
 
     SubscriptionId mItemUseSub     = 0;
     SubscriptionId mCompleteUseSub = 0;

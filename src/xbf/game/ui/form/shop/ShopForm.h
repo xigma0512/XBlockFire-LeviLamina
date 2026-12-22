@@ -4,6 +4,7 @@
 #include "xbf/game/ui/form/shop/ShopTypes.h"
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -28,14 +29,18 @@ enum class ShopLayout {
 
 namespace ShopForm {
 
-// `onSelect` gets the clicked card, or nullptr when the form was closed.
+void playOpenSound(Player& player);
+
+// Tells the player how the purchase went: the yes / no sound, and the lang key of the error (nullopt = success).
+void reportResult(Player& player, std::optional<std::string> const& error);
+
+// `onSelect` gets the clicked card. It is not called when the form is closed.
 void show(
     Player&                                            player,
     ShopLayout                                         layout,
-    std::string const&                                 title,
     std::string const&                                 header,
-    std::vector<ShopCard> const&                       cards,
-    std::function<void(Player&, ShopCard const* card)> onSelect
+    std::vector<ShopCard>                              cards,
+    std::function<void(Player&, ShopCard const& card)> onSelect
 );
 
 } // namespace ShopForm

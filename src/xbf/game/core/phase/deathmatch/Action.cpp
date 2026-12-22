@@ -13,6 +13,7 @@
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
+#include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 #include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -30,7 +31,6 @@ constexpr const char* SUDDEN_DEATH_START_SOUND_ID = "mob.wither.spawn";
 DeathmatchActionPhase::~DeathmatchActionPhase() { cleanup(); }
 
 void DeathmatchActionPhase::on_entry() {
-    mCurrentTick    = DeathmatchConfig::ACTION_TIME;
     mPlayerLeaveSub = events::playerLeave().subscribe([this](Player& player) { cancelRespawn(xbf::idOf(player)); });
     mThrowableRestockTaskId = scheduler().runInterval(
         [] {
@@ -56,7 +56,7 @@ void DeathmatchActionPhase::on_entry() {
 
 void DeathmatchActionPhase::on_running() {
     if (!DeathmatchState::isSuddenDeath()) mCurrentTick--;
-    mHud.update();
+    DeathmatchActionView::update();
     transitions();
 }
 
@@ -88,7 +88,7 @@ void DeathmatchActionPhase::scheduleClearShopItem(PlayerId playerId) {
             Player* p = xbf::findPlayer(playerId);
             if (p && xbf::isValid(p)) DeathmatchLoadout::clearShopItem(*p);
         },
-        200
+        DeathmatchConfig::SHOP_TIME
     );
 }
 

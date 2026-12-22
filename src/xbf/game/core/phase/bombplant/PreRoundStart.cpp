@@ -5,7 +5,6 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
-#include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/c4/C4Manager.h"
@@ -28,9 +27,11 @@ namespace xbf::game {
 
 namespace {
 
-void resetC4State() { resetC4ToIdle(); }
-
 void initializePlayers() {
+    int pointLimit = EquipmentPointManager::getPointLimit(
+        (int)variableNumber("attacker_score", 0),
+        (int)variableNumber("defender_score", 0)
+    );
     for (auto* player : MemberManager::getPlayers()) {
         auto team = MemberManager::getPlayerTeam(*player);
         if (team == TeamEnum::Spectator) {
@@ -52,10 +53,6 @@ void initializePlayers() {
         xbf::removeTag(*player, "defender");
         xbf::addTag(*player, team == TeamEnum::Attacker ? "attacker" : "defender");
 
-        int pointLimit = EquipmentPointManager::getPointLimit(
-            (int)variableNumber("attacker_score", 0),
-            (int)variableNumber("defender_score", 0)
-        );
         bool reset = EconomyManager::sanitizeForCurrentRound(*player, pointLimit);
         if (reset) xbf::sendMessage(*player, L::translate("shop.loadout.reset"));
     }
@@ -117,7 +114,7 @@ void resetPlayerInventory() {
 void PreRoundStartPhase::on_entry() {
     MatchStats::startRound();
     PhaseHelpers::clearBattlefield();
-    resetC4State();
+    resetC4ToIdle();
     teleportPlayers();
     resetPlayerInventory();
     initializePlayers();

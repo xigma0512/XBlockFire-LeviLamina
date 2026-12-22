@@ -91,7 +91,7 @@ std::size_t countTeam(TeamEnum team) { return MemberManager::getPlayers({.team =
 bool run(
     Player&                                                    player,
     CommandPermissionLevel                                     required,
-    std::function<std::optional<RoomCommand::CommandResult>()> fn,
+    std::function<std::optional<CommandResult>()> fn,
     bool                                                       showSuccess = false
 ) {
     if (player.getCommandPermissionLevel() < required) {
@@ -100,9 +100,9 @@ bool run(
     }
     auto result = fn();
     if (!result) return true;
-    if (result->status != 0) sendMessage(player, cat(FC::Red, result->message));
+    if (!result->success) sendMessage(player, cat(FC::Red, result->message));
     else if (showSuccess && !result->message.empty()) sendMessage(player, result->message);
-    return result->status == 0;
+    return result->success;
 }
 
 void reopen(PlayerId id, std::string const& tab) {
@@ -131,9 +131,9 @@ void openPlayerTeamPage(Player& viewer, std::string const& targetName) {
     form.show(viewer, "player", [viewerId, targetName](Player& p, TabbedActionFormResult<Action> const& r) {
         if (r.canceled || !r.action) return;
         if (*r.action == Action::select_team && r.value) {
-            run(p, CommandPermissionLevel::GameDirectors, [&]() -> std::optional<RoomCommand::CommandResult> {
+            run(p, CommandPermissionLevel::GameDirectors, [&]() -> std::optional<CommandResult> {
                 auto* t = findPlayerByName(targetName);
-                if (!t) return RoomCommand::CommandResult{cat(FC::Red, L::translate("menu.player.gone", targetName)), 1};
+                if (!t) return CommandResult{cat(FC::Red, L::translate("menu.player.gone", targetName)), false};
                 return RoomCommand::adminSelectTeam({t}, *r.value);
             });
         }
@@ -315,25 +315,25 @@ void open(Player& player, std::string const& tabId) {
         case Action::add_bot: {
             auto team = parseTeam(value).value_or(TeamEnum::Attacker);
             run(p, CommandPermissionLevel::GameDirectors, [&]() {
-                return std::optional{BotCommand::addBots(team, 1, location(p))};
+                return BotCommand::addBots(team, 1, location(p));
             }, true);
             reopen(id, r.tabId);
             break;
         }
         case Action::clear_bots:
-            run(p, CommandPermissionLevel::GameDirectors, [&]() { return std::optional{BotCommand::clearBots()}; }, true);
+            run(p, CommandPermissionLevel::GameDirectors, [&]() { return BotCommand::clearBots(); }, true);
             reopen(id, r.tabId);
             break;
         case Action::remove_bot:
-            run(p, CommandPermissionLevel::GameDirectors, [&]() { return std::optional{BotCommand::removeBot(value)}; }, true);
+            run(p, CommandPermissionLevel::GameDirectors, [&]() { return BotCommand::removeBot(value); }, true);
             reopen(id, r.tabId);
             break;
         // The menu stays closed: the weapon is what the player wants to look at now.
         case Action::give_weapon:
-            run(p, CommandPermissionLevel::GameDirectors, [&]() { return std::optional{DebugWeaponCommand::give({&p}, value)}; }, true);
+            run(p, CommandPermissionLevel::GameDirectors, [&]() { return DebugWeaponCommand::give({&p}, value); }, true);
             break;
         case Action::clear_weapons:
-            run(p, CommandPermissionLevel::GameDirectors, [&]() { return std::optional{DebugWeaponCommand::clear({&p})}; }, true);
+            run(p, CommandPermissionLevel::GameDirectors, [&]() { return DebugWeaponCommand::clear({&p}); }, true);
             break;
         }
     });

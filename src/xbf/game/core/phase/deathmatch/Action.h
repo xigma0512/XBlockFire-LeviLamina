@@ -7,7 +7,6 @@
 #include "xbf/game/core/phase/IPhaseHandler.h"
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
 #include "xbf/game/player/TeamEnum.h"
-#include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 
 #include <map>
 
@@ -43,14 +42,13 @@ private:
     void transitions();
     void finish(TeamEnum winner);
 
-    DeathmatchActionView mHud;
-    int                  mCurrentTick = DeathmatchConfig::ACTION_TIME;
+    int mCurrentTick = DeathmatchConfig::ACTION_TIME;
 
     std::map<PlayerId, RespawnTask> mRespawnTasks;
     // Every pending "remove the shop feather" timeout.
     std::map<PlayerId, TaskId> mClearShopItemTasks;
-    TaskId              mThrowableRestockTaskId = kNoTask;
-    SubscriptionId      mPlayerLeaveSub         = 0;
+    TaskId                     mThrowableRestockTaskId = kNoTask;
+    SubscriptionId             mPlayerLeaveSub         = 0;
 };
 
 } // namespace xbf::game

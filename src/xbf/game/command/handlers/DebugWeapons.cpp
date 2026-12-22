@@ -10,7 +10,6 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
-#include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
 
@@ -27,12 +26,7 @@
 
 namespace xbf::game::DebugWeaponCommand {
 
-using RoomCommand::CommandResult;
-
 namespace {
-
-CommandResult ok(std::string text) { return CommandResult{cat(FC::Gray, ">> ", FC::Yellow, text), 0}; }
-CommandResult fail(std::string text) { return CommandResult{cat(FC::Gray, ">> ", FC::Red, text), 1}; }
 
 // While a transition runs the old (idle) phase is still current, but the match is already handing out its hotbars.
 bool allowed() { return PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); }
@@ -73,10 +67,10 @@ std::string namesOf(std::vector<Player*> const& players) {
 } // namespace
 
 CommandResult give(std::vector<Player*> const& players, std::string const& productId) {
-    if (!allowed()) return fail(L::translate("debug.in_match"));
-    if (players.empty()) return fail(L::translate("debug.no_player"));
+    if (!allowed()) return CommandResult::fail(L::translate("debug.in_match"));
+    if (players.empty()) return CommandResult::fail(L::translate("debug.no_player"));
     auto const* product = findWeapon(productId);
-    if (!product) return fail(L::translate("shop.error.product_not_found"));
+    if (!product) return CommandResult::fail(L::translate("shop.error.product_not_found"));
 
     for (auto* player : players) {
         stopUsingGun(*player);
@@ -92,12 +86,12 @@ CommandResult give(std::vector<Player*> const& players, std::string const& produ
         prop::setNative(*player, prop::kCanUseItem, true); // off outside a match; every match start sets it itself
         if (actor && selectedSlot(*player) == product->slot) GunRaiseSystem::startRaise(*player, *actor);
     }
-    return ok(L::translate("debug.given", namesOf(players), product->name));
+    return CommandResult::ok(L::translate("debug.given", namesOf(players), product->name));
 }
 
 CommandResult clear(std::vector<Player*> const& players) {
-    if (!allowed()) return fail(L::translate("debug.in_match"));
-    if (players.empty()) return fail(L::translate("debug.no_player"));
+    if (!allowed()) return CommandResult::fail(L::translate("debug.in_match"));
+    if (players.empty()) return CommandResult::fail(L::translate("debug.no_player"));
 
     for (auto* player : players) {
         stopUsingGun(*player);
@@ -108,7 +102,7 @@ CommandResult clear(std::vector<Player*> const& players) {
         HotbarManager::sendHotbar(*player, hotbar);
         prop::setNative(*player, prop::kCanUseItem, false);
     }
-    return ok(L::translate("debug.cleared", namesOf(players)));
+    return CommandResult::ok(L::translate("debug.cleared", namesOf(players)));
 }
 
 } // namespace xbf::game::DebugWeaponCommand
@@ -164,9 +158,7 @@ constexpr char const* kNames[] = {
 };
 
 void execute(CommandOutput& output, std::vector<Player*> const& players, DebugWeaponParam weapon) {
-    auto result = weapon == DebugWeaponParam::clear ? clear(players) : give(players, kNames[(int)weapon]);
-    if (result.status == 0) output.success(result.message);
-    else output.error(result.message);
+    report(output, weapon == DebugWeaponParam::clear ? clear(players) : give(players, kNames[(int)weapon]));
 }
 
 } // namespace
@@ -185,8 +177,7 @@ void registerCommands() {
     cmd.overload<DebugWeaponSelfParam>().required("weapon").execute(
         [](CommandOrigin const& origin, CommandOutput& output, DebugWeaponSelfParam const& p) {
             std::vector<Player*> players;
-            if (Actor* entity = origin.getEntity(); entity && entity->isPlayer())
-                players.push_back(static_cast<Player*>(entity));
+            if (auto* player = asPlayer(origin.getEntity())) players.push_back(player);
             execute(output, players, p.weapon);
         }
     );

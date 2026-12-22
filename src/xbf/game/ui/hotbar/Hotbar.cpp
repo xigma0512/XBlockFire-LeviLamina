@@ -1,6 +1,5 @@
 #include "xbf/game/ui/hotbar/Hotbar.h"
 
-
 namespace xbf::game {
 
 HotbarWeaponHooks& hotbarWeaponHooks() {

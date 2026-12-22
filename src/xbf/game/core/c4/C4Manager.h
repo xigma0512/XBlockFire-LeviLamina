@@ -1,6 +1,5 @@
 #pragma once
 
-#include "xbf/game/core/c4/C4PhaseHooks.h"
 #include "xbf/game/core/c4/IC4StateHandler.h"
 
 #include <memory>
@@ -26,7 +25,7 @@ Actor* entity();
 
 } // namespace C4Manager
 
-// Convenience for callers resetting the C4 (Idle phases): C4Manager.updateState(new C4IdleState()).
+// Removes the C4 from the world.
 void resetC4ToIdle();
 
 } // namespace xbf::game

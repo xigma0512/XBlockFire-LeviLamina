@@ -23,8 +23,6 @@
 #include "mc/world/phys/AABB.h"
 
 #include <algorithm>
-#include <cmath>
-#include <optional>
 #include <unordered_map>
 
 namespace xbf::game::KnifeSystem {

@@ -1,6 +1,5 @@
 #include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
 
-#include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"

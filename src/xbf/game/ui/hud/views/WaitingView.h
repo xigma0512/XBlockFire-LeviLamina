@@ -1,17 +1,8 @@
 #pragma once
 
-#include "xbf/game/ui/InGameHud.h"
+namespace xbf::game::WaitingView {
 
-namespace xbf::game {
+// Lobby countdown HUD. Once per phase tick.
+void update();
 
-// Lobby countdown HUD
-class WaitingView : public InGameHud {
-public:
-    void update() override;
-
-private:
-    void updateSubtitle();
-    void updateSidebar();
-};
-
-} // namespace xbf::game
+} // namespace xbf::game::WaitingView

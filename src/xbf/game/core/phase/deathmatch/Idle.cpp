@@ -7,33 +7,24 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/ui/hud/views/WaitingView.h"
 
 namespace xbf::game {
 
-namespace {
-void initializePlayers() {
-    for (auto* player : MemberManager::getPlayers()) LoadoutManager::initialize(*player);
-}
-
-void initializeVariables() { DeathmatchState::reset(MemberManager::getPlayers()); }
-} // namespace
-
-void DeathmatchIdlePhase::on_entry() {
-    mCurrentTick = COUNTDOWN_TIME;
-    MemberManager::restoreChosenTeams();
-}
+void DeathmatchIdlePhase::on_entry() { MemberManager::restoreChosenTeams(); }
 
 void DeathmatchIdlePhase::on_running() {
-    PhaseHelpers::tickWaitingCountdown(mCurrentTick, COUNTDOWN_TIME);
-    mHud.update();
+    PhaseHelpers::tickWaitingCountdown(mCurrentTick, DeathmatchConfig::IDLE_TIME);
+    WaitingView::update();
     // The room's mode may have been changed since this phase began.
     if (mCurrentTick <= 0) PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
 }
 
 void DeathmatchIdlePhase::on_exit() {
     MemberManager::assignTeams();
-    initializePlayers();
-    initializeVariables();
+    auto players = MemberManager::getPlayers();
+    for (auto* player : players) LoadoutManager::initialize(*player);
+    DeathmatchState::reset(players);
 }
 
 } // namespace xbf::game

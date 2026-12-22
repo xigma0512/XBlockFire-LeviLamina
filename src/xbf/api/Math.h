@@ -2,7 +2,6 @@
 
 #include "mc/deps/core/math/Vec3.h"
 
-#include <algorithm>
 #include <cmath>
 #include <random>
 

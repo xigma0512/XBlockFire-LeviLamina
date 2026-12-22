@@ -3,7 +3,6 @@
 #include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/xray/TeamXray.h"
 #include "xbf/api/Actors.h"
-#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/util/Property.h"
 #include "mc/world/actor/player/Player.h"
@@ -51,7 +50,7 @@ void init() {
 
     // ---- core ----
     // Must run before the first gameroom() call
-    // (first PhaseManager tick). BombPlant also wires the C4 -> bomb-plant phase hooks.
+    // (first PhaseManager tick).
     registerBombPlantMode();
     registerDeathmatchMode();
     LoadoutManager::init();
@@ -111,7 +110,7 @@ void shutdown() {
     Ui::shutdown();
     CommandRegistry::shutdown();
     GunFireCooldownView::shutdown();
-    DroppedWeapons::shutdown(); // before Combat: removes the dropped guns' ItemActors
+    DroppedWeapons::shutdown(); // before Combat: removes the dropped guns' actors
     Combat::shutdown();
     InvincibilitySystem::shutdown();
     Performance::shutdown();

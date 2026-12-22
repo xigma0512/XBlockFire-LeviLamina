@@ -1,8 +1,8 @@
 #pragma once
 
+#include "xbf/game/core/mode/deathmatch/DeathmatchConfig.h"
 #include "xbf/game/core/phase/IPhaseHandler.h"
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
-#include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 
 namespace xbf::game {
 
@@ -16,8 +16,7 @@ public:
     void on_exit() override;
 
 private:
-    DeathmatchActionView mHud;
-    int                  mCurrentTick = 10 * 20;
+    int mCurrentTick = DeathmatchConfig::PRE_START_TIME;
 };
 
 } // namespace xbf::game

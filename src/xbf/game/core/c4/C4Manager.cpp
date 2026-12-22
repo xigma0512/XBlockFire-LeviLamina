@@ -8,11 +8,6 @@
 
 namespace xbf::game {
 
-C4PhaseHooks& c4PhaseHooks() {
-    static C4PhaseHooks hooks;
-    return hooks;
-}
-
 namespace C4Manager {
 
 namespace {

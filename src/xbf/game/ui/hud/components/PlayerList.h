@@ -6,6 +6,6 @@
 namespace xbf::game::PlayerList {
 
 // Player lines for the sidebar, "[ping] name [kills/deaths/assists]".
-std::vector<std::string> format(bool showKDA = false);
+std::vector<std::string> format(bool showKDA);
 
 } // namespace xbf::game::PlayerList

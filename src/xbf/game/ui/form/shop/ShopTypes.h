@@ -4,6 +4,9 @@
 
 namespace xbf::game {
 
+// The item that opens the shop.
+inline constexpr char const* SHOP_ITEM_ID = "minecraft:feather";
+
 enum class ShopCategoryId { Primary, Secondary, Throwable, Armor };
 // Where a gun is good (GunConfigs.cpp). The shop groups the primaries by it.
 enum class GunRole { Balanced, Near, Far };
@@ -38,16 +41,6 @@ inline char const* roleKey(GunRole role) {
     case GunRole::Balanced: break;
     }
     return "shop.role.balanced";
-}
-
-// 'none' | 'light' | 'heavy'
-inline char const* toString(ArmorTier tier) {
-    switch (tier) {
-    case ArmorTier::None: return "none";
-    case ArmorTier::Light: return "light";
-    case ArmorTier::Heavy: return "heavy";
-    }
-    return "none";
 }
 
 } // namespace xbf::game

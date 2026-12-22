@@ -17,20 +17,13 @@
 
 namespace xbf::game::BotCommand {
 
-using RoomCommand::CommandResult;
-
 namespace {
-
 constexpr int MAX_BOTS_PER_COMMAND = 16;
-
-CommandResult ok(std::string text) { return CommandResult{cat(FC::Gray, ">> ", FC::Yellow, text), 0}; }
-CommandResult fail(std::string text) { return CommandResult{cat(FC::Gray, ">> ", FC::Red, text), 1}; }
-
 } // namespace
 
 CommandResult addBots(TeamEnum team, int count, std::optional<Vec3> const& pos) {
     if (count < 1) count = 1;
-    if (count > MAX_BOTS_PER_COMMAND) return fail(L::translate("bot.too_many", MAX_BOTS_PER_COMMAND));
+    if (count > MAX_BOTS_PER_COMMAND) return CommandResult::fail(L::translate("bot.too_many", MAX_BOTS_PER_COMMAND));
 
     std::string names;
     int         added = 0;
@@ -40,23 +33,23 @@ CommandResult addBots(TeamEnum team, int count, std::optional<Vec3> const& pos) 
         names += (added ? ", " : "") + *name;
         ++added;
     }
-    if (added == 0) return fail(L::translate("bot.add_failed"));
-    return ok(L::translate("bot.added", added, L::translate(std::string("team.") + toString(team)), names));
+    if (added == 0) return CommandResult::fail(L::translate("bot.add_failed"));
+    return CommandResult::ok(L::translate("bot.added", added, L::translate(std::string("team.") + toString(team)), names));
 }
 
 CommandResult removeBot(std::string const& name) {
-    if (!BotManager::remove(name)) return fail(L::translate("bot.not_found", name));
-    return ok(L::translate("bot.removed", name));
+    if (!BotManager::remove(name)) return CommandResult::fail(L::translate("bot.not_found", name));
+    return CommandResult::ok(L::translate("bot.removed", name));
 }
 
 CommandResult clearBots() {
     int removed = BotManager::removeAll();
-    return ok(L::translate("bot.cleared", removed));
+    return CommandResult::ok(L::translate("bot.cleared", removed));
 }
 
 CommandResult listBots() {
     auto names = BotManager::list();
-    if (names.empty()) return ok(L::translate("bot.list_empty"));
+    if (names.empty()) return CommandResult::ok(L::translate("bot.list_empty"));
 
     std::string text = L::translate("bot.list_header", names.size());
     for (auto const& name : names) {
@@ -65,7 +58,7 @@ CommandResult listBots() {
             team = L::translate(std::string("team.") + toString(MemberManager::getPlayerTeam(*p)));
         text += "\n" + cat(FC::White, " - ", name, FC::Gray, " [", team, "]");
     }
-    return ok(text);
+    return CommandResult::ok(text);
 }
 
 } // namespace xbf::game::BotCommand
@@ -90,15 +83,6 @@ struct BotAddParam {
 struct BotRemoveParam {
     std::string name;
 };
-
-namespace {
-
-void report(CommandOutput& output, CommandResult const& result) {
-    if (result.status == 0) output.success(result.message);
-    else output.error(result.message);
-}
-
-} // namespace
 
 void registerCommands() {
     static bool registered = false;

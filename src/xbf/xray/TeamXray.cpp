@@ -15,7 +15,6 @@
 #include "mc/world/actor/player/Player.h"
 
 #include <map>
-#include <memory>
 #include <utility>
 
 namespace xbf::xray {

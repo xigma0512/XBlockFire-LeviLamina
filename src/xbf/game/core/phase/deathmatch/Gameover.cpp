@@ -8,6 +8,7 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/results/MatchResults.h"
 #include "xbf/game/ui/hud/state/UiState.h"
+#include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 #include "xbf/game/ui/media/Sound.h"
 
 namespace xbf::game {
@@ -17,8 +18,7 @@ constexpr const char* ROUND_END_SOUND_ID = "mob.wolf.whine";
 } // namespace
 
 void DeathmatchGameOverPhase::on_entry() {
-    mCurrentTick = DeathmatchConfig::GAMEOVER_TIME;
-    auto winner  = DeathmatchState::getWinner();
+    auto winner = DeathmatchState::getWinner();
 
     Sound::playTo(ROUND_END_SOUND_ID, MemberManager::getPlayers(), SoundOptions{.volume = 1.0f, .pitch = 0.8f});
     // Spectator: never set.
@@ -36,7 +36,7 @@ void DeathmatchGameOverPhase::on_entry() {
 
 void DeathmatchGameOverPhase::on_running() {
     mCurrentTick--;
-    mHud.update();
+    DeathmatchActionView::update();
     if (mCurrentTick <= 0) PhaseManager::updatePhase(std::make_unique<DeathmatchIdlePhase>());
 }
 

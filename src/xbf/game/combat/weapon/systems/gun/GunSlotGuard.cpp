@@ -15,7 +15,6 @@ namespace {
 TaskId gTask = kNoTask;
 
 void guard(Player& player) {
-    bool changed = false;
     for (int slot = 0, n = inventorySize(player); slot < n; ++slot) {
         auto home = homeSlot(getSlot(player, slot));
         if (!home || *home == slot) continue;
@@ -28,9 +27,7 @@ void guard(Player& player) {
         // swap: whatever sat in the gun's home slot (empty, a misplaced gun, anything) takes the gun's place
         setSlot(player, *home, gun);
         setSlot(player, slot, occupant);
-        changed = true;
     }
-    if (changed) refreshInventory(player);
 }
 } // namespace
 

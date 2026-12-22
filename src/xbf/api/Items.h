@@ -63,6 +63,5 @@ void   sendHotbar(Player& player, Hotbar const& hotbar); // writes all 9 slots
 enum class ArmorSlot { Head = 0, Chest = 1, Legs = 2, Feet = 3 };
 void setArmor(Player& player, ArmorSlot slot, ItemStack const& item);
 
-void refreshInventory(Player& player);
 
 } // namespace xbf

@@ -56,7 +56,6 @@ void updatePhase(std::unique_ptr<IPhaseHandler> newPhase) {
         // Clear the sidebar when transitioning to avoid leaking game-in-progress lines
         HudDriver::clearSidebar();
 
-        // system.waitTicks(5)
         scheduler().runTimeout(
             [next] {
                 phaseHandler = next;

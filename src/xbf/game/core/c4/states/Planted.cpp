@@ -11,6 +11,8 @@
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
+#include "xbf/game/core/phase/bombplant/C4Planted.h"
+#include "xbf/game/core/phase/bombplant/RoundEnd.h"
 #include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
@@ -20,7 +22,6 @@
 #include "xbf/game/util/Format.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
-#include "xbf/game/util/Variable.h"
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/Actor.h"
@@ -38,7 +39,6 @@ constexpr const char* DEFUSER_ITEM_ID        = "xblockfire:defuser";
 constexpr const char* PLANTED_C4_ENTITY_ID   = "xblockfire:planted_c4";
 constexpr double      DEFUSE_RANGE           = 1.5;
 constexpr int         DEFUSING_TIME          = 5 * 20; // same as use_duration in items/defuser.json
-constexpr int         COUNTDOWN_TIME         = 50 * 20;
 constexpr const char* C4_BEEP_SOUND_ID       = "xblockfire.c4_beep";
 constexpr const char* C4_EXPLOSION_SOUND_ID  = "xblockfire.c4_explosion";
 constexpr const char* C4_DEFUSED_SOUND_ID    = "xblockfire.c4_defused";
@@ -86,13 +86,9 @@ void C4PlantedState::on_entry() {
         if (typeOf(item) != DEFUSER_ITEM_ID) return;
         if (!MemberManager::includePlayer(source)) return;
 
-        // defuseComplete(source)
         if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::C4Planted) {
             MatchStats::addDefuse(source);
-            setVariable("round_winner", toString(TeamEnum::Defender));
-            UiStateManager::setRoundEndMessage(TeamEnum::Defender);
-            if (auto const& make = c4PhaseHooks().createRoundEndPhase) PhaseManager::updatePhase(make());
-            else xbf::logger().error("C4: c4PhaseHooks().createRoundEndPhase is not set");
+            endRound(TeamEnum::Defender);
         }
 
         C4Manager::updateState(std::make_unique<C4IdleState>());
@@ -105,45 +101,33 @@ void C4PlantedState::on_entry() {
     else xbf::logger().error("C4: failed to spawn {}", PLANTED_C4_ENTITY_ID);
 
     if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Action) {
-        if (auto const& make = c4PhaseHooks().createC4PlantedPhase) PhaseManager::updatePhase(make());
-        else xbf::logger().error("C4: c4PhaseHooks().createC4PlantedPhase is not set");
+        PhaseManager::updatePhase(std::make_unique<C4PlantedPhase>());
     }
 }
 
 void C4PlantedState::on_running() {
-    int currentTick = mCurrentTick;
-
-    // playC4Effect(currentTick, entity)
     Actor* entity = mEntity ? findActor(*mEntity) : nullptr;
     if (entity && !isValid(entity)) entity = nullptr; // killed or unloaded
-    {
-        double totalTime = COUNTDOWN_TIME;
+    Vec3 loc = entity ? location(*entity) : mPosition;
 
-        // The countdown bar that used to sit above the planted C4 (name tag) was removed on request; attackers
-        // now see the C4 through walls instead (TeamXray extra targets).
+    constexpr double TOTAL = BombPlantConfig::C4_PLANTED_TIME;
 
-        int soundPlayInterval;
-        if (currentTick > totalTime * (1.0 / 2)) soundPlayInterval = 20;
-        else if (currentTick > totalTime * (1.0 / 3)) soundPlayInterval = 10;
-        else if (currentTick > totalTime * (1.0 / 6)) soundPlayInterval = 5;
-        else soundPlayInterval = 3;
+    int beepInterval = 3;
+    if (mCurrentTick > TOTAL / 2) beepInterval = 20;
+    else if (mCurrentTick > TOTAL / 3) beepInterval = 10;
+    else if (mCurrentTick > TOTAL / 6) beepInterval = 5;
 
-        Vec3 base = entity ? location(*entity) : mPosition;
-        Vec3 loc  = xbf::math::add(base, Vec3{0, 0.3f, 0});
-
-        // Defenders do not see the C4 through walls, so it is easier to locate: a red flash with each beep (faster as
-        // the timer runs down) and a steady column of smoke. Both are depth tested, not visible through walls.
-        if (currentTick % soundPlayInterval == 0) {
-            Sound::playAt(C4_BEEP_SOUND_ID, mDimension, loc, 5);
-            spawnParticle(mDimension, "xblockfire:c4_blink", loc);
-        }
-        if (currentTick % 3 == 0) spawnParticle(mDimension, "xblockfire:c4_smoke", loc);
+    // Defenders do not see the C4 through walls, so it is easier to locate: a red flash with each beep (faster as
+    // the timer runs down) and a steady column of smoke. Both are depth tested, not visible through walls.
+    Vec3 top = xbf::math::add(loc, Vec3{0, 0.3f, 0});
+    if (mCurrentTick % beepInterval == 0) {
+        Sound::playAt(C4_BEEP_SOUND_ID, mDimension, top, 5);
+        spawnParticle(mDimension, "xblockfire:c4_blink", top);
     }
+    if (mCurrentTick % 3 == 0) spawnParticle(mDimension, "xblockfire:c4_smoke", top);
 
     mCurrentTick--;
     if (mCurrentTick <= 0) {
-        // c4Explosion(entity)
-        Vec3 loc = entity ? location(*entity) : mPosition;
         Sound::playAt(C4_EXPLOSION_SOUND_ID, mDimension, loc, 3);
 
         ExplosionSystemOptions options;
@@ -179,7 +163,6 @@ void C4PlantedState::on_exit() {
     }
 }
 
-// displayDefusingProgress(source)
 void C4PlantedState::startDefusingProgress(PlayerId source) {
     stopDefusingProgress(source); // never run two progress tasks for the same player
 

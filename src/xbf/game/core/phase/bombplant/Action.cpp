@@ -2,14 +2,12 @@
 #include "xbf/game/core/phase/bombplant/Action.h"
 
 #include "xbf/game/core/mode/bombplant/LateShop.h"
-#include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/core/phase/bombplant/Gameover.h"
 #include "xbf/game/core/phase/bombplant/RoundEnd.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/state/UiState.h"
+#include "xbf/game/ui/hud/views/ActionView.h"
 #include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/Lang.h"
-#include "xbf/game/util/Variable.h"
 
 #include <optional>
 
@@ -24,22 +22,19 @@ void voiceBroadcast(int currentTick) {
 } // namespace
 
 void ActionPhase::on_entry() {
-    mCurrentTick = BombPlantConfig::ACTION_TIME;
     UiStateManager::setPhaseMessage(L::translate("round.start"), 3 * 20);
 }
 
 void ActionPhase::on_running() {
     mCurrentTick--;
     voiceBroadcast(mCurrentTick);
-    mHud.update();
+    ActionView::update();
     transitions();
 }
 
 void ActionPhase::on_exit() { LateShop::closeAll(); }
 
 void ActionPhase::transitions() {
-    if (PhaseManager::isPhaseTransitioning()) return;
-
     std::optional<TeamEnum> roundWinner;
     bool                    isGameOver = false;
 
@@ -60,16 +55,7 @@ void ActionPhase::transitions() {
         isGameOver  = false;
     }
 
-    if (!roundWinner) return;
-    TeamEnum winner = *roundWinner;
-
-    UiStateManager::setRoundEndMessage(winner, isGameOver);
-
-    setVariable("round_winner", toString(winner));
-    if (isGameOver) setVariable("winner", toString(winner));
-
-    if (isGameOver) PhaseManager::updatePhase(std::make_unique<GameOverPhase>());
-    else PhaseManager::updatePhase(std::make_unique<RoundEndPhase>());
+    if (roundWinner) endRound(*roundWinner, isGameOver);
 }
 
 } // namespace xbf::game

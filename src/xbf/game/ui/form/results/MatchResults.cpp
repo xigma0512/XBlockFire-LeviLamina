@@ -1,6 +1,5 @@
 #include "xbf/game/ui/form/results/MatchResults.h"
 
-#include "xbf/api/Actors.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/stats/MatchStats.h"
