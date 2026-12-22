@@ -31,7 +31,7 @@ void applyAreaDamage(
         gameEvents::playerDied().emit(PlayerDiedEvent{idOf(player), attackerId, false, weapon});
     }
 
-    xbf::applyDamage(player, 0.001f, DamageCause::Override);
+    xbf::applyDamage(player, 0.001f);
     Sound::playTo(PLAYER_HURT_SOUND_ID, player);
 }
 

@@ -79,9 +79,9 @@ void applyPlayerDamage(
         gameEvents::playerDied().emit(PlayerDiedEvent{idOf(target), actorIdOf(attacker), headshot, weapon});
     }
 
-    addEffect(target, "slowness", 5, 0, false);
+    addSlowness(target, 5);
     Sound::playTo(PLAYER_HURT_SOUND_ID, target);
-    xbf::applyDamage(target, 0.001f, DamageCause::Override);
+    xbf::applyDamage(target, 0.001f);
     Sound::playTo(PLAYER_HIT_SOUND_ID, attacker, SoundOptions{.pitch = 2.5f});
 }
 

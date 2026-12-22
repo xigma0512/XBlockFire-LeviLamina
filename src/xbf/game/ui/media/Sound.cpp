@@ -11,16 +11,11 @@ void playAt(std::string const& soundId, int dimId, Vec3 const& location, float v
 }
 
 void playPerspective(PerspectiveSoundRequest const& request) {
-    SoundOptions selfOpts = request.selfOptions;
-    if (!request.self.empty()) xbf::playSound(request.owner, request.self, selfOpts); // empty = no sound for the owner
+    if (!request.self.empty()) xbf::playSound(request.owner, request.self); // empty = no sound for the owner
 
-    auto const ownerName = nameOf(request.owner);
-    for (auto* player : request.listeners.resolve()) {
-        if (nameOf(*player) == ownerName) continue;
-        SoundOptions opts = request.options;
-        opts.location     = request.location;
-        xbf::playSound(*player, request.world, opts);
-    }
+    auto listeners = request.listeners.resolve();
+    std::erase(listeners, &request.owner);
+    xbf::playSoundFor(listeners, request.world, request.location, request.options.volume, request.options.pitch);
 }
 
 } // namespace xbf::game::Sound

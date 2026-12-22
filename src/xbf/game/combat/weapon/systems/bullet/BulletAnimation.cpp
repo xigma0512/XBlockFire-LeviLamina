@@ -103,13 +103,7 @@ void spawnBulletHole(int dimId, BlockHit const& raycast) {
         break;
     }
 
-    // faceLocation is the true hit point relative to the block (a positive face already reads 1 on its axis): only
-    // nudge off the surface.
-    Vec3 blockOrigin   = math::v3(raycast.block.x, raycast.block.y, raycast.block.z);
-    Vec3 hitLocation   = math::add(blockOrigin, raycast.faceLocation);
-    Vec3 spawnLocation = math::add(hitLocation, offset);
-
-    spawnParticle(dimId, particle, spawnLocation);
+    spawnParticle(dimId, particle, math::add(raycast.hitPos, offset)); // nudged off the surface
 }
 } // namespace
 

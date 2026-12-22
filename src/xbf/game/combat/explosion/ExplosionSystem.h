@@ -10,17 +10,15 @@
 namespace xbf::game {
 
 struct ExplosionSystemOptions {
-    int                        dimension = 0; // dimension id
-    Vec3                       location;
-    double                     radius    = 0;
-    double                     minDamage = 0;
-    double                     maxDamage = 0;
-    std::optional<PlayerId>    sourcePlayer; // attacker credited on lethal hits
-    std::string                weapon;       // id for the kill feed (see PlayerDiedEvent)
-    std::optional<std::string> particleType; // default minecraft:huge_explosion_emitter
-    std::optional<int>         particleCount; // default 1
-    std::optional<std::string> soundId;
-    bool                       obstacleBlocked = false;
+    int                     dimension = 0; // dimension id
+    Vec3                    location;
+    double                  radius    = 0;
+    double                  minDamage = 0;
+    double                  maxDamage = 0;
+    std::optional<PlayerId> sourcePlayer; // attacker credited on lethal hits
+    std::string             weapon;       // id for the kill feed (see PlayerDiedEvent)
+    int                     particleCount   = 1;
+    bool                    obstacleBlocked = false;
 };
 
 namespace ExplosionSystem {

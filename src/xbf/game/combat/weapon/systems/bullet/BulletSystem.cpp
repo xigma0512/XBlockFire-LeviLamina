@@ -55,7 +55,7 @@ void shoot(Player& owner, std::shared_ptr<ItemActor> const& gunActor, Shot const
     Vec3 eyeLocation = shot.eye;
     Vec3 shootVector = OffsetCalculator::addRandomOffset(shot.view, shot.offset);
 
-    auto hitBlock = getBlockFromRay(dimId, eyeLocation, shootVector, BlockRayOptions{.maxDistance = (float)MAX_DISTANCE});
+    auto hitBlock = getBlockFromRay(dimId, eyeLocation, shootVector, (float)MAX_DISTANCE);
     // To the hit point, not to the corner of the block: that would hit players right behind a wall.
     double distance = hitBlock ? math::distance(eyeLocation, hitBlock->hitPos) : MAX_DISTANCE;
 

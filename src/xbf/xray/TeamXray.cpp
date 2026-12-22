@@ -2,7 +2,6 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/ConfigFile.h"
-#include "xbf/api/Events.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Raycast.h"
 #include "xbf/api/Scheduler.h"
@@ -29,7 +28,6 @@ std::function<bool(Player&)>                gAlive;
 std::function<std::vector<Actor*>(Player&)> gExtra;
 TaskId                                      gTask        = kNoTask;
 std::uint64_t                               gLastRefresh = 0;
-SubscriptionId                              gLeaveSub    = 0;
 
 constexpr int MARK_SILHOUETTE = 1; // drawn through walls
 constexpr int MARK_OUTLINE    = 2; // outline, normal depth test
@@ -75,16 +73,22 @@ void update() {
     std::map<std::pair<PlayerId, ActorId>, int> desired;
     std::map<PlayerId, Player*>                 viewers;
     std::map<ActorId, Actor*>                   targets;
-    for (auto* p : players) viewers[idOf(*p)] = p;
+    struct Member {
+        Player* player;
+        Team    team;
+        bool    alive;
+    };
+    std::vector<Member> members;
+    for (auto* p : players) {
+        viewers[idOf(*p)] = p;
+        if (Team team = gTeam(*p); team != Team::None) members.push_back({p, team, gAlive(*p)});
+    }
 
-    for (auto* viewer : players) {
-        Team team = gTeam(*viewer);
-        if (team == Team::None) continue;
+    for (auto const& [viewer, team, _] : members) {
         PlayerId viewerId = idOf(*viewer);
 
-        for (auto* target : players) {
-            if (target == viewer) continue;
-            if (gTeam(*target) != team || !gAlive(*target)) continue;
+        for (auto const& [target, targetTeam, alive] : members) {
+            if (target == viewer || targetTeam != team || !alive) continue;
             if (!inRange(*viewer, *target)) continue;
 
             int mark = MARK_SILHOUETTE;
@@ -148,8 +152,7 @@ void init(
     gAlive = std::move(alive);
     gExtra = std::move(extra);
     loadConfig();
-    gTask     = scheduler().runInterval(update, std::max(1, gConfig.updateInterval));
-    gLeaveSub = events::playerLeave().subscribe([](Player& p) { resetViewer(p); });
+    gTask = scheduler().runInterval(update, std::max(1, gConfig.updateInterval));
 }
 
 void shutdown() {
@@ -163,26 +166,8 @@ void shutdown() {
     }
     scheduler().clearRun(gTask);
     gTask = kNoTask;
-    events::playerLeave().unsubscribe(gLeaveSub);
     gShown.clear();
     gExtra = {};
-}
-
-Config const& config() { return gConfig; }
-
-void resetViewer(Player& viewer) {
-    PlayerId viewerId = idOf(viewer);
-    ActorId  actorId  = actorIdOf(viewer);
-    for (auto it = gShown.begin(); it != gShown.end();) {
-        if (it->first.first == viewerId) {
-            if (auto* t = findActor(it->first.second); t && isValid(t)) sendMark(viewer, *t, 0);
-            it = gShown.erase(it);
-        } else if (it->first.second == actorId) {
-            it = gShown.erase(it);
-        } else {
-            ++it;
-        }
-    }
 }
 
 } // namespace xbf::xray

@@ -48,7 +48,7 @@ Vec3 keepStepClear(int dimension, Vec3 const& from, Vec3 velocity) {
     for (int i = 0; i < 3; ++i) {
         double step = math::length(velocity);
         if (step <= 0) return velocity;
-        auto hit = getBlockFromRay(dimension, from, velocity, BlockRayOptions{.maxDistance = (float)(step + MARGIN)});
+        auto hit = getBlockFromRay(dimension, from, velocity, (float)(step + MARGIN));
         if (!hit) return velocity;
         Vec3 mirror = mirrorOf(faceOf(hit->face));
         velocity    = math::v3(velocity.x * mirror.x, velocity.y * mirror.y, velocity.z * mirror.z);
@@ -75,10 +75,7 @@ bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hi
         }
     }
 
-    // block origin + faceLocation (the true hit point, already on the surface) + a small push off the face.
-    // faceLocation: see BulletAnimation::spawnBulletHole.
-    Vec3 blockOrigin = math::v3(hit.block.x, hit.block.y, hit.block.z);
-    Vec3 position    = math::add(math::add(blockOrigin, hit.faceLocation), getGrenadeTeleportOffset(face));
+    Vec3 position = math::add(hit.hitPos, getGrenadeTeleportOffset(face)); // a small push off the face
     teleport(projectile, position);
 
     bounces[id] = count + 1;
