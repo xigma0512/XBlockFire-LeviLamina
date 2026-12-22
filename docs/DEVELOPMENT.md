@@ -74,7 +74,7 @@ docs/                       文件
 
 | 腳本 | 產生的檔案 |
 |---|---|
-| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、SSG 08 的狙擊鏡）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火與揮刀的動畫控制器 |
+| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、SSG 08 的狙擊鏡）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火、揮刀與第三人稱持槍的動畫控制器 |
 | `gen_guns.py` | 新槍與 Deagle 的模型（手持與地上）、貼圖、圖示、手持姿勢與 attachable；原始模型與授權見 `tools/rp/source/README.md`。之後要再執行 `gen_gun_anim.py` |
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫：`animations/xbf_gun.animation.json`、`animation_controllers/xbf_gun_fpp…`、`attachables/gun/*.json`，並在 `models/entity/gun/*.geo.json` 加上外層骨架 |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖） |

@@ -57,6 +57,9 @@
           },
           {
             "xbf_knife_swing_controller": "!variable.map_face_icon"
+          },
+          {
+            "xbf_gun_hold_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"
           }
         ],
         "variables": {
@@ -144,7 +147,9 @@
         "third_person_melee_spear_controller": "controller.animation.player.melee_spear",
         "xbf_predicted_fire": "controller.animation.xbf.predicted_fire",
         "xbf_knife_swing_controller": "controller.animation.xbf.knife_swing",
-        "xbf_knife_swing": "animation.xbf.knife_swing"
+        "xbf_knife_swing": "animation.xbf.knife_swing",
+        "xbf_gun_hold_controller": "controller.animation.xbf.gun_hold",
+        "xbf_gun_hold": "animation.xbf.gun_hold"
       },
       "render_controllers": [
         {

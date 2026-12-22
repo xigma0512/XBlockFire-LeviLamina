@@ -1,0 +1,24 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.xbf.gun_hold": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-90.0 + query.target_x_rotation - query.is_sneaking * 28.0 - this",
+            "query.target_y_rotation - this",
+            "-this"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-90.0 + query.target_x_rotation - query.is_sneaking * 28.0 - this",
+            "40.0 + query.target_y_rotation - this",
+            "-this"
+          ]
+        }
+      }
+    }
+  }
+}

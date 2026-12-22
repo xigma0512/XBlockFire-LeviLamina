@@ -674,6 +674,12 @@ KNIFE_PERIOD = 0.5  # WeaponSettings knife.attacksPerSecond default
 desc["animations"]["xbf_knife_swing_controller"] = "controller.animation.xbf.knife_swing"
 desc["animations"]["xbf_knife_swing"] = "animation.xbf.knife_swing"
 desc["scripts"]["animate"].append({"xbf_knife_swing_controller": "!variable.map_face_icon"})
+# Third person: both arms level while a gun is held, following the view up and down. The guns' tpp_hold poses lie along the
+# arm with the sights towards its front, so they need nothing. Last in the list, as it replaces the pose built before it.
+desc["animations"]["xbf_gun_hold_controller"] = "controller.animation.xbf.gun_hold"
+desc["animations"]["xbf_gun_hold"] = "animation.xbf.gun_hold"
+desc["scripts"]["animate"].append(
+    {"xbf_gun_hold_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"})
 # Left click with the knife: no vanilla arm swing. variable.attack_time (written by the engine each frame) drives every
 # vanilla swing animation and the values derived from it below, so it is zeroed first while the knife is held.
 desc["scripts"]["pre_animation"].insert(0, "variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, "
@@ -737,6 +743,33 @@ dump(RP / "animations" / "xbf_knife_swing.animation.json", {
             "animation_length": 0.25,
             "bones": {"rightArm": {"rotation": {
                 "0.0": [0, 0, 0], "0.05": [-40, 10, 15], "0.14": [25, -10, -15], "0.25": [0, 0, 0]}}},
+        },
+    },
+})
+
+gun_held = ("query.is_item_name_any('slot.weapon.mainhand', 0, " + ", ".join(f"'xblockfire:{g}'" for g in GUNS)
+            + ") && !query.is_sleeping && variable.swim_amount <= 0.0")
+dump(RP / "animation_controllers" / "xbf_gun_hold.animation_controllers.json", {
+    "format_version": "1.10.0",
+    "animation_controllers": {
+        "controller.animation.xbf.gun_hold": {"initial_state": "default", "states": {
+            "default": {"transitions": [{"hold": gun_held}], "blend_transition": 0.12},
+            "hold": {"animations": ["xbf_gun_hold"], "transitions": [{"default": f"!({gun_held})"}], "blend_transition": 0.12},
+        }},
+    },
+})
+# Like vanilla's crossbow_hold: "- this" takes back what walking, breathing and swinging did to the arm. Sneaking leans the
+# whole body forward by 28 degrees. The left hand reaches across to the gun.
+arm_pitch = "-90.0 + query.target_x_rotation - query.is_sneaking * 28.0 - this"
+dump(RP / "animations" / "xbf_gun_hold.animation.json", {
+    "format_version": "1.8.0",
+    "animations": {
+        "animation.xbf.gun_hold": {
+            "loop": True,
+            "bones": {
+                "rightArm": {"rotation": [arm_pitch, "query.target_y_rotation - this", "-this"]},
+                "leftArm": {"rotation": [arm_pitch, "40.0 + query.target_y_rotation - this", "-this"]},
+            },
         },
     },
 })
