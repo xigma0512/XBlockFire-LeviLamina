@@ -1,15 +1,12 @@
 #include "xbf/xray/TeamXray.h"
 
-#include "xbf/XBlockFire.h"
 #include "xbf/api/Actors.h"
+#include "xbf/api/ConfigFile.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Raycast.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
-
-#include "ll/api/Config.h"
-#include "ll/api/io/Logger.h"
 
 #include "mc/network/MinecraftPacketIds.h"
 #include "mc/network/MinecraftPackets.h"
@@ -135,10 +132,7 @@ void update() {
 }
 
 void loadConfig() {
-    auto path = XBlockFire::getInstance().getSelf().getConfigDir() / "xray.json";
-    if (!ll::config::loadConfig(gConfig, path)) {
-        ll::config::saveConfig(gConfig, path);
-    }
+    loadConfigFile(gConfig, "xray.json");
     gMode = gConfig.mode == "always" ? Mode::Always : Mode::LineOfSight;
     logger().info("Team x-ray: enabled={}, mode={}, outline={}", gConfig.enabled, gConfig.mode, gConfig.outline);
 }

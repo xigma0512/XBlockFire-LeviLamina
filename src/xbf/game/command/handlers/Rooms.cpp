@@ -56,7 +56,7 @@ void applyTeam(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
     if (team) MemberManager::chooseTeam(player, *team);
     else MemberManager::clearChosenTeam(player);
 
-    bool inLobby = PhaseManager::inLobby();
+    bool inLobby = PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); // not once the teams are drawn
     bool canJoin = team && (byAdmin || MemberManager::getPlayerTeam(player) == TeamEnum::Spectator);
     if (!inLobby && !canJoin) {
         sendMessage(player, cat(FC::Yellow, L::translate("command.team_next_match")));

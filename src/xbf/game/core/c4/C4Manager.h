@@ -13,9 +13,6 @@ namespace xbf::game {
 //    (first on_running one tick later).
 // Replaced handlers are kept alive until the next tick, so updateState() is safe to call from inside the
 // current handler's on_running() or event listeners.
-//
-// Accessors for the current C4 state: getHandler().stateTag() == C4StateEnum::Dropped
-// and getHandler().entityId() -> xbf::findActor().
 namespace C4Manager {
 
 // Creates the Idle state. Must run before the first updateState().
@@ -24,6 +21,8 @@ void shutdown();
 
 void updateState(std::unique_ptr<IC4StateHandler> newState);
 IC4StateHandler& getHandler();
+// The dropped or planted C4; nullptr while it is carried.
+Actor* entity();
 
 } // namespace C4Manager
 

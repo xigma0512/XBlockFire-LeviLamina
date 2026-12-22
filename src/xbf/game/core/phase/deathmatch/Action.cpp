@@ -71,7 +71,7 @@ void DeathmatchActionPhase::cleanup() {
     for (auto const& [id, task] : mRespawnTasks) clearRespawnTask(task);
     mRespawnTasks.clear();
 
-    for (auto taskId : mClearShopItemTasks) scheduler().clearRun(taskId);
+    for (auto const& [id, taskId] : mClearShopItemTasks) scheduler().clearRun(taskId);
     mClearShopItemTasks.clear();
 
     if (mThrowableRestockTaskId != kNoTask) {
@@ -81,13 +81,15 @@ void DeathmatchActionPhase::cleanup() {
 }
 
 void DeathmatchActionPhase::scheduleClearShopItem(PlayerId playerId) {
-    mClearShopItemTasks.push_back(scheduler().runTimeout(
+    auto& task = mClearShopItemTasks[playerId];
+    if (task != kNoTask) scheduler().clearRun(task); // of the previous life
+    task = scheduler().runTimeout(
         [playerId] {
             Player* p = xbf::findPlayer(playerId);
             if (p && xbf::isValid(p)) DeathmatchLoadout::clearShopItem(*p);
         },
         200
-    ));
+    );
 }
 
 void DeathmatchActionPhase::queueRespawn(Player& player) {

@@ -13,6 +13,7 @@
 
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace xbf::game::GrenadeSystem {
 
@@ -108,6 +109,15 @@ void setHandler(ActorId entityId, std::shared_ptr<GrenadeHandler> handler) { gGr
 void removeHandler(ActorId entityId) {
     gGrenades.erase(entityId);
     GrenadeBounce::forget(entityId);
+}
+
+void clearAll() {
+    std::vector<ActorId> ids;
+    for (auto const& [id, _] : gGrenades) ids.push_back(id);
+    for (auto id : ids) {
+        if (auto* entity = findActor(id); entity && isValid(entity)) removeEntity(*entity);
+        removeHandler(id);
+    }
 }
 
 } // namespace xbf::game::GrenadeSystem

@@ -2,6 +2,10 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Output.h"
+#include "xbf/game/combat/area_effect/AreaEffectSystem.h"
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
+#include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
@@ -70,7 +74,14 @@ void giveDefusers() {
     }
 }
 
+void clearBattlefield() {
+    DroppedWeapons::clearAll();
+    GrenadeSystem::clearAll();
+    AreaEffectSystem::clearAll();
+}
+
 void returnPlayersToLobby() {
+    clearBattlefield();
     for (auto* player : MemberManager::getPlayers()) {
         xbf::setGameMode(*player, xbf::GameMode::Adventure);
         xbf::teleport(*player, xbf::defaultSpawnLocation());
@@ -78,6 +89,7 @@ void returnPlayersToLobby() {
         prop::setAlive(*player, false);
         prop::setNative(*player, prop::kCanUseItem, false);
     }
+    ActorManager::clearItemActors(); // nobody holds a gun of the match any more
 }
 
 } // namespace xbf::game::PhaseHelpers

@@ -18,6 +18,9 @@ void setActor(ActorId entityId, std::shared_ptr<EntityActor> actor);
 // Registers the item actor under its uuid (the actor's ItemStack already carries the `item:uuid` tag).
 void setActor(std::shared_ptr<ItemActor> actor);
 
+// Forgets every item actor: the items must be gone too.
+void clearItemActors();
+
 // Removes the actor with this uuid from both registries.
 bool removeActor(std::string const& uuid);
 

@@ -156,7 +156,9 @@ void open(Player& player, std::string const& tabId) {
 
     std::size_t undecided = 0; // in the lobby they are listed as spectators
     if (PhaseManager::inLobby()) {
-        for (auto* p : MemberManager::getPlayers()) undecided += !MemberManager::chosenTeam(*p);
+        for (auto* p : MemberManager::getPlayers()) {
+            undecided += !MemberManager::chosenTeam(*p) && MemberManager::getPlayerTeam(*p) == TeamEnum::Spectator;
+        }
     }
 
     // ---- team ----

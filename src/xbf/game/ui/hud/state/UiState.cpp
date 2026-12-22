@@ -86,6 +86,11 @@ std::optional<std::string> getPhaseMessage() {
     return phaseMessage ? std::optional(phaseMessage->text) : std::nullopt;
 }
 
+void forget(PlayerId player) {
+    roundEndMessages.erase(player);
+    notifyMessages.erase(player);
+}
+
 void clearState() {
     phaseMessage.reset();
     roundEndMessages.clear();

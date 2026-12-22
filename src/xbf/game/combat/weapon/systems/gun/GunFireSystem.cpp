@@ -172,7 +172,7 @@ void init() {
     gSubs.add(events::itemReleaseUse(), [](Player& player, ItemStack const&, int) {
         PlayerId id      = idOf(player);
         auto     pending = gunRuntimeState().consumePendingReleaseFire(id);
-        if (!pending) return;
+        if (!pending || !holdsGun(player, *pending->actor)) return; // killed or re-equipped with the scope open
         if (prop::nativeString(player, prop::kStateReload) == GunReloadState::Reloading) return;
         if (!GunRaiseSystem::isRaised(player)) return;
         if (gunRuntimeState().isFireCoolingDown(id)) return;

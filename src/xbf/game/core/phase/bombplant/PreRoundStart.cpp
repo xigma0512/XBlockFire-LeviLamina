@@ -1,6 +1,5 @@
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
 
-#include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Items.h"
@@ -36,6 +35,7 @@ void initializePlayers() {
         auto team = MemberManager::getPlayerTeam(*player);
         if (team == TeamEnum::Spectator) {
             xbf::setGameMode(*player, xbf::GameMode::Spectator);
+            prop::setAlive(*player, false); // moved here by an admin during the match
             continue;
         }
 
@@ -116,7 +116,7 @@ void resetPlayerInventory() {
 
 void PreRoundStartPhase::on_entry() {
     MatchStats::startRound();
-    DroppedWeapons::clearAll();
+    PhaseHelpers::clearBattlefield();
     resetC4State();
     teleportPlayers();
     resetPlayerInventory();

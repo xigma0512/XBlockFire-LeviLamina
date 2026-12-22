@@ -1,6 +1,7 @@
 #include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
 
 #include "xbf/api/Actors.h"
+#include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
@@ -12,6 +13,7 @@
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Entity.h"
+#include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
 #include "mc/network/NetworkPeer.h"
@@ -29,6 +31,7 @@ constexpr const char* kNone       = "none";
 
 bool   enabled() { return WeaponSettings::get().clientPredictedFire; }
 TaskId gTask = kNoTask;
+Subs   gSubs;
 
 // Per player, whether player:predict_gun was set (not "none") at each of the last kHistory ticks.
 constexpr std::uint64_t kHistory = 64;
@@ -78,11 +81,13 @@ void update() {
 
 void init() {
     gTask = scheduler().runInterval(update, 1);
+    gSubs.add(events::playerLeave(), [](Player& player) { gHistory.erase(idOf(player)); });
 }
 
 void shutdown() {
     if (gTask != kNoTask) scheduler().clearRun(gTask);
     gTask = kNoTask;
+    gSubs.clear();
     for (auto* player : allPlayers()) prop::setNative(*player, kPredictGun, std::string(kNone));
     gHistory.clear();
 }

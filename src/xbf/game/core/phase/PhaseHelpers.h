@@ -45,5 +45,7 @@ void giveDefusers();
 
 // After a match: everybody back at the lobby spawn; not "alive", so nobody can be hit there.
 void returnPlayersToLobby();
+// Removes dropped guns, grenades in flight, fire and smoke.
+void clearBattlefield();
 
 } // namespace xbf::game::PhaseHelpers

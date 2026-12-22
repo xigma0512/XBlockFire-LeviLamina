@@ -86,13 +86,10 @@ void init() {
         [](Player& p) { return prop::isAlive(p).value_or(false); },
         // Attackers see the planted / dropped C4 through walls.
         [](Player& viewer) {
-            std::vector<Actor*> c4;
-            if (!MemberManager::includePlayer(viewer) || MemberManager::getPlayerTeam(viewer) != TeamEnum::Attacker)
-                return c4;
-            int dim = dimensionOf(viewer);
-            for (auto* a : actorsOfType(dim, "xblockfire:planted_c4")) c4.push_back(a);
-            for (auto* a : actorsOfType(dim, "xblockfire:dropped_c4")) c4.push_back(a);
-            return c4;
+            auto* c4   = C4Manager::entity();
+            bool  sees = c4 && MemberManager::includePlayer(viewer) && MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker
+                     && dimensionOf(*c4) == dimensionOf(viewer);
+            return sees ? std::vector<Actor*>{c4} : std::vector<Actor*>{};
         }
     );
 }

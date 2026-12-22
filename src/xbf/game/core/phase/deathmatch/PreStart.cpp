@@ -14,11 +14,13 @@
 namespace xbf::game {
 
 void DeathmatchPreStartPhase::on_entry() {
+    PhaseHelpers::clearBattlefield();
     for (auto* player : MemberManager::getPlayers()) {
         auto team = MemberManager::getPlayerTeam(*player);
 
         if (team == TeamEnum::Spectator) {
             xbf::setGameMode(*player, xbf::GameMode::Spectator);
+            prop::setAlive(*player, false); // moved here by an admin during the match
             continue;
         }
 

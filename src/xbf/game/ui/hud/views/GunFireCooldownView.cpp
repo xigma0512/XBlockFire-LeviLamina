@@ -22,15 +22,18 @@ constexpr int XP_BAR_MAX_AT_LEVEL_ZERO = 7;
 struct FireCooldownState {
     int    originalTotalXp;
     TaskId taskId;
+    int    shownXp = -1;
 };
 
 std::unordered_map<PlayerId, FireCooldownState> gStates;
 Subs                                            gSubs;
 SubscriptionId                                  gGunFiredSub = 0;
 
-void setExperienceBarProgress(Player& player, double progress) {
+void setExperienceBarProgress(Player& player, FireCooldownState& state, double progress) {
     double clampedProgress = std::max(0.0, std::min(1.0, progress));
     int    displayXp       = (int)math::jsRound(clampedProgress * XP_BAR_MAX_AT_LEVEL_ZERO);
+    if (displayXp == state.shownXp) return;
+    state.shownXp = displayXp;
 
     resetLevel(player);
     if (displayXp > 0) addExperience(player, displayXp);
@@ -53,23 +56,18 @@ void startProgress(Player& player, double duration, bool raise) {
     auto taskIdHolder = std::make_shared<TaskId>(kNoTask);
     *taskIdHolder     = scheduler().runInterval(
         [id, duration, raise, startMs, originalTotalXp, taskIdHolder] {
-            auto* p = findPlayer(id);
-            if (!p) {
-                // The player is gone (leave cleanup normally handles this): drop the state.
-                scheduler().clearRun(*taskIdHolder);
-                auto it = gStates.find(id);
-                if (it != gStates.end() && it->second.taskId == *taskIdHolder) gStates.erase(it);
-                return;
-            }
+            auto* p  = findPlayer(id);
+            auto  it = gStates.find(id);
+            if (!p || it == gStates.end()) return; // the leave handler ends the task
 
             double elapsed  = std::min((double)(preciseClock::nowMs() - startMs), duration);
             double progress = raise ? elapsed / duration : 1 - elapsed / duration;
-            setExperienceBarProgress(*p, progress);
+            setExperienceBarProgress(*p, it->second, progress);
 
             if (elapsed >= duration) {
                 restoreExperience(*p, originalTotalXp);
                 scheduler().clearRun(*taskIdHolder);
-                gStates.erase(id);
+                gStates.erase(it);
             }
         },
         1
@@ -82,7 +80,7 @@ void startProgress(Player& player, double duration, bool raise) {
         if (it == gStates.end() || it->second.taskId != taskId) return;
         auto* p = findPlayer(id);
         if (!p) return;
-        setExperienceBarProgress(*p, 1);
+        setExperienceBarProgress(*p, it->second, 1);
     });
 }
 } // namespace
@@ -93,33 +91,28 @@ void init() {
 
         auto* shooter = findPlayer(ev.shooter);
         if (!shooter) return;
-        start(*shooter, ev.fireRate);
+        startProgress(*shooter, ev.fireRate, false);
     });
 
-    gSubs.add(events::playerLeave(), [](Player& player) { cleanupPlayer(idOf(player)); });
+    gSubs.add(events::playerLeave(), [](Player& player) {
+        auto it = gStates.find(idOf(player));
+        if (it == gStates.end()) return;
+        scheduler().clearRun(it->second.taskId);
+        restoreExperience(player, it->second.originalTotalXp); // now: it is saved with the player
+        gStates.erase(it);
+    });
 }
 
 void shutdown() {
     gSubs.clear();
     if (gGunFiredSub) gameEvents::gunFired().unsubscribe(gGunFiredSub);
     gGunFiredSub = 0;
+    for (auto const& [id, state] : gStates) {
+        if (auto* player = findPlayer(id)) restoreExperience(*player, state.originalTotalXp);
+    }
     gStates.clear();
 }
 
-void start(Player& player, double duration) { startProgress(player, duration, false); }
-
 void startRaise(Player& player, double duration) { startProgress(player, duration, true); }
-
-void cleanupPlayer(PlayerId playerId) {
-    auto it = gStates.find(playerId);
-    if (it == gStates.end()) return;
-
-    FireCooldownState state = it->second;
-    gStates.erase(it);
-    scheduler().clearRun(state.taskId);
-    scheduler().run([playerId, state] {
-        if (auto* p = findPlayer(playerId)) restoreExperience(*p, state.originalTotalXp);
-    });
-}
 
 } // namespace xbf::game::GunFireCooldownView

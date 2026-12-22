@@ -25,6 +25,7 @@
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/player/Player.h"
+#include "mc/world/item/ItemStack.h"
 
 #include <memory>
 #include <string>
@@ -157,7 +158,9 @@ void C4PlantedState::on_running() {
         options.obstacleBlocked = false;
         ExplosionSystem::explode(options);
 
-        UiStateManager::setRoundEndMessage(TeamEnum::Attacker);
+        // Not when the match is already over: its result stays on the screen.
+        if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::C4Planted)
+            UiStateManager::setRoundEndMessage(TeamEnum::Attacker);
         C4Manager::updateState(std::make_unique<C4IdleState>());
     }
 }
@@ -197,6 +200,11 @@ void C4PlantedState::startDefusingProgress(PlayerId source) {
     scheduler().run([this, source, task] {
         auto it = mDefusing.find(source);
         if (it == mDefusing.end() || it->second.task != task) return;
+        auto* player = findPlayer(source);
+        if (!player || typeOf(*player->mItemInUse->mItem) != DEFUSER_ITEM_ID) { // released in the meantime
+            stopDefusingProgress(source);
+            return;
+        }
         it->second.stop = events::itemStopUse().subscribe([this, source](Player& p, ItemStack const&, int) {
             if (idOf(p) != source) return;
             stopDefusingProgress(source);

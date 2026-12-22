@@ -7,7 +7,6 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/AreaDamage.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/media/Sound.h"
 
 #include "mc/world/level/BlockPos.h"
 #include "mc/world/level/BlockSource.h"
@@ -16,19 +15,21 @@
 #include <cmath>
 #include <limits>
 #include <memory>
+#include <set>
 #include <vector>
 
 namespace xbf::game::AreaEffectSystem {
 
 namespace {
+std::set<TaskId> gRunning;
+
+void stop(TaskId task) {
+    scheduler().clearRun(task);
+    gRunning.erase(task);
+}
+
 void applyDamageToPlayers(FireAreaOptions const& options) {
-    std::vector<PlayerId> ids;
-    for (auto* player : MemberManager::getPlayers({.is_alive = true})) ids.push_back(idOf(*player));
-
-    for (PlayerId id : ids) {
-        auto* player = findPlayer(id);
-        if (!player) continue;
-
+    for (auto* player : MemberManager::getPlayers({.is_alive = true})) {
         Vec3   loc = location(*player);
         double dx  = loc.x - options.origin.x;
         double dz  = loc.z - options.origin.z;
@@ -99,17 +100,18 @@ void createFireArea(FireAreaOptions const& options) {
 
             // Check for expiration
             if (state->elapsedTicks >= opts.duration) {
-                scheduler().clearRun(state->taskId);
+                stop(state->taskId);
                 return;
             }
 
             // Render visual effects (particles)
             if (state->elapsedTicks % 5 == 0) {
                 // Every flame is a packet to every player: this is already 350 per second.
+                auto players = playersInDimension(opts.dimension);
                 for (auto const& surface : state->validSurfaces) {
                     for (int i = 0; i < 3; ++i) {
                         double x = surface.x + (math::random() - 0.5) * 0.8, z = surface.z + (math::random() - 0.5) * 0.8;
-                        spawnParticle(opts.dimension, "minecraft:basic_flame_particle", math::v3(x, surface.y, z));
+                        spawnParticleFor(players, "minecraft:basic_flame_particle", math::v3(x, surface.y, z));
                     }
                 }
             }
@@ -124,6 +126,20 @@ void createFireArea(FireAreaOptions const& options) {
         },
         1
     );
+    gRunning.insert(state->taskId);
+}
+
+void createSmoke(int dimension, Vec3 const& origin, int duration) {
+    TaskId task = scheduler().runInterval([dimension, origin] {
+        for (int i = 0; i < 2; ++i) spawnParticle(dimension, "minecraft:huge_explosion_emitter", origin);
+    });
+    gRunning.insert(task);
+    scheduler().runTimeout([task] { stop(task); }, duration);
+}
+
+void clearAll() {
+    for (auto task : gRunning) scheduler().clearRun(task);
+    gRunning.clear();
 }
 
 } // namespace xbf::game::AreaEffectSystem

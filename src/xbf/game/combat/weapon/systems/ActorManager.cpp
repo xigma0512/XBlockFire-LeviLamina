@@ -52,6 +52,8 @@ bool removeActor(std::string const& uuid) {
     return true;
 }
 
+void clearItemActors() { gItems.clear(); }
+
 std::shared_ptr<ItemActor> getActor(ItemStack const& item) {
     auto id = prop::itemUuid(item);
     if (!id) return nullptr;

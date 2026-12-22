@@ -1,5 +1,6 @@
 #include "xbf/game/core/c4/C4Manager.h"
 
+#include "xbf/api/Actors.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/c4/states/Idle.h"
 
@@ -79,6 +80,12 @@ void updateState(std::unique_ptr<IC4StateHandler> newState) {
 IC4StateHandler& getHandler() {
     if (!gHandler) init();
     return *gHandler;
+}
+
+Actor* entity() {
+    auto  id    = getHandler().entityId();
+    auto* actor = id ? findActor(*id) : nullptr;
+    return actor && isValid(actor) ? actor : nullptr;
 }
 
 } // namespace C4Manager

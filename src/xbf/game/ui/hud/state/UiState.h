@@ -23,6 +23,7 @@ std::optional<std::string> getNotifyMessage(Player const& player);
 void setPhaseMessage(std::string const& text, int duration);
 std::optional<std::string> getPhaseMessage();
 
+void forget(PlayerId player);
 void clearState();
 
 } // namespace UiStateManager

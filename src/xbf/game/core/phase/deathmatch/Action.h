@@ -10,7 +10,6 @@
 #include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 
 #include <map>
-#include <vector>
 
 namespace xbf::game {
 
@@ -49,7 +48,7 @@ private:
 
     std::map<PlayerId, RespawnTask> mRespawnTasks;
     // Every pending "remove the shop feather" timeout.
-    std::vector<TaskId> mClearShopItemTasks;
+    std::map<PlayerId, TaskId> mClearShopItemTasks;
     TaskId              mThrowableRestockTaskId = kNoTask;
     SubscriptionId      mPlayerLeaveSub         = 0;
 };

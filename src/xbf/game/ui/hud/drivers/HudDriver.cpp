@@ -4,6 +4,8 @@
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Sidebar.h"
+#include "xbf/game/ui/hud/components/Minimap.h"
+#include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Lifetime.h"
@@ -121,6 +123,8 @@ void cleanupPlayer(PlayerId id) {
     lastTitleText.erase(id);
     lastSubtitleText.erase(id);
     lastActionbarText.erase(id);
+    Minimap::forget(id);
+    UiStateManager::forget(id);
 }
 
 } // namespace
