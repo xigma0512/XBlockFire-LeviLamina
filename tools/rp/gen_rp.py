@@ -405,10 +405,11 @@ old_boss = '''    "size": [ 182, 20 ],
         }
       }
     ],'''
-FEED_LINES = 4   # KillFeed.cpp MAX_LINES
+FEED_LINES = 6    # KillFeed.cpp MAX_LINES
 FEED_LEVELS = 10  # KillFeed.cpp FADE_STEPS: 0 = solid, 9 = nearly gone
-FEED_BOX, FEED_OWN = 0.5, 0.35  # how solid the black box is, and the colour on top of it on lines about the viewer
-FEED_OWN_COLOR = [0.30, 0.45, 1.0]
+FEED_BOX, FEED_OWN = 0.5, 0.45  # how solid the black box is, and the colour on top of it on lines about the viewer
+FEED_OWN_COLOR = [0.62, 0.62, 0.62]
+FEED_TOP, LINE_HEIGHT = 52, 10  # default font
 FEED_NAME = {"binding_name": "#bossName", "binding_type": "collection", "binding_collection_name": "boss_bars"}
 
 
@@ -509,14 +510,15 @@ old_pos = '''                    "boss_health_grid@boss_health_grid": {
                       "offset": [ 0, 2 ]'''
 assert hud.count(old_pos) == 1, "boss grid position not found"
 # below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; the sidebar starts
-# right below its four lines instead of being centred, so it stays there however many players it lists
-hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", "[ -4, 52 ]"))
+# right below its last line instead of being centred, so it stays there however many players it lists. With ten players
+# (15 lines) it ends at 270, the height of a 1080p screen at GUI scale 4: no room for more lines in the feed.
+hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", f"[ -4, {FEED_TOP} ]"))
 old_sidebar = '''        "sidebar@scoreboard.scoreboard_sidebar": {
 '''
 assert hud.count(old_sidebar) == 1, "sidebar not found"
 hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "top_right",
           "anchor_to": "top_right",
-          "offset": [ 0, 96 ],
+          "offset": [ 0, ''' + str(FEED_TOP + FEED_LINES * LINE_HEIGHT + 4) + ''' ],
 ''')
 
 (RP / "ui" / "hud_screen.json").write_text(hud, encoding="utf-8", newline="\n")
