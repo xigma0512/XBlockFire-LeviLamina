@@ -8,6 +8,8 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/util/FormatCode.h"
+#include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Variable.h"
 
 #include <optional>
@@ -22,7 +24,10 @@ void voiceBroadcast(int currentTick) {
 }
 } // namespace
 
-void ActionPhase::on_entry() { mCurrentTick = BombPlantConfig::ACTION_TIME; }
+void ActionPhase::on_entry() {
+    mCurrentTick = BombPlantConfig::ACTION_TIME;
+    UiStateManager::setPhaseMessage(L::translate("round.start"), 3 * 20);
+}
 
 void ActionPhase::on_running() {
     mCurrentTick--;

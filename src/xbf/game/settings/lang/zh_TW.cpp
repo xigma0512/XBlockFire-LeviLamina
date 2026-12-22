@@ -31,12 +31,15 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         // Player chat
         {"chat.format", "%1[%2] %3§r§7: §f%4"},
 
+        {"round.buying", "購買階段"},
+        {"round.start", "回合開始"},
         {"round.end.win", "回合勝利"},
         {"round.end.loss", "回合失敗"},
 
         // Game Over Messages
-        {"game.over.attacker_win", "進攻方獲勝"},
-        {"game.over.defender_win", "防守方獲勝"},
+        {"game.over.win", "遊戲勝利"},
+        {"game.over.loss", "遊戲失敗"},
+        {"game.over.spectator", "遊戲結束"},
 
         {"hud.waiting", "等待更多玩家加入遊戲"},
         {"hud.start_in", "遊戲將在 %1 秒後開始。"},
