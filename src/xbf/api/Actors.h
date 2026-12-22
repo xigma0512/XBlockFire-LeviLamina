@@ -32,7 +32,7 @@ void                      setRotation(Actor& actor, Vec2 const& rot);
 void                      setVelocity(Actor& actor, Vec3 const& v);
 [[nodiscard]] bool        isSneaking(Actor const& actor);
 [[nodiscard]] bool        isOnGround(Actor const& actor);
-// Script semantics: teleport to location keeping dimension (rotation unchanged unless given).
+// Keeps the dimension; the rotation is unchanged unless given.
 void teleport(Actor& actor, Vec3 const& pos);
 void teleport(Actor& actor, Vec3 const& pos, Vec2 const& rot);
 

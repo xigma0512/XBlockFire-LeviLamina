@@ -26,7 +26,7 @@ void init() {
     WeaponSettings::load();
     ActorManager::init();
 
-    // Hotbar.ts seams: clone actors when the hotbar is re-created, default Glock17 sidearm for slot 1.
+    // Clone actors when the hotbar is re-created, default Glock17 sidearm for slot 1.
     hotbarWeaponHooks().resetActorItem = [](ItemStack const& item) -> std::optional<ItemStack> {
         auto actor = ActorManager::getActor(item);
         if (!actor) return std::nullopt;

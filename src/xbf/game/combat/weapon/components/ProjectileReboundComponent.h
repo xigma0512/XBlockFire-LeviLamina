@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// components/ProjectileReboundComponent.ts
 class ProjectileReboundComponent : public Component {
 public:
     static constexpr ComponentId kId = ComponentId::ProjectileRebound;

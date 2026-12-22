@@ -2,7 +2,6 @@
 
 namespace xbf::game::Config {
 
-// settings/config.ts
 namespace game {
 inline constexpr int  AUTO_START_MIN_PLAYER = 10;
 inline constexpr bool DEBUG                 = false;

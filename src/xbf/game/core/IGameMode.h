@@ -11,7 +11,7 @@
 
 namespace xbf::game {
 
-// modules/core/gamemodes/IGameMode.d.ts. Optional TS methods have no-op defaults.
+// Optional methods have no-op defaults.
 // Implementations are stateless singletons registered with GameModeRegistry::registerMode().
 class IGameMode {
 public:

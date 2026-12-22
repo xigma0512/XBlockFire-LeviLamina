@@ -7,7 +7,6 @@
 
 namespace xbf::game {
 
-// ui/media/Sound.ts
 struct PerspectiveSoundRequest {
     Player&      owner;
     Targets      listeners; // default = all players

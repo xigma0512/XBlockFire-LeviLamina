@@ -2,7 +2,6 @@
 
 namespace xbf::game {
 
-// modules/core/gamemodes/BombPlant/EquipmentPointManager.ts
 namespace EquipmentPointManager {
 
 int getPointLimitForRound(int round);

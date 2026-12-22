@@ -92,7 +92,7 @@ void playKillSounds(Player& deadPlayer, Player& attacker, bool headshot) {
 
 void onPlayerDied(PlayerDiedEvent const& ev) {
     auto* deadPlayer = findPlayer(ev.deadPlayer);
-    // PORT-FIX: the dead player may have left during the 5 tick delay (the original then touched an invalid Player).
+    // The dead player may have left during the 5 tick delay.
     if (!deadPlayer) return;
     if (!MemberManager::includePlayer(*deadPlayer)) return;
     if (deathPlayers.contains(ev.deadPlayer)) return;

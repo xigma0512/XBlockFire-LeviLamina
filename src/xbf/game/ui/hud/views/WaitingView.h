@@ -4,7 +4,7 @@
 
 namespace xbf::game {
 
-// ui/hud/views/WaitingView.ts (lobby countdown HUD)
+// Lobby countdown HUD
 class WaitingView : public InGameHud {
 public:
     void update() override;

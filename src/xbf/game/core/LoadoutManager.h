@@ -11,12 +11,11 @@
 
 namespace xbf::game {
 
-// LoadoutError (TS `class LoadoutError extends Error`): the original throws a lang key; without exceptions the
-// mutating functions return the lang key of the error instead (nullopt = success). Callers translate it with
+// The mutating functions return the lang key of the error (nullopt = success). Callers translate it with
 // L::translate(*error).
 using LoadoutError = std::optional<std::string>;
 
-// Insertion-ordered Map<productId, amount> (a TS Map keeps the first insertion position on overwrite and moves
+// Insertion-ordered Map<productId, amount> (keeps the first insertion position on overwrite and moves
 // a key to the end after delete + set).
 class ThrowableMap {
 public:
@@ -39,8 +38,7 @@ struct PlayerLoadout {
     ThrowableMap               throwables;
 };
 
-// modules/core/LoadoutManager.ts. Keyed by PlayerId (the original keyed by Player object identity, so a rejoining
-// player got a fresh loadout: the entry is dropped on playerLeave to keep that).
+// Keyed by PlayerId. The entry is dropped on playerLeave: a rejoining player gets a fresh loadout.
 namespace LoadoutManager {
 
 // Subscribes playerLeave and installs combatHooks().applyArmorReduction.

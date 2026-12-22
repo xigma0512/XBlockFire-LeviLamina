@@ -56,8 +56,7 @@ void shoot(Player& owner, std::shared_ptr<ItemActor> const& gunActor, Shot const
     Vec3 shootVector = OffsetCalculator::addRandomOffset(shot.view, shot.offset);
 
     auto hitBlock = getBlockFromRay(dimId, eyeLocation, shootVector, BlockRayOptions{.maxDistance = (float)MAX_DISTANCE});
-    // PORT-FIX: the original measured to the corner of the block, up to a block and a half off: players right behind a
-    // wall were hit, those right in front of it were not.
+    // To the hit point, not to the corner of the block: that would hit players right behind a wall.
     double distance = hitBlock ? math::distance(eyeLocation, hitBlock->hitPos) : MAX_DISTANCE;
 
     double rewind = LagCompensation::rewindMs(owner);
@@ -65,8 +64,6 @@ void shoot(Player& owner, std::shared_ptr<ItemActor> const& gunActor, Shot const
     auto hit = findHit(owner, eyeLocation, shootVector, distance, rewind);
     if (hit) distance = hit->distance;
 
-    // PORT-FIX (latency): effects and damage used to be deferred one tick (Script API system.run); they now happen in
-    // the same tick as the raycast.
     Vec3  hitLocation = math::add(eyeLocation, math::scale(shootVector, distance));
     auto* fire        = gunActor->getComponent<GunFireComponent>();
     BulletAnimation::spawnBulletEffects(owner, eyeLocation, shot.view, hitLocation, hitBlock, !fire || !fire->silenced);

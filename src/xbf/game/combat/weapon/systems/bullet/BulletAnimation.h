@@ -9,7 +9,6 @@
 
 namespace xbf::game {
 
-// systems/bullet/BulletAnimation.ts
 namespace BulletAnimation {
 // `eye`, `view`: of the shot; the shooter may look elsewhere by now.
 void spawnBulletEffects(

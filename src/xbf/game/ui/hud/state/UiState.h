@@ -8,7 +8,6 @@
 
 namespace xbf::game {
 
-// ui/hud/state/UiState.ts (`UiStateManager`)
 namespace UiStateManager {
 
 // Per-player round-end banner (expires after 6 s except in RoundEnd/Gameover phases).

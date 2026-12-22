@@ -10,8 +10,7 @@
 
 namespace xbf::game {
 
-// actors/Actor.ts. The abstract TS base `Actor` is named ActorBase here so it does not clash with the BDS `::Actor`
-// seen from inside this namespace.
+// Named ActorBase so it does not clash with the BDS `::Actor` seen from inside this namespace.
 class ActorBase {
 public:
     virtual ~ActorBase() = default;
@@ -21,7 +20,7 @@ public:
 
     [[nodiscard]] bool hasComponent(ComponentId componentId) const { return mComponents.contains(componentId); }
 
-    // getComponent<GunMagazineComponent>() -> pointer or nullptr (TS `getComponent(id)` returning undefined).
+    // getComponent<GunMagazineComponent>() -> pointer or nullptr.
     template <class T>
     [[nodiscard]] T* getComponent() const {
         auto it = mComponents.find(T::kId);

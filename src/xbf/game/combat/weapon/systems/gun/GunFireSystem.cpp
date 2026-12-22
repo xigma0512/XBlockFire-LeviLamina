@@ -51,8 +51,6 @@ bool fire(Player& player, std::shared_ptr<ItemActor> const& gunActor, bool first
     auto* magazineComp = gunActor->getComponent<GunMagazineComponent>();
     if (!magazineComp) return false;
 
-    // PORT-FIX (latency): the original deferred the feedback below with system.run because Script API before-events
-    // are read-only. Native listeners may act at once, so everything runs in the same tick as the trigger.
     if (magazineComp->ammo <= 0) {
         Sound::playTo("xblockfire.empty_gun", player);
         return false;

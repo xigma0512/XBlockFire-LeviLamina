@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// modules/core/gamemodes/Deathmatch/DeathmatchLoadout.ts
 namespace DeathmatchLoadout {
 
 void apply(Player& player);

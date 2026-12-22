@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// modules/core/gamemodes/BombPlant/BombPlantMode.ts
 class BombPlantMode final : public IGameMode {
 public:
     [[nodiscard]] GameModeEnum modeId() const override { return GameModeEnum::BombPlant; }

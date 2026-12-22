@@ -6,7 +6,6 @@
 
 namespace xbf::game {
 
-// modules/core/gamephase/deathmatch/PreStart.ts
 class DeathmatchPreStartPhase final : public IPhaseHandler {
 public:
     [[nodiscard]] std::string_view phaseId() const override { return DeathmatchPhaseEnum::PreStart; }

@@ -7,7 +7,7 @@
 
 namespace xbf::game {
 
-// ui/hud/drivers/HudDriver.ts: central output multiplexer (chat / title / subtitle / actionbar queues + sidebar).
+// Central output multiplexer (chat / title / subtitle / actionbar queues + sidebar).
 namespace HudDriver {
 
 void init();

@@ -7,7 +7,7 @@
 
 namespace xbf::game {
 
-// modules/core/c4state/C4Manager.ts: the single global C4 state machine.
+// The single global C4 state machine.
 //  - The initial Idle state's on_entry runs on the next tick; on_running runs every tick of the active state.
 //  - updateState(): old.on_exit(), stop old per-tick task, new.on_entry() (synchronous), new per-tick task
 //    (first on_running one tick later).
@@ -18,7 +18,7 @@ namespace xbf::game {
 // and getHandler().entityId() -> xbf::findActor().
 namespace C4Manager {
 
-// Creates the Idle state (the TS constructor). Must run before the first updateState().
+// Creates the Idle state. Must run before the first updateState().
 void init();
 void shutdown();
 

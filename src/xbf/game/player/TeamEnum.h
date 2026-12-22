@@ -7,7 +7,7 @@
 
 namespace xbf::game {
 
-// modules/player/TeamEnum.ts (string values are used verbatim in commands / chat / map tables).
+// String values are used verbatim in commands / chat / map tables
 enum class TeamEnum { Attacker, Defender, Spectator };
 
 inline char const* toString(TeamEnum team) {

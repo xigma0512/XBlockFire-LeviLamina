@@ -14,7 +14,7 @@
 
 namespace xbf::game {
 
-// modules/core/gamephase/deathmatch/Action.ts. Respawn tasks are keyed by PlayerId (the original used the name).
+// Respawn tasks are keyed by PlayerId.
 class DeathmatchActionPhase final : public IPhaseHandler {
 public:
     ~DeathmatchActionPhase() override;
@@ -48,7 +48,7 @@ private:
     int                  mCurrentTick = DeathmatchConfig::ACTION_TIME;
 
     std::map<PlayerId, RespawnTask> mRespawnTasks;
-    // Every pending "remove the shop feather" timeout (the original keyed these by name and leaked overwritten ones).
+    // Every pending "remove the shop feather" timeout.
     std::vector<TaskId> mClearShopItemTasks;
     TaskId              mThrowableRestockTaskId = kNoTask;
     SubscriptionId      mPlayerLeaveSub         = 0;

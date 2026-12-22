@@ -10,7 +10,6 @@
 
 namespace xbf::game {
 
-// systems/grenade/handlers/GrenadeHandler.ts
 class GrenadeHandler {
 public:
     explicit GrenadeHandler(std::shared_ptr<GrenadeEntityActor> actor);

@@ -4,7 +4,7 @@
 
 namespace xbf::game::DeathmatchConfig {
 
-// modules/core/gamemodes/Deathmatch/DeathmatchConfig.ts (ticks)
+// Times in ticks.
 inline constexpr int         ACTION_TIME                = 10 * 60 * 20;
 inline constexpr int         WINNING_SCORE              = 50;
 inline constexpr int         RESPAWN_DELAY              = 5 * 20;

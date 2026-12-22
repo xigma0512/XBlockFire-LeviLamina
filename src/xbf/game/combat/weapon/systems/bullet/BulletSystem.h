@@ -9,7 +9,6 @@
 
 namespace xbf::game {
 
-// systems/bullet/BulletSystem.ts
 namespace BulletSystem {
 
 // A shot, as it was when the trigger was pulled.

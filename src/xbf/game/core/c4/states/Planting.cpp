@@ -74,7 +74,7 @@ void C4PlantingState::on_entry() {
 void C4PlantingState::on_running() {
     auto* source = findPlayer(mSource);
     if (!source) {
-        // PORT-FIX: the planter left without an itemStopUse reaching us: drop back to Idle instead of ticking forever.
+        // The planter left without an itemStopUse reaching us: drop back to Idle instead of ticking forever.
         C4Manager::updateState(std::make_unique<C4IdleState>());
         return;
     }

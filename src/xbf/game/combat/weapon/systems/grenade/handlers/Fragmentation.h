@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// systems/grenade/handlers/Fragmentation.ts
 class FragmentationHandler : public GrenadeHandler {
 public:
     using GrenadeHandler::GrenadeHandler;

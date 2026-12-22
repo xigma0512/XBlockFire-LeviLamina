@@ -7,7 +7,6 @@
 
 namespace xbf::game {
 
-// systems/grenade/GrenadeBounce.ts
 enum class GrenadeBounceFace { Down, Up, West, East, North, South };
 
 Vec3 getGrenadeTeleportOffset(GrenadeBounceFace face);

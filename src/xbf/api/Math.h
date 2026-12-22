@@ -45,7 +45,7 @@ inline double random() {
     static std::uniform_real_distribution<> dist(0.0, 1.0);
     return dist(rng);
 }
-// JS Math.round (halves round toward +infinity).
+// Halves round toward +infinity.
 inline double jsRound(double v) { return std::floor(v + 0.5); }
 
 } // namespace xbf::math

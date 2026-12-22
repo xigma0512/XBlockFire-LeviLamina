@@ -4,7 +4,7 @@
 
 namespace xbf::game {
 
-// ui/form/shop/BombPlantShop.ts (`class Shop`), reworked into a one-page buy menu.
+// The one-page buy menu.
 namespace Shop {
 
 // Click an item to buy it, click an owned (lit) item to refund it. After every click the shop reopens itself on the

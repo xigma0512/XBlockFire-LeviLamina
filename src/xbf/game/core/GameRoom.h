@@ -9,7 +9,6 @@
 
 namespace xbf::game {
 
-// modules/core/GameRoom.ts
 class GameRoom {
 public:
     GameRoom(GameModeEnum gameMode, int gameMapId);

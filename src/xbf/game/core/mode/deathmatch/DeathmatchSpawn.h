@@ -5,7 +5,6 @@
 
 namespace xbf::game {
 
-// modules/core/gamemodes/Deathmatch/DeathmatchSpawn.ts
 namespace DeathmatchSpawn {
 // team must be Attacker or Defender. Uses map.positions.dm_spawns[team], falling back to spawns[team].
 Position randomSpawn(TeamEnum team);

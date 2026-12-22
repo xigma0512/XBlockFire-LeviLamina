@@ -4,7 +4,7 @@
 
 namespace xbf::game {
 
-// ui/hud/views/WeaponView.ts: ammo / invincibility actionbar for players holding a gun.
+// Ammo / invincibility actionbar for players holding a gun.
 class WeaponView : public InGameHud {
 public:
     void update() override;

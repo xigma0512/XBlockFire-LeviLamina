@@ -9,7 +9,7 @@
 
 namespace xbf::game {
 
-// event/GameEvent.ts payloads. Players/entities are referenced by id (resolve with xbf::findPlayer /
+// Players/entities are referenced by id (resolve with xbf::findPlayer /
 // xbf::findActor at handling time; either may no longer exist).
 struct PlayerDiedEvent {
     PlayerId                deadPlayer;
@@ -24,7 +24,7 @@ struct GunFiredEvent {
     double       fireRate; // ms
 };
 
-// event/EventEmitter.ts `gameEvents`: typed synchronous bus built on xbf::Signal.
+// Typed synchronous bus built on xbf::Signal.
 //   auto id = gameEvents::playerDied().subscribe([](PlayerDiedEvent const& ev) { ... });
 //   gameEvents::playerDied().emit(PlayerDiedEvent{...});
 namespace gameEvents {

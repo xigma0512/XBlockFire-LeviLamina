@@ -49,7 +49,7 @@ bool runCommand(std::string const& command);
 // Quotes a player name for use as a command target, e.g. "\"Some Name\"".
 std::string target(Player const& player);
 
-// World default spawn location (setworldspawn), block centre-ish like the Script API.
+// World default spawn location (setworldspawn).
 Vec3 defaultSpawnLocation();
 
 } // namespace xbf

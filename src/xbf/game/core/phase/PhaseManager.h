@@ -6,7 +6,6 @@
 
 namespace xbf::game {
 
-// modules/core/gamephase/PhaseManager.ts
 //  updatePhase(): request is DROPPED while a transition is running. Timeline: next tick on_exit() + clear
 //  sidebar, 5 ticks without a running phase, then on_entry() and on_running() every tick.
 namespace PhaseManager {

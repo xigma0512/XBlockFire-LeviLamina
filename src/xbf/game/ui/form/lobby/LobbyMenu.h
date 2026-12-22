@@ -6,7 +6,7 @@
 
 namespace xbf::game {
 
-// ui/form/lobby/LobbyMenu.ts. tabId: 'team' | 'map' | 'mode' | 'admin'.
+// tabId: 'team' | 'map' | 'mode' | 'admin'.
 namespace LobbyMenu {
 
 void open(Player& player, std::string const& tabId = "team");

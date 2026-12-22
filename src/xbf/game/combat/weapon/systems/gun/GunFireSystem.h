@@ -8,7 +8,6 @@
 
 namespace xbf::game {
 
-// systems/gun/GunFireSystem.ts
 namespace GunFireSystem {
 
 // Subscribes itemUse / itemReleaseUse / itemStopUse / playerLeave.

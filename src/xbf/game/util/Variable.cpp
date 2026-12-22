@@ -27,7 +27,7 @@ void detail::setVariableNumber(std::string const& name, double value) { store()[
 double variableNumber(std::string const& name, double fallback) {
     auto v = variable(name);
     if (!v) return fallback;
-    if (auto* d = std::get_if<double>(&*v)) return *d == 0.0 ? fallback : *d; // JS `variable(k) || fallback`
+    if (auto* d = std::get_if<double>(&*v)) return *d == 0.0 ? fallback : *d; // 0 counts as unset
     return fallback;
 }
 

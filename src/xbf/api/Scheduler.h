@@ -9,7 +9,7 @@ namespace xbf {
 using TaskId = std::uint64_t;
 constexpr TaskId kNoTask = 0;
 
-// Tick scheduler mirroring the Script API `system` helpers. Driven once per server level tick.
+// Tick scheduler. Driven once per server level tick.
 //  - run(fn)                 : runs on the next tick.
 //  - runTimeout(fn, n)       : runs once after n ticks (n <= 0 behaves like run).
 //  - runInterval(fn, n = 1)  : runs every n ticks, first run after n ticks.

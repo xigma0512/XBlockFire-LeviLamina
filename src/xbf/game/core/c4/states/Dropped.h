@@ -7,7 +7,6 @@
 
 namespace xbf::game {
 
-// modules/core/c4state/states/Dropped.ts
 class C4DroppedState : public IC4StateHandler {
 public:
     explicit C4DroppedState(Vec3 const& location) : mLocation(location) {}

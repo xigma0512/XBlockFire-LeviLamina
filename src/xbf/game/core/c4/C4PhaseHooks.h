@@ -7,8 +7,7 @@
 
 namespace xbf::game {
 
-// Seam to the bomb-plant phases (gamephase/bombplant/{C4Planted,RoundEnd}.ts), which are ported in a later stage:
-// that stage sets these factories on init. Unset => the phase change is skipped (and logged).
+// Filled by BombPlantMode, so that the C4 states do not depend on the bomb-plant phases. Unset => the phase change is skipped (and logged).
 struct C4PhaseHooks {
     std::function<std::unique_ptr<IPhaseHandler>()> createC4PlantedPhase; // new C4PlantedPhase()
     std::function<std::unique_ptr<IPhaseHandler>()> createRoundEndPhase;  // new RoundEndPhase()

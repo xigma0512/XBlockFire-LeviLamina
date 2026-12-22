@@ -13,7 +13,6 @@
 
 namespace xbf::game {
 
-// systems/gun/GunRuntimeState.ts
 using ClearRun = std::function<void(TaskId)>;
 
 struct PendingReleaseFire {

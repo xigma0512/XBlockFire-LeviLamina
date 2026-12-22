@@ -7,8 +7,7 @@
 
 namespace xbf::game {
 
-// modules/combat/InvincibilitySystem.ts (keyed by player name like the original). Everything that hurts through
-// this mod honours it: bullets, knife, explosions and fire. PORT-FIX: only bullets did in the original.
+// Keyed by player name. Everything that hurts through this mod honours it: bullets, knife, explosions and fire.
 namespace InvincibilitySystem {
 
 void init();

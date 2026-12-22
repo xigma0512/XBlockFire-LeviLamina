@@ -6,10 +6,8 @@
 
 namespace xbf::game {
 
-// ui/form/shop/ShopCatalog.ts
 inline constexpr int THROWABLE_TOTAL_LIMIT = 4;
 
-// Catalog in the original declaration order.
 std::vector<ShopProduct> const& shopCatalog();
 
 namespace ShopCatalogLookup {

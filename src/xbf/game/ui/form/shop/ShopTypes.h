@@ -8,7 +8,6 @@
 
 namespace xbf::game {
 
-// ui/form/shop/ShopTypes.d.ts
 enum class ShopCategoryId { Primary, Secondary, Throwable, Armor };
 // Where a gun is good (GunConfigs.cpp). The shop groups the primaries by it.
 enum class GunRole { Balanced, Near, Far };
@@ -29,7 +28,7 @@ struct ShopProduct {
     int maxAmount = 1;
     // `new product.itemActor()`: creates a fresh, registered weapon actor. Empty for plain item products.
     std::function<std::shared_ptr<ItemActor>()> itemActor;
-    std::string                                 itemStackTypeId; // empty = undefined
+    std::string                                 itemStackTypeId; // empty: none
 
     // armor
     ArmorTier armorTier = ArmorTier::None;

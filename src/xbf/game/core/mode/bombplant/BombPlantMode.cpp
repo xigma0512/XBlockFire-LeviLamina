@@ -67,7 +67,7 @@ void BombPlantMode::applyLoadout(Player& player) { LoadoutManager::applyCurrentH
 void registerBombPlantMode() {
     GameModeRegistry::registerMode(std::make_shared<BombPlantMode>());
 
-    // C4 state machine -> bomb-plant phases (Planted.ts imports C4PlantedPhase / RoundEndPhase directly).
+    // C4 state machine -> bomb-plant phases.
     c4PhaseHooks().createC4PlantedPhase = [] { return std::unique_ptr<IPhaseHandler>(std::make_unique<C4PlantedPhase>()); };
     c4PhaseHooks().createRoundEndPhase  = [] { return std::unique_ptr<IPhaseHandler>(std::make_unique<RoundEndPhase>()); };
 }

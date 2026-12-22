@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// modules/core/gamephase/IPhaseHandler.d.ts
 // A phase owns its own HUD view (if any); PhaseManager only calls the lifecycle methods.
 class IPhaseHandler {
 public:

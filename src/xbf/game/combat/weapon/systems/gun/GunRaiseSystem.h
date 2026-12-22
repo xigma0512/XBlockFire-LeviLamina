@@ -5,7 +5,6 @@
 
 namespace xbf::game {
 
-// systems/gun/GunRaiseSystem.ts
 namespace GunRaiseSystem {
 void init();
 void shutdown();

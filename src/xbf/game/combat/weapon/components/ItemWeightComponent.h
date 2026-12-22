@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// components/ItemWeightComponent.ts
 class ItemWeightComponent : public Component {
 public:
     static constexpr ComponentId kId = ComponentId::ItemWeight;

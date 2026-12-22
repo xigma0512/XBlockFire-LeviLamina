@@ -5,7 +5,6 @@
 
 namespace xbf::game {
 
-// systems/gun/GunOffsetSystem.ts
 double getPlayerGunOffset(Player& player, ItemActor const& gunActor);
 
 } // namespace xbf::game

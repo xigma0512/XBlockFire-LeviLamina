@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// modules/core/gamemodes/Deathmatch/DeathmatchMode.ts
 class DeathmatchMode final : public IGameMode {
 public:
     [[nodiscard]] GameModeEnum modeId() const override { return GameModeEnum::Deathmatch; }

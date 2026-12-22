@@ -4,7 +4,7 @@
 
 namespace xbf::game {
 
-// utils/others/Format.ts. Returns "Invalid progress bar parameters." for out-of-range input.
+// Returns "Invalid progress bar parameters." for out-of-range input.
 std::string progressBar(
     double             duration,
     double             currentTime,

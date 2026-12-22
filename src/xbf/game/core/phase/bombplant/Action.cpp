@@ -68,7 +68,6 @@ void ActionPhase::transitions() {
     setVariable("round_winner", toString(winner));
     if (isGameOver) setVariable("winner", toString(winner));
 
-    // The next phase is constructed before updatePhase, like the original generator call.
     if (isGameOver) PhaseManager::updatePhase(std::make_unique<GameOverPhase>());
     else PhaseManager::updatePhase(std::make_unique<RoundEndPhase>());
 }

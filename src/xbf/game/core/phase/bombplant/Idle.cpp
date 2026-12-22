@@ -53,10 +53,8 @@ void IdlePhase::on_exit() {
 }
 
 void IdlePhase::transitions() {
-    // PORT-FIX: the original went Idle -> Buying, skipping PreRoundStart (teleport to spawns, is_alive,
-    // team tags, freeze) for round 1. Script dynamic properties persisted in the world and hid this;
-    // here round 1 would end instantly with "Defender-Eliminated". Go through PreRoundStart like
-    // forcestart (createForceStartPhase) and every later round do; it switches to Buying next tick.
+    // Not straight to Buying: PreRoundStart teleports to the spawns and sets is_alive, team tags and the freeze. Without
+    // them round 1 would end at once. It switches to Buying on the next tick.
     // The room's mode may have been changed since this phase began.
     if (mCurrentTick <= 0) PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
 }

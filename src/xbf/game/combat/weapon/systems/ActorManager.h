@@ -7,7 +7,7 @@
 
 namespace xbf::game {
 
-// systems/ActorManager.ts: registry of entity actors (by entity id) and item actors (by `item:uuid`).
+// Registry of entity actors (by entity id) and item actors (by `item:uuid`).
 namespace ActorManager {
 
 // Subscribes actorRemoved (drops an entity actor 2 ticks after its entity disappeared).

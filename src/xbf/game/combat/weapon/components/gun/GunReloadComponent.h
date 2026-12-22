@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// components/gun/GunReloadComponent.ts
 class GunReloadComponent : public Component {
 public:
     static constexpr ComponentId kId = ComponentId::GunReload;

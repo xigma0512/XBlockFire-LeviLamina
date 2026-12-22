@@ -10,7 +10,6 @@
 
 namespace xbf::game {
 
-// config/gun/GunConfigType.ts
 struct RecoilConfig {
     double level;
     double duration;

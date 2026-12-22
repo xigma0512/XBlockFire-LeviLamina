@@ -40,7 +40,7 @@ void announceSides(const char* titleKey) {
 void switchSide(const char* titleKey) {
     for (auto* player : MemberManager::getPlayers()) {
         auto playerTeam = MemberManager::getPlayerTeam(*player);
-        if (playerTeam == TeamEnum::Spectator) continue; // PORT-FIX: the original turned spectators into Attackers
+        if (playerTeam == TeamEnum::Spectator) continue;
         MemberManager::setPlayerTeam(*player, playerTeam == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker);
         // clear players inventory
         prop::setAlive(*player, false);

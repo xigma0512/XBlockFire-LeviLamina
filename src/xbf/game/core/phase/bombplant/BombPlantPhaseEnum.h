@@ -2,7 +2,7 @@
 
 namespace xbf::game::BombPlantPhaseEnum {
 
-// modules/core/gamephase/bombplant/BombPlantPhaseEnum.ts (phase id strings)
+// Phase ids
 inline constexpr const char* Idle          = "bombplant.idle";
 inline constexpr const char* PreRoundStart = "bombplant.preroundstart";
 inline constexpr const char* Buying        = "bombplant.buying";

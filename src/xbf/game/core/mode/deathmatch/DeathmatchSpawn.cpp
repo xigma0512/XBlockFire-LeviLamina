@@ -17,7 +17,7 @@ Position randomSpawn(TeamEnum team) {
 
     // `dm_spawns?.[team] ?? spawns[team]`: an unconfigured (empty) dm list falls back to the regular spawns.
     auto const& spawns = dm.empty() ? normal : dm;
-    if (spawns.empty()) return Position{0, 0, 0}; // PORT-FIX: the original would return undefined here.
+    if (spawns.empty()) return Position{0, 0, 0};
     auto index = (size_t)std::floor(xbf::math::random() * (double)spawns.size());
     return spawns[std::min(index, spawns.size() - 1)];
 }

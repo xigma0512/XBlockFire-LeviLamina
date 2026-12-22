@@ -7,13 +7,12 @@
 
 namespace xbf::game {
 
-// ui/hotbar/Hotbar.ts. An empty ItemStack means `undefined` (cleared slot).
+// An empty ItemStack means a cleared slot.
 struct IHotbar {
     xbf::Hotbar items; // 9 slots
 };
 
-// Seams to the weapon layer (ActorManager / Glock17), filled in by the weapon stage on init so this file does not
-// depend on combat/weapon:
+// Filled in by Combat on init so this file does not depend on combat/weapon:
 //  - resetActorItem(item): if `item` is a registered weapon item actor, clone the actor (fresh magazine/state),
 //    unregister the old one and return the clone's ItemStack; nullopt when it is not an actor item.
 //  - createSpawnSidearm(): `new Glock17().item` for HotbarTemplate::initSpawn (slot 1).

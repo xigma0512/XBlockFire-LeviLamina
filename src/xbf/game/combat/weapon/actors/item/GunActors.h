@@ -6,8 +6,8 @@
 
 namespace xbf::game {
 
-// actors/item/*.ts: the gun actors (one tiny class each in the original, grouped in this header). Create instances with createGunActor<T>() so they are registered with the ActorManager
-// (the TS constructor did that implicitly); clone() does it as well.
+// The gun actors. Create instances with createGunActor<T>() so they are registered with the ActorManager; clone() does
+// it as well.
 #define XBF_GUN_ACTOR(ClassName, ConfigId)                                                            \
     class ClassName : public GunActor {                                                               \
     public:                                                                                           \

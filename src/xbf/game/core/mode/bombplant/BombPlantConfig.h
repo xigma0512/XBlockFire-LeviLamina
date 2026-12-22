@@ -2,7 +2,7 @@
 
 namespace xbf::game::BombPlantConfig {
 
-// modules/core/gamemodes/BombPlant/BombPlantConfig.ts (ticks)
+// Times in ticks.
 inline constexpr int IDLE_TIME       = 20 * 20;
 inline constexpr int BUYING_TIME     = 10 * 20;
 // The shop stays open this long after the buying phase, until the player moves further than the range (blocks; teammates

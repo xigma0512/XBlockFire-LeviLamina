@@ -9,7 +9,6 @@
 
 namespace xbf::game {
 
-// explosion/ExplosionSystem.ts
 struct ExplosionSystemOptions {
     int                        dimension = 0; // dimension id
     Vec3                       location;

@@ -8,7 +8,6 @@
 
 namespace xbf::game {
 
-// components/GrenadeComponent.ts
 struct GrenadeComponentData {
     GrenadeTypeEnum            grenadeTypeId;
     int                        executeDelay;

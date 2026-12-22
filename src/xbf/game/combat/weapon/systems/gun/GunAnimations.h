@@ -5,7 +5,6 @@
 
 namespace xbf::game {
 
-// systems/gun/GunAnimations.ts
 namespace GunAnimations {
 // firstOfPress: the shot fired directly by a trigger press / release (not a later full-auto shot). Only that shot is
 // predicted on the shooter's client (FirePrediction), so only then is the shooter's own sound left out.

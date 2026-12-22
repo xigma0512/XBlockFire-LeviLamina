@@ -10,7 +10,6 @@
 
 namespace xbf::game {
 
-// components/ItemComponent.ts
 struct ItemComponentData {
     std::optional<std::string>              nametag;
     std::optional<std::vector<std::string>> lore;

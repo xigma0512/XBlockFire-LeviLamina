@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// ui/hud/views/DeathmatchActionView.ts
 class DeathmatchActionView : public InGameHud {
 public:
     void update() override;

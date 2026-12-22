@@ -62,8 +62,7 @@ void renderTraceLine(std::vector<Player*> const& viewers, Vec3 const& start, Vec
 }
 
 void showTrace(Player& shooter, Vec3 const& muzzlePos, Vec3 const& hitLocation) {
-    // PORT-FIX: Dimension.spawnParticle is visible to everyone, which duplicated the tracer once per online player in
-    // the original. Everybody in the dimension gets it once; the shooter's own starts further from the camera.
+    // Everybody in the dimension gets it once; the shooter's own starts further from the camera.
     auto others = playersInDimension(dimensionOf(shooter));
     std::erase(others, &shooter);
     renderTraceLine(others, muzzlePos, hitLocation);
@@ -104,8 +103,8 @@ void spawnBulletHole(int dimId, BlockHit const& raycast) {
         break;
     }
 
-    // PORT-FIX: faceLocation here is the true hit point relative to the block (a positive face already reads 1 on its
-    // axis), unlike the Script API value the original formula added a whole block to: only nudge off the surface.
+    // faceLocation is the true hit point relative to the block (a positive face already reads 1 on its axis): only
+    // nudge off the surface.
     Vec3 blockOrigin   = math::v3(raycast.block.x, raycast.block.y, raycast.block.z);
     Vec3 hitLocation   = math::add(blockOrigin, raycast.faceLocation);
     Vec3 spawnLocation = math::add(hitLocation, offset);

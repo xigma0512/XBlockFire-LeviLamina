@@ -4,7 +4,7 @@
 
 namespace xbf::game {
 
-// ui/hud/views/ActionView.ts (BombPlant action / buying / round-end HUD)
+// BombPlant action / buying / round-end HUD
 class ActionView : public InGameHud {
 public:
     void update() override;

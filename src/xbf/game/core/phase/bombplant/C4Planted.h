@@ -7,7 +7,6 @@
 
 namespace xbf::game {
 
-// modules/core/gamephase/bombplant/C4Planted.ts
 class C4PlantedPhase final : public IPhaseHandler {
 public:
     [[nodiscard]] std::string_view phaseId() const override { return BombPlantPhaseEnum::C4Planted; }
