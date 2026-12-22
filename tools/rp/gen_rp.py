@@ -405,29 +405,64 @@ old_boss = '''    "size": [ 182, 20 ],
         }
       }
     ],'''
-FEED_LINES = 4  # KillFeed.cpp MAX_LINES
-FEED_COLORS = {"kill": [0.10, 0.62, 0.22], "death": [0.80, 0.12, 0.12]}
+FEED_LINES = 6    # KillFeed.cpp MAX_LINES
+FEED_LEVELS = 10  # KillFeed.cpp FADE_STEPS: 0 = solid, 9 = nearly gone
+FEED_BOX, FEED_OWN = 0.5, 0.45  # how solid the black box is, and the colour on top of it on lines about the viewer
+FEED_OWN_COLOR = [0.62, 0.62, 0.62]
+FEED_TOP, FEED_ROW = 52, 13  # px; a line of text is 10 px, but the icons are higher than the letters
 FEED_NAME = {"binding_name": "#bossName", "binding_type": "collection", "binding_collection_name": "boss_bars"}
 
 
-def feed_marker(kind, count, index):
-    """Hidden in the text when line `index` of `count` is a kill or the death of the viewer (KillFeed.cpp marker)."""
-    return f"§{'2' if kind == 'death' else '1'}§{count}§{index}§r"
+def feed_if(marker):
+    """Visible while the text holds the marker."""
+    return [FEED_NAME, {"binding_type": "view", "target_property_name": "#visible",
+                        "source_property_name": f"(not ((#bossName - '{marker}') = #bossName))"}]
 
 
-def feed_highlight(kind, count, index):
-    return {"type": "image", "texture": WHITE_TEX, "color": FEED_COLORS[kind], "size": ["100%", "100%"], "keep_ratio": False,
-            "locked_alpha": 0.55, "layer": 1, "bindings": [FEED_NAME, {
-                "binding_type": "view", "target_property_name": "#visible",
-                "source_property_name": f"(not ((#bossName - '{feed_marker(kind, count, index)}') = #bossName))"}]}
+def feed_level_marker(index, level):
+    """Hidden in the text: there is a line `index`, at this step of its fade (KillFeed.cpp markers)."""
+    return f"§1§{index}§{level}§r"
 
 
-# One set of rows for every number of lines: a row is that part of the text's height, so it fits whatever a line measures.
-FEED_ROWS = [{f"rows_{count}": {
-    "type": "stack_panel", "orientation": "vertical", "size": ["100%", "100% - 4px"], "controls": [
-        {f"row_{index}": {"type": "panel", "size": ["100%", f"{100 / count:.4g}%"], "controls": [
-            {kind: feed_highlight(kind, count, index)} for kind in FEED_COLORS]}}
-        for index in range(count)]}} for count in range(1, FEED_LINES + 1)]
+def feed_own_marker(index):
+    """Hidden in the text: line `index` is about the viewer (KillFeed.cpp markers)."""
+    return f"§a§{index}§r"
+
+
+def feed_alpha(alpha, level):
+    alpha = round(alpha * (1 - level / FEED_LEVELS), 3)
+    return {"alpha": alpha, "locked_alpha": alpha}
+
+
+def feed_label(text, alpha, **more):
+    return {"type": "label", "anchor_from": "top_right", "anchor_to": "top_right", "text": text, "color": [1, 1, 1],
+            "font_type": "default", "shadow": True, "localize": False, "text_alignment": "right", "layer": 3, **alpha, **more}
+
+
+def feed_row(index, level):
+    """One line at one step of its fade. JSON UI cannot cut a line out of the text: the row holds the whole text, moved up to
+    its line, and clips the others. The empty lines that KillFeed.cpp puts between them give the icons room."""
+
+    def box(texture, alpha, layer, **more):
+        return {"type": "image", "texture": texture, "keep_ratio": False, "size": ["100%", "100%"], "layer": layer,
+                **feed_alpha(alpha, level), **more}
+
+    text = feed_label("#bossName", feed_alpha(1, level), offset=[-4, f"-{index * 200}%" if index else 0], bindings=[FEED_NAME])
+    return {"type": "panel", "size": ["100%", "100%"], "clips_children": True, "bindings": feed_if(feed_level_marker(index, level)),
+            "controls": [
+                {"box": box("textures/ui/Black", FEED_BOX, 1)},
+                {"own": box(WHITE_TEX, FEED_OWN, 2, color=FEED_OWN_COLOR, bindings=feed_if(feed_own_marker(index)))},
+                {"content": {"type": "panel", "size": ["100%", "100%"], "offset": [0, 2], "controls": [
+                    # not seen: makes its neighbour as high as one line of text, which the offset of the text counts in
+                    {"ruler": feed_label("0", {"alpha": 0.0})},
+                    {"line": {"type": "panel", "size": ["100%", "100%sm"], "anchor_from": "top_right", "anchor_to": "top_right",
+                              "controls": [{"text": text}]}},
+                ]}},
+            ]}
+
+
+FEED_ROWS = [{f"row_{index}": {"type": "panel", "size": ["100%", FEED_ROW], "controls": [
+    {f"level_{level}": feed_row(index, level)} for level in range(FEED_LEVELS)]}} for index in range(FEED_LINES)]
 
 new_boss = '''    "size": [ 240, 44 ],
     "anchor_from": "top_right",
@@ -442,38 +477,18 @@ new_boss = '''    "size": [ 240, 44 ],
           "layer": 31,
           "controls": [
             {
-              "background": {
-                "type": "image",
-                "texture": "textures/ui/Black",
-                "alpha": 0.5,
-                "size": [ "100%sm + 8px", "100%sm + 4px" ],
+              "rows": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [ "100%sm + 8px", ''' + str(FEED_LINES * FEED_ROW) + ''' ],
                 "anchor_from": "top_right",
                 "anchor_to": "top_right",
                 "controls": ''' + json.dumps(FEED_ROWS, ensure_ascii=False) + '''
               }
             },
             {
-              "lines": {
-                "type": "label",
-                "anchor_from": "top_right",
-                "anchor_to": "top_right",
-                "offset": [ -4, 2 ],
-                "text": "#bossName",
-                "color": [ 1, 1, 1 ],
-                "locked_alpha": 1.0,
-                "font_type": "default",
-                "shadow": true,
-                "localize": false,
-                "text_alignment": "right",
-                "layer": 3,
-                "bindings": [
-                  {
-                    "binding_name": "#bossName",
-                    "binding_type": "collection",
-                    "binding_collection_name": "boss_bars"
-                  }
-                ]
-              }
+              // not seen, only measured: the rows are as wide as the longest line
+              "size": ''' + json.dumps(feed_label("#bossName", {"alpha": 0.0}, bindings=[FEED_NAME]), ensure_ascii=False) + '''
             }
           ]
         }
@@ -495,14 +510,15 @@ old_pos = '''                    "boss_health_grid@boss_health_grid": {
                       "offset": [ 0, 2 ]'''
 assert hud.count(old_pos) == 1, "boss grid position not found"
 # below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; the sidebar starts
-# right below its four lines instead of being centred, so it stays there however many players it lists
-hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", "[ -4, 52 ]"))
+# right below its last line instead of being centred, so it stays there however many players it lists. On a 1080p screen at
+# GUI scale 4 (270 px high) there is room for 13 lines of it, which is eight players: no more lines in the feed.
+hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", f"[ -4, {FEED_TOP} ]"))
 old_sidebar = '''        "sidebar@scoreboard.scoreboard_sidebar": {
 '''
 assert hud.count(old_sidebar) == 1, "sidebar not found"
 hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "top_right",
           "anchor_to": "top_right",
-          "offset": [ 0, 96 ],
+          "offset": [ 0, ''' + str(FEED_TOP + FEED_LINES * FEED_ROW + 4) + ''' ],
 ''')
 
 (RP / "ui" / "hud_screen.json").write_text(hud, encoding="utf-8", newline="\n")
@@ -657,8 +673,12 @@ GUNS = {  # id: (mode, fire rate in 50 ms)   mode: auto | semi | release
 }
 
 
+GUN_ITEMS = {"awp": "minecraft:spyglass"}  # all others: xblockfire:<id> (item ids: GunConfigs.cpp)
+
+
 def holding(*guns):
-    return "query.is_item_name_any('slot.weapon.mainhand', 0, " + ", ".join(f"'xblockfire:{g}'" for g in guns) + ")"
+    items = (GUN_ITEMS.get(g, f"xblockfire:{g}") for g in guns)
+    return "query.is_item_name_any('slot.weapon.mainhand', 0, " + ", ".join(f"'{item}'" for item in items) + ")"
 
 
 desc.setdefault("sound_effects", {})

@@ -55,7 +55,7 @@
           "variable.xbf_shot_time = (variable.xbf_shot_seen >= 0.0 && query.property('player:shot_seq') != variable.xbf_shot_seen) ? query.life_time : variable.xbf_shot_time;",
           "variable.xbf_shot_seen = query.property('player:shot_seq');",
           "variable.xbf_shot_age = query.life_time - variable.xbf_shot_time;",
-          "variable.xbf_kick_size = query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:glock17', 'xblockfire:deagle', 'xblockfire:usp_s', 'xblockfire:skorpion') ? 8.0 : (query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:awp', 'xblockfire:ssg08', 'xblockfire:sg200', 'xblockfire:sawed_off') ? 13.0 : (5.0));",
+          "variable.xbf_kick_size = query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:glock17', 'xblockfire:deagle', 'xblockfire:usp_s', 'xblockfire:skorpion') ? 8.0 : (query.is_item_name_any('slot.weapon.mainhand', 0, 'minecraft:spyglass', 'xblockfire:ssg08', 'xblockfire:sg200', 'xblockfire:sawed_off') ? 13.0 : (5.0));",
           "variable.xbf_kick = variable.xbf_kick_size * (variable.xbf_shot_age < 0.03 ? math.max(variable.xbf_shot_age, 0.0) / 0.03 : math.pow(math.clamp(1.0 - (variable.xbf_shot_age - 0.03) / (0.06 + 0.018 * variable.xbf_kick_size), 0.0, 1.0), 2.0));"
         ],
         "animate": [

@@ -19,6 +19,8 @@ void setTitle(Player& player, std::string const& title, std::string const& subti
 
 // Text of the boss bar, which the resource pack draws as the kill feed at the top right (no bar). Empty = hidden.
 void setBossBarText(Player& player, std::string const& text);
+// Changes the text of a bar that is there already; nothing happens when it is not.
+void changeBossBarText(Player& player, std::string const& text);
 
 // ---- sound ----------------------------------------------------------------
 struct SoundOptions {

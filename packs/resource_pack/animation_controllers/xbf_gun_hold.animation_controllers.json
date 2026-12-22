@@ -7,7 +7,7 @@
         "default": {
           "transitions": [
             {
-              "hold": "query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:glock17', 'xblockfire:deagle', 'xblockfire:ak47', 'xblockfire:m4a4', 'xblockfire:awp', 'xblockfire:p90', 'xblockfire:sg200', 'xblockfire:ump45', 'xblockfire:skorpion', 'xblockfire:m249', 'xblockfire:usp_s', 'xblockfire:mdr', 'xblockfire:sawed_off', 'xblockfire:ssg08') && !query.is_sleeping && variable.swim_amount <= 0.0"
+              "hold": "query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:glock17', 'xblockfire:deagle', 'xblockfire:ak47', 'xblockfire:m4a4', 'minecraft:spyglass', 'xblockfire:p90', 'xblockfire:sg200', 'xblockfire:ump45', 'xblockfire:skorpion', 'xblockfire:m249', 'xblockfire:usp_s', 'xblockfire:mdr', 'xblockfire:sawed_off', 'xblockfire:ssg08') && !query.is_sleeping && variable.swim_amount <= 0.0"
             }
           ],
           "blend_transition": 0.12
@@ -19,7 +19,7 @@
           "blend_transition": 0.15,
           "transitions": [
             {
-              "default": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:glock17', 'xblockfire:deagle', 'xblockfire:ak47', 'xblockfire:m4a4', 'xblockfire:awp', 'xblockfire:p90', 'xblockfire:sg200', 'xblockfire:ump45', 'xblockfire:skorpion', 'xblockfire:m249', 'xblockfire:usp_s', 'xblockfire:mdr', 'xblockfire:sawed_off', 'xblockfire:ssg08') && !query.is_sleeping && variable.swim_amount <= 0.0)"
+              "default": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:glock17', 'xblockfire:deagle', 'xblockfire:ak47', 'xblockfire:m4a4', 'minecraft:spyglass', 'xblockfire:p90', 'xblockfire:sg200', 'xblockfire:ump45', 'xblockfire:skorpion', 'xblockfire:m249', 'xblockfire:usp_s', 'xblockfire:mdr', 'xblockfire:sawed_off', 'xblockfire:ssg08') && !query.is_sleeping && variable.swim_amount <= 0.0)"
             },
             {
               "lowered": "query.property('player:state.reload') == 'reloading'"
@@ -33,7 +33,7 @@
           "blend_transition": 0.15,
           "transitions": [
             {
-              "default": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:glock17', 'xblockfire:deagle', 'xblockfire:ak47', 'xblockfire:m4a4', 'xblockfire:awp', 'xblockfire:p90', 'xblockfire:sg200', 'xblockfire:ump45', 'xblockfire:skorpion', 'xblockfire:m249', 'xblockfire:usp_s', 'xblockfire:mdr', 'xblockfire:sawed_off', 'xblockfire:ssg08') && !query.is_sleeping && variable.swim_amount <= 0.0)"
+              "default": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:glock17', 'xblockfire:deagle', 'xblockfire:ak47', 'xblockfire:m4a4', 'minecraft:spyglass', 'xblockfire:p90', 'xblockfire:sg200', 'xblockfire:ump45', 'xblockfire:skorpion', 'xblockfire:m249', 'xblockfire:usp_s', 'xblockfire:mdr', 'xblockfire:sawed_off', 'xblockfire:ssg08') && !query.is_sleeping && variable.swim_amount <= 0.0)"
             },
             {
               "hold": "!(query.property('player:state.reload') == 'reloading')"

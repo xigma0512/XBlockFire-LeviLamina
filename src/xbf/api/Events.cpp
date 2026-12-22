@@ -22,6 +22,8 @@
 #include "mc/entity/components_json_legacy/ProjectileComponent.h"
 #include "mc/network/NetworkIdentifier.h"
 #include "mc/network/ServerNetworkHandler.h"
+#include "mc/network/connection/DisconnectFailReason.h"
+#include "mc/network/connection/DisconnectionStage.h"
 #include "mc/network/packet/InventoryTransactionPacket.h"
 #include "mc/network/packet/ItemStackRequestPacket.h"
 #include "mc/network/packet/PlayerActionPacket.h"
@@ -297,6 +299,7 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
         xbf::events::flushAfterPacket();                                                                               \
     }
 
+XBF_AFTER_PACKET_HOOK(XbfAfterInventoryTransactionHook, std::shared_ptr<InventoryTransactionPacket>)
 XBF_AFTER_PACKET_HOOK(XbfAfterItemStackRequestHook, ItemStackRequestPacket const&)
 XBF_AFTER_PACKET_HOOK(XbfAfterPlayerActionHook, PlayerActionPacket const&)
 
@@ -321,20 +324,23 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     if (auto* player = events::playerOf(source)) events::authInput().emit(*player, rot);
 }
 
+// The server's own log only says that a player is gone, not why.
 LL_AUTO_TYPE_INSTANCE_HOOK(
-    XbfInventoryTransactionHook,
+    XbfDisconnectReasonHook,
     HookPriority::Normal,
     ServerNetworkHandler,
-    static_cast<void (ServerNetworkHandler::*)(NetworkIdentifier const&, std::shared_ptr<InventoryTransactionPacket>)>(
-        &ServerNetworkHandler::$handle
-    ),
+    &ServerNetworkHandler::$onDisconnect,
     void,
-    NetworkIdentifier const&                    source,
-    std::shared_ptr<InventoryTransactionPacket> packet
+    NetworkIdentifier const&               id,
+    Connection::DisconnectFailReason const reason,
+    Connection::DisconnectionStage const   stage,
+    std::string const&                     message,
+    std::string const&                     body,
+    bool                                   skipMessage,
+    std::string const&                     telemetry
 ) {
-    using namespace xbf;
-    origin(source, std::move(packet));
-    events::flushAfterPacket();
+    xbf::logger().info("Disconnect: reason {}, stage {}, message '{}' '{}' '{}'", (int)reason, (int)stage, message, body, telemetry);
+    origin(id, reason, stage, message, body, skipMessage, telemetry);
 }
 
 LL_AUTO_TYPE_INSTANCE_HOOK(XbfReleaseUsingItemHook, HookPriority::Normal, Player, &Player::releaseUsingItem, void) {
