@@ -22,9 +22,8 @@ constexpr GunOffset GUN_OFFSET = {-0.45, 0.1, 1.5};
 // random places along (dx, dy, dz).
 constexpr double MAX_SEGMENT = 10;
 
-Vec3 getOffsetLocation(Player& player, GunOffset const& offset) {
-    Vec3 viewDir = viewDirection(player);
-    Vec3 eyePos  = headLocation(player);
+Vec3 getOffsetLocation(Player& player, Vec3 const& eye, Vec3 const& viewDir, GunOffset const& offset) {
+    Vec3 eyePos = math::sub(eye, math::v3(0, 0.1, 0)); // the head, not the camera
 
     Vec3   right = math::v3(viewDir.z, 0, -viewDir.x);
     double mag   = std::sqrt((double)right.x * right.x + (double)right.z * right.z);
@@ -115,12 +114,12 @@ void spawnBulletHole(int dimId, BlockHit const& raycast) {
 }
 } // namespace
 
-void spawnBulletEffects(Player& shooter, Vec3 const& hitLocation, std::optional<BlockHit> const& raycast, bool tracer) {
+void spawnBulletEffects(Player& shooter, Vec3 const& eye, Vec3 const& view, Vec3 const& hitLocation, std::optional<BlockHit> const& raycast, bool tracer) {
     if (raycast) {
         spawnBulletHole(dimensionOf(shooter), *raycast); // the ray was cast in the shooter dimension
     }
 
-    if (tracer) showTrace(shooter, getOffsetLocation(shooter, GUN_OFFSET), hitLocation);
+    if (tracer) showTrace(shooter, getOffsetLocation(shooter, eye, view, GUN_OFFSET), hitLocation);
 }
 
 } // namespace xbf::game::BulletAnimation
