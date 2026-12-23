@@ -16,7 +16,7 @@ XBlockFire 的設定分成兩種：
 | 欄位 | 預設 | 說明 |
 |---|---|---|
 | `enabled` | `true` | 是否啟用隊伍透視 |
-| `mode` | `"los"` | `los`：伺服器判斷視線遮擋，被擋住顯示輪廓、看得到時顯示描邊（建議）。`always`：一律疊畫輪廓 |
+| `mode` | `"los"` | `los`：伺服器判斷視線遮擋，被擋住顯示輪廓、看得到時顯示描邊（建議）。`always`：一律疊畫輪廓。區分大小寫，填其他值會在記錄中警告並使用 `los` |
 | `outline` | `true` | `los` 模式下，是否替看得到的隊友顯示描邊 |
 | `updateInterval` | `2` | 遮擋檢測的間隔（tick） |
 | `refreshInterval` | `20` | 重送標記的間隔（tick），處理隊友重新進入視距時標記被重置的情形 |
@@ -63,8 +63,8 @@ XBlockFire 的設定分成兩種：
 | `src/xbf/game/combat/TeamArmor.cpp` | 兩隊皮革裝甲的染色（進攻方 `#FBAC2D`、防守方 `#3AB3DA`） |
 | `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（大廳等待 20 秒、購買 10 秒、之後商店再開放 20 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 6 秒）、勝利回合數（5）與換邊回合（第 4 回合後） |
 | `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 10、20、33、40；4:4 決勝局為 40（見下方說明） |
-| `src/xbf/game/core/mode/deathmatch/DeathmatchConfig.h` | 死鬥各階段時間（大廳等待 20 秒、準備 10 秒、比賽 10 分鐘）、商店開放時間（10 秒）、勝利擊殺數（50）、重生等待（5 秒）、投擲物冷卻（每種分開，丟出後 30 秒）、護甲等級 |
-| `src/xbf/game/ui/form/shop/ShopCatalog.cpp` | 商店商品：點數價格、放置格子、投擲物攜帶上限 |
+| `src/xbf/game/core/mode/deathmatch/DeathmatchConfig.h` | 死鬥各階段時間（大廳等待 20 秒、準備 10 秒、比賽 10 分鐘）、商店開放時間（10 秒）、勝利擊殺數（50）、重生等待（5 秒）、護甲等級 |
+| `src/xbf/game/core/shop/ShopCatalog.cpp` | 商店商品：點數價格、放置格子、投擲物攜帶上限 |
 | `src/xbf/game/combat/weapon/systems/ItemRaise.cpp` | 投擲物、刀、C4 的舉起時間（`RAISE_MS`，400 毫秒） |
 | `src/xbf/game/combat/weapon/systems/grenade/` | 投擲物的引信、範圍與傷害（見[投擲物與 C4](#投擲物與-c4)） |
 | `src/xbf/game/combat/weapon/config/gun/GunConfigs.cpp` | 槍械數值：重量（移動速度）、舉槍時間、彈匣、射擊模式與射速、後座力、各距離各部位傷害、換彈時間、擴散 |
@@ -88,7 +88,7 @@ XBlockFire 的設定分成兩種：
 
 ### 商店價格（點數）
 
-只適用爆破模式。死鬥的商店只能換槍而且免費，護甲固定為輕型，投擲物丟出 30 秒後自動補回。
+只適用爆破模式。死鬥的商店只能換槍而且免費，護甲固定為輕型，投擲物只在重生時補滿。
 
 | 商品 | 點數 | 備註 |
 |---|---|---|
@@ -118,12 +118,12 @@ XBlockFire 的設定分成兩種：
 | 閃光彈 | 2／1 秒 | 看得到爆炸的人會致盲，越正對越久（0.1–1.8 秒），與距離無關 |
 | 煙霧彈 | 3.5／2 秒 | 煙霧半徑 6 格、高 4 格，持續 15 秒，牆擋得住 |
 | 破片手雷 | 2／1 秒 | 半徑 5.5 格，傷害 30（中心）到 5（邊緣），牆擋得住 |
-| 燃燒手雷 | 落地即燃燒 | 半徑 3 格，持續 7 秒，每 0.5 秒 5 傷害 |
+| 燃燒手雷 | 落地即燃燒 | 沿地面擴散最多 3 格，可以跨過 1 格的高低差，牆與樓板擋得住；持續 7 秒，站在火上每 0.5 秒 5 傷害 |
 | C4 爆炸 | 安裝後 50 秒 | 半徑 20 格，傷害 999 到 40，牆擋不住 |
 
 丟出的力道在行為包 `entities/grenades/*.json` 的 `power`：上手 1.4、下手（蹲下）0.5。四個檔案要一起改。出手比準星高的角度是 `GrenadeSystem.cpp` 的 `TILT`（平常）與 `JUMP_TILT`（跳投），第一次反彈彈起的比例是 `GrenadeBounce.cpp` 的 `FIRST_REBOUND`。煙霧的大小在 `AreaEffectSystem.cpp` 的 `smokePuffs()`。
 
-破片手雷與燃燒手雷也會傷害自己和隊友。拆除 C4 時要在 1.5 格以內。
+破片手雷與燃燒手雷也會傷害自己和隊友。拆除 C4 時全程都要在 1.5 格以內。
 
 ### 槍械定位
 
