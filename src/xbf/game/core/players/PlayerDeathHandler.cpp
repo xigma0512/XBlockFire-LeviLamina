@@ -5,10 +5,10 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/event/GameEvents.h"
-#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/media/Sound.h"
+#include "xbf/game/player/MatchStats.h"
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Property.h"
 
 #include "mc/world/actor/player/Player.h"

@@ -3,8 +3,8 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/game/combat/weapon/GunActor.h"
-#include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/Hotbar.h"
+#include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 
 #include "ll/api/io/Logger.h"

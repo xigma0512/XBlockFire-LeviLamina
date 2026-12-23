@@ -4,8 +4,8 @@
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/phase/bombplant/RoundEnd.h"
 #include "xbf/game/event/GameEvents.h"
-#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/media/Sound.h"
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Lang.h"
 
 #include <optional>

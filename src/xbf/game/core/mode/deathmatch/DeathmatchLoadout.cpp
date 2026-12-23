@@ -2,10 +2,10 @@
 
 #include "xbf/api/Items.h"
 #include "xbf/game/combat/TeamArmor.h"
+#include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchConfig.h"
-#include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/settings/Ids.h"
 

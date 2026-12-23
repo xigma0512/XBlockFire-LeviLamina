@@ -7,8 +7,8 @@
 #include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
 #include "xbf/game/event/GameEvents.h"
-#include "xbf/game/settings/Ids.h"
 #include "xbf/game/media/Sound.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 

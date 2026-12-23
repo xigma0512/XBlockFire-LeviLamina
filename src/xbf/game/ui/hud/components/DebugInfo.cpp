@@ -1,10 +1,10 @@
 #include "xbf/game/ui/hud/components/DebugInfo.h"
 
+#include "xbf/api/Performance.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/settings/Config.h"
 #include "xbf/game/util/FormatCode.h"
-#include "xbf/api/Performance.h"
 
 #include <cstdint>
 #include <cstdio>

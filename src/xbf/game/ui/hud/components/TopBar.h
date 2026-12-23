@@ -34,7 +34,7 @@ struct Data {
 };
 
 // How long (ticks) the views keep the bar up after a push. They push it every tick, except while the phase changes:
-// RoundEnd -> PreRoundStart -> Buying is the longest gap, 14 ticks. PhaseManager removes it on the way to the lobby.
+// RoundEnd -> PreRoundStart -> Buying is the longest gap, 14 ticks. Hud removes it on the way to the lobby.
 constexpr int         STAY     = 30;
 constexpr char const* CATEGORY = "game_status";
 

@@ -10,9 +10,9 @@
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
-#include "xbf/game/player/MemberManager.h"
-#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/core/Hotbar.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
+#include "xbf/game/player/MemberManager.h"
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/Actor.h"

@@ -1,5 +1,5 @@
-#include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
+#include "xbf/game/combat/CombatRules.h"
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Items.h"

@@ -4,7 +4,8 @@
 
 namespace xbf::game {
 
-// A phase owns its own HUD view (if any); PhaseManager only calls the lifecycle methods.
+// PhaseManager calls the lifecycle methods. A phase with something on the screen emits gameEvents::phaseTicked every tick;
+// ui/hud/Hud chooses the view by the phase id.
 class IPhaseHandler {
 public:
     virtual ~IPhaseHandler() = default;
