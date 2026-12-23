@@ -36,6 +36,8 @@ CommandResult settingGamemode(std::string const& gamemode) {
 
 CommandResult settingMap(int mapId) {
     if (!MapRegister::hasMap(mapId)) return CommandResult::fail("未知的地圖編號");
+    if (!PhaseManager::inLobby() || PhaseManager::isPhaseTransitioning())
+        return CommandResult::fail("比賽進行中不能切換地圖，請等比賽結束");
 
     auto const& map = MapRegister::getMap(mapId);
     GameRoomFactory::createRoom(gameroom().gameMode(), mapId);

@@ -2,6 +2,7 @@
 
 #include "xbf/api/ChunkLoading.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/api/Server.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Lang.h"
 
@@ -31,6 +32,8 @@ void start() {
 
 std::optional<std::string> waitingText() {
     if (!gActive) return std::nullopt;
+    // Whoever left does not hold up the others, also not after joining again: the new connection knows nothing of this.
+    std::erase_if(gPlayers, [](auto const& entry) { return !findPlayer(entry.first); });
 
     std::size_t total = 0, loaded = 0;
     std::string missing;
