@@ -20,12 +20,15 @@ std::optional<BlockHit> getBlockFromRay(int dimId, Vec3 const& origin, Vec3 cons
     Vec3 dir = math::normalize(direction);
     if (math::length(dir) <= 0) return std::nullopt;
 
+    // Not a distance: how many blocks the ray may step through. A diagonal one takes up to 1.73 per block of length.
+    int maxSteps = 2 * (int)std::ceil(maxDistance) + 4;
+
     HitResult hit = bs->clip(
         origin,
         math::add(origin, math::scale(dir, maxDistance)),
         false, // no liquids
         ShapeType::Collision,
-        (int)std::ceil(maxDistance) + 1,
+        maxSteps,
         false,
         false,
         nullptr,
@@ -55,9 +58,10 @@ std::optional<double> rayBox(Vec3 const& o, Vec3 const& d, AABB const& box, doub
 }
 
 bool isLineBlocked(int dimId, Vec3 const& a, Vec3 const& b) {
-    float dist = (float)math::distance(a, b);
-    if (dist <= 1e-4f) return false;
-    return getBlockFromRay(dimId, a, math::sub(b, a), dist).has_value();
+    constexpr double TOUCHING = 0.1;
+    double           dist     = math::distance(a, b) - TOUCHING;
+    if (dist <= 0) return false;
+    return getBlockFromRay(dimId, a, math::sub(b, a), (float)dist).has_value();
 }
 
 } // namespace xbf

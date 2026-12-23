@@ -23,7 +23,7 @@ void explode(ExplosionSystemOptions const& options) {
             .maxDamage = options.maxDamage,
         });
         if (damage <= 0) continue;
-        if (options.obstacleBlocked && isLineBlocked(options.dimension, options.location, headLocation(*player))) continue;
+        if (options.obstacleBlocked && isLineBlocked(options.dimension, headLocation(*player), options.location)) continue;
 
         applyAreaDamage(*player, damage, options.sourcePlayer, options.weapon);
     }

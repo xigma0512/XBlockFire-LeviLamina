@@ -23,7 +23,8 @@ std::optional<BlockHit> getBlockFromRay(int dimId, Vec3 const& origin, Vec3 cons
 // Distance from `origin` to where the ray enters `box`, 0 when it starts inside; `direction` must be normalized.
 std::optional<double> rayBox(Vec3 const& origin, Vec3 const& direction, AABB const& box, double maxDistance);
 
-// True if any solid (non-passable, non-liquid) block lies between a and b.
+// True if any solid (non-passable, non-liquid) block lies between a and b. The last 0.1 blocks before b do not count: b may
+// be a grenade that touches the ground or a wall.
 bool isLineBlocked(int dimId, Vec3 const& a, Vec3 const& b);
 
 } // namespace xbf
