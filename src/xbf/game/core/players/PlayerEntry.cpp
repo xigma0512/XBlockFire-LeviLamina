@@ -50,7 +50,10 @@ std::string joinHint(Player& player) {
         return L::translate(MemberManager::hasPlayed(player) ? "member.watching" : "member.spectating");
     }
     bool rounds = gameroom().gameMode() == GameModeEnum::BombPlant;
-    return L::translate(rounds ? "member.back.next_round" : "member.back.respawn", L::translate(cat("team.", toString(team))));
+    return L::translate(
+        rounds ? "member.back.next_round" : "member.back.respawn",
+        L::translate(cat("team.", toString(team)))
+    );
 }
 
 void enter(Player& player) {

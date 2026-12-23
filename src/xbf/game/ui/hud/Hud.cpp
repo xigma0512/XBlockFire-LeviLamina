@@ -26,8 +26,12 @@ void updateView() {
 
 void showNotice(MatchNoticeEvent const& ev) {
     switch (ev.kind) {
-    case MatchNoticeEvent::Kind::Phase: UiStateManager::setPhaseMessage(ev.text, ev.ticks); break;
-    case MatchNoticeEvent::Kind::News: UiStateManager::setNotifyMessage(ev.text, ev.ticks); break;
+    case MatchNoticeEvent::Kind::Phase:
+        UiStateManager::setPhaseMessage(ev.text, ev.ticks);
+        break;
+    case MatchNoticeEvent::Kind::News:
+        UiStateManager::setNotifyMessage(ev.text, ev.ticks);
+        break;
     }
 }
 

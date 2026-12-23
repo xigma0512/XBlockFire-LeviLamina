@@ -17,10 +17,14 @@ std::string teamName(TeamEnum team) { return L::translate(cat("team.", toString(
 
 std::string changeKey(TeamChange change) {
     switch (change) {
-    case TeamChange::Now: return "now";
-    case TeamChange::NextLife: return gameroom().gameMode() == GameModeEnum::BombPlant ? "next_round" : "next_respawn";
-    case TeamChange::Stays: return "stays";
-    case TeamChange::NextMatch: return "next_match";
+    case TeamChange::Now:
+        return "now";
+    case TeamChange::NextLife:
+        return gameroom().gameMode() == GameModeEnum::BombPlant ? "next_round" : "next_respawn";
+    case TeamChange::Stays:
+        return "stays";
+    case TeamChange::NextMatch:
+        return "next_match";
     }
     return "now";
 }

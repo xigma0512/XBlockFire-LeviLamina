@@ -23,7 +23,9 @@ CombatRules matchCombatRules() {
         .infiniteSpareAmmo = infiniteSpareAmmo,
         .applyArmor        = LoadoutManager::applyArmorReduction,
         .homeSlot          = homeSlot,
-        .isThrowable       = [](std::string const& itemTypeId) { return ShopCatalogLookup::getThrowable(itemTypeId) != nullptr; },
+        .isThrowable       = [](std::string const& itemTypeId) {
+            return ShopCatalogLookup::getThrowable(itemTypeId) != nullptr;
+        },
     };
 }
 

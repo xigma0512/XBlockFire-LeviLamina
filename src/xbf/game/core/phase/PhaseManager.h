@@ -6,8 +6,9 @@
 
 namespace xbf::game {
 
-//  updatePhase(): request is DROPPED while a transition is running. Timeline: next tick on_exit() +
-//  gameEvents::returningToLobby when an idle phase follows, 5 ticks without a running phase, then on_entry() and on_running() every tick.
+//  updatePhase(): request is DROPPED while a transition is running. Timeline: next tick on_exit(), and
+//  gameEvents::returningToLobby when an idle phase follows; 5 ticks without a running phase, then on_entry() and
+//  on_running() every tick.
 namespace PhaseManager {
 
 // Creates the BlankPhase (on_entry) and starts the per-tick runner.

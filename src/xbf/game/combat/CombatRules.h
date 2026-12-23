@@ -7,8 +7,8 @@ class Player;
 
 namespace xbf::game {
 
-// What the weapons have to know about the match. combat does not depend on core: core/MatchCombatRules.cpp fills this in,
-// Combat::init() takes it.
+// What the weapons have to know about the match. combat does not depend on core: core/MatchCombatRules.cpp fills this
+// in, Combat::init() takes it.
 struct CombatRules {
     // No match running: everybody may shoot the guns they were given to test.
     bool (*inLobby)();
