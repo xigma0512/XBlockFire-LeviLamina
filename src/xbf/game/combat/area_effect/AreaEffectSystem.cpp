@@ -31,6 +31,8 @@ void stop(TaskId task) {
 struct FireColumn {
     int    x, z;
     double ground; // y
+    // y in each quarter: [x half][z half]. Flames stand on the steps of stairs, which `ground` does not know.
+    std::array<std::array<double, 2>, 2> flames{};
 };
 
 // Fire spreads over the ground from where the grenade landed, column by column: a step of one block up or down does not
@@ -73,6 +75,19 @@ std::vector<FireColumn> burningGround(int dimension, Vec3 const& landed, double 
         }
     }
     return columns;
+}
+
+void findFlameHeights(int dimension, std::vector<FireColumn>& columns) {
+    constexpr double STEP = 0.6; // stairs and slabs
+    for (auto& column : columns) {
+        for (int i = 0; i < 2; ++i) {
+            for (int k = 0; k < 2; ++k) {
+                Vec3 above = math::v3(column.x + 0.25 + i * 0.5, column.ground + STEP, column.z + 0.25 + k * 0.5);
+                auto hit   = getBlockFromRay(dimension, above, math::v3(0, -1, 0), (float)(2 * STEP));
+                column.flames[i][k] = hit && hit->face == BlockFace::Up ? hit->hitPos.y : column.ground;
+            }
+        }
+    }
 }
 
 // On burning ground with at least a part of the body, or jumping over it.
@@ -138,6 +153,7 @@ void createFireArea(FireAreaOptions const& options) {
     auto state     = std::make_shared<FireAreaState>();
     state->options = options;
     state->columns = burningGround(options.dimension, options.origin, options.radius);
+    findFlameHeights(options.dimension, state->columns);
 
     state->taskId = scheduler().runInterval(
         [state] {
@@ -155,8 +171,9 @@ void createFireArea(FireAreaOptions const& options) {
                 auto players = playersInDimension(opts.dimension);
                 for (auto const& column : state->columns) {
                     for (int i = 0; i < 3; ++i) {
-                        double x = column.x + 0.5 + (math::random() - 0.5) * 0.8, z = column.z + 0.5 + (math::random() - 0.5) * 0.8;
-                        spawnParticleFor(players, "minecraft:basic_flame_particle", math::v3(x, column.ground, z));
+                        double dx = 0.5 + (math::random() - 0.5) * 0.8, dz = 0.5 + (math::random() - 0.5) * 0.8;
+                        double y  = column.flames[dx >= 0.5][dz >= 0.5];
+                        spawnParticleFor(players, "minecraft:basic_flame_particle", math::v3(column.x + dx, y, column.z + dz));
                     }
                 }
             }

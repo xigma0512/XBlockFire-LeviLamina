@@ -4,7 +4,7 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
-#include "xbf/api/Raycast.h"
+#include "xbf/game/combat/explosion/ExplosionSystem.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashbangBlind.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
@@ -23,7 +23,7 @@ void FlashbangHandler::execute() {
 
     for (auto* player : MemberManager::getPlayers({.is_alive = true})) {
         Vec3 eyeLocation = math::add(headLocation(*player), math::v3(0, 0.1, 0));
-        if (isLineBlocked(dimensionOf(*player), eyeLocation, grenadeLocation)) continue;
+        if (ExplosionSystem::isShielded(dimensionOf(*player), eyeLocation, grenadeLocation)) continue;
 
         Vec3   connect = math::sub(grenadeLocation, headLocation(*player));
         double deg     = calculateFacingAngleDegrees(viewDirection(*player), connect);

@@ -11,6 +11,13 @@
 
 namespace xbf::game::ExplosionSystem {
 
+bool isShielded(int dimension, Vec3 const& eye, Vec3 const& at) {
+    if (!isLineBlocked(dimension, eye, at)) return false;
+    constexpr double ABOVE = 0.25, CLEARANCE = 0.15; // no less, or it could look through a low ceiling
+    if (isLineBlocked(dimension, at, math::add(at, math::v3(0, ABOVE + CLEARANCE, 0)))) return true;
+    return isLineBlocked(dimension, eye, math::add(at, math::v3(0, ABOVE, 0)));
+}
+
 void explode(ExplosionSystemOptions const& options) {
     for (int i = 0; i < options.particleCount; ++i)
         spawnParticle(options.dimension, "minecraft:huge_explosion_emitter", options.location);
@@ -23,7 +30,7 @@ void explode(ExplosionSystemOptions const& options) {
             .maxDamage = options.maxDamage,
         });
         if (damage <= 0) continue;
-        if (options.obstacleBlocked && isLineBlocked(options.dimension, headLocation(*player), options.location)) continue;
+        if (options.obstacleBlocked && isShielded(options.dimension, headLocation(*player), options.location)) continue;
 
         applyAreaDamage(*player, damage, options.sourcePlayer, options.weapon);
     }

@@ -23,6 +23,8 @@ struct ExplosionSystemOptions {
 
 namespace ExplosionSystem {
 void explode(ExplosionSystemOptions const& options);
+// Something solid is between `eye` and a grenade at `at`. Not the edge of the stair it lies on: a little above it counts too.
+bool isShielded(int dimension, Vec3 const& eye, Vec3 const& at);
 } // namespace ExplosionSystem
 
 } // namespace xbf::game

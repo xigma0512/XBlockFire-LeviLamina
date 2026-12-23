@@ -31,6 +31,10 @@ Subs                                                          gSubs;
 // Per player, the tick in which they last let go of each kind of grenade (entity type id).
 std::unordered_map<PlayerId, std::unordered_map<std::string, std::uint64_t>> gReleased;
 
+constexpr int RELEASE_WINDOW = 10; // ticks: a grenade appears 3 to 4 after the button is released
+
+std::uint64_t gClearedUntil = 0; // see clearAll()
+
 constexpr GrenadeConfig kFlashbang{"xblockfire.throwing_flash", "xblockfire.flash_explode", "xblockfire.flash_bounce", 40, 20};
 constexpr GrenadeConfig kSmoke{"xblockfire.throwing_smoke", "xblockfire.smoke_explode", "xblockfire.smoke_bounce", 70, 40};
 constexpr GrenadeConfig kFragmentation{"xblockfire.throwing_frag", "xblockfire.frag_explode", "xblockfire.frag_bounce", 40, 20};
@@ -58,14 +62,13 @@ double distanceFromRelease(Vec3 const& eye, Actor const& grenade) {
 // ever taken for it.
 std::optional<PlayerId> findThrower(Actor& grenade, std::string const& typeId) {
     if (auto owner = playerOwnerOf(grenade)) return owner;
-    constexpr int    WINDOW       = 10; // ticks: it appears 3 to 4 after the button is released
     constexpr double MAX_DISTANCE = 4.0;
 
     std::optional<PlayerId> best;
     double                  bestDistance = MAX_DISTANCE;
     for (auto const& [id, released] : gReleased) {
         auto tick = released.find(typeId);
-        if (tick == released.end() || scheduler().currentTick() - tick->second > WINDOW) continue;
+        if (tick == released.end() || scheduler().currentTick() - tick->second > RELEASE_WINDOW) continue;
         auto* player = findPlayer(id);
         if (!player || dimensionOf(*player) != dimensionOf(grenade)) continue;
         double distance = distanceFromRelease(headLocation(*player), grenade);
@@ -121,6 +124,12 @@ void init() {
         auto    typeId  = typeIdOf(grenade);
         auto    handler = createHandler(typeId, id);
         if (!handler) return;
+        if (scheduler().currentTick() < gClearedUntil) {
+            scheduler().run([id] {
+                if (auto* entity = findActor(id); entity && isValid(entity)) removeEntity(*entity);
+            });
+            return;
+        }
         handler->ownerId  = findThrower(grenade, typeId);
         handler->overhand = isOverhand(grenade);
         gGrenades[id]     = handler;
@@ -147,6 +156,7 @@ void shutdown() {
     gGrenades.clear();
     gLastJump.clear();
     gReleased.clear();
+    gClearedUntil = 0;
 }
 
 std::shared_ptr<GrenadeHandler> getHandler(ActorId entityId) {
@@ -157,6 +167,8 @@ std::shared_ptr<GrenadeHandler> getHandler(ActorId entityId) {
 void removeHandler(ActorId entityId) { gGrenades.erase(entityId); }
 
 void clearAll() {
+    // Those that were let go but have not appeared yet would come out where the players are by then.
+    gClearedUntil = scheduler().currentTick() + RELEASE_WINDOW;
     std::vector<ActorId> ids;
     for (auto const& [id, _] : gGrenades) ids.push_back(id);
     for (auto id : ids) {
