@@ -8,9 +8,9 @@
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/c4/states/Planting.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 
@@ -28,7 +28,7 @@ namespace {
 // All failures are shown as an actionbar message and return false.
 bool canPlantC4(Player& source) {
     if (!MemberManager::isFighting(source) || MemberManager::getPlayerTeam(source) != TeamEnum::Attacker) {
-        HudDriver::pushActionbar(source, cat(FC::Red, L::translate("c4.planting.not_attacker")), 40);
+        gameEvents::playerHint().emit({source, cat(FC::Red, L::translate("c4.planting.not_attacker")), 40});
         return false;
     }
 
@@ -49,12 +49,12 @@ bool canPlantC4(Player& source) {
     }
 
     if (!isAtTarget) {
-        HudDriver::pushActionbar(source, cat(FC::Red, L::translate("c4.planting.outside_range")), 40);
+        gameEvents::playerHint().emit({source, cat(FC::Red, L::translate("c4.planting.outside_range")), 40});
         return false;
     }
 
     if (!ItemRaise::isRaised(source)) {
-        HudDriver::pushActionbar(source, cat(FC::Red, L::translate("c4.planting.not_raised")), 40);
+        gameEvents::playerHint().emit({source, cat(FC::Red, L::translate("c4.planting.not_raised")), 40});
         return false;
     }
 

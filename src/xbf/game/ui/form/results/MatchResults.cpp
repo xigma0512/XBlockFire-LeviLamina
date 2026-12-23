@@ -33,8 +33,8 @@ struct Row {
     MatchStats::Record stats;
 };
 struct Page {
-    Match            match;
-    std::vector<Row> attackers, defenders;
+    MatchFinishedEvent match;
+    std::vector<Row>   attackers, defenders;
 };
 using Cell = std::function<std::string(Row const&)>;
 
@@ -93,7 +93,7 @@ void addTable(
     }
 }
 
-std::string outcomeFor(Player& viewer, Match const& match) {
+std::string outcomeFor(Player& viewer, MatchFinishedEvent const& match) {
     if (!match.winner) return cat(FC::Yellow, L::translate("results.draw"));
     auto team = MemberManager::getPlayerTeam(viewer);
     if (team == *match.winner) return cat(FC::Green, L::translate("results.win"));
@@ -128,7 +128,7 @@ void send(PlayerId id, std::shared_ptr<Page const> const& page, std::string cons
 
 } // namespace
 
-void show(Match const& match) {
+void show(MatchFinishedEvent const& match) {
     auto page = std::make_shared<Page const>(
         Page{.match = match, .attackers = rowsOf(TeamEnum::Attacker), .defenders = rowsOf(TeamEnum::Defender)}
     );

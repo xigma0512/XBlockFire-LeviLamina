@@ -3,9 +3,8 @@
 
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/phase/bombplant/RoundEnd.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hud/state/UiState.h"
-#include "xbf/game/ui/hud/views/ActionView.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Lang.h"
 
@@ -22,13 +21,13 @@ void voiceBroadcast(int currentTick) {
 } // namespace
 
 void ActionPhase::on_entry() {
-    UiStateManager::setPhaseMessage(L::translate("round.start"), 3 * 20);
+    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::Phase, L::translate("round.start"), 3 * 20});
 }
 
 void ActionPhase::on_running() {
     mCurrentTick--;
     voiceBroadcast(mCurrentTick);
-    ActionView::update();
+    gameEvents::phaseTicked().emit();
     transitions();
 }
 

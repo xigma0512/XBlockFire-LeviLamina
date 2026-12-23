@@ -7,8 +7,8 @@
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hud/state/UiState.h"
 
 namespace xbf::game {
 
@@ -20,7 +20,7 @@ void StoppedPhase::on_running() {
 void StoppedPhase::on_exit() {
     LateShop::closeAll(); // opened by the end of the buying phase
     resetC4ToIdle();
-    UiStateManager::clearState();
+    gameEvents::matchStopped().emit();
     for (auto* player : MemberManager::getPlayers()) xbf::closeAllForms(*player);
     if (!mRestart) {
         PhaseHelpers::returnPlayersToLobby();

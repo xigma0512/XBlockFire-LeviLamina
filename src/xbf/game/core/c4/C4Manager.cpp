@@ -7,8 +7,8 @@
 #include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/settings/Ids.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 
@@ -29,7 +29,6 @@ std::vector<std::shared_ptr<IC4StateHandler>> gGraveyard;
 TaskId                                        gGraveyardTask = kNoTask;
 SubscriptionId                                gLeaveSub      = 0;
 SubscriptionId                                gItemUseSub    = 0;
-
 
 void startRunning() {
     gTaskId = scheduler().runInterval([] {
@@ -69,7 +68,7 @@ void blockDefuser(events::ItemUse& ev) {
     ev.cancel = true;
     scheduler().run([id = idOf(ev.player)] {
         if (auto* p = findPlayer(id))
-            HudDriver::pushActionbar(*p, cat(FC::Red, L::translate("c4.defuse.no_range")), 40, "c4_status");
+            gameEvents::playerHint().emit({*p, cat(FC::Red, L::translate("c4.defuse.no_range")), 40});
     });
 }
 

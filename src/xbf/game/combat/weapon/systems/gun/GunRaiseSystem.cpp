@@ -7,7 +7,7 @@
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunReloadSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
-#include "xbf/game/ui/hud/views/GunFireCooldownView.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/util/Lifetime.h"
 
 #include "mc/world/actor/player/Player.h"
@@ -29,7 +29,7 @@ void init() {
         GunReloadSystem::cancel(player);
 
         if (auto actor = ActorManager::getActor(getSlot(player, newSlot))) startRaise(player, *actor);
-        else GunFireCooldownView::stop(player); // it was about the gun that was put away
+        else gameEvents::itemWait().emit({player, ItemWaitEvent::Kind::None}); // it was about the gun that was put away
     });
 
     gSubs.add(events::playerLeave(), [](Player& player) {
@@ -44,12 +44,15 @@ void shutdown() {
 }
 
 void startRaise(Player& player, GunActor const& gunActor) {
-    int raiseTime = gunActor.config.raiseTime;
-    int cooldown  = gunActor.fireCooldownLeft() * preciseClock::STEP_MS; // it went on while the gun was put away
+    double raiseTime = gunActor.config.raiseTime;
+    double cooldown  = gunActor.fireCooldownLeft() * preciseClock::STEP_MS; // it went on while the gun was put away
 
-    gRaisedAt[idOf(player)] = preciseClock::nowMs() + raiseTime;
-    if (cooldown > raiseTime) GunFireCooldownView::startCooldown(player, cooldown, gunActor.config.fire.rate);
-    else GunFireCooldownView::startRaise(player, raiseTime);
+    gRaisedAt[idOf(player)] = preciseClock::nowMs() + gunActor.config.raiseTime;
+    if (cooldown > raiseTime) {
+        gameEvents::itemWait().emit({player, ItemWaitEvent::Kind::Cooldown, cooldown, (double)gunActor.config.fire.rate});
+    } else {
+        gameEvents::itemWait().emit({player, ItemWaitEvent::Kind::Raise, raiseTime, raiseTime});
+    }
     GunAnimations::playGunRaiseAnimation(player, gunActor);
 }
 

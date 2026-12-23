@@ -9,12 +9,10 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Action.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/core/shop/ShopTypes.h"
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/settings/Ids.h"
-#include "xbf/game/ui/hud/state/UiState.h"
-#include "xbf/game/ui/hud/views/ActionView.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
@@ -50,19 +48,19 @@ void BuyingPhase::on_entry() { sendShopItem(); }
 void BuyingPhase::begin() {
     mBegun = true;
     PhaseHelpers::playRoundStartSound();
-    UiStateManager::setPhaseMessage(cat(FC::Yellow, L::translate("round.buying")), mCurrentTick);
+    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::Phase, cat(FC::Yellow, L::translate("round.buying")), mCurrentTick});
 }
 
 void BuyingPhase::on_running() {
     if (auto text = MapLoading::waitingText()) {
-        UiStateManager::setPhaseMessage(*text, 10);
-        ActionView::update();
+        gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::Phase, *text, 10});
+        gameEvents::phaseTicked().emit();
         return;
     }
     if (!mBegun) begin();
     PhaseHelpers::playFreezeCountdown(mCurrentTick);
     mCurrentTick--;
-    ActionView::update();
+    gameEvents::phaseTicked().emit();
     transitions();
 }
 

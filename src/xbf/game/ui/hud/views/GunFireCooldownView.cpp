@@ -6,7 +6,6 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/util/Lifetime.h"
 
@@ -27,7 +26,6 @@ struct FireCooldownState {
 
 std::unordered_map<PlayerId, FireCooldownState> gStates;
 Subs                                            gSubs;
-SubscriptionId                                  gGunFiredSub = 0;
 
 void setExperienceBarProgress(Player& player, FireCooldownState& state, double progress) {
     double clampedProgress = std::max(0.0, std::min(1.0, progress));
@@ -76,33 +74,6 @@ void startProgress(Player& player, double left, double duration, bool raise) {
 
     gStates[id] = FireCooldownState{originalTotalXp, *taskIdHolder};
 }
-} // namespace
-
-void init() {
-    gGunFiredSub = gameEvents::gunFired().subscribe([](GunFiredEvent const& ev) {
-        if (ev.fireMode == FireModeEnum::FullyAuto) return;
-
-        auto* shooter = findPlayer(ev.shooter);
-        if (!shooter) return;
-        startProgress(*shooter, ev.fireRate, ev.fireRate, false);
-    });
-
-    gSubs.add(events::playerLeave(), stop); // now: the experience is saved with the player
-}
-
-void shutdown() {
-    gSubs.clear();
-    if (gGunFiredSub) gameEvents::gunFired().unsubscribe(gGunFiredSub);
-    gGunFiredSub = 0;
-    for (auto const& [id, state] : gStates) {
-        if (auto* player = findPlayer(id)) restoreExperience(*player, state.originalTotalXp);
-    }
-    gStates.clear();
-}
-
-void startRaise(Player& player, double duration) { startProgress(player, duration, duration, true); }
-
-void startCooldown(Player& player, double left, double duration) { startProgress(player, left, duration, false); }
 
 void stop(Player& player) {
     auto it = gStates.find(idOf(player));
@@ -110,6 +81,23 @@ void stop(Player& player) {
     scheduler().clearRun(it->second.taskId);
     restoreExperience(player, it->second.originalTotalXp);
     gStates.erase(it);
+}
+} // namespace
+
+void init() {
+    gSubs.add(gameEvents::itemWait(), [](ItemWaitEvent const& ev) {
+        if (ev.kind == ItemWaitEvent::Kind::None) stop(ev.player);
+        else startProgress(ev.player, ev.left, ev.duration, ev.kind == ItemWaitEvent::Kind::Raise);
+    });
+    gSubs.add(events::playerLeave(), stop); // now: the experience is saved with the player
+}
+
+void shutdown() {
+    gSubs.clear();
+    for (auto const& [id, state] : gStates) {
+        if (auto* player = findPlayer(id)) restoreExperience(*player, state.originalTotalXp);
+    }
+    gStates.clear();
 }
 
 } // namespace xbf::game::GunFireCooldownView

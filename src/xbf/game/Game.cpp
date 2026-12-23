@@ -28,9 +28,7 @@
 #include "xbf/game/core/players/PlayerEntry.h"
 #include "xbf/game/core/players/SprintLock.h"
 #include "xbf/game/core/mode/bombplant/LateShop.h"
-#include "xbf/game/ui/hud/components/KillFeed.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
-#include "xbf/game/ui/hud/state/UiState.h"
+#include "xbf/game/ui/hud/Hud.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
 #include "xbf/game/ui/Ui.h"
 #include "xbf/api/Performance.h"
@@ -42,7 +40,7 @@ namespace xbf::game {
 // Order: combat -> core -> player -> world -> command -> ui.
 void init() {
     // ---- base services ----
-    HudDriver::init();
+    Hud::init();
     Performance::init();
 
     // ---- combat ----
@@ -119,9 +117,7 @@ void shutdown() {
     Combat::shutdown();
     InvincibilitySystem::shutdown();
     Performance::shutdown();
-    KillFeed::shutdown();
-    HudDriver::shutdown();
-    UiStateManager::clearState();
+    Hud::shutdown();
     resetVariables();
     scheduler().clearAll();
     preciseClock::scheduler().clearAll();

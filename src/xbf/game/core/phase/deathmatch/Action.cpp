@@ -11,11 +11,10 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
-#include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -51,7 +50,7 @@ void DeathmatchActionPhase::on_entry() {
 void DeathmatchActionPhase::on_running() {
     if (!DeathmatchState::isSuddenDeath()) mCurrentTick--;
     respawnNewMembers();
-    DeathmatchActionView::update();
+    gameEvents::phaseTicked().emit();
     transitions();
 }
 
@@ -150,7 +149,7 @@ void DeathmatchActionPhase::clearRespawnTask(RespawnTask const& task) {
 void DeathmatchActionPhase::showRespawnCountdown(Player& player, int remainingTicks) {
     int remainingSeconds = std::max(1, (int)std::ceil(remainingTicks / 20.0));
     // longer than the 20 ticks until the next one: the HUD is sent before that is pushed
-    HudDriver::pushActionbar(player, L::translate("deathmatch.respawn_in", remainingSeconds), 22, "deathmatch_respawn");
+    gameEvents::playerHint().emit({player, L::translate("deathmatch.respawn_in", remainingSeconds), 22});
 }
 
 void DeathmatchActionPhase::respawn(PlayerId playerId) {

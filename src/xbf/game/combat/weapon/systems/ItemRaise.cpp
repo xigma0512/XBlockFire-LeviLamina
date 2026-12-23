@@ -6,8 +6,8 @@
 #include "xbf/api/PreciseClock.h"
 #include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/settings/Ids.h"
-#include "xbf/game/ui/hud/views/GunFireCooldownView.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
@@ -53,7 +53,7 @@ void onSlotChange(Player& player, int newSlot) {
         },
         preciseClock::steps(RAISE_MS)
     );
-    GunFireCooldownView::startRaise(player, RAISE_MS);
+    gameEvents::itemWait().emit({player, ItemWaitEvent::Kind::Raise, RAISE_MS, RAISE_MS});
     if (grenade) Sound::playTo(GRENADE_RAISE_SOUND_ID, player);
 }
 } // namespace

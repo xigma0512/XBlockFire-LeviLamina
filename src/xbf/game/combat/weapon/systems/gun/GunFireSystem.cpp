@@ -27,8 +27,10 @@ namespace xbf::game::GunFireSystem {
 namespace {
 Subs gSubs;
 
-void emitGunFired(Player& player, GunActor const& gun) {
-    gameEvents::gunFired().emit(GunFiredEvent{idOf(player), gun.config.fire.mode, (double)gun.config.fire.rate});
+// Not for full auto: there the next shot follows by itself.
+void emitCooldown(Player& player, GunActor const& gun) {
+    double rate = gun.config.fire.rate;
+    gameEvents::itemWait().emit({player, ItemWaitEvent::Kind::Cooldown, rate, rate});
 }
 
 bool holdsGun(Player& player, GunActor const& gun) {
@@ -120,7 +122,7 @@ void burstFire(Player& player, std::shared_ptr<GunActor> const& actor) {
 
     actor->startFireCooldown();
     if (!fire(player, actor, true)) return;
-    emitGunFired(player, *actor);
+    emitCooldown(player, *actor);
 
     auto left = std::make_shared<int>(config.burstCount - 1);
     if (*left <= 0) return;
@@ -138,7 +140,7 @@ void burstFire(Player& player, std::shared_ptr<GunActor> const& actor) {
 
 void singleFire(Player& player, std::shared_ptr<GunActor> const& actor) {
     if (!canFire(player, *actor)) return;
-    if (fire(player, actor, true)) emitGunFired(player, *actor);
+    if (fire(player, actor, true)) emitCooldown(player, *actor);
     actor->startFireCooldown();
 }
 

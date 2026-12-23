@@ -5,9 +5,7 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Idle.h"
-#include "xbf/game/ui/form/results/MatchResults.h"
-#include "xbf/game/ui/hud/state/UiState.h"
-#include "xbf/game/ui/hud/views/ActionView.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/util/Variable.h"
 
 #include "ll/api/io/Logger.h"
@@ -18,14 +16,13 @@ void GameOverPhase::on_entry() {
     auto winner        = PhaseHelpers::variableTeam("winner");
     int  attackerScore = (int)variableNumber("attacker_score", 0);
     int  defenderScore = (int)variableNumber("defender_score", 0);
-    if (winner) UiStateManager::setRoundEndMessage(*winner, true);
     xbf::logger().info(
         "BombPlant: game over, winner {} (attacker {} : {} defender)", winner ? toString(*winner) : "none",
         attackerScore, defenderScore
     );
 
     if (winner) PhaseHelpers::playResultSound(*winner, true);
-    MatchResults::show({
+    gameEvents::matchFinished().emit({
         .winner        = winner,
         .attackerScore = attackerScore,
         .defenderScore = defenderScore,
@@ -35,7 +32,7 @@ void GameOverPhase::on_entry() {
 
 void GameOverPhase::on_running() {
     mCurrentTick--;
-    ActionView::update();
+    gameEvents::phaseTicked().emit();
     transitions();
 }
 

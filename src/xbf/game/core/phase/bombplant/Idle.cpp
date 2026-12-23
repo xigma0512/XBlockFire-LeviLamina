@@ -4,8 +4,8 @@
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hud/views/WaitingView.h"
 
 namespace xbf::game {
 
@@ -13,7 +13,7 @@ void IdlePhase::on_entry() { MemberManager::restoreChosenTeams(); }
 
 void IdlePhase::on_running() {
     PhaseHelpers::tickWaitingCountdown(mCurrentTick, BombPlantConfig::IDLE_TIME);
-    WaitingView::update();
+    gameEvents::phaseTicked().emit();
     transitions();
 }
 

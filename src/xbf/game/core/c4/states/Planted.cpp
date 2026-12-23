@@ -13,12 +13,11 @@
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/phase/bombplant/C4Planted.h"
 #include "xbf/game/core/phase/bombplant/RoundEnd.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/settings/Ids.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
-#include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Format.h"
 #include "xbf/game/util/FormatCode.h"
@@ -77,7 +76,7 @@ void C4PlantedState::on_entry() {
         char const* reason = isLivingDefender(ev.player) ? "c4.defuse.no_range" : "c4.defuse.not_defender";
         scheduler().run([id, reason] {
             if (auto* p = findPlayer(id)) {
-                HudDriver::pushActionbar(*p, cat(FC::Red, L::translate(reason)), 40, "c4_status");
+                gameEvents::playerHint().emit({*p, cat(FC::Red, L::translate(reason)), 40});
             }
         });
     });
@@ -145,7 +144,7 @@ void C4PlantedState::on_running() {
 
         // Not when the match is already over: its result stays on the screen.
         if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::C4Planted)
-            UiStateManager::setRoundEndMessage(TeamEnum::Attacker);
+            gameEvents::roundDecided().emit({TeamEnum::Attacker});
         C4Manager::updateState(std::make_unique<C4IdleState>());
     }
 }
@@ -177,13 +176,13 @@ void C4PlantedState::startDefusing(PlayerId source) {
         auto* player   = findPlayer(source);
         bool  defusing = player && usesDefuser(*player); // false: released, or another item in hand
         if (defusing && canDefuse(c4(), *player)) {
-            HudDriver::pushActionbar(*player, progressBar(DEFUSING_TIME, ticksLeft--, 30), 2, "c4_status");
+            gameEvents::playerHint().emit({*player, progressBar(DEFUSING_TIME, ticksLeft--, 30), 2});
             return;
         }
         stopDefusing(source);
         if (!defusing) return;
         if (isLivingDefender(*player)) {
-            HudDriver::pushActionbar(*player, cat(FC::Red, L::translate("c4.defuse.interrupted")), 40, "c4_status");
+            gameEvents::playerHint().emit({*player, cat(FC::Red, L::translate("c4.defuse.interrupted")), 40});
         }
         stopUsingItem(*player);
     });

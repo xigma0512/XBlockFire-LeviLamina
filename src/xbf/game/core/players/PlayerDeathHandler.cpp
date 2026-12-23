@@ -8,11 +8,7 @@
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/core/shop/ShopCatalog.h"
-#include "xbf/game/ui/hud/components/KillFeed.h"
 #include "xbf/game/media/Sound.h"
-#include "xbf/game/util/FormatCode.h"
-#include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
 
 #include "mc/world/actor/player/Player.h"
@@ -36,10 +32,6 @@ constexpr std::uint64_t LAST_DAMAGE_TTL         = 10 * 20;
 constexpr const char*   PLAYER_DEATH_SOUND_ID   = "random.hurt";
 constexpr const char*   KILL_SOUND_ID           = "xblockfire.kill";
 constexpr const char*   HEADSHOT_KILL_SOUND_ID  = "xblockfire.kill_headshot";
-// font/glyph_E2.png of the resource pack, drawn by tools/rp/gen_glyphs.py
-constexpr const char*   C4_ICON                 = "\xEE\x88\x80"; // \uE200
-constexpr const char*   EXPLOSION_ICON          = "\xEE\x88\x81"; // \uE201
-constexpr const char*   HEADSHOT_ICON           = "\xEE\x88\x82"; // \uE202
 
 SubscriptionId hurtSub  = 0;
 SubscriptionId dieSub   = 0;
@@ -58,31 +50,6 @@ std::optional<ActorId> getRecentAttacker(PlayerId deadPlayer) {
     if (!attacker || !isValid(attacker)) return std::nullopt;
 
     return actorIdOf(*attacker);
-}
-
-std::string coloredName(Player& player) {
-    return cat(teamColor(MemberManager::getPlayerTeam(player)), nameOf(player));
-}
-
-std::string weaponName(std::string const& weapon) {
-    if (auto const* product = ShopCatalogLookup::getProduct(weapon)) return product->name;
-    return weapon == "knife" ? L::translate("killfeed.knife") : weapon;
-}
-
-// "attacker kills victim (weapon skull)"; the skull marks a headshot
-void pushKillFeed(Player& deadPlayer, Player& attacker, PlayerDiedEvent const& ev) {
-    auto line = &attacker == &deadPlayer ? L::translate("killfeed.suicide", coloredName(deadPlayer))
-                                         : L::translate("killfeed.kill", coloredName(attacker), coloredName(deadPlayer));
-    if (!ev.weapon.empty()) {
-        auto headshot = ev.headshot ? cat(" ", FC::White, HEADSHOT_ICON, FC::Gray) : std::string();
-        line += cat(" ", FC::Gray, "(", weaponName(ev.weapon), headshot, ")");
-    }
-    KillFeed::push(line, idOf(deadPlayer), idOf(attacker));
-}
-
-// "victim (C4 explosion)": nobody is credited with the kills of the C4
-void pushC4Death(Player& deadPlayer) {
-    KillFeed::push(cat(coloredName(deadPlayer), " ", FC::Gray, "(", FC::White, C4_ICON, EXPLOSION_ICON, FC::Gray, ")"), idOf(deadPlayer));
 }
 
 void playKillSounds(Player& deadPlayer, Player& attacker, bool headshot) {
@@ -110,15 +77,14 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     prop::setAlive(*deadPlayer, false);
 
     // Grenade fire / explosions hit everyone (bullets skip the shooter and teammates), so the credited thrower can
-    // be the dead player or a teammate: listed in the feed like any other, but without the kill and death sounds,
+    // be the dead player or a teammate: in the event (kill feed) like any other, but without the kill and death sounds,
     // and it does not count as a kill.
     bool friendly = attacker && MemberManager::includePlayer(*attacker)
                  && (attacker == deadPlayer
                      || MemberManager::getPlayerTeam(*attacker) == MemberManager::getPlayerTeam(*deadPlayer));
     bool enemyKill = attacker && !friendly && attacker != deadPlayer;
     MatchStats::onDeath(*deadPlayer, enemyKill ? attacker : nullptr, ev.headshot);
-    if (friendly || enemyKill) pushKillFeed(*deadPlayer, *attacker, ev);
-    else if (ev.weapon == "c4") pushC4Death(*deadPlayer);
+    gameEvents::deathCounted().emit({*deadPlayer, attacker, ev.headshot, ev.weapon});
     if (enemyKill) playKillSounds(*deadPlayer, *attacker, ev.headshot);
 
     // In the lobby, or on the way there after a match, nothing would bring a spectator without a menu back.

@@ -2,15 +2,18 @@
 
 #include "xbf/api/Server.h"
 #include "xbf/api/Signal.h"
-#include "xbf/game/combat/weapon/WeaponTypes.h"
+#include "xbf/game/player/TeamEnum.h"
 
 #include <optional>
 #include <string>
 
 namespace xbf::game {
 
-// Players/entities are referenced by id (resolve with xbf::findPlayer /
-// xbf::findActor at handling time; either may no longer exist).
+// What the game tells whoever wants to know, above all the UI: core, combat and player do not include anything of ui/.
+// Everything is delivered at once, in the order of subscription. The references are only good until the listener returns.
+
+// Lethal damage; PlayerDeathHandler carries out the death. Players/entities are referenced by id (resolve with
+// xbf::findPlayer / xbf::findActor at handling time; either may no longer exist).
 struct PlayerDiedEvent {
     PlayerId                deadPlayer;
     std::optional<ActorId>  attacker; // any entity (player, projectile owner, grenade...). Consumers keep Players only.
@@ -18,18 +21,78 @@ struct PlayerDiedEvent {
     std::string             weapon;           // shop product id, "knife" or "c4" (no attacker); empty when unknown
 };
 
-struct GunFiredEvent {
-    PlayerId     shooter;
-    FireModeEnum fireMode;
-    double       fireRate; // ms
+// The death has been counted.
+struct DeathCountedEvent {
+    Player&            dead;
+    Player*            attacker; // also a teammate or the dead player; nullptr: nobody
+    bool               headshot;
+    std::string const& weapon; // as above
 };
 
-// Typed synchronous bus built on xbf::Signal.
-//   auto id = gameEvents::playerDied().subscribe([](PlayerDiedEvent const& ev) { ... });
-//   gameEvents::playerDied().emit(PlayerDiedEvent{...});
+struct RoundDecidedEvent {
+    TeamEnum winner; // Attacker | Defender
+    bool     matchOver = false;
+};
+
+struct MatchFinishedEvent {
+    std::optional<TeamEnum> winner; // nullopt = draw
+    int                     attackerScore = 0;
+    int                     defenderScore = 0;
+    bool                    bombPlant     = false; // plants and defuses count
+};
+
+// Something everybody in the room should read.
+struct MatchNoticeEvent {
+    enum class Kind {
+        Phase, // what is going on now: one at a time, gone when the round is decided
+        News,  // something has happened
+    };
+    Kind               kind;
+    std::string const& text;
+    int                ticks;
+};
+
+// Something about what this player is doing right now. The last one counts.
+struct PlayerHintEvent {
+    Player&            player;
+    std::string const& text;
+    int                ticks;
+};
+
+// How long the item in the player's hand cannot be used yet.
+struct ItemWaitEvent {
+    enum class Kind {
+        Raise,    // just taken in hand
+        Cooldown, // until the next shot
+        None,     // another item was selected, it does not matter any more
+    };
+    Player& player;
+    Kind    kind;
+    double  left     = 0; // ms
+    double  duration = 0; // ms, all of it
+};
+
 namespace gameEvents {
-Signal<PlayerDiedEvent const&>& playerDied();
-Signal<GunFiredEvent const&>&   gunFired();
+Signal<PlayerDiedEvent const&>&   playerDied();
+Signal<DeathCountedEvent const&>& deathCounted();
+
+// Every tick of a phase, after its countdown and before it decides whether it is over: time to refresh the screen.
+Signal<>& phaseTicked();
+// Comes twice for a round that the explosion of the C4 decides: at the explosion, and when the phase ends.
+Signal<RoundDecidedEvent const&>& roundDecided();
+// The game over phase begins.
+Signal<MatchFinishedEvent const&>& matchFinished();
+// An admin ended the match early.
+Signal<>& matchStopped();
+// The last phase of a match is over, the lobby follows.
+Signal<>& returningToLobby();
+
+Signal<MatchNoticeEvent const&>& matchNotice();
+
+Signal<PlayerHintEvent const&>& playerHint();
+Signal<ItemWaitEvent const&>&   itemWait();
+// The player looks through the custom scope of a gun, or no longer.
+Signal<Player&, bool>& scopeChanged();
 } // namespace gameEvents
 
 } // namespace xbf::game

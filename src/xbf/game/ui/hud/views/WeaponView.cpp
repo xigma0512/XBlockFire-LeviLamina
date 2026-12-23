@@ -32,7 +32,7 @@ void update() {
         if (auto invincibility = InvincibilitySystem::getInvincibilityText(*player)) text = *invincibility + "\n" + text;
 
         std::string forceUpdateChar = scheduler().currentTick() % 40 == 0 ? FC::Reset : "";
-        HudDriver::pushActionbar(*player, text + forceUpdateChar, 2, "weapon_info");
+        HudDriver::pushActionbar(*player, text + forceUpdateChar, 2);
     }
 }
 } // namespace

@@ -8,9 +8,8 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Gameover.h"
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hud/state/UiState.h"
-#include "xbf/game/ui/hud/views/ActionView.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -34,7 +33,7 @@ void announceSides(const char* titleKey) {
         MemberManager::getPlayers(),
         SoundOptions{.volume = 1.0f, .pitch = 0.8f}
     );
-    UiStateManager::setNotifyMessage(cat(FC::Gold, L::translate(titleKey)), 20 * 20);
+    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::News, cat(FC::Gold, L::translate(titleKey)), 20 * 20});
 }
 
 void switchSide(const char* titleKey) {
@@ -70,7 +69,7 @@ std::optional<TeamEnum> matchWinner() {
 } // namespace
 
 void endRound(TeamEnum winner, bool matchOver) {
-    UiStateManager::setRoundEndMessage(winner, matchOver);
+    gameEvents::roundDecided().emit({winner, matchOver});
     setVariable("round_winner", toString(winner));
     if (matchOver) {
         setVariable("winner", toString(winner));
@@ -88,7 +87,7 @@ void RoundEndPhase::on_entry() {
 
 void RoundEndPhase::on_running() {
     mCurrentTick--;
-    ActionView::update();
+    gameEvents::phaseTicked().emit();
     transitions();
 }
 

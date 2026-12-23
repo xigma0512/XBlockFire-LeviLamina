@@ -9,10 +9,10 @@
 #include "xbf/game/core/c4/states/Planted.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Format.h"
 
@@ -78,7 +78,7 @@ void C4PlantingState::on_running() {
         return;
     }
     std::string progress = progressBar(PLANTING_TIME, mCurrentTime--, 30);
-    HudDriver::pushActionbar(*source, progress, 2);
+    gameEvents::playerHint().emit({*source, progress, 2});
 }
 
 void C4PlantingState::on_exit() {

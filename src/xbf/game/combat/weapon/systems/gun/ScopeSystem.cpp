@@ -8,7 +8,7 @@
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
@@ -45,7 +45,7 @@ bool hidesCrosshair(Player& player, GunActor const* gun) {
 void setScoped(Player& player, bool scoped) {
     if (scoped) cameraFov(player, kFov, kEaseTime);
     else clearCameraFov(player);
-    HudDriver::setScoped(player, scoped);
+    gameEvents::scopeChanged().emit(player, scoped);
 }
 
 // Makes `players` contain `id` or not; true when that was different before.
