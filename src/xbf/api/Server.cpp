@@ -1,9 +1,10 @@
 #include "xbf/api/Server.h"
 
-#include "xbf/XBlockFire.h"
+#include "xbf/api/Mod.h"
 
 #include "ll/api/command/CommandRegistrar.h"
 #include "ll/api/io/Logger.h"
+#include "ll/api/mod/NativeMod.h"
 #include "ll/api/service/Bedrock.h"
 
 #include "mc/deps/core/math/Vec3.h"
@@ -16,11 +17,12 @@
 #include "mc/world/level/BlockPos.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/Level.h"
+#include "mc/world/level/block/Block.h"
 #include "mc/world/level/dimension/Dimension.h"
 
 namespace xbf {
 
-ll::io::Logger& logger() { return XBlockFire::getInstance().getSelf().getLogger(); }
+ll::io::Logger& logger() { return self().getLogger(); }
 
 Level* level() {
     auto lv = ll::service::getLevel();
@@ -30,6 +32,8 @@ Level* level() {
 PlayerId    idOf(Player const& player) { return player.getOrCreateUniqueID().rawID; }
 ActorId     actorIdOf(Actor const& actor) { return actor.getOrCreateUniqueID().rawID; }
 std::string nameOf(Player const& player) { return player.getRealName(); }
+
+std::string xuidOf(Player const& player) { return player.getXuid(); }
 
 std::optional<int> pingOf(Player const& player) {
     if (player.isSimulatedPlayer()) return std::nullopt;
@@ -86,6 +90,11 @@ BlockSource* blockSource(int dimId) {
     auto dim = lv->getDimension(DimensionType{dimId}).lock();
     if (!dim) return nullptr;
     return &dim->getBlockSourceFromMainChunkSource();
+}
+
+std::string blockTypeAt(int dimId, BlockPos const& pos) {
+    auto* bs = blockSource(dimId);
+    return bs ? bs->getBlock(pos).getTypeName() : std::string();
 }
 
 bool runCommand(std::string const& command) {

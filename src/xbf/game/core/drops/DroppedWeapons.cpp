@@ -16,7 +16,6 @@
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/Actor.h"
-#include "mc/world/actor/item/ItemActor.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/ItemStack.h"
 
@@ -145,7 +144,7 @@ bool onPickUp(Player& player, Actor& entity) {
 
     int left = amountOf(*stack) - take;
     if (left <= 0) despawn(actorIdOf(entity), false);
-    else setAmount(static_cast<::ItemActor&>(entity).item(), left);
+    else setDroppedAmount(entity, left);
     return true;
 }
 } // namespace

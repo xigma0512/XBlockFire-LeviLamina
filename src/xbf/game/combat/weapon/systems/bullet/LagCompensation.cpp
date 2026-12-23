@@ -1,5 +1,6 @@
 #include "xbf/game/combat/weapon/systems/bullet/LagCompensation.h"
 
+#include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/PreciseClock.h"
@@ -35,7 +36,7 @@ void record() {
     double now = preciseClock::steadyMs();
     for (auto* player : allPlayers()) {
         auto&       samples = gHistory[idOf(*player)];
-        AABB const& box     = player->getAABB();
+        AABB        box     = hitbox(*player);
         if (!samples.empty() && isJump(samples.back().box, box)) samples.clear();
         samples.push_back({now, box});
         while (samples.front().time < now - HISTORY_MS) samples.pop_front();
@@ -68,7 +69,7 @@ double rewindMs(Player const& shooter) {
 }
 
 AABB boxAt(Player const& player, double msAgo) {
-    Sample later{preciseClock::steadyMs(), player.getAABB()};
+    Sample later{preciseClock::steadyMs(), hitbox(player)};
     double time = later.time - msAgo;
     auto   it   = gHistory.find(idOf(player));
     if (msAgo <= 0 || it == gHistory.end() || it->second.empty() || isJump(it->second.back().box, later.box)) return later.box;

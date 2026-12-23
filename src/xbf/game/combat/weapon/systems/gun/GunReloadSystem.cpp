@@ -87,7 +87,7 @@ bool holdsActor(Player& player, std::string const& uuid) {
 // request takes the gun out of its slot as part of the same packet, so it is put back right after that packet (no
 // tick sees the hand empty: the behavior pack would fail a running reload, the raise system would see a switch).
 bool onPlayerDrop(Player& player, ItemStack const& item) {
-    if (!player.isAlive()) return false;
+    if (!hasLivingBody(player)) return false;
     auto actor = ActorManager::getActor(item);
     if (!actor) return false;
 
@@ -95,7 +95,7 @@ bool onPlayerDrop(Player& player, ItemStack const& item) {
     int      from = selectedSlot(player);
     events::runAfterPacket([id, from, copy = item, uuid = actor->uuid] {
         auto* p = findPlayer(id);
-        if (!p || !p->isAlive()) return;                    // died meanwhile: the death handler owns the inventory
+        if (!p || !hasLivingBody(*p)) return;               // died meanwhile: the death handler owns the inventory
         if (!ActorManager::getActor(copy)) return;           // re-created meanwhile (round reset): this copy is stale
         if (!holdsActor(*p, uuid)) {
             int target = -1;
@@ -110,7 +110,7 @@ bool onPlayerDrop(Player& player, ItemStack const& item) {
         // use, and stop the client predicting a shot for the gun that is about to reload.
         gunRuntimeState().stopFiring(id);
         gunRuntimeState().clearPendingReleaseFire(id);
-        if (p->getItemUseDuration() > 0) p->stopUsingItem();
+        if (isUsingItem(*p)) stopUsingItem(*p);
         FirePrediction::suppress(*p);
         requestReload(*p); // no-op while already reloading
     });

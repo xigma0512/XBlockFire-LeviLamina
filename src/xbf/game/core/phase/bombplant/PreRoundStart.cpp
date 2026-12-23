@@ -5,6 +5,7 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
+#include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/PlayerInventory.h"
@@ -103,7 +104,7 @@ void resetPlayerInventory() {
     if (!attackers.empty()) {
         // Test bots do not plant: only when the whole team is bots.
         auto humans = attackers;
-        std::erase_if(humans, [](Player* player) { return player->isSimulatedPlayer(); });
+        std::erase_if(humans, [](Player* player) { return isSimulated(*player); });
         if (!humans.empty()) attackers = std::move(humans);
 
         size_t idx = (size_t)(xbf::math::random() * (double)attackers.size());

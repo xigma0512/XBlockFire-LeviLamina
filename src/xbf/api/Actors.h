@@ -5,6 +5,7 @@
 #include "mc/deps/core/math/Vec2.h"
 #include "mc/deps/core/math/Vec3.h"
 #include "mc/world/level/BlockPos.h"
+#include "mc/world/phys/AABB.h"
 
 #include <optional>
 #include <string>
@@ -31,6 +32,10 @@ void                      setRotation(Actor& actor, Vec2 const& rot);
 Vec3 velocity(Actor const& actor);
 void                      setVelocity(Actor& actor, Vec3 const& v); // blocks / tick
 [[nodiscard]] bool        isSneaking(Actor const& actor);
+[[nodiscard]] bool        isOnGround(Actor const& actor);
+[[nodiscard]] AABB        hitbox(Actor const& actor);
+// The player who shot or threw this projectile, when the game knows.
+[[nodiscard]] std::optional<PlayerId> playerOwnerOf(Actor const& projectile);
 void                      teleport(Actor& actor, Vec3 const& pos); // keeps the dimension and the rotation
 
 bool addTag(Actor& actor, std::string const& tag);
@@ -38,6 +43,7 @@ bool removeTag(Actor& actor, std::string const& tag);
 
 // Item carried by a dropped item entity (minecraft:item), nullptr otherwise.
 [[nodiscard]] ItemStack const* droppedItemOf(Actor const& actor);
+void                           setDroppedAmount(Actor& itemEntity, int amount); // only for such an entity
 
 // ---- spawning / removal -----------------------------------------------------
 Actor* spawnEntity(int dimId, std::string const& type, Vec3 const& pos);
@@ -68,6 +74,8 @@ void                clearAliveFlag(PlayerId id);
 void                clearAliveFlags();
 
 // ---- health / damage ---------------------------------------------------------
+// Not on the death screen. Whether a player is alive in the current round is something else: aliveFlag().
+[[nodiscard]] bool  hasLivingBody(Player const& player);
 [[nodiscard]] float currentHealth(Actor const& actor);
 [[nodiscard]] float maxHealth(Actor const& actor);
 void                setHealth(Actor& actor, float value);

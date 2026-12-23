@@ -1,5 +1,6 @@
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
 
+#include "xbf/api/Actors.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
@@ -44,7 +45,7 @@ void init() {
     gTask = scheduler().runInterval(
         [] {
             for (auto* player : allPlayers())
-                if (player->isAlive()) guard(*player);
+                if (hasLivingBody(*player)) guard(*player);
         },
         1
     );

@@ -1,9 +1,10 @@
 #pragma once
 
-#include "xbf/XBlockFire.h"
+#include "xbf/api/Mod.h"
 
 #include "ll/api/Config.h"
 #include "ll/api/io/Logger.h"
+#include "ll/api/mod/NativeMod.h"
 
 namespace xbf {
 
@@ -11,17 +12,17 @@ namespace xbf {
 // like after a new `version`. A file with a mistake is left alone: the defaults apply and the reason is logged.
 template <ll::config::IsConfig T>
 void loadConfigFile(T& config, char const* name) {
-    using Json   = nlohmann::ordered_json;
-    auto& self   = XBlockFire::getInstance().getSelf();
-    auto  path   = self.getConfigDir() / name;
-    auto  text   = ll::file_utils::readFile(path);
+    using Json = nlohmann::ordered_json;
+    auto& mod  = self();
+    auto  path = mod.getConfigDir() / name;
+    auto  text = ll::file_utils::readFile(path);
     if (!text || text->empty()) {
         ll::config::saveConfig(config, path);
         return;
     }
     auto data = Json::parse(*text, nullptr, false, true); // no exceptions, comments allowed
     if (!data.is_object()) {
-        self.getLogger().error("{} is not valid JSON: using the defaults", name);
+        mod.getLogger().error("{} is not valid JSON: using the defaults", name);
         return;
     }
     Json merged = ll::reflection::serialize<Json>(config).value();
@@ -30,7 +31,7 @@ void loadConfigFile(T& config, char const* name) {
 
     T loaded = config;
     if (auto result = ll::reflection::deserialize(loaded, merged); !result) {
-        self.getLogger().error("{}: {}: using the defaults", name, result.error().message());
+        mod.getLogger().error("{}: {}: using the defaults", name, result.error().message());
         return;
     }
     config = loaded;

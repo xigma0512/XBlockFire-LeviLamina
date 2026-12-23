@@ -31,7 +31,7 @@
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
 #include "xbf/game/ui/Ui.h"
-#include "xbf/game/util/Performance.h"
+#include "xbf/api/Performance.h"
 #include "xbf/game/util/Variable.h"
 #include "xbf/game/world/WorldSetup.h"
 

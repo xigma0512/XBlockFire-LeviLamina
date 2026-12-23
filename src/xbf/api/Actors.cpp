@@ -1,5 +1,7 @@
 #include "xbf/api/Actors.h"
 
+#include "xbf/api/Items.h"
+
 #include "mc/deps/core/string/HashedString.h"
 #include "mc/deps/ecs/gamerefs_entity/EntityContext.h"
 #include "mc/deps/shared_types/legacy/actor/ActorDamageCause.h"
@@ -44,6 +46,13 @@ void setVelocity(Actor& actor, Vec3 const& v) {
 }
 
 bool isSneaking(Actor const& actor) { return actor.isSneaking(); }
+bool isOnGround(Actor const& actor) { return actor.isOnGround(); }
+AABB hitbox(Actor const& actor) { return actor.getAABB(); }
+
+std::optional<PlayerId> playerOwnerOf(Actor const& projectile) {
+    auto* owner = projectile.getPlayerOwner();
+    return owner ? std::optional(idOf(*owner)) : std::nullopt;
+}
 
 void teleport(Actor& actor, Vec3 const& pos) { actor.teleport(pos, actor.getDimensionId()); }
 
@@ -54,6 +63,8 @@ ItemStack const* droppedItemOf(Actor const& actor) {
     if (!actor.isType(ActorType::ItemEntity)) return nullptr;
     return &static_cast<ItemActor const&>(actor).item();
 }
+
+void setDroppedAmount(Actor& itemEntity, int amount) { setAmount(static_cast<ItemActor&>(itemEntity).item(), amount); }
 
 Actor* spawnEntity(int dimId, std::string const& type, Vec3 const& pos) {
     auto* bs = blockSource(dimId);
@@ -175,6 +186,8 @@ AttributeInstance const* attr(Actor const& actor, Attribute const& a) {
     return ref.mPtr;
 }
 } // namespace
+
+bool hasLivingBody(Player const& player) { return player.isAlive(); }
 
 float currentHealth(Actor const& actor) {
     auto* a = attr(actor, SharedAttributes::HEALTH());

@@ -1,5 +1,6 @@
 #include "xbf/game/combat/weapon/systems/gun/GunFireSystem.h"
 
+#include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
@@ -50,7 +51,7 @@ void workBoltLater(PlayerId id, std::shared_ptr<GunActor> const& actor) {
     preciseClock::scheduler().runTimeout(
         [id, actor] {
             auto* player = findPlayer(id);
-            if (!player || !player->isAlive() || !holdsGun(*player, *actor) || !GunRaiseSystem::isRaised(*player)) return;
+            if (!player || !hasLivingBody(*player) || !holdsGun(*player, *actor) || !GunRaiseSystem::isRaised(*player)) return;
             if (isReloading(*player)) return;
             GunAnimations::playGunBoltAnimation(*player, *actor);
         },

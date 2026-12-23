@@ -53,7 +53,10 @@ bool canDefuse(Actor* c4Entity, Player& player) {
         && xbf::math::distance(location(player), location(*c4Entity)) <= DEFUSE_RANGE;
 }
 
-bool usesDefuser(Player& player) { return typeOf(*player.mItemInUse->mItem) == DEFUSER_ITEM_ID; }
+bool usesDefuser(Player& player) {
+    auto const* used = itemInUse(player);
+    return used && typeOf(*used) == DEFUSER_ITEM_ID;
+}
 
 } // namespace
 
@@ -183,7 +186,7 @@ void C4PlantedState::startDefusing(PlayerId source) {
         if (isLivingDefender(*player)) {
             HudDriver::pushActionbar(*player, cat(FC::Red, L::translate("c4.defuse.interrupted")), 40, "c4_status");
         }
-        player->stopUsingItem();
+        stopUsingItem(*player);
     });
 }
 

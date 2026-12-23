@@ -161,6 +161,13 @@ void closeContainer(Player& player) {
     static_cast<ServerPlayer&>(player).initiateContainerClose();
 }
 
+ItemStack const* itemInUse(Player& player) {
+    ItemStack const& item = *player.mItemInUse->mItem;
+    return isEmpty(item) ? nullptr : &item;
+}
+bool isUsingItem(Player const& player) { return player.getItemUseDuration() > 0; }
+void stopUsingItem(Player& player) { player.stopUsingItem(); }
+
 int              selectedSlot(Player& player) { return player.getSelectedItemSlot(); }
 ItemStack const& mainhandItem(Player& player) { return player.getSelectedItem(); }
 

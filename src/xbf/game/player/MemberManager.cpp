@@ -4,6 +4,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Output.h"
+#include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
@@ -42,8 +43,8 @@ Subs                                    gSubs;
 
 // Of the person, not of the connection. Empty for test bots: a new one of the same name is not the old one.
 std::string identityOf(Player const& player) {
-    if (player.isSimulatedPlayer()) return {};
-    auto xuid = player.getXuid();
+    if (isSimulated(player)) return {};
+    auto xuid = xuidOf(player);
     return xuid.empty() ? "name:" + nameOf(player) : "xuid:" + xuid;
 }
 
@@ -88,7 +89,7 @@ void enter(Player& player) {
         setupLobbyPlayer(player);
         PhaseHelpers::spectate(player);
         sendMessage(player, cat(FC::Yellow, joinHint(player)));
-    } else if (player.isSimulatedPlayer()) {
+    } else if (isSimulated(player)) {
         PhaseHelpers::resetForLobby(player); // a bot stays where it was put
     } else {
         PhaseHelpers::returnToLobby(player); // may have left in the middle of a match

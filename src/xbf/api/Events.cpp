@@ -141,11 +141,6 @@ Player* playerOf(NetworkIdentifier const& source, SubClientId subId) {
     return nullptr;
 }
 
-ItemStack const* itemInUse(Player& player) {
-    ItemStack& inUse = *player.mItemInUse->mItem;
-    return isEmpty(inUse) ? nullptr : &inUse;
-}
-
 // Blocks that take any item from a player and give it back later.
 bool storesItems(BlockActorType type) {
     switch (type) {
@@ -417,7 +412,7 @@ LL_AUTO_TYPE_INSTANCE_HOOK(XbfReleaseUsingItemHook, HookPriority::Normal, Player
     using namespace xbf;
     std::optional<ItemStack> item;
     int                      duration = 0;
-    if (auto const* it = events::itemInUse(*this)) {
+    if (auto const* it = xbf::itemInUse(*this)) {
         item     = *it;
         duration = this->getItemUseDuration();
         events::itemReleaseUse().emit(*this, *item, duration);
@@ -429,7 +424,7 @@ LL_AUTO_TYPE_INSTANCE_HOOK(XbfStopUsingItemHook, HookPriority::Normal, Player, &
     using namespace xbf;
     std::optional<ItemStack> item;
     int                      duration = 0;
-    if (auto const* it = events::itemInUse(*this)) {
+    if (auto const* it = xbf::itemInUse(*this)) {
         item     = *it;
         duration = this->getItemUseDuration();
     }
@@ -446,7 +441,7 @@ LL_AUTO_TYPE_INSTANCE_HOOK(XbfStopUsingItemHook, HookPriority::Normal, Player, &
 LL_AUTO_TYPE_INSTANCE_HOOK(XbfCompleteUsingItemHook, HookPriority::Normal, Player, &Player::completeUsingItem, void) {
     using namespace xbf;
     std::optional<ItemStack> item;
-    if (auto const* it = events::itemInUse(*this)) item = *it;
+    if (auto const* it = xbf::itemInUse(*this)) item = *it;
     ++events::gCompleting;
     origin();
     --events::gCompleting;

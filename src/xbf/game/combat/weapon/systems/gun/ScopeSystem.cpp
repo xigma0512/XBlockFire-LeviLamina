@@ -1,6 +1,8 @@
 #include "xbf/game/combat/weapon/systems/gun/ScopeSystem.h"
 
+#include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
+#include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
@@ -29,7 +31,7 @@ std::unordered_set<PlayerId> gScoped;
 std::unordered_set<PlayerId> gNoCrosshair;
 
 bool isScoping(Player& player, GunActor const* gun) {
-    if (!gun || !gun->config.fire.customScope || player.getItemUseDuration() <= 0) return false;
+    if (!gun || !gun->config.fire.customScope || !isUsingItem(player)) return false;
     if (!prop::nativeBool(player, prop::kCanUseItem).value_or(false)) return false;
     return !gunRuntimeState().isReloading(idOf(player));
 }
@@ -37,7 +39,7 @@ bool isScoping(Player& player, GunActor const* gun) {
 // Sniper rifles (the guns that fire on release) are aimed through the scope only. The overlay of a custom scope has its
 // own reticle, the vanilla spyglass needs the crosshair.
 bool hidesCrosshair(Player& player, GunActor const* gun) {
-    return gun && gun->config.fire.releaseToFire && (gun->config.fire.customScope || player.getItemUseDuration() <= 0);
+    return gun && gun->config.fire.releaseToFire && (gun->config.fire.customScope || !isUsingItem(player));
 }
 
 void setScoped(Player& player, bool scoped) {
@@ -54,7 +56,7 @@ bool changed(std::unordered_set<PlayerId>& players, PlayerId id, bool contain) {
 void update() {
     for (auto* player : allPlayers()) {
         PlayerId    id       = idOf(*player);
-        auto const* handItem = player->isAlive() ? getPlayerHandItem(*player) : nullptr;
+        auto const* handItem = hasLivingBody(*player) ? getPlayerHandItem(*player) : nullptr;
         auto        gun      = handItem ? ActorManager::getActor(*handItem) : nullptr;
 
         if (bool scoping = isScoping(*player, gun.get()); changed(gScoped, id, scoping)) setScoped(*player, scoping);

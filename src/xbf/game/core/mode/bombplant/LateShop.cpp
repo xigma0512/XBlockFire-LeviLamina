@@ -12,7 +12,6 @@
 #include "xbf/game/util/Property.h"
 
 #include "mc/world/actor/player/Player.h"
-#include "mc/world/item/ItemStack.h"
 
 #include <cmath>
 #include <cstdint>
@@ -53,7 +52,7 @@ void update() {
             || walkedAway(*player, entry))
             close(*player, entry);
         // Removing the item sends the inventory again: not while the trigger is held.
-        if (entry.closed && isEmpty(*player->mItemInUse->mItem)) {
+        if (entry.closed && !itemInUse(*player)) {
             clearItemType(*player, SHOP_ITEM_ID);
             it = gEntries.erase(it);
             continue;

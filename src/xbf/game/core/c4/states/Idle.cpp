@@ -17,8 +17,6 @@
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/ItemStack.h"
-#include "mc/world/level/BlockSource.h"
-#include "mc/world/level/block/Block.h"
 
 #include <cmath>
 
@@ -40,17 +38,14 @@ bool canPlantC4(Player& source) {
 
     bool isAtTarget = false;
 
-    int  x  = (int)std::floor(loc.x);
-    int  z  = (int)std::floor(loc.z);
-    auto* bs = blockSource(dim);
+    int x = (int)std::floor(loc.x);
+    int z = (int)std::floor(loc.z);
 
     // Scans straight down the column from the player's feet (float start, y-- each step) to y = 0.
-    if (bs) {
-        for (double y = loc.y; y >= 0; y--) {
-            if (bs->getBlock(BlockPos{x, (int)std::floor(y), z}).getTypeName() == "minecraft:redstone_block") {
-                isAtTarget = true;
-                break;
-            }
+    for (double y = loc.y; y >= 0; y--) {
+        if (blockTypeAt(dim, BlockPos{x, (int)std::floor(y), z}) == "minecraft:redstone_block") {
+            isAtTarget = true;
+            break;
         }
     }
 
@@ -87,9 +82,8 @@ void C4IdleState::on_entry() {
             scheduler().run([id] {
                 // Released, killed or reset in the meantime: a planting state nobody ends would skip the checks above.
                 auto* p = findPlayer(id);
-                if (!p || C4Manager::getHandler().stateTag() != C4StateEnum::Idle
-                    || typeOf(*p->mItemInUse->mItem) != C4_ITEM_ID)
-                    return;
+                auto const* used = p ? itemInUse(*p) : nullptr;
+                if (!used || typeOf(*used) != C4_ITEM_ID || C4Manager::getHandler().stateTag() != C4StateEnum::Idle) return;
                 C4Manager::updateState(std::make_unique<C4PlantingState>(id));
             });
         }

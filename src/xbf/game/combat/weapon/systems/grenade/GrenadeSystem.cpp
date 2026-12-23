@@ -57,7 +57,7 @@ double distanceFromRelease(Vec3 const& eye, Actor const& grenade) {
 // one of the players who have just let go of such a grenade; of several, the one at whose eyes it appeared. Nobody else is
 // ever taken for it.
 std::optional<PlayerId> findThrower(Actor& grenade, std::string const& typeId) {
-    if (auto* owner = grenade.getPlayerOwner()) return idOf(*owner);
+    if (auto owner = playerOwnerOf(grenade)) return owner;
     constexpr int    WINDOW       = 10; // ticks: it appears 3 to 4 after the button is released
     constexpr double MAX_DISTANCE = 4.0;
 

@@ -1,4 +1,4 @@
-#include "xbf/game/util/Performance.h"
+#include "xbf/api/Performance.h"
 
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
@@ -10,7 +10,7 @@
 #include <array>
 #include <numeric>
 
-namespace xbf::game::Performance {
+namespace xbf::Performance {
 
 namespace {
 class RollingAverage {
@@ -65,4 +65,4 @@ double tps() {
 
 double mspt() { return gDuration.get(); }
 
-} // namespace xbf::game::Performance
+} // namespace xbf::Performance

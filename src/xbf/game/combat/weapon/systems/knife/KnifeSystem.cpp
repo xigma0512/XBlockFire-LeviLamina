@@ -20,7 +20,6 @@
 
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/ItemStack.h"
-#include "mc/world/phys/AABB.h"
 
 #include <algorithm>
 #include <unordered_map>
@@ -59,7 +58,7 @@ Player* findTarget(Player& attacker) {
         if (InvincibilitySystem::isInvincible(*other)) continue;
 
         Vec3 slack = math::v3(kHitboxSlack, kHitboxSlack, kHitboxSlack);
-        AABB box   = other->getAABB();
+        AABB box   = hitbox(*other);
         box.min    = math::sub(box.min, slack);
         box.max    = math::add(box.max, slack);
         auto t     = rayBox(eye, dir, box, range);
@@ -136,7 +135,7 @@ void startHold(Player& player) {
                 return;
             }
             auto const* hand = getPlayerHandItem(*p);
-            if (!hand || !isKnife(*hand) || p->getItemUseDuration() <= 0) {
+            if (!hand || !isKnife(*hand) || !isUsingItem(*p)) {
                 stopHold(id);
                 return;
             }

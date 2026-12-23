@@ -79,7 +79,7 @@ std::vector<FireColumn> burningGround(int dimension, Vec3 const& landed, double 
 bool standsInFire(Player const& player, std::vector<FireColumn> const& columns) {
     constexpr double REACH = 0.7;           // from the middle of a column: half a block, and most of half a player
     constexpr double SLOPE = 0.6;           // stairs: the ground is not level within a column
-    double           above = player.isOnGround() ? SLOPE : 1.3; // a jump is 1.25 high
+    double           above = isOnGround(player) ? SLOPE : 1.3; // a jump is 1.25 high
 
     Vec3 feet = location(player);
     return std::any_of(columns.begin(), columns.end(), [&](FireColumn const& column) {

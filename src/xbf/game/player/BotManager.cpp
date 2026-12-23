@@ -3,12 +3,12 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/command/handlers/Rooms.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/util/Lifetime.h"
 
 #include "ll/api/io/Logger.h"
-#include "mc/server/SimulatedPlayer.h"
 #include "mc/world/actor/player/Player.h"
 
 #include <algorithm>
@@ -23,11 +23,6 @@ constexpr char const* NAME_PREFIX         = "Bot";
 
 std::vector<std::pair<std::string, PlayerId>> gBots; // spawn order
 Subs                                          gSubs;
-
-SimulatedPlayer* asSimulated(Player* player) {
-    if (!player || !player->isSimulatedPlayer()) return nullptr;
-    return static_cast<SimulatedPlayer*>(player);
-}
 
 std::optional<PlayerId> idByName(std::string const& name) {
     for (auto const& [n, id] : gBots)
@@ -55,12 +50,12 @@ void init() {
         PlayerId id = idOf(dead);
         scheduler().runTimeout(
             [id] {
-                auto* sim = asSimulated(findPlayer(id));
-                if (!sim || sim->isAlive() || !sim->simulateRespawn()) return;
+                auto* bot = findPlayer(id);
+                if (!bot || !respawnSimulated(*bot)) return;
                 // In a match the game keeps the dead bot a spectator until the next round, exactly like a
                 // player; outside a match nothing resets the mode (the lobby world is creative): make it killable again.
-                if (PhaseManager::inLobby()) setGameMode(*sim, GameMode::Adventure);
-                logger().info("Bot {} respawned", nameOf(*sim));
+                if (PhaseManager::inLobby()) setGameMode(*bot, GameMode::Adventure);
+                logger().info("Bot {} respawned", nameOf(*bot));
             },
             RESPAWN_DELAY_TICKS
         );
@@ -78,10 +73,10 @@ void shutdown() {
 
 std::optional<std::string> add(TeamEnum team, std::optional<Vec3> const& pos) {
     std::string name = nextName();
-    auto        sim  = SimulatedPlayer::create(name, pos.value_or(defaultSpawnLocation()), 0);
-    if (!sim) return std::nullopt;
+    auto*       bot  = spawnSimulatedPlayer(name, pos.value_or(defaultSpawnLocation()));
+    if (!bot) return std::nullopt;
 
-    Player& player = *sim;
+    Player& player = *bot;
     gBots.emplace_back(name, idOf(player));
 
     // SimulatedPlayers never send SetLocalPlayerAsInitialized, so LeviLamina's PlayerJoinEvent does not fire:
@@ -96,7 +91,7 @@ std::optional<std::string> add(TeamEnum team, std::optional<Vec3> const& pos) {
 bool remove(std::string const& name) {
     auto id = idByName(name);
     if (!id) return false;
-    if (auto* sim = asSimulated(findPlayer(*id))) sim->simulateDisconnect(); // fires playerLeave -> forget()
+    if (auto* bot = findPlayer(*id)) disconnectSimulated(*bot); // fires playerLeave -> forget()
     forget(*id);
     return true;
 }

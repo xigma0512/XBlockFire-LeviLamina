@@ -1,6 +1,7 @@
 #include "xbf/game/ui/form/results/MatchResults.h"
 
 #include "xbf/api/Scheduler.h"
+#include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
@@ -132,7 +133,7 @@ void show(Match const& match) {
         Page{.match = match, .attackers = rowsOf(TeamEnum::Attacker), .defenders = rowsOf(TeamEnum::Defender)}
     );
     for (auto* player : MemberManager::getPlayers()) {
-        if (player->isSimulatedPlayer()) continue; // test bots
+        if (isSimulated(*player)) continue; // test bots
         scheduler().runTimeout(
             [id = idOf(*player), page, outcome = outcomeFor(*player, match)] { send(id, page, outcome, MAX_RETRIES); },
             SHOW_DELAY

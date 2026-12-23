@@ -62,6 +62,10 @@ void clearItemType(Player& player, std::string const& type); // `clear @s <type>
 std::optional<int> findItem(Player& player, std::string const& type);
 // Closes the screen of a chest, a crafting table, ... at once; does nothing for the player's own inventory.
 void closeContainer(Player& player);
+// The item being used right now (eaten, charged, planted, ...); nullptr when there is none.
+ItemStack const* itemInUse(Player& player);
+bool             isUsingItem(Player const& player);
+void             stopUsingItem(Player& player);
 int              selectedSlot(Player& player);
 ItemStack const& mainhandItem(Player& player);
 

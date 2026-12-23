@@ -4,7 +4,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/settings/Config.h"
 #include "xbf/game/util/FormatCode.h"
-#include "xbf/game/util/Performance.h"
+#include "xbf/api/Performance.h"
 
 #include <cstdint>
 #include <cstdio>
