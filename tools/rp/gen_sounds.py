@@ -22,9 +22,11 @@ NOISE = np.random.default_rng(1)
 # The gun recordings are finished sounds: they are only cut, sped up or slowed down, layered,
 # slightly equalized (tone_shape) and set to a loudness.
 N = "snake/"
-DEEP = 0.88  # speed of every sound compared with its recording: about two semitones lower
+DEEP = 0.88  # speed of the other sounds compared with its recording: about two semitones lower
 GUN_DEEP = 0.78  # the guns: about four semitones
 HAND_DEEP = 0.74  # throwing and bouncing grenades: about five semitones
+C4_DEEP = {"c4/c4_planted": 0.82, "c4/c4_defused": 0.82, "c4/defusing": 0.74, "c4/c4_explosion": 0.78}  # voices stay clear
+TONE_DEEP = 0.66  # the beeps of the C4
 VARIANTS = (1.0, 1.025)  # speed of each file of a gun; the client picks one at random, so automatic fire is less uniform
 # gun: ([(recording, speed (1.1 = higher and shorter), level)], length, loudness in dB, (Hz, level) of a low thump, which
 #       the recordings hardly have)
@@ -402,7 +404,7 @@ def throw(pitch, clink):
 
 def tone(length, *partials):
     t = np.arange(int(length * RATE)) / RATE
-    x = sum(level * np.sin(2 * np.pi * f * DEEP * t) for f, level in partials)
+    x = sum(level * np.sin(2 * np.pi * f * TONE_DEEP * t) for f, level in partials)
     return x * np.minimum(t / 0.002, 1) * np.minimum((length - t) / 0.012, 1)
 
 
@@ -533,7 +535,7 @@ SOUNDS = {
     "c4/c4_beep": beep,
     "c4/planting": planting,
     "c4/defusing": defusing,
-    "c4/c4_explosion": lambda: explosion(6.0, ("N_30P", 1.690, 0.40), ("exp-violent", 0.590, 0.8), 38, 1.8, BIG_BLAST, -8.5, ("exp-debris", 4.0, 0.22)),
+    "c4/c4_explosion": lambda: explosion(6.0, ("N_30P", 1.690, 0.40), ("exp-violent", 0.590, 0.8), 38, 1.8, BIG_BLAST, -12, ("exp-debris", 4.0, 0.22)),
     "c4/c4_planted": lambda: announce("planted"),
     "c4/c4_defused": lambda: announce("defused"),
     "game/30_sec_left": lambda: announce("thirty"),
@@ -564,10 +566,14 @@ if __name__ == "__main__":
         if name.startswith(ONLY):
             NOISE = np.random.default_rng(sum(name.encode()))  # each sound on its own gives the same file as all of them
             x = make()
-            if name.startswith("gun/"):  # slower already, like the two of the C4 below
+            if name.startswith("gun/"):  # slower already
                 x = duller(x, 3 if "/fire/" in name else 6)  # a shot keeps its crack
             elif "throwing" in name or "bounce" in name:
                 x = duller(lower(x, HAND_DEEP))
-            elif name not in ("c4/c4_beep", "c4/planting"):
+            elif name in C4_DEEP:
+                x = duller(lower(x, C4_DEEP[name]), 4)
+            elif name in ("c4/c4_beep", "c4/planting"):
+                x = duller(x)
+            else:
                 x = lower(x)
             save(name, x)
