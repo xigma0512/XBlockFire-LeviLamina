@@ -22,8 +22,8 @@ class GunRuntimeState {
 public:
     // Fire
     [[nodiscard]] bool isFireCoolingDown(PlayerId playerId) const;
-    void               startFireCooldown(PlayerId playerId, TaskId taskId);
-    void               clearFireCooldown(PlayerId playerId);
+    [[nodiscard]] int  fireCooldownLeft(PlayerId playerId) const; // steps of preciseClock
+    void               startFireCooldown(PlayerId playerId, int steps);
 
     // The task firing on by itself. `untilDone`: a burst, which goes on after the trigger is released (releaseTrigger does
     // not end it).
@@ -47,9 +47,9 @@ public:
 
 private:
     struct GunPlayerState {
-        TaskId                       fireCooldownTaskId = kNoTask;
-        TaskId                       fullAutoTaskId     = kNoTask;
-        bool                         fireUntilDone      = false;
+        std::uint64_t                fireReadyAt    = 0; // tick of preciseClock::scheduler()
+        TaskId                       fullAutoTaskId = kNoTask;
+        bool                         fireUntilDone  = false;
         std::shared_ptr<GunActor>    pendingReleaseFire;
         std::optional<ReloadSession> reloadSession;
     };

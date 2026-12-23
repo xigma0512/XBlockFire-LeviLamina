@@ -12,18 +12,16 @@ GunRuntimeState::GunPlayerState const* GunRuntimeState::find(PlayerId playerId) 
 }
 
 // Fire
-bool GunRuntimeState::isFireCoolingDown(PlayerId playerId) const {
+bool GunRuntimeState::isFireCoolingDown(PlayerId playerId) const { return fireCooldownLeft(playerId) > 0; }
+
+int GunRuntimeState::fireCooldownLeft(PlayerId playerId) const {
     auto const* state = find(playerId);
-    return state && state->fireCooldownTaskId != kNoTask;
+    auto        now   = preciseClock::scheduler().currentTick();
+    return state && state->fireReadyAt > now ? (int)(state->fireReadyAt - now) : 0;
 }
 
-void GunRuntimeState::startFireCooldown(PlayerId playerId, TaskId taskId) {
-    clearFireCooldown(playerId);
-    mPlayers[playerId].fireCooldownTaskId = taskId;
-}
-
-void GunRuntimeState::clearFireCooldown(PlayerId playerId) {
-    preciseClock::scheduler().clearRun(std::exchange(mPlayers[playerId].fireCooldownTaskId, kNoTask));
+void GunRuntimeState::startFireCooldown(PlayerId playerId, int steps) {
+    mPlayers[playerId].fireReadyAt = preciseClock::scheduler().currentTick() + (std::uint64_t)steps;
 }
 
 void GunRuntimeState::setFullAutoTask(PlayerId playerId, TaskId taskId, bool untilDone) {
@@ -77,7 +75,6 @@ std::optional<ReloadSession> GunRuntimeState::completeReload(PlayerId playerId) 
 }
 
 void GunRuntimeState::cleanupPlayer(PlayerId playerId) {
-    clearFireCooldown(playerId);
     stopFiring(playerId);
     cancelReload(playerId);
     mPlayers.erase(playerId);

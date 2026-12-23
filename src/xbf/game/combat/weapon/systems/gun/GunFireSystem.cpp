@@ -66,10 +66,7 @@ bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstO
 }
 
 void startFireCooldownFor(PlayerId id, int fireRate) {
-    TaskId cooldownTaskId = preciseClock::scheduler().runTimeout(
-        [id] { gunRuntimeState().clearFireCooldown(id); }, preciseClock::steps(fireRate)
-    );
-    gunRuntimeState().startFireCooldown(id, cooldownTaskId);
+    gunRuntimeState().startFireCooldown(id, preciseClock::steps(fireRate));
 }
 
 bool canFire(Player& player) { return GunRaiseSystem::isRaised(player) && !gunRuntimeState().isFireCoolingDown(idOf(player)); }
@@ -77,24 +74,36 @@ bool canFire(Player& player) { return GunRaiseSystem::isRaised(player) && !gunRu
 void fullAutoFire(Player& player, std::shared_ptr<GunActor> const& actor) {
     PlayerId id       = idOf(player);
     int      fireRate = actor->config.fire.rate;
-    if (!canFire(player) || gunRuntimeState().hasFullAutoTask(id)) return;
+    if (!GunRaiseSystem::isRaised(player) || gunRuntimeState().hasFullAutoTask(id)) return;
 
-    fire(player, actor, true);
-    TaskId taskId = preciseClock::scheduler().runInterval(
-        [id, actor] {
-            auto* p = findPlayer(id);
-            // The slot change event comes with the next level tick: do not fire the old gun until then.
-            if (!p || !holdsGun(*p, *actor)) {
-                gunRuntimeState().stopFiring(id);
-                return;
-            }
-            fire(*p, actor, false);
-        },
-        preciseClock::steps(fireRate)
-    );
+    auto shoot = [id, actor, fireRate] {
+        auto* p = findPlayer(id);
+        // The slot change event comes with the next level tick: do not fire the old gun until then.
+        if (!p || !holdsGun(*p, *actor)) {
+            gunRuntimeState().stopFiring(id);
+            return false;
+        }
+        startFireCooldownFor(id, fireRate); // each shot: a new press must not come sooner either
+        fire(*p, actor, false);
+        return true;
+    };
+    auto keepFiring = [id, shoot, fireRate] {
+        gunRuntimeState().setFullAutoTask(
+            id,
+            preciseClock::scheduler().runInterval([shoot] { shoot(); }, preciseClock::steps(fireRate))
+        );
+    };
 
+    // Pressed again right after a shot: the trigger is held, so fire as soon as the gun is ready.
+    if (int left = gunRuntimeState().fireCooldownLeft(id); left > 0) {
+        gunRuntimeState().setFullAutoTask(id, preciseClock::scheduler().runTimeout([shoot, keepFiring] {
+            if (shoot()) keepFiring();
+        }, left));
+        return;
+    }
     startFireCooldownFor(id, fireRate);
-    gunRuntimeState().setFullAutoTask(id, taskId);
+    fire(player, actor, true);
+    keepFiring();
 }
 
 void burstFire(Player& player, std::shared_ptr<GunActor> const& actor) {
