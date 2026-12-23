@@ -10,6 +10,9 @@ namespace xbf::game::ItemRaise {
 void init();
 void shutdown();
 
+// The item in the selected slot was replaced by another one without a slot change.
+void itemChanged(Player& player);
+
 // True also for items without a raise time.
 bool isRaised(Player& player);
 

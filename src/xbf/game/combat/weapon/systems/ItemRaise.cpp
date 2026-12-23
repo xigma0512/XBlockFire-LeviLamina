@@ -77,6 +77,8 @@ void shutdown() {
     gStates.clear();
 }
 
+void itemChanged(Player& player) { onSlotChange(player, selectedSlot(player)); }
+
 bool isRaised(Player& player) {
     // an item used in the very tick it was selected is not raised yet
     if (events::slotChangePending(player)) return false;

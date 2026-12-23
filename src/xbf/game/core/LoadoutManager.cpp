@@ -3,12 +3,16 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/game/combat/weapon/GunActor.h"
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/ItemRaise.h"
+#include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 
 #include "ll/api/io/Logger.h"
 
+#include <array>
 #include <cmath>
 #include <map>
 
@@ -53,7 +57,13 @@ void putThrowables(IHotbar& hotbar, PlayerLoadout const& loadout) {
 }
 
 // Puts these parts of the loadout into the hotbar. The guns are new, and end the player's old ones of the same slot.
+// Whatever comes into the player's hand this way is raised like after a slot change.
 void handOut(Player& player, Parts parts) {
+    int         inHand  = selectedSlot(player);
+    std::string oldType = typeOf(getSlot(player, inHand));
+    // also the guns in slot 0 and 1 before they end
+    std::array oldGuns = {ActorManager::getActor(getSlot(player, kPrimarySlot)), ActorManager::getActor(getSlot(player, kSecondarySlot))};
+
     if (parts.primary) PlayerInventory::retireGuns(player, kPrimarySlot);
     if (parts.secondary) PlayerInventory::retireGuns(player, kSecondarySlot);
 
@@ -64,7 +74,17 @@ void handOut(Player& player, Parts parts) {
     }
     if (parts.secondary) hotbar.items[kSecondarySlot] = newItem(loadout.secondary, ShopCategoryId::Secondary);
     if (parts.throwables) putThrowables(hotbar, loadout);
+    for (int slot : {kPrimarySlot, kSecondarySlot}) {
+        auto gun = ActorManager::getActor(hotbar.items[slot]);
+        if (gun && oldGuns[slot] && gun != oldGuns[slot] && gun->config.id == oldGuns[slot]->config.id) gun->takeOverCooldown(*oldGuns[slot]);
+    }
     HotbarManager::sendHotbar(player, hotbar);
+
+    if ((parts.primary && inHand == kPrimarySlot) || (parts.secondary && inHand == kSecondarySlot)) {
+        GunRaiseSystem::itemChanged(player, hotbar.items[inHand]);
+    } else if (parts.throwables && typeOf(hotbar.items[inHand]) != oldType) {
+        ItemRaise::itemChanged(player);
+    }
 }
 
 } // namespace

@@ -22,15 +22,7 @@ std::unordered_map<PlayerId, int64_t> gRaisedAt; // preciseClock ms
 } // namespace
 
 void init() {
-    gSubs.add(events::hotbarSlotChange(), [](Player& player, int, int newSlot) {
-        PlayerId id = idOf(player);
-        gunRuntimeState().clearPendingReleaseFire(id);
-        gunRuntimeState().stopFiring(id);
-        GunReloadSystem::cancel(player);
-
-        if (auto actor = ActorManager::getActor(getSlot(player, newSlot))) startRaise(player, *actor);
-        else gameEvents::itemWait().emit({player, ItemWaitEvent::Kind::None}); // it was about the gun that was put away
-    });
+    gSubs.add(events::hotbarSlotChange(), [](Player& player, int, int newSlot) { itemChanged(player, getSlot(player, newSlot)); });
 
     gSubs.add(events::playerLeave(), [](Player& player) {
         gunRuntimeState().cleanupPlayer(idOf(player));
@@ -41,6 +33,16 @@ void init() {
 void shutdown() {
     gSubs.clear();
     gRaisedAt.clear();
+}
+
+void itemChanged(Player& player, ItemStack const& item) {
+    PlayerId id = idOf(player);
+    gunRuntimeState().clearPendingReleaseFire(id);
+    gunRuntimeState().stopFiring(id);
+    GunReloadSystem::cancel(player);
+
+    if (auto actor = ActorManager::getActor(item)) startRaise(player, *actor);
+    else gameEvents::itemWait().emit({player, ItemWaitEvent::Kind::None}); // it was about the gun that was put away
 }
 
 void startRaise(Player& player, GunActor const& gunActor) {
