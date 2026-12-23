@@ -48,6 +48,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
 
         {"member.join", "%1 加入了房間。"},
         {"member.leave", "%1 離開了房間。"},
+        {"member.spectating", "比賽進行中，你正在觀戰，結束後會回到大廳。要中途加入請輸入 /xblockfire:select_team attacker 或 defender"},
         {"command.join_team", "%1 加入了 [%2]"},
         {"command.team_next_match", "已記住你的選擇，下一場比賽生效"},
 

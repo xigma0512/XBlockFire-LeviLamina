@@ -217,6 +217,8 @@ void addSlowness(Actor& actor, int durationTicks) {
 }
 
 // ---- player ---------------------------------------------------------------------
+GameMode gameModeOf(Player const& player) { return static_cast<GameMode>((int)player.getPlayerGameType()); }
+
 void setGameMode(Player& player, GameMode mode) { player.setPlayerGameType(static_cast<GameType>((int)mode)); }
 
 void resetLevel(Player& player) { player.resetPlayerLevel(); }

@@ -90,7 +90,7 @@ std::optional<std::string> add(TeamEnum team, std::optional<Vec3> const& pos) {
     events::playerJoin().emit(player);
     RoomCommand::adminSelectTeam({&player}, toString(team));
     // The lobby world is creative (invulnerable); bots must be killable. Match phases set modes themselves.
-    setGameMode(player, GameMode::Adventure);
+    if (!PhaseManager::matchRunning()) setGameMode(player, GameMode::Adventure);
     return name;
 }
 

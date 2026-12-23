@@ -86,7 +86,8 @@ void addSlowness(Actor& actor, int durationTicks); // level 1, without particles
 
 // ---- player only -------------------------------------------------------------
 enum class GameMode { Survival = 0, Creative = 1, Adventure = 2, Spectator = 6 };
-void setGameMode(Player& player, GameMode mode);
+[[nodiscard]] GameMode gameModeOf(Player const& player);
+void                   setGameMode(Player& player, GameMode mode);
 // XP
 void              resetLevel(Player& player);
 void              addExperience(Player& player, int xp);

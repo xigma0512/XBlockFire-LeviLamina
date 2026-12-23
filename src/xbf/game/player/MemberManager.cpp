@@ -1,9 +1,11 @@
 #include "xbf/game/player/MemberManager.h"
 
+#include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
+#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/settings/Config.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
@@ -34,6 +36,12 @@ void init() {
     gSubs.add(events::playerJoin(), [](Player& player) {
         joinRoom(player);
         setupLobbyPlayer(player);
+        if (PhaseManager::matchRunning()) {
+            PhaseHelpers::spectate(player);
+            sendMessage(player, cat(FC::Yellow, L::translate("member.spectating")));
+        } else if (gameModeOf(player) == GameMode::Spectator) {
+            PhaseHelpers::returnToLobby(player); // left while watching a match that is over now
+        }
     });
 
     gSubs.add(events::playerLeave(), [](Player& player) {

@@ -45,7 +45,12 @@ void playResultSound(TeamEnum winner, bool matchOver);
 // Bomb plant: every defender carries a defuse kit in slot 3.
 void giveDefusers();
 
-// After a match: everybody back at the lobby spawn; not "alive", so nobody can be hit there.
+// Watches the match from the current map.
+void spectate(Player& player);
+
+// Back at the lobby spawn; not "alive", so nobody can be hit there.
+void returnToLobby(Player& player);
+// After a match.
 void returnPlayersToLobby();
 // Removes dropped guns, grenades in flight, fire and smoke.
 void clearBattlefield();

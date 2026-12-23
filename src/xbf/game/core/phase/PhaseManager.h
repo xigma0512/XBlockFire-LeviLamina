@@ -23,6 +23,8 @@ bool           isPhaseTransitioning();
 
 // No match running: idle (waiting for players) or blank phase.
 bool inLobby();
+// Not in the lobby, and not on the way there after a match.
+bool matchRunning();
 
 } // namespace PhaseManager
 

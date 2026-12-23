@@ -88,15 +88,25 @@ void clearBattlefield() {
     AreaEffectSystem::clearAll();
 }
 
+void spectate(Player& player) {
+    auto const& spawns = MapRegister::getMap(gameroom().gameMapId()).positions.spawns.Spectator;
+    if (!spawns.empty()) xbf::teleport(player, spawns.front().toVec3());
+    xbf::setGameMode(player, xbf::GameMode::Spectator);
+    prop::setAlive(player, false);
+}
+
+void returnToLobby(Player& player) {
+    xbf::setGameMode(player, xbf::GameMode::Adventure);
+    xbf::teleport(player, xbf::defaultSpawnLocation());
+    xbf::setInputPermission(player, "lateral_movement", true); // the match may have ended in the freeze time
+    setupLobbyPlayer(player);
+    prop::setAlive(player, false);
+    prop::setNative(player, prop::kCanUseItem, false);
+}
+
 void returnPlayersToLobby() {
     clearBattlefield();
-    for (auto* player : MemberManager::getPlayers()) {
-        xbf::setGameMode(*player, xbf::GameMode::Adventure);
-        xbf::teleport(*player, xbf::defaultSpawnLocation());
-        setupLobbyPlayer(*player);
-        prop::setAlive(*player, false);
-        prop::setNative(*player, prop::kCanUseItem, false);
-    }
+    for (auto* player : MemberManager::getPlayers()) returnToLobby(*player);
     ActorManager::clear(); // nobody holds a gun of the match any more
 }
 

@@ -80,4 +80,6 @@ bool inLobby() {
     return id.ends_with(".idle") || id == "blank";
 }
 
+bool matchRunning() { return !inLobby() && !(isTransitioning && getPhase().phaseId().ends_with(".gameover")); }
+
 } // namespace xbf::game::PhaseManager

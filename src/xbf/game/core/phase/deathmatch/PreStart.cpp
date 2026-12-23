@@ -22,8 +22,7 @@ void DeathmatchPreStartPhase::on_entry() {
         auto team = MemberManager::getPlayerTeam(*player);
 
         if (team == TeamEnum::Spectator) {
-            xbf::setGameMode(*player, xbf::GameMode::Spectator);
-            prop::setAlive(*player, false); // moved here by an admin during the match
+            PhaseHelpers::spectate(*player);
             continue;
         }
 
@@ -60,10 +59,11 @@ void DeathmatchPreStartPhase::on_running() {
     DeathmatchActionView::update();
 
     if (mCurrentTick <= 0) {
+        PhaseHelpers::playActionStartSound();
         PhaseManager::updatePhase(std::make_unique<DeathmatchActionPhase>());
     }
 }
 
-void DeathmatchPreStartPhase::on_exit() { PhaseHelpers::playActionStartSound(); }
+void DeathmatchPreStartPhase::on_exit() {}
 
 } // namespace xbf::game
