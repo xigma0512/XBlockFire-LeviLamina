@@ -2,7 +2,6 @@
 
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
-#include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/GameModeRegistry.h"
@@ -26,11 +25,17 @@
 namespace xbf::game {
 
 namespace {
-// As long as the player has the shop item: it is taken away after the shop time and on death.
+// The player fights, but the shop time of this life is over (the shop item stays in the hotbar).
+bool shopTimeOver(Player& player) {
+    auto& phase = PhaseManager::getPhase();
+    return phase.phaseId() == DeathmatchPhaseEnum::Action
+        && !static_cast<DeathmatchActionPhase&>(phase).isShopOpen(xbf::idOf(player));
+}
+
 bool canOpenShop(Player& player) {
     std::string_view phaseId = PhaseManager::getPhase().phaseId();
     return (phaseId == DeathmatchPhaseEnum::PreStart || phaseId == DeathmatchPhaseEnum::Action)
-        && prop::isAlive(player).value_or(false) && xbf::findItem(player, SHOP_ITEM_ID);
+        && prop::isAlive(player).value_or(false) && !shopTimeOver(player);
 }
 } // namespace
 
@@ -71,9 +76,9 @@ void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker) {
 void DeathmatchMode::openShop(Player& player) {
     PlayerId id = xbf::idOf(player);
     if (!canOpenShop(player)) {
-        scheduler().run([id] {
-            if (auto* p = xbf::findPlayer(id))
-                xbf::sendMessage(*p, cat(FC::Red, L::translate("shop.error.not_buying")));
+        auto const* error = shopTimeOver(player) ? "deathmatch.shop_closed" : "shop.error.not_buying";
+        scheduler().run([id, error] {
+            if (auto* p = xbf::findPlayer(id)) xbf::sendMessage(*p, cat(FC::Red, L::translate(error)));
         });
         return;
     }

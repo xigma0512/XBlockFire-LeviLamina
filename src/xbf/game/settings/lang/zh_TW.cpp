@@ -106,6 +106,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
 
         {"deathmatch.sudden_death", "驟死賽開始，下一個有效擊殺決定勝負"},
         {"deathmatch.respawn_in", "> 重生倒數 %1 秒 <"},
+        {"deathmatch.shop_closed", "商店已關閉，下次重生後可以再使用"},
 
         // Lobby menu
         {"team.Attacker", "進攻方"},

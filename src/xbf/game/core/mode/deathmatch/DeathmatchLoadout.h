@@ -1,19 +1,14 @@
 #pragma once
 
 #include "xbf/api/Server.h"
-#include "xbf/game/ui/form/shop/ShopTypes.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
 
 namespace xbf::game {
 
 namespace DeathmatchLoadout {
 
+// Replaces everything the player carries: the chosen guns, the knife, one of each throwable and the shop item. Only at
+// the start and on every respawn: sending the hotbar again while the trigger is held interrupts the fire.
 void apply(Player& player);
-bool hasThrowable(Player& player, ShopProduct const& product);
-void giveThrowable(Player& player, ShopProduct const& product);
-// The throwables the player had in `before`: a new gun rebuilds the hotbar without them.
-void returnThrowables(Player& player, IHotbar const& before);
-void clearShopItem(Player& player);
 
 } // namespace DeathmatchLoadout
 
