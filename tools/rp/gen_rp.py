@@ -23,8 +23,8 @@ def dump(path: Path, obj):
 # 1. HUD: vanilla 26.60 hud_screen.json + the pack's original customisations (already merged into hud_resolved.json)
 #    + the XBlockFire top bar, built from the title payload of src/xbf/game/ui/hud/components/TopBar.cpp:
 #
-#      "xbfhud:" + 23 encoded chars + minimap (Minimap.cpp) + notification text
-#      encoded part: OWN(2) ENEMY(2) TIME(5) TC OWN_PIPS(5) ENEMY_PIPS(5) SIDE BOMB MODE, every char mapped to G..S:
+#      "xbfhud:" + 33 encoded chars + minimap (Minimap.cpp) + notification text
+#      encoded part: OWN(2) ENEMY(2) TIME(5) TC OWN_PIPS(10) ENEMY_PIPS(10) SIDE BOMB MODE, every char mapped to G..S:
 #      '0'..'9' -> G..P, ' ' -> Q, ':' -> R, '.' -> S; flags use G (0 / w / attacker / no bomb / bombplant) or H.
 #
 #    What evaluates in game (learned the hard way): truncation ('%.Ns' * #prop), subtracting a LITERAL string,
@@ -41,7 +41,9 @@ XT = "#xt"
 MARKER = "xbfhud:"
 M = len(MARKER)
 ENC = {**{str(d): chr(ord("G") + d) for d in range(10)}, " ": "Q", ":": "R", ".": "S"}
-POS = {"own": 0, "enemy": 2, "time": 4, "tc": 9, "lpips": 10, "rpips": 15, "side": 20, "bomb": 21, "mode": 22}
+PIPS = 10  # per team, TopBar.cpp PIPS
+POS = {"own": 0, "enemy": 2, "time": 4, "tc": 9, "lpips": 10, "rpips": 10 + PIPS, "side": 10 + 2 * PIPS,
+       "bomb": 11 + 2 * PIPS, "mode": 12 + 2 * PIPS}
 
 IS_BAR = f"(('%.{M}s' * {XT}) = '{MARKER}')"
 REST = f"({XT} - '{MARKER}')"
@@ -135,19 +137,28 @@ def time_glyphs(name, color, tc_letter):
 
 
 def pips(name, x, start_pos, color):
-    """Five survival pips under a score box, one payload letter per slot: H = alive (bright), I = dead (grey),
-    G = empty (hidden). A single char test per pip: long chained digit comparisons were evaluated unreliably."""
-    slots = []
-    for s in range(5):
-        alive = image(WHITE_TEX, [6, 6], [0, 0], color=color, visible=char_is(start_pos + s, "H"), layer=31)
-        dead = image(WHITE_TEX, [6, 6], [0, 0], color=GRAY, visible=char_is(start_pos + s, "I"), layer=31)
-        for c in (alive, dead):
-            del c["anchor_from"], c["anchor_to"], c["offset"]
-        slots.append({f"slot{s}": {"type": "panel", "size": [8, 6], "controls": [{"alive": alive}, {"dead": dead}]}})
-    panel = {"type": "stack_panel", "orientation": "horizontal", "size": [40, 6],
-             "anchor_from": "top_middle", "anchor_to": "top_middle", "offset": [x, 22], "controls": slots}
-    bind(panel, visible=char_is(POS["mode"], "G"))
-    return {name: panel}
+    """Survival pips under a score box, one payload letter per slot: H = alive (bright), I = dead (grey),
+    G = empty (hidden). A single char test per pip: long chained digit comparisons were evaluated unreliably.
+    A team of up to five has square pips, a bigger one ten narrow ones: both rows are as wide as the score box, so they
+    stay clear of the minimap, the kill feed and the notifications. The letter of the sixth slot tells which one."""
+    small_team = char_is(start_pos + 5, "G")
+
+    def row(count, slot_w, pip_w, visible, **anchor):
+        slots = []
+        for s in range(count):
+            alive = image(WHITE_TEX, [pip_w, 6], [0, 0], color=color, visible=char_is(start_pos + s, "H"), layer=31)
+            dead = image(WHITE_TEX, [pip_w, 6], [0, 0], color=GRAY, visible=char_is(start_pos + s, "I"), layer=31)
+            for c in (alive, dead):
+                del c["anchor_from"], c["anchor_to"], c["offset"]
+                c.update(anchor)
+            slots.append({f"slot{s}": {"type": "panel", "size": [slot_w, 6], "controls": [{"alive": alive}, {"dead": dead}]}})
+        panel = {"type": "stack_panel", "orientation": "horizontal", "size": [count * slot_w, 6],
+                 "anchor_from": "top_middle", "anchor_to": "top_middle", "offset": [x, 22], "controls": slots}
+        return bind(panel, visible=all_of(char_is(POS["mode"], "G"), visible))
+
+    # the narrow pips start at the left of their slot: centred they would lie on half pixels
+    return [{name: row(5, 8, 6, small_team)},
+            {f"{name}_many": row(PIPS, 4, 3, f"(not {small_team})", anchor_from="left_middle", anchor_to="left_middle")}]
 
 
 ATTACKER = char_is(POS["side"], "G")
@@ -185,13 +196,13 @@ TOP_BAR = {
         *score_glyphs("own", -49, POS["own"]),
         {"own_side_attacker": label("進攻方", [-92, 6], GREEN, 0.9, visible=ATTACKER)},
         {"own_side_defender": label("防守方", [-92, 6], GREEN, 0.9, visible=DEFENDER)},
-        pips("own_pips", -49, POS["lpips"], GREEN),
+        *pips("own_pips", -49, POS["lpips"], GREEN),
         # right: enemy team (always red)
         {"enemy_bg": image(WHITE_TEX, [40, 20], [49, 0], color=RED_BG, alpha=0.85)},
         *score_glyphs("enemy", 49, POS["enemy"]),
         {"enemy_side_defender": label("防守方", [92, 6], RED, 0.9, visible=ATTACKER)},
         {"enemy_side_attacker": label("進攻方", [92, 6], RED, 0.9, visible=DEFENDER)},
-        pips("enemy_pips", 49, POS["rpips"], RED),
+        *pips("enemy_pips", 49, POS["rpips"], RED),
         # notifications (round result, etc.) under the bar
         {"notify": notify_box},
     ],
