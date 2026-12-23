@@ -43,7 +43,7 @@
         ],
         "pre_animation": [
           "variable.xbf_in_world = !(variable.is_paperdoll ?? 0.0) && !(variable.map_face_icon ?? 0.0) && !query.is_in_ui;",
-          "variable.xbf_in_world ? { variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') ? 0.0 : variable.attack_time; };",
+          "variable.attack_time = 0.0;",
           "variable.helmet_layer_visible = !query.has_head_gear;",
           "variable.leg_layer_visible = 1.0;",
           "variable.boot_layer_visible = 1.0;",

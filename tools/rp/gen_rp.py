@@ -733,10 +733,10 @@ desc["scripts"]["pre_animation"] += [
     ": math.pow(math.clamp(1.0 - (variable.xbf_shot_age - 0.03) / (0.06 + 0.018 * variable.xbf_kick_size), 0.0, 1.0), 2.0));",
     "};",
 ]
-# Left click with the knife: no vanilla arm swing. variable.attack_time (written by the engine each frame) drives every
-# vanilla swing animation and the values derived from it below, so it is zeroed first while the knife is held.
-desc["scripts"]["pre_animation"].insert(0, "variable.xbf_in_world ? { variable.attack_time = query.is_item_name_any("
-                                           "'slot.weapon.mainhand', 0, 'xblockfire:knife') ? 0.0 : variable.attack_time; };")
+# No vanilla arm swing: the client swings on every click, use and drop (Q), whatever is held. variable.attack_time (written by
+# the engine each frame) drives all of these animations and the values derived from it below, so it is zeroed first. The
+# knife has its own swing (see above).
+desc["scripts"]["pre_animation"].insert(0, "variable.attack_time = 0.0;")
 # Not the paper doll, the inventory or the map: some of those have no player behind them, and the queries about items and
 # properties are errors there.
 desc["scripts"]["pre_animation"].insert(0, "variable.xbf_in_world = !(variable.is_paperdoll ?? 0.0) && "
