@@ -3,19 +3,21 @@
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Events.h"
+#include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/weapon/systems/grenade/handlers/Flashbang.h"
 #include "xbf/game/combat/weapon/systems/grenade/handlers/Fragmentation.h"
 #include "xbf/game/combat/weapon/systems/grenade/handlers/IncendiaryGrenade.h"
 #include "xbf/game/combat/weapon/systems/grenade/handlers/SmokeGrenade.h"
-#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -25,6 +27,9 @@ namespace {
 std::unordered_map<ActorId, std::shared_ptr<GrenadeHandler>> gGrenades;
 std::unordered_map<PlayerId, std::uint64_t>                  gLastJump; // tick
 Subs                                                          gSubs;
+
+// Per player, the tick in which they last let go of each kind of grenade (entity type id).
+std::unordered_map<PlayerId, std::unordered_map<std::string, std::uint64_t>> gReleased;
 
 constexpr GrenadeConfig kFlashbang{"xblockfire.throwing_flash", "xblockfire.flash_explode", "xblockfire.flash_bounce", 40, 20};
 constexpr GrenadeConfig kSmoke{"xblockfire.throwing_smoke", "xblockfire.smoke_explode", "xblockfire.smoke_bounce", 70, 40};
@@ -42,24 +47,34 @@ std::shared_ptr<GrenadeHandler> createHandler(std::string const& typeId, ActorId
 
 bool isOverhand(Actor const& grenade) { return prop::nativeInt(grenade, prop::kGrenadeThrowingType).value_or(0) == 0; }
 
-// The grenade is spawned by the thrower's minecraft:spawn_entity component at the thrower's position, which sets
-// no projectile owner: fall back to the closest living room member within a few blocks of the spawn point.
-std::optional<PlayerId> findThrower(Actor& grenade) {
+// How far `eye` is from where the grenade came out: it may already have flown for a tick.
+double distanceFromRelease(Vec3 const& eye, Actor const& grenade) {
+    Vec3 at = location(grenade);
+    return std::min(math::distance(eye, at), math::distance(eye, math::sub(at, velocity(grenade))));
+}
+
+// The grenade is spawned by the thrower's minecraft:spawn_entity component, which sets no projectile owner. The thrower is
+// one of the players who have just let go of such a grenade; of several, the one at whose eyes it appeared. Nobody else is
+// ever taken for it.
+std::optional<PlayerId> findThrower(Actor& grenade, std::string const& typeId) {
     if (auto* owner = grenade.getPlayerOwner()) return idOf(*owner);
-    constexpr double MAX_DISTANCE = 3.0;
-    Vec3    at      = location(grenade);
-    Player* best    = nullptr;
-    double  bestDst = MAX_DISTANCE;
-    for (auto* p : MemberManager::getPlayers({.is_alive = true})) {
-        if (dimensionOf(*p) != dimensionOf(grenade)) continue;
-        double d = math::distance(location(*p), at);
-        if (d <= bestDst) {
-            bestDst = d;
-            best    = p;
-        }
+    constexpr int    WINDOW       = 10; // ticks: it appears 3 to 4 after the button is released
+    constexpr double MAX_DISTANCE = 4.0;
+
+    std::optional<PlayerId> best;
+    double                  bestDistance = MAX_DISTANCE;
+    for (auto const& [id, released] : gReleased) {
+        auto tick = released.find(typeId);
+        if (tick == released.end() || scheduler().currentTick() - tick->second > WINDOW) continue;
+        auto* player = findPlayer(id);
+        if (!player || dimensionOf(*player) != dimensionOf(grenade)) continue;
+        double distance = distanceFromRelease(headLocation(*player), grenade);
+        if (distance > bestDistance) continue;
+        best         = id;
+        bestDistance = distance;
     }
-    if (!best) return std::nullopt;
-    return idOf(*best);
+    if (best) gReleased[*best].erase(typeId); // one grenade per release
+    return best;
 }
 
 bool jumpedJustNow(PlayerId const& player) {
@@ -88,13 +103,25 @@ void tiltUp(Actor& grenade, std::optional<PlayerId> const& thrower) {
 
 void init() {
     gSubs.add(events::playerJump(), [](Player& player) { gLastJump[idOf(player)] = scheduler().currentTick(); });
-    gSubs.add(events::playerLeave(), [](Player& player) { gLastJump.erase(idOf(player)); });
+    // the end of the use is what the behavior pack throws on
+    gSubs.add(events::itemStopUse(), [](Player& player, ItemStack const& item, int) {
+        constexpr std::string_view SUFFIX = "_item"; // xblockfire:flashbang_item throws xblockfire:flashbang
+        std::string                type   = typeOf(item);
+        if (!type.ends_with(SUFFIX)) return;
+        type.resize(type.size() - SUFFIX.size());
+        gReleased[idOf(player)][type] = scheduler().currentTick();
+    });
+    gSubs.add(events::playerLeave(), [](Player& player) {
+        gLastJump.erase(idOf(player));
+        gReleased.erase(idOf(player));
+    });
     gSubs.add(events::actorSpawn(), [](Actor& grenade) {
         if (!isValid(&grenade)) return;
         ActorId id      = actorIdOf(grenade);
-        auto    handler = createHandler(typeIdOf(grenade), id);
+        auto    typeId  = typeIdOf(grenade);
+        auto    handler = createHandler(typeId, id);
         if (!handler) return;
-        handler->ownerId  = findThrower(grenade);
+        handler->ownerId  = findThrower(grenade, typeId);
         handler->overhand = isOverhand(grenade);
         gGrenades[id]     = handler;
         tiltUp(grenade, handler->ownerId);
@@ -119,6 +146,7 @@ void shutdown() {
     gSubs.clear();
     gGrenades.clear();
     gLastJump.clear();
+    gReleased.clear();
 }
 
 std::shared_ptr<GrenadeHandler> getHandler(ActorId entityId) {
