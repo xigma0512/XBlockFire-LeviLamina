@@ -365,9 +365,10 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     std::shared_ptr<MobEquipmentPacket> packet
 ) {
     using namespace xbf;
+    SubClientId subId = packet->mSenderSubId; // before the packet is moved away
     origin(source, std::move(packet));
     if (!events::gInstalled) return;
-    if (auto* player = events::playerOf(source)) events::noteSlot(*player);
+    if (auto* player = events::playerOf(source, subId)) events::noteSlot(*player);
 }
 
 LL_AUTO_TYPE_INSTANCE_HOOK(
@@ -574,6 +575,7 @@ void stopTicking() {
     gKnownActors.clear();
     gActorsPrimed = false;
     gSlots.clear();
+    gSlotLeft.clear();
     gWatchedProps.clear();
     gPropValues.clear();
     gAfterPacket.clear();

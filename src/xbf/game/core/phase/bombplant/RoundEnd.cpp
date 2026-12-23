@@ -40,7 +40,7 @@ void announceSides(const char* titleKey) {
 void switchSide(const char* titleKey) {
     MemberManager::switchSides();
     for (auto* player : MemberManager::getPlayers()) {
-        // clear players inventory
+        // not alive: PreRoundStart then gives the starting equipment of the new side
         if (MemberManager::getPlayerTeam(*player) != TeamEnum::Spectator) prop::setAlive(*player, false);
     }
 

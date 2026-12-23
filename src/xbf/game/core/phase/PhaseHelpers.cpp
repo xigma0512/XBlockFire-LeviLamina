@@ -9,6 +9,7 @@
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/game/player/LobbyInventory.h"
@@ -93,7 +94,7 @@ void clearBattlefield() {
 }
 
 void disarm(Player& player) {
-    xbf::clearInventory(player);
+    PlayerInventory::clear(player);
     TeamArmor::remove(player);
     xbf::setInputPermission(player, "lateral_movement", true); // off in the freeze time
     prop::setAlive(player, false);
