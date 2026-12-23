@@ -16,8 +16,10 @@ public:
     void on_exit() override;
 
 private:
+    void begin();
     void transitions();
 
+    bool mBegun       = false; // false: waiting for the map to load
     int mCurrentTick = BombPlantConfig::BUYING_TIME;
 };
 

@@ -9,7 +9,7 @@ WORLD_SRC="${WORLD_SRC:-}"
 WORLD_DIR="$SERVER/worlds/$WORLD_NAME"
 
 if [ ! -d "$WORLD_DIR" ]; then
-  if [ -z "$WORLD_SRC" ]; then echo "world missing: set WORLD_SRC to an extracted xblockfire.mcworld folder" >&2; exit 1; fi
+  if [ -z "$WORLD_SRC" ]; then echo "world missing: set WORLD_SRC to worlds/xblockfire of the extracted release zip" >&2; exit 1; fi
   mkdir -p "$SERVER/worlds"
   cp -r "$WORLD_SRC" "$WORLD_DIR"
 fi
@@ -46,6 +46,8 @@ JSON
 P="$SERVER/server.properties"
 sed -i "s/^level-name=.*/level-name=$WORLD_NAME/" "$P"
 sed -i "s/^texturepack-required=.*/texturepack-required=true/" "$P"
+# the maps are up to 128 blocks wide; more only delays the chunks around a player who is teleported to another map
+sed -i "s/^view-distance=.*/view-distance=12/" "$P"
 sed -i "s/^content-log-console-output-enabled=.*/content-log-console-output-enabled=true/" "$P"
 
 echo "deployed to $SERVER"

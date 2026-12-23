@@ -16,6 +16,9 @@ public:
     void on_exit() override;
 
 private:
+    void begin();
+
+    bool mBegun       = false; // false: waiting for the map to load
     int mCurrentTick = DeathmatchConfig::PRE_START_TIME;
 };
 

@@ -10,6 +10,7 @@
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
+#include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Buying.h"
@@ -120,7 +121,10 @@ void PreRoundStartPhase::on_entry() {
     initializePlayers();
 
     bool firstRound = variableNumber("attacker_score", 0) + variableNumber("defender_score", 0) == 0;
-    if (firstRound) PhaseHelpers::announceMap();
+    if (firstRound) {
+        PhaseHelpers::announceMap();
+        MapLoading::start();
+    }
 }
 
 void PreRoundStartPhase::on_running() { transitions(); }

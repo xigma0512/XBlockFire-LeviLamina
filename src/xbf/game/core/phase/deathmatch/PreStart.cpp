@@ -5,10 +5,12 @@
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
+#include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Action.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 #include "xbf/game/util/Property.h"
 
@@ -32,14 +34,27 @@ void DeathmatchPreStartPhase::on_entry() {
         prop::setNative(*player, prop::kCanUseItem, false);
         gameroom().activeMode().applyLoadout(*player);
         xbf::resetHealthToMax(*player);
-        InvincibilitySystem::setInvincible(*player, 100);
     }
 
     PhaseHelpers::announceMap();
+    MapLoading::start();
+}
+
+void DeathmatchPreStartPhase::begin() {
+    mBegun = true;
+    for (auto* player : MemberManager::getPlayers()) {
+        if (MemberManager::isFighting(*player)) InvincibilitySystem::setInvincible(*player, 100);
+    }
     PhaseHelpers::playRoundStartSound();
 }
 
 void DeathmatchPreStartPhase::on_running() {
+    if (auto text = MapLoading::waitingText()) {
+        UiStateManager::setNotifyMessage(*text, 10);
+        DeathmatchActionView::update();
+        return;
+    }
+    if (!mBegun) begin();
     PhaseHelpers::playFreezeCountdown(mCurrentTick);
     mCurrentTick--;
     DeathmatchActionView::update();

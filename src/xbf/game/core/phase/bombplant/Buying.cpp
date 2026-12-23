@@ -5,6 +5,7 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/core/mode/bombplant/LateShop.h"
+#include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Action.h"
@@ -43,13 +44,21 @@ void restorePlayerDefaults() {
 }
 } // namespace
 
-void BuyingPhase::on_entry() {
+void BuyingPhase::on_entry() { sendShopItem(); }
+
+void BuyingPhase::begin() {
+    mBegun = true;
     PhaseHelpers::playRoundStartSound();
     UiStateManager::setPhaseMessage(cat(FC::Yellow, L::translate("round.buying")), mCurrentTick);
-    sendShopItem();
 }
 
 void BuyingPhase::on_running() {
+    if (auto text = MapLoading::waitingText()) {
+        UiStateManager::setPhaseMessage(*text, 10);
+        ActionView::update();
+        return;
+    }
+    if (!mBegun) begin();
     PhaseHelpers::playFreezeCountdown(mCurrentTick);
     mCurrentTick--;
     ActionView::update();
