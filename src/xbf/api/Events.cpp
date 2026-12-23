@@ -12,6 +12,7 @@
 #include "ll/api/event/player/PlayerChatEvent.h"
 #include "ll/api/event/player/PlayerDieEvent.h"
 #include "ll/api/event/player/PlayerDisconnectEvent.h"
+#include "ll/api/event/player/PlayerInteractBlockEvent.h"
 #include "ll/api/event/player/PlayerJoinEvent.h"
 #include "ll/api/event/player/PlayerPickUpItemEvent.h"
 #include "ll/api/event/player/PlayerUseItemEvent.h"
@@ -38,7 +39,10 @@
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/player/PlayerItemInUse.h"
 #include "mc/world/Minecraft.h"
+#include "mc/world/level/BlockSource.h"
 #include "mc/world/level/Level.h"
+#include "mc/world/level/block/actor/BlockActor.h"
+#include "mc/world/level/block/actor/BlockActorType.h"
 #include "mc/world/phys/HitResult.h"
 
 #include <atomic>
@@ -60,6 +64,7 @@ namespace xbf::events {
     }
 
 XBF_SIGNAL(itemUse, ItemUse&)
+XBF_SIGNAL(containerUse, ContainerUse&)
 XBF_SIGNAL(playerChat, PlayerChat&)
 XBF_SIGNAL(authInput, Player&, Vec2 const&)
 XBF_SIGNAL(playerJump, Player&)
@@ -139,6 +144,29 @@ Player* playerOf(NetworkIdentifier const& source, SubClientId subId) {
 ItemStack const* itemInUse(Player& player) {
     ItemStack& inUse = *player.mItemInUse->mItem;
     return isEmpty(inUse) ? nullptr : &inUse;
+}
+
+// Blocks that take any item from a player and give it back later.
+bool storesItems(BlockActorType type) {
+    switch (type) {
+    case BlockActorType::Chest:
+    case BlockActorType::EnderChest:
+    case BlockActorType::ShulkerBox:
+    case BlockActorType::BarrelBlock:
+    case BlockActorType::Furnace:
+    case BlockActorType::BlastFurnace:
+    case BlockActorType::Smoker:
+    case BlockActorType::BrewingStand:
+    case BlockActorType::Dispenser:
+    case BlockActorType::Dropper:
+    case BlockActorType::Hopper:
+    case BlockActorType::Crafter:
+    case BlockActorType::ItemFrame:
+    case BlockActorType::GlowItemFrame:
+    case BlockActorType::DecoratedPot:
+    case BlockActorType::Shelf: return true;
+    default: return false;
+    }
 }
 
 void pollActors() {
@@ -497,6 +525,14 @@ void install() {
         noteSlot(ev.self()); // the packet of the use carries a slot too
         ItemUse e{ev.self(), ev.item()};
         itemUse().emit(e);
+        if (e.cancel) ev.cancel();
+    }));
+
+    gListeners.push_back(bus.emplaceListener<ll::event::PlayerInteractBlockEvent>([](ll::event::PlayerInteractBlockEvent& ev) {
+        auto const* block = ev.self().getDimensionBlockSource().getBlockEntity(ev.blockPos());
+        if (!block || !storesItems(block->getType())) return;
+        ContainerUse e{ev.self()};
+        containerUse().emit(e);
         if (e.cancel) ev.cancel();
     }));
 

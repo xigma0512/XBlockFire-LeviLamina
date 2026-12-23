@@ -23,6 +23,14 @@ struct ItemUse {
 };
 Signal<ItemUse&>& itemUse();
 
+// A player uses a block that stores items (chest, barrel, shulker box, item frame, ...) — set `cancel = true` to keep it
+// closed. Carts, boats and animals with a chest are not covered: closeContainer().
+struct ContainerUse {
+    Player& player;
+    bool    cancel = false;
+};
+Signal<ContainerUse&>& containerUse();
+
 // Player chat (not commands) — set `cancel = true` to not send the vanilla message.
 struct PlayerChat {
     Player&            player;

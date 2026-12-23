@@ -54,6 +54,8 @@ void             clearSlot(Player& player, int slot);
 void             clearInventory(Player& player);                          // container.clearAll()
 void             clearItemType(Player& player, std::string const& type);  // `clear @s <type>`
 std::optional<int> findItem(Player& player, std::string const& type);     // container.find()
+// Closes the screen of a chest, a crafting table, ... at once; does nothing for the player's own inventory.
+void closeContainer(Player& player);
 int              selectedSlot(Player& player);
 ItemStack const& mainhandItem(Player& player);
 

@@ -21,6 +21,7 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/BotManager.h"
+#include "xbf/game/player/ContainerLock.h"
 #include "xbf/game/player/PlayerChat.h"
 #include "xbf/game/player/PlayerDeathHandler.h"
 #include "xbf/game/player/SprintLock.h"
@@ -64,6 +65,7 @@ void init() {
     MemberManager::init();
     BotManager::init(); // test bots (SimulatedPlayers)
     SprintLock::init();
+    ContainerLock::init();
 
     // ---- world ----
     WorldSetup::init();
@@ -97,6 +99,7 @@ void shutdown() {
     BotManager::shutdown(); // first: bots leave through the normal leave handlers while they still exist
     xray::shutdown();
     WorldSetup::shutdown();
+    ContainerLock::shutdown();
     SprintLock::shutdown();
     MemberManager::shutdown();
     PlayerChat::shutdown();

@@ -6,8 +6,10 @@
 #include "mc/deps/nbt/StringTag.h"
 #include "mc/deps/shared_types/legacy/actor/ArmorSlot.h"
 #include "mc/safety/RedactableString.h"
+#include "mc/server/ServerPlayer.h"
 #include "mc/world/actor/player/Inventory.h"
 #include "mc/world/actor/player/Player.h"
+#include "mc/world/containers/managers/models/ContainerManagerModel.h"
 #include "mc/world/item/ItemLockHelper.h"
 
 #include <memory>
@@ -128,6 +130,15 @@ std::optional<int> findItem(Player& player, std::string const& type) {
         if (typeOf(inv.getItem(i)) == type) return i;
     }
     return std::nullopt;
+}
+
+void closeContainer(Player& player) {
+    auto const& manager = player.mContainerManager;
+    if (!manager || player.isSimulatedPlayer()) return;
+    using SharedTypes::Legacy::ContainerType;
+    auto type = manager->getContainerType();
+    if (type == ContainerType::None || type == ContainerType::Inventory || type == ContainerType::Hud) return;
+    static_cast<ServerPlayer&>(player).initiateContainerClose();
 }
 
 int              selectedSlot(Player& player) { return player.getSelectedItemSlot(); }
