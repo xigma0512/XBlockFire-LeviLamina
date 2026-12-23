@@ -34,7 +34,7 @@ void setReloadState(Player& player, char const* state) { prop::setNative(player,
 
 bool canReload(Player& player, GunActor const& actor) {
     if (!GunRaiseSystem::isRaised(player)) return false;
-    if (prop::nativeString(player, prop::kStateReload) == GunReloadState::Reloading) return false;
+    if (gunRuntimeState().isReloading(idOf(player))) return false;
     return actor.ammo < actor.config.magazine.ammo && (hasInfiniteSpareAmmo() || actor.storageAmmo > 0);
 }
 

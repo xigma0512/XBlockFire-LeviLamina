@@ -4,6 +4,7 @@
 
 #include "mc/world/item/ItemStack.h"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -20,6 +21,13 @@ public:
 
     int ammo;
     int storageAmmo; // spare
+
+    // The time until the next shot belongs to the gun: it runs on while the gun is put away or lies on the ground.
+    void              startFireCooldown();      // for the fire rate
+    [[nodiscard]] int fireCooldownLeft() const; // steps of preciseClock, 0: ready
+
+private:
+    std::uint64_t mFireReadyAt = 0; // tick of preciseClock::scheduler()
 };
 
 // A new, fully loaded gun, registered with ActorManager. Ids: ShopCatalog.cpp.

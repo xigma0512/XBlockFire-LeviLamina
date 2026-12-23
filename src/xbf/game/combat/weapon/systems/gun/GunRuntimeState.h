@@ -20,11 +20,7 @@ struct ReloadSession {
 // What the gun in a player's hand is doing. The tasks run on the precise clock, except the reload's progress bar.
 class GunRuntimeState {
 public:
-    // Fire
-    [[nodiscard]] bool isFireCoolingDown(PlayerId playerId) const;
-    [[nodiscard]] int  fireCooldownLeft(PlayerId playerId) const; // steps of preciseClock
-    void               startFireCooldown(PlayerId playerId, int steps);
-
+    // Fire (its cooldown belongs to the gun: GunActor)
     // The task firing on by itself. `untilDone`: a burst, which goes on after the trigger is released (releaseTrigger does
     // not end it).
     void               setFullAutoTask(PlayerId playerId, TaskId taskId, bool untilDone = false);
@@ -37,7 +33,9 @@ public:
     void                      clearPendingReleaseFire(PlayerId playerId);
     std::shared_ptr<GunActor> consumePendingReleaseFire(PlayerId playerId);
 
-    // Reload; the latter two return the session that ended.
+    // Reload. player:state.reload follows a tick later: only animations and the behavior pack go by it.
+    // cancelReload and completeReload return the session that ended.
+    [[nodiscard]] bool           isReloading(PlayerId playerId) const;
     void                         setReloadSession(PlayerId playerId, ReloadSession session);
     std::optional<ReloadSession> cancelReload(PlayerId playerId);
     std::optional<ReloadSession> completeReload(PlayerId playerId);
@@ -47,7 +45,6 @@ public:
 
 private:
     struct GunPlayerState {
-        std::uint64_t                fireReadyAt    = 0; // tick of preciseClock::scheduler()
         TaskId                       fullAutoTaskId = kNoTask;
         bool                         fireUntilDone  = false;
         std::shared_ptr<GunActor>    pendingReleaseFire;

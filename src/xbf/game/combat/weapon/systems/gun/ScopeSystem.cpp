@@ -4,8 +4,8 @@
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
-#include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/Lifetime.h"
@@ -31,7 +31,7 @@ std::unordered_set<PlayerId> gNoCrosshair;
 bool isScoping(Player& player, GunActor const* gun) {
     if (!gun || !gun->config.fire.customScope || player.getItemUseDuration() <= 0) return false;
     if (!prop::nativeBool(player, prop::kCanUseItem).value_or(false)) return false;
-    return prop::nativeString(player, prop::kStateReload) != GunReloadState::Reloading;
+    return !gunRuntimeState().isReloading(idOf(player));
 }
 
 // Sniper rifles (the guns that fire on release) are aimed through the scope only. The overlay of a custom scope has its

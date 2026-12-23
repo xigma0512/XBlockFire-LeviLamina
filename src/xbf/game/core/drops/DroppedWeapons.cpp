@@ -5,15 +5,14 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Server.h"
-#include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
+#include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
-#include "xbf/game/util/Property.h"
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/Actor.h"
@@ -102,7 +101,7 @@ void tryPickupGun(Player& player, ActorId entityId) {
     if (it == gGround.end() || !it->second.gun) return;
     if (!MemberManager::isFighting(player)) return;
     // a reload in progress belongs to the gun in hand: finish or cancel it first
-    if (prop::nativeString(player, prop::kStateReload) == GunReloadState::Reloading) return;
+    if (gunRuntimeState().isReloading(idOf(player))) return;
 
     ItemStack gunItem = *it->second.gun;
     auto      actor   = ActorManager::getActor(gunItem);
