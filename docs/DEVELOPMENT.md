@@ -24,15 +24,15 @@ xmake 選項 `target_type` 使用預設的 `server` 即可。看到 `build ok` �
 ## 部署
 
 ```bash
-WORLD_SRC=<解壓後的 xblockfire.mcworld 目錄> scripts/deploy.sh <伺服器目錄>
+WORLD_SRC=<Release 的 zip 解壓後的 worlds/xblockfire> scripts/deploy.sh <伺服器目錄>
 ```
 
 省略 `<伺服器目錄>` 時使用腳本內的預設路徑。腳本會做以下事情：
 
-1. 世界不存在時，把 `WORLD_SRC` 複製到 `worlds/xblockfire`（已存在就不動，只有第一次需要 `WORLD_SRC`）。地圖 `xblockfire.mcworld` 不在儲存庫中。
+1. 世界不存在時，把 `WORLD_SRC` 複製到 `worlds/xblockfire`（已存在就不動，只有第一次需要 `WORLD_SRC`）。地圖不在儲存庫中，請從 [Releases](https://github.com/xigma0512/XBlockFire-LeviLamina/releases) 的 zip 取得。
 2. 把 `bin/xblockfire/` 複製到 `mods/xblockfire`（舊版 LeviLamina 為 `plugins/xblockfire`）。
 3. 把 `packs/behavior_pack`、`packs/resource_pack` 安裝到世界內，並覆寫 `world_behavior_packs.json`／`world_resource_packs.json`（世界原本啟用的其他包會被取代）。版本號從各包的 `manifest.json` 讀取。
-4. 修改 `server.properties`：`level-name=xblockfire`、`texturepack-required=true`、`content-log-console-output-enabled=true`。
+4. 修改 `server.properties`：`level-name=xblockfire`、`texturepack-required=true`、`view-distance=12`、`content-log-console-output-enabled=true`。
 
 > 伺服器執行中時 DLL 被鎖住，複製會失敗（`Device or resource busy`），腳本在第 2 步停止，不會改到其他東西。請先關閉伺服器。
 
@@ -87,7 +87,7 @@ docs/                       文件
 | `gen_guns.py` | 新槍與 Deagle 的模型（手持與地上）、貼圖、圖示、手持姿勢與 attachable；原始模型與授權見 `tools/rp/source/README.md`。之後要再執行 `gen_gun_anim.py` |
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫，以及投擲物的舉起、拉保險、丟出動畫：`animations/xbf_{gun,grenade}.animation.json`、`animation_controllers/xbf_{gun,grenade}_fpp…`、`attachables/{gun,grenade}/*.json`，並在 `models/entity/{gun,grenade}/*.geo.json` 加上外層骨架 |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖）。之後要再執行 `gen_gun_anim.py` |
-| `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店與比賽結算頁面（`xbf_shop_*`） |
+| `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店、大廳選單與比賽結算頁面（`xbf_shop_*`） |
 | `gen_grenade_particles.py` | `textures/particles/xbf_smoke.png`（煙霧彈的煙團）、`xbf_flash_burst.png`（閃光彈爆炸的光） |
 | `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示） |
 | `gen_minimap.py` | `textures/ui/xbf_minimap/`（小地圖與標記的圖片，見下方） |
@@ -114,15 +114,12 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
 
 升級 Minecraft 版本時，先把這兩個檔案換成新版原版內容再重新產生。
 
-### 新增地圖的小地圖
+### 重新產生小地圖
 
-`gen_minimap.py` 直接讀取世界存檔（`bedrock_world.py`），從出生點找出走得到的範圍並畫成圖片，地下有紅石塊的包點標成紅色。地圖地形改變後也要重新產生。
-
-包點靠地下的紅石塊辨認，所以要先放好紅石塊再執行。
+`gen_minimap.py` 直接讀取世界存檔（`bedrock_world.py`），從出生點找出走得到的範圍並畫成圖片，地下有紅石塊的包點標成紅色。地圖的地形或包點改變後要重新產生。
 
 1. 關閉伺服器，複製一份 `worlds/xblockfire/db`（開啟資料庫會改動檔案，不要直接用原本的）。
-2. 在 `gen_minimap.py` 的 `MAPS` 加上地圖編號與出生點，並把 `gen_rp.py` 的 `MINIMAP_MAPS` 改成地圖數量。
-3. 執行：
+2. 執行：
 
     ```bash
     pip install amulet-leveldb numpy pillow
@@ -130,7 +127,7 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
     python tools/rp/gen_rp.py
     ```
 
-4. 把腳本印出的 `MinimapArea` 填進 `GameMaps.cpp`。
+3. 把腳本印出的 `MinimapArea` 填進 `GameMaps.cpp`。
 
 ## 測試
 
@@ -138,11 +135,11 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
 
 `/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。它們不會移動或攻擊，死亡 1 秒後自動重生（比賽中和玩家一樣：爆破模式觀戰到下一回合，死鬥 5 秒後重生）。插件停用或伺服器關閉時會自動移除。
 
-一次最多新增 16 個，名稱依序為 `Bot1`、`Bot2`…；`bot.list` 列出、`bot.remove <名稱>` 移除、`bot.clear` 全部移除。完整指令見 [README · 指令](../README.md#指令)。
+一次最多新增 16 個，名稱依序為 `Bot1`、`Bot2`…；`bot.list` 列出、`bot.remove <名稱>` 移除、`bot.clear` 全部移除。完整指令見 [玩法說明 · 指令](GUIDE.md#指令)。
 
 ### 在比賽外測試武器
 
-管理員可以不開始比賽就拿到武器：大廳選單（指南針）的「測試武器」分頁，或指令 `/xblockfire:debug.weapon <武器> [玩家]`。
+管理員可以不開始比賽就拿到武器：大廳選單（指南針）的「測試武器」，或指令 `/xblockfire:debug.weapon <武器> [玩家]`。
 
 - 武器名稱：`glock17`、`deagle`、`ak47`、`m4a4`、`p90`、`sg200`、`awp`、`smoke_grenade`、`flashbang`、`fragmentation`、`incendiary_grenade`、`ump45`、`mdr`、`m249`、`ssg08`、`sawed_off`、`skorpion`、`usp_s`；`clear` 收回所有測試武器。
 - 武器放在比賽中的固定格子，所以主武器與手槍各只能帶一把，再拿一把會取代原本的。

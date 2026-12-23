@@ -1,7 +1,7 @@
 # XBlockFire
 
 Minecraft Bedrock 的 CS 類 FPS：LeviLamina C++20 插件（`src/`）加行為包與資源包（`packs/`）。
-專案結構、建置、測試見 `docs/DEVELOPMENT.md`；各功能原理見 `docs/TECHNICAL.md`；數值見 `docs/CONFIGURATION.md`。
+專案結構、建置、測試見 `docs/DEVELOPMENT.md`；各功能原理見 `docs/TECHNICAL.md`；數值見 `docs/CONFIGURATION.md`；規則、操作、指令見 `docs/GUIDE.md`。
 
 ## 指令
 

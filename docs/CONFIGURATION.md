@@ -5,7 +5,7 @@
 XBlockFire 的設定分成兩種：
 
 - **設定檔**：放在 `<伺服器目錄>/mods/xblockfire/config/`，修改後重新啟動伺服器即可生效。
-- **原始碼常數**：地圖、回合時間、武器數值等，修改後需要[重新建置](DEVELOPMENT.md#建置)。
+- **原始碼常數**：回合時間、武器數值等，修改後需要[重新建置](DEVELOPMENT.md#建置)。
 
 ## 設定檔
 
@@ -30,7 +30,7 @@ XBlockFire 的設定分成兩種：
 |---|---|---|
 | `clientPredictedFire` | `true` | 自動武器與 SG200 的第一發槍聲由客戶端立即播放。`false` 時所有槍聲都由伺服器送出 |
 | `preciseTiming` | `true` | 射速、舉槍、換彈與揮刀以 0.01 秒為單位計時。如果伺服器卡頓可改成 `false`，回到每 tick（0.05 秒）計算一次；數值設定不用改 |
-| `moveSpeedScale` | `0.85` | 移動速度的總倍率，不論手上拿什麼都套用。原版走路約每秒 4.3 格，步槍（重量 0.1）乘上 0.85 後約 3.7 格。可設定 0.1–2 |
+| `moveSpeedScale` | `0.92` | 移動速度的總倍率，不論手上拿什麼都套用。原版走路約每秒 4.3 格，步槍（重量 0.1）乘上 0.92 後約 4 格。可設定 0.1–2 |
 | `lagCompensation.enabled` | `true` | 延遲補償：子彈以射手當時看到的敵人位置判定（見[技術說明](TECHNICAL.md#延遲補償)） |
 | `lagCompensation.maxRewindMs` | `250` | 最多回溯多久（毫秒）。越高，高 ping 的玩家越好打，但被打的人越容易在躲進掩體後中彈。可設定 0–500 |
 | `lagCompensation.interpolationMs` | `140` | 客戶端把移動變平滑所花的時間（毫秒），不含 ping，所有玩家相同。可設定 0–300 |
@@ -45,31 +45,15 @@ XBlockFire 的設定分成兩種：
 
 ## 地圖
 
-目前有兩張地圖：`0` Melon Map 與 `1` CS:GO DUST II。地圖定義在 `src/xbf/game/settings/GameMaps.cpp`，每張地圖有編號、名稱、說明與出生點：
+遊戲固定使用以下五張地圖，由管理員在大廳選單或以[指令](GUIDE.md#指令)切換。不支援加入其他地圖。
 
-```cpp
-{0, {
-    0,                // 地圖編號（不可重複）
-    "Melon Map",      // 名稱
-    "A Good Map",     // 說明
-    {
-        {   // 爆破模式出生點
-            {{130.5, 86, 28.5}, ...},   // Attacker
-            {{178.5, 86, -15.5}, ...},  // Defender
-            {{178.5, 86, -15.5}},       // Spectator
-        },
-        {   // 死鬥模式出生點
-            {{130.5, 86, 28.5}, ...},   // Attacker
-            {{178.5, 86, -15.5}, ...},  // Defender
-        },
-    },
-    {122, -23, 1},    // 小地圖範圍（可省略，省略時不顯示小地圖）
-}},
-```
-
-- **新增地圖**：照現有格式加一筆。編號接續現有的地圖，不要跳號；小地圖最多支援到 11。
-- **小地圖**：圖片與範圍都由腳本從世界存檔產生，步驟見[開發文件 · 新增地圖的小地圖](DEVELOPMENT.md#新增地圖的小地圖)。
-- **C4 包點**：不在設定中定義，而是在地圖裡放**紅石塊**（`minecraft:redstone_block`）。玩家腳下正下方（往下直到 y = 0，不限深度）有紅石塊時才能安裝 C4，因此請不要在包點以外的地下放紅石塊。
+| 編號 | 地圖 | 作者 |
+|---|---|---|
+| `0` | Melon Map | xigma0512 |
+| `1` | CS:GO DUST II | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
+| `2` | Dust II v0.6.2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
+| `3` | Inferno CS1.6 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
+| `4` | Mirage CS2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 
 ## 遊戲常數
 
@@ -79,7 +63,7 @@ XBlockFire 的設定分成兩種：
 | `src/xbf/game/combat/TeamArmor.cpp` | 兩隊皮革裝甲的染色（進攻方 `#FBAC2D`、防守方 `#3AB3DA`） |
 | `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（大廳等待 20 秒、購買 10 秒、之後商店再開放 20 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 6 秒）、勝利回合數（5）與換邊回合（第 4 回合後） |
 | `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 10、20、33、40；4:4 決勝局為 40（見下方說明） |
-| `src/xbf/game/core/mode/deathmatch/DeathmatchConfig.h` | 死鬥各階段時間（大廳等待 20 秒、準備 10 秒、比賽 10 分鐘）、商店開放時間（10 秒）、勝利擊殺數（50）、重生等待（5 秒）、投擲物補充間隔（30 秒）、護甲等級 |
+| `src/xbf/game/core/mode/deathmatch/DeathmatchConfig.h` | 死鬥各階段時間（大廳等待 20 秒、準備 10 秒、比賽 10 分鐘）、商店開放時間（10 秒）、勝利擊殺數（50）、重生等待（5 秒）、投擲物冷卻（每種分開，丟出後 30 秒）、護甲等級 |
 | `src/xbf/game/ui/form/shop/ShopCatalog.cpp` | 商店商品：點數價格、放置格子、投擲物攜帶上限 |
 | `src/xbf/game/combat/weapon/systems/ItemRaise.cpp` | 投擲物、刀、C4 的舉起時間（`RAISE_MS`，400 毫秒） |
 | `src/xbf/game/combat/weapon/systems/grenade/` | 投擲物的引信、範圍與傷害（見[投擲物與 C4](#投擲物與-c4)） |
@@ -104,7 +88,7 @@ XBlockFire 的設定分成兩種：
 
 ### 商店價格（點數）
 
-只適用爆破模式。死鬥的商店只能換槍而且免費，護甲固定為輕型，投擲物由系統定時補充。
+只適用爆破模式。死鬥的商店只能換槍而且免費，護甲固定為輕型，投擲物丟出 30 秒後自動補回。
 
 | 商品 | 點數 | 備註 |
 |---|---|---|
