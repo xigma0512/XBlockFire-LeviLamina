@@ -16,7 +16,7 @@ void update(bool showKDA) {
 
     std::vector<std::string> lines{
         cat(FC::White, L::translate("hud.sidebar.map", cat(FC::Green, map.name))),
-        cat(FC::White, L::translate("hud.sidebar.mode", cat(FC::Yellow, toString(room.gameMode())))),
+        cat(FC::White, L::translate("hud.sidebar.mode", cat(FC::Yellow, L::translate(cat("mode.", toString(room.gameMode())))))),
     };
     for (auto& l : PlayerList::format(showKDA)) lines.push_back(std::move(l));
     for (auto& l : DebugInfo::format()) lines.push_back(std::move(l));

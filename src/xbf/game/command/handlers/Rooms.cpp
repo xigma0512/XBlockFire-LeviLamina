@@ -29,39 +29,40 @@ namespace xbf::game::RoomCommand {
 
 CommandResult settingGamemode(std::string const& gamemode) {
     auto mode = parseGameMode(gamemode);
-    if (!mode) return CommandResult::fail("未知的遊戲模式");
+    if (!mode) return CommandResult::fail(L::translate("command.unknown_mode"));
     if (!PhaseManager::inLobby() || PhaseManager::isPhaseTransitioning())
-        return CommandResult::fail("比賽進行中不能切換遊戲模式，請等比賽結束");
+        return CommandResult::fail(L::translate("command.mode_in_match"));
 
     GameRoomFactory::createRoom(*mode, gameroom().gameMapId());
-    HudDriver::chat(cat(FC::Yellow, "遊戲模式 - ", FC::Green, gamemode));
-    return CommandResult::ok(cat("設定遊戲模式為 ", FC::Green, gamemode));
+    auto name = L::translate(cat("mode.", toString(*mode)));
+    HudDriver::chat(cat(FC::Yellow, L::translate("command.mode_changed", name)));
+    return CommandResult::ok(L::translate("command.mode_set", name));
 }
 
 CommandResult settingMap(int mapId) {
-    if (!MapRegister::hasMap(mapId)) return CommandResult::fail("未知的地圖編號");
+    if (!MapRegister::hasMap(mapId)) return CommandResult::fail(L::translate("command.unknown_map"));
     if (!PhaseManager::inLobby() || PhaseManager::isPhaseTransitioning())
-        return CommandResult::fail("比賽進行中不能切換地圖，請等比賽結束");
+        return CommandResult::fail(L::translate("command.map_in_match"));
 
     auto const& map = MapRegister::getMap(mapId);
     GameRoomFactory::createRoom(gameroom().gameMode(), mapId);
-    HudDriver::chat(cat(FC::Yellow, "遊戲地圖 - ", FC::Green, map.name));
-    return CommandResult::ok(cat("設定遊戲地圖為 ", FC::Green, map.name));
+    HudDriver::chat(cat(FC::Yellow, L::translate("command.map_changed", map.name)));
+    return CommandResult::ok(L::translate("command.map_set", map.name));
 }
 
 CommandResult forcestart() {
     PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
-    HudDriver::chat(cat(FC::LightPurple, "遊戲已強制開始"));
-    return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, "強制開始")};
+    HudDriver::chat(cat(FC::LightPurple, L::translate("command.force_started")));
+    return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_start"))};
 }
 
 CommandResult forcestop() {
-    if (PhaseManager::isPhaseTransitioning()) return CommandResult::fail("正在切換階段，請再試一次");
-    if (PhaseManager::inLobby()) return CommandResult::fail("目前沒有進行中的比賽");
+    if (PhaseManager::isPhaseTransitioning()) return CommandResult::fail(L::translate("command.transitioning"));
+    if (PhaseManager::inLobby()) return CommandResult::fail(L::translate("command.no_match"));
 
     PhaseManager::updatePhase(std::make_unique<StoppedPhase>());
-    HudDriver::chat(cat(FC::LightPurple, "遊戲已強制停止"));
-    return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, "強制停止")};
+    HudDriver::chat(cat(FC::LightPurple, L::translate("command.force_stopped")));
+    return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_stop"))};
 }
 
 namespace {
