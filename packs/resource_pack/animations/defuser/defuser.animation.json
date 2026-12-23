@@ -4,7 +4,7 @@
         "animation.defuser.fpp_hold": {
             "loop": true,
             "bones": {
-                "body": {
+                "held_item": {
                     "rotation": [
                         -296.37407,
                         -59.15255,
@@ -22,7 +22,7 @@
         "animation.defuser.tpp_hold": {
             "loop": true,
             "bones": {
-                "body": {
+                "held_item": {
                     "rotation": [
                         80,
                         0,

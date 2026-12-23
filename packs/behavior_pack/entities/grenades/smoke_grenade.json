@@ -39,7 +39,6 @@
                     "ignored_entities": [
                         "player"
                     ],
-                    "angle_offset": -20,
                     "anchor": 1,
                     "power": 1.35,
                     "gravity": 0.08,
@@ -61,7 +60,6 @@
                     "ignored_entities": [
                         "player"
                     ],
-                    "angle_offset": -20,
                     "anchor": 1,
                     "power": 0.5,
                     "gravity": 0.08,

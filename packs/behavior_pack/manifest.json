@@ -4,7 +4,7 @@
         "name": "XBlockFire",
         "description": "FPS Game In MCBE!!! (LeviLamina edition)",
         "uuid": "3adbd2b2-161a-40f3-95e5-cecd2c636643",
-        "version": [2, 9, 5],
+        "version": [2, 9, 6],
         "min_engine_version": [
             1,
             21,
@@ -16,7 +16,7 @@
             "description": "Behavior data",
             "type": "data",
             "uuid": "01ce19b7-6d2d-4ddf-a845-88ed67b64701",
-            "version": [2, 9, 5]
+            "version": [2, 9, 6]
         }
     ],
     "dependencies": [

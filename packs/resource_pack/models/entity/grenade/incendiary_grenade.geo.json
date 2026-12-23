@@ -22,7 +22,7 @@
           "pivot": [-4.528, 23.867, -4.053]
         },
         {
-          "name": "body",
+          "name": "held_item",
           "pivot": [5, 20, 1],
           "cubes": [
             {
@@ -343,7 +343,7 @@
       },
       "bones": [
         {
-          "name": "body",
+          "name": "held_item",
           "pivot": [0, 0, 0],
           "cubes": [
             {

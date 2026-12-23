@@ -55,7 +55,7 @@ src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關
   ui/                       HUD、頂部計分列、小地圖、擊殺訊息、快捷欄、表單（商店、比賽結算、大廳選單）
   command/                  指令
   event/                    遊戲事件（玩家死亡、開槍）
-  world/                    地圖註冊、玩家加入時的 HUD／鏡頭設定與建議設定訊息
+  world/                    地圖註冊、玩家加入時的 HUD／鏡頭設定
   settings/                 遊戲常數、地圖、語言
   util/                     格式、語言、屬性等共用工具
 packs/behavior_pack/        行為包（原附加包的行為包，已移除腳本模組）

@@ -186,12 +186,13 @@ def geometry(identifier, model, held):
         if "pivot" in cube:
             cube["pivot"] = [cube["pivot"][0], round(cube["pivot"][1] + dy, 3), 0]
         cubes.append(cube)
-    bone = {"name": "body", "pivot": [5, 20, 1] if held else [0, 0, 0], "cubes": cubes[:model.pin]}
+    # not "body": a bone named like one of the player's is taken as that bone and leaves the hand
+    bone = {"name": "held_item", "pivot": [5, 20, 1] if held else [0, 0, 0], "cubes": cubes[:model.pin]}
     bones = [bone]
     if held:
         bone["binding"] = "q.item_slot_to_bone_name(c.item_slot)"
         if model.pin is not None:  # a bone of its own, to pull it out; a thrown grenade has none
-            bones.append({"name": "pin", "parent": "body", "pivot": [0, round(17 + dy, 3), -5], "cubes": cubes[model.pin:]})
+            bones.append({"name": "pin", "parent": "held_item", "pivot": [0, round(17 + dy, 3), -5], "cubes": cubes[model.pin:]})
     return {"description": {"identifier": identifier, "texture_width": TEX, "texture_height": TEX,
                             "visible_bounds_width": 3, "visible_bounds_height": 3.5, "visible_bounds_offset": [0, 1.25, 0]},
             "bones": bones}
@@ -286,9 +287,9 @@ write(RP / "attachables" / "defuser" / "defuser.json", {
 write(RP / "animations" / "defuser" / "defuser.animation.json", {
     "format_version": "1.8.0",
     "animations": {
-        "animation.defuser.fpp_hold": {"loop": True, "bones": {"body": {
+        "animation.defuser.fpp_hold": {"loop": True, "bones": {"held_item": {
             "rotation": [-296.37407, -59.15255, 148.52945], "position": [-10.98, 1.49, -3.72], "scale": 0.5}}},
-        "animation.defuser.tpp_hold": {"loop": True, "bones": {"body": {
+        "animation.defuser.tpp_hold": {"loop": True, "bones": {"held_item": {
             "rotation": [80, 0, 0], "position": [-3.5, 3.8, -8.95], "scale": 0.3}}},
     },
 })

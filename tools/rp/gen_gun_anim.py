@@ -354,9 +354,10 @@ THROWS = {
     "throw_low": [(0.0, *COCKED), (0.06, 6, 6, 4, -0.6, -2.6, -1.4), (0.12, 18, 0, 0, -2.0, -0.8, 3.0), (GONE, 40, -6, -4, -3.4, 2.4, 10.0)],
 }
 # id: (bone of the hold pose, bone of the pin, file with the hold poses)
+PLAYER_BONES = {"body", "head", "hat", "cape", "waist", "root", "rightArm", "leftArm", "rightLeg", "leftLeg", "rightItem", "leftItem"}
 GRENADES = {
-    "flashbang": ("body", "pin", "flashbang"), "smoke_grenade": ("main", "ring", "smoke_grenade"),
-    "fragmentation": ("body", "pin", "flashbang"), "incendiary_grenade": ("body", None, "flashbang"),
+    "flashbang": ("held_item", "pin", "flashbang"), "smoke_grenade": ("main", "ring", "smoke_grenade"),
+    "fragmentation": ("held_item", "pin", "flashbang"), "incendiary_grenade": ("held_item", None, "flashbang"),
 }
 
 
@@ -385,6 +386,7 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
     hold = load(RP / "animations" / "grenade" / f"{poses}.animations.json")
     hold = hold["animations"][f"animation.{poses}_item.fpp_hold"]["bones"][bone_name]
     held = next(b for b in bones if b["name"] == bone_name)
+    assert not PLAYER_BONES & {b["name"] for b in bones}, "a bone named like one of the player's would leave the hand"
     # turn about the middle of the grenade as it is held
     corners = [[c["origin"][i] + c["size"][i] / 2 for i in range(3)] for c in held["cubes"]]
     centre = [sum(c[i] for c in corners) / len(corners) for i in range(3)]
