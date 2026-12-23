@@ -25,7 +25,9 @@
       },
       "scripts": {
         "pre_animation": [
-          "v.xbf_ready = c.owning_entity->q.property('player:can_use_item') && c.owning_entity->q.property('player:item_raised');",
+          "v.xbf_can_use = c.owning_entity->q.property('player:can_use_item');",
+          "v.xbf_raised = c.owning_entity->q.property('player:item_raised');",
+          "v.xbf_ready = v.xbf_can_use && v.xbf_raised;",
           "v.xbf_using = c.owning_entity->q.is_using_item;",
           "v.xbf_low = c.owning_entity->q.is_sneaking;",
           "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",

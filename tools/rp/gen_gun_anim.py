@@ -360,6 +360,11 @@ GRENADES = {
 }
 
 
+def size_keys(*keys):
+    """Three numbers per key: a single one is only valid without key frames (the vanilla files never use it either)."""
+    return {f"{t:.3f}": [size] * 3 for t, size in keys}
+
+
 def turned(hold, v):
     """A camera-space offset (right, up, forward) in the space of the held grenade's bone."""
     world = [v[0] * r + v[1] * u + v[2] * f for r, u, f in zip(RIGHT, UP, FORWARD)]
@@ -394,13 +399,13 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
     animations[f"{name}.pull"] = {**animation(PULL, PULL_LENGTH), "loop": "hold_on_last_frame"}
     for throw, keys in THROWS.items():
         a = animation([(t / THROW_LENGTH, *p) for t, *p in keys] + [(1.0, *keys[-1][1:])], THROW_LENGTH)
-        a["bones"]["xbf_anim"]["scale"] = {"0.0": 1, f"{GONE - 0.01:.3f}": 1, f"{GONE:.3f}": 0}
+        a["bones"]["xbf_anim"]["scale"] = size_keys((0, 1), (GONE - 0.01, 1), (GONE, 0))
         animations[f"{name}.{throw}"] = a
     if pin:
         start, end = (round(PULL_LENGTH * t, 3) for t in PIN_OUT)
         animations[f"{name}.pull"]["bones"][pin] = {
             "position": {"0.0": [0, 0, 0], f"{start}": [0, 0, 0], f"{end}": turned(hold, (-9, -1.5, -1))},
-            "scale": {"0.0": 1, f"{end}": 1, f"{end + 0.01:.3f}": 0}}
+            "scale": size_keys((0, 1), (end, 1), (end + 0.01, 0))}
         out = {pin: {"scale": 0}}
         for throw in THROWS:
             animations[f"{name}.{throw}"]["bones"].update(out)
@@ -417,7 +422,10 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
     owner = "c.owning_entity->"
     desc["scripts"] = {
         "pre_animation": [
-            f"v.xbf_ready = {owner}q.property('player:can_use_item') && {owner}q.property('player:item_raised');",
+            # one "->" per statement: what follows it is evaluated on the owner
+            f"v.xbf_can_use = {owner}q.property('player:can_use_item');",
+            f"v.xbf_raised = {owner}q.property('player:item_raised');",
+            "v.xbf_ready = v.xbf_can_use && v.xbf_raised;",
             f"v.xbf_using = {owner}q.is_using_item;",
             f"v.xbf_low = {owner}q.is_sneaking;",
             "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",  # see the guns

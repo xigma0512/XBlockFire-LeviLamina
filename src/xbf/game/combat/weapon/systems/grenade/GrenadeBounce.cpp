@@ -12,8 +12,8 @@
 namespace xbf::game::GrenadeBounce {
 
 namespace {
-constexpr double PUSH         = 0.1; // off the face that was hit
-constexpr double FIRST_BOUNCE = 0.5; // the first bounce keeps only this part of the speed the others would
+constexpr double PUSH          = 0.1; // off the face that was hit
+constexpr double FIRST_REBOUND = 0.7; // the first bounce comes off the face weaker by this; the speed along it stays
 
 Vec3 normalOf(BlockFace face) {
     switch (face) {
@@ -64,8 +64,11 @@ bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hi
 
     // slower with every bounce
     double falloff  = std::pow(handler->bounceFactor(), ++handler->bounces);
-    if (handler->bounces == 1) falloff *= FIRST_BOUNCE;
     Vec3   velocity = mirrored(math::scale(hitVector, falloff), hit.face);
+    if (handler->bounces == 1) {
+        Vec3 normal = normalOf(hit.face);
+        velocity    = math::sub(velocity, math::scale(normal, math::dot(velocity, normal) * (1 - FIRST_REBOUND)));
+    }
     if (math::length(velocity) <= 0.01) return false;
 
     setVelocity(projectile, keepStepClear(dimensionOf(projectile), position, velocity));

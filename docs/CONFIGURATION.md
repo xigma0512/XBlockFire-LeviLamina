@@ -137,7 +137,7 @@ XBlockFire 的設定分成兩種：
 | 燃燒手雷 | 落地即燃燒 | 半徑 3 格，持續 7 秒，每 0.5 秒 5 傷害 |
 | C4 爆炸 | 安裝後 50 秒 | 半徑 20 格，傷害 999 到 40，牆擋不住 |
 
-丟出的力道在行為包 `entities/grenades/*.json` 的 `power`：上手 1.35、下手（蹲下）0.5。四個檔案要一起改。跳投抬高的角度是 `GrenadeSystem.cpp` 的 `TILT`，第一次反彈保留的比例是 `GrenadeBounce.cpp` 的 `FIRST_BOUNCE`。煙霧的大小在 `AreaEffectSystem.cpp` 的 `smokePuffs()`。
+丟出的力道在行為包 `entities/grenades/*.json` 的 `power`：上手 1.35、下手（蹲下）0.5。四個檔案要一起改。跳投抬高的角度是 `GrenadeSystem.cpp` 的 `TILT`，第一次反彈彈起的比例是 `GrenadeBounce.cpp` 的 `FIRST_REBOUND`。煙霧的大小在 `AreaEffectSystem.cpp` 的 `smokePuffs()`。
 
 破片手雷與燃燒手雷也會傷害自己和隊友。拆除 C4 時要在 1.5 格以內。
 
