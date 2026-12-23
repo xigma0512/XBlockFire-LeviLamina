@@ -278,6 +278,14 @@ Bedrock 不會把 R 鍵等任意按鍵傳給伺服器，所以改用丟棄鍵 Q�
 - 伺服器（`src/xbf/game/combat/weapon/systems/grenade/FlashGlow.cpp`）更新玩家屬性 `player:flash_glow`（0–4），由遊戲自動同步給其他人。
 - 資源包依數值選擇貼圖，在頭上畫兩層白色外殼；使用 `ignore_lighting`，在暗處也一樣亮。
 
+## 煙霧彈
+
+煙霧由許多不透明的煙團（粒子 `xblockfire:smoke_cloud`）重疊而成，每團寬 2.5 格。
+
+- 伺服器（`AreaEffectSystem.cpp` 的 `smokePuffs()`）從落點往相鄰的方格擴散，碰到牆就停，所以煙不會穿牆，但會繞過轉角。每四格放一團，開闊處共 87 團。
+- 每團每秒送一次封包，客戶端各自產生 2 片、每片活 2–2.6 秒。不一次送完整段時間，是為了讓後來才靠近的玩家也看得到，並且在回合清場後很快消失。
+- 煙團用 `particles_alpha`（只有透明或不透明），不會像半透明材質那樣疊得不夠時看穿。貼圖由 `tools/rp/gen_smoke.py` 產生。
+
 ## 分隊
 
 `src/xbf/game/player/MemberManager.cpp` 分開記錄「玩家選的隊伍」與「目前所在的隊伍」：

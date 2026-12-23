@@ -88,6 +88,7 @@ docs/                       文件
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫：`animations/xbf_gun.animation.json`、`animation_controllers/xbf_gun_fpp…`、`attachables/gun/*.json`，並在 `models/entity/gun/*.geo.json` 加上外層骨架 |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖） |
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店與比賽結算頁面（`xbf_shop_*`） |
+| `gen_smoke.py` | `textures/particles/xbf_smoke.png`（煙霧彈的煙團） |
 | `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示） |
 | `gen_minimap.py` | `textures/ui/xbf_minimap/`（小地圖與標記的圖片，見下方） |
 | `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換；`gen_guns.py` 的槍除外），以及地上槍枝實體的模型清單 |
@@ -101,6 +102,7 @@ python tools/rp/gen_gun_anim.py
 python tools/rp/gen_item_models.py
 python tools/rp/gen_shop_form.py
 python tools/rp/gen_glyphs.py
+python tools/rp/gen_smoke.py
 python tools/rp/gen_dropped_gun.py packs/resource_pack
 python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效時需要；可再加上名稱篩選，例如 gun/fire
 ```
