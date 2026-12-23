@@ -7,7 +7,11 @@ namespace xbf::game {
 void setupLobbyPlayer(Player& player) {
     clearInventory(player);
 
-    auto menuItem = makeItem(ItemSpec{.type = LOBBY_MENU_ITEM_ID, .nameTag = std::string("Game Menu")});
+    auto menuItem = makeItem(ItemSpec{
+        .type     = LOBBY_MENU_ITEM_ID,
+        .nameTag  = std::string("Game Menu"),
+        .lockMode = ItemLockMode::LockInSlot, // cannot be moved or dropped
+    });
     setSlot(player, LOBBY_MENU_SLOT, menuItem);
 }
 
