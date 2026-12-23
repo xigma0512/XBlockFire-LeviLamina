@@ -104,7 +104,7 @@ void runOnTickThread(std::function<void()> fn);
 // Internal lifecycle.
 void flushAfterPacket();
 void install();
-void stopTicking(); // tick() and everything polled every tick; call on the tick thread
-void uninstall();
+void stopTicking(); // tick() and everything polled every tick, and forgets what it knew; call on the tick thread
+void uninstall();   // after stopTicking()
 
 } // namespace xbf::events

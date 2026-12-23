@@ -47,9 +47,6 @@ bool isSneaking(Actor const& actor) { return actor.isSneaking(); }
 
 void teleport(Actor& actor, Vec3 const& pos) { actor.teleport(pos, actor.getDimensionId()); }
 
-std::string nameTagOf(Actor const& actor) { return actor.getNameTag(); }
-void        setNameTag(Actor& actor, std::string const& name) { actor.setNameTag(name); }
-
 bool addTag(Actor& actor, std::string const& tag) { return actor.addTag(tag); }
 bool removeTag(Actor& actor, std::string const& tag) { return actor.removeTag(tag); }
 
@@ -167,6 +164,7 @@ std::optional<bool> aliveFlag(PlayerId id) {
 }
 
 void clearAliveFlag(PlayerId id) { gAlive.erase(id); }
+void clearAliveFlags() { gAlive.clear(); }
 
 // ---- health -------------------------------------------------------------------
 namespace {

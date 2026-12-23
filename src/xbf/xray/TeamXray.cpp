@@ -136,8 +136,11 @@ void update() {
 
 void loadConfig() {
     loadConfigFile(gConfig, "xray.json");
-    gMode = gConfig.mode == "always" ? Mode::Always : Mode::LineOfSight;
-    logger().info("Team x-ray: enabled={}, mode={}, outline={}", gConfig.enabled, gConfig.mode, gConfig.outline);
+    bool always = gConfig.mode == "always";
+    if (!always && gConfig.mode != "los")
+        logger().warn("xray.json: unknown mode \"{}\" (use \"los\" or \"always\"): using los", gConfig.mode);
+    gMode = always ? Mode::Always : Mode::LineOfSight;
+    logger().info("Team x-ray: enabled={}, mode={}, outline={}", gConfig.enabled, always ? "always" : "los", gConfig.outline);
 }
 
 } // namespace
@@ -166,6 +169,8 @@ void shutdown() {
     scheduler().clearRun(gTask);
     gTask = kNoTask;
     gShown.clear();
+    gTeam  = {};
+    gAlive = {};
     gExtra = {};
 }
 

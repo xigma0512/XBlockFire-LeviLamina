@@ -1,6 +1,7 @@
 #include "xbf/api/Events.h"
 
 #include "xbf/api/Actors.h"
+#include "xbf/api/ChunkLoading.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
@@ -124,10 +125,11 @@ Actor* damagingEntity(ActorDamageSource const& source) {
     return lv ? lv->fetchEntity(uid, false) : nullptr;
 }
 
-// The player behind a connection; nullptr while joining.
-Player* playerOf(NetworkIdentifier const& source) {
+// The player who sent a packet; nullptr while joining. Split-screen players share one connection.
+Player* playerOf(NetworkIdentifier const& source, SubClientId subId) {
     for (auto* player : allPlayers())
-        if (!player->isSimulatedPlayer() && player->getNetworkIdentifier() == source) return player;
+        if (!player->isSimulatedPlayer() && player->getClientSubId() == subId && player->getNetworkIdentifier() == source)
+            return player;
     return nullptr;
 }
 
@@ -325,7 +327,7 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     origin(source, packet);
     events::flushAfterPacket();
     if (!events::gInstalled) return;
-    auto* player = events::playerOf(source);
+    auto* player = events::playerOf(source, packet.mSenderSubId);
     if (!player) return;
     events::authInput().emit(*player, rot);
     if (jump) events::playerJump().emit(*player);
@@ -484,6 +486,7 @@ void install() {
         gSlots.erase(id);
         gPropValues.erase(id);
         clearAliveFlag(id);
+        ChunkLoading::forget(p);
     }));
 
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerDieEvent>([](ll::event::PlayerDieEvent& ev) {
@@ -495,10 +498,21 @@ void install() {
     }));
 }
 
-void stopTicking() { gInstalled = false; }
+void stopTicking() {
+    gInstalled = false;
+    // Whatever changes until the next install() must not be reported as if it had just happened.
+    gKnownActors.clear();
+    gActorsPrimed = false;
+    gSlots.clear();
+    gWatchedProps.clear();
+    gPropValues.clear();
+    gAfterPacket.clear();
+    gDeferredStopItem.reset();
+    clearAliveFlags();
+    ChunkLoading::forgetAll();
+}
 
 void uninstall() {
-    stopTicking();
     auto& bus = ll::event::EventBus::getInstance();
     for (auto& l : gListeners) bus.removeListener(l);
     gListeners.clear();

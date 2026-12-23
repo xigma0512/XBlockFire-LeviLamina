@@ -33,9 +33,6 @@ void                      setVelocity(Actor& actor, Vec3 const& v); // blocks / 
 [[nodiscard]] bool        isSneaking(Actor const& actor);
 void                      teleport(Actor& actor, Vec3 const& pos); // keeps the dimension and the rotation
 
-[[nodiscard]] std::string nameTagOf(Actor const& actor);
-void                      setNameTag(Actor& actor, std::string const& name);
-
 bool addTag(Actor& actor, std::string const& tag);
 bool removeTag(Actor& actor, std::string const& tag);
 
@@ -68,6 +65,7 @@ bool setProperty(Actor& actor, std::string_view name, PropertyValue const& value
 void                setAliveFlag(PlayerId id, bool alive);
 std::optional<bool> aliveFlag(PlayerId id); // nullopt: never set
 void                clearAliveFlag(PlayerId id);
+void                clearAliveFlags();
 
 // ---- health / damage ---------------------------------------------------------
 [[nodiscard]] float currentHealth(Actor const& actor);
