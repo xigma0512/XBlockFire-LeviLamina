@@ -66,7 +66,10 @@ Signal<Actor&>& actorSpawn();
 Signal<ActorId, std::string const&>& actorRemoved();
 
 // Selected hotbar slot: previousSlot, newSlot.
+// Comes with the next level tick. Also when the player went to another slot and back within one tick: both are the same then.
 Signal<Player&, int, int>& hotbarSlotChange();
+// The player has selected another slot, but hotbarSlotChange is still to come.
+bool slotChangePending(Player& player);
 
 // Change of a watched data-driven actor property on a player (value rendered as string:
 // enum -> its value, bool -> "true"/"false", numbers -> std::to_string). See watchPlayerProperty().

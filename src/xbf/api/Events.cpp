@@ -27,6 +27,7 @@
 #include "mc/network/connection/DisconnectionStage.h"
 #include "mc/network/packet/InventoryTransactionPacket.h"
 #include "mc/network/packet/ItemStackRequestPacket.h"
+#include "mc/network/packet/MobEquipmentPacket.h"
 #include "mc/network/packet/PlayerActionPacket.h"
 #include "mc/network/packet/PlayerAuthInputPacket.h"
 #include "mc/server/ServerPlayer.h"
@@ -47,6 +48,7 @@
 #include <optional>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 namespace xbf::events {
@@ -97,6 +99,7 @@ std::unordered_map<ActorId, KnownActor> gKnownActors;
 std::uint64_t                           gPoll = 0;
 bool                                                                           gActorsPrimed = false;
 std::unordered_map<PlayerId, int>                                              gSlots;
+std::unordered_set<PlayerId>                                                   gSlotLeft; // the slot in gSlots, since the last poll
 std::vector<std::string>                                                       gWatchedProps;
 std::unordered_map<PlayerId, std::unordered_map<std::string, std::string>>     gPropValues;
 
@@ -171,14 +174,21 @@ void pollActors() {
     }
 }
 
+// After everything that can select a slot: a poll once per tick does not see a player who is back at the old one.
+void noteSlot(Player& player) {
+    auto it = gSlots.find(idOf(player));
+    if (it != gSlots.end() && it->second != player.getSelectedItemSlot()) gSlotLeft.insert(it->first);
+}
+
 void pollPlayers() {
     for (auto* p : allPlayers()) {
         PlayerId id   = idOf(*p);
         int      slot = p->getSelectedItemSlot();
         auto     it   = gSlots.find(id);
+        bool     left = gSlotLeft.erase(id) > 0;
         if (it == gSlots.end()) {
             gSlots[id] = slot;
-        } else if (it->second != slot) {
+        } else if (it->second != slot || left) {
             int prev   = it->second;
             it->second = slot;
             hotbarSlotChange().emit(*p, prev, slot);
@@ -251,6 +261,11 @@ void runOnTickThread(std::function<void()> fn) {
     std::exchange(gHandoff, nullptr)(); // no tick for 5 s: the level has stopped ticking
 }
 
+bool slotChangePending(Player& player) {
+    auto it = gSlots.find(idOf(player));
+    return it != gSlots.end() && (it->second != player.getSelectedItemSlot() || gSlotLeft.contains(it->first));
+}
+
 void watchPlayerProperty(std::string const& name) {
     for (auto const& n : gWatchedProps)
         if (n == name) return;
@@ -309,6 +324,23 @@ XBF_AFTER_PACKET_HOOK(XbfAfterItemStackRequestHook, ItemStackRequestPacket const
 XBF_AFTER_PACKET_HOOK(XbfAfterPlayerActionHook, PlayerActionPacket const&)
 
 #undef XBF_AFTER_PACKET_HOOK
+
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfMobEquipmentHook,
+    HookPriority::Normal,
+    ServerNetworkHandler,
+    static_cast<void (ServerNetworkHandler::*)(NetworkIdentifier const&, std::shared_ptr<MobEquipmentPacket>)>(
+        &ServerNetworkHandler::$handle
+    ),
+    void,
+    NetworkIdentifier const&            source,
+    std::shared_ptr<MobEquipmentPacket> packet
+) {
+    using namespace xbf;
+    origin(source, std::move(packet));
+    if (!events::gInstalled) return;
+    if (auto* player = events::playerOf(source)) events::noteSlot(*player);
+}
 
 LL_AUTO_TYPE_INSTANCE_HOOK(
     XbfPlayerAuthInputHook,
@@ -462,6 +494,7 @@ void install() {
     }));
 
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerUseItemEvent>([](ll::event::PlayerUseItemEvent& ev) {
+        noteSlot(ev.self()); // the packet of the use carries a slot too
         ItemUse e{ev.self(), ev.item()};
         itemUse().emit(e);
         if (e.cancel) ev.cancel();
@@ -484,6 +517,7 @@ void install() {
         PlayerId id = idOf(p);
         playerLeave().emit(p);
         gSlots.erase(id);
+        gSlotLeft.erase(id);
         gPropValues.erase(id);
         clearAliveFlag(id);
         ChunkLoading::forget(p);

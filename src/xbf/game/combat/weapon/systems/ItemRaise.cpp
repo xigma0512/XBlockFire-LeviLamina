@@ -24,7 +24,6 @@ constexpr const char* C4_ITEM_ID             = "xblockfire:c4";
 constexpr const char* GRENADE_RAISE_SOUND_ID = "xblockfire.raise.grenade";
 
 struct State {
-    int    slot = 0;       // the slot this state is about
     TaskId task = kNoTask; // running = still being raised
 };
 
@@ -45,7 +44,7 @@ void onSlotChange(Player& player, int newSlot) {
     PlayerId id    = idOf(player);
     auto&    state = gStates[id];
     if (state.task != kNoTask) preciseClock::scheduler().clearRun(state.task);
-    state = State{newSlot, kNoTask};
+    state = State{};
 
     auto const& item    = getSlot(player, newSlot);
     bool        grenade = !isEmpty(item) && isGrenade(item);
@@ -85,10 +84,10 @@ void shutdown() {
 }
 
 bool isRaised(Player& player) {
+    // an item used in the very tick it was selected is not raised yet
+    if (events::slotChangePending(player)) return false;
     auto it = gStates.find(idOf(player));
-    if (it == gStates.end()) return true;
-    // hotbarSlotChange comes at the end of the tick: an item used in the very tick it was selected is not raised yet
-    return it->second.task == kNoTask && it->second.slot == selectedSlot(player);
+    return it == gStates.end() || it->second.task == kNoTask;
 }
 
 } // namespace xbf::game::ItemRaise

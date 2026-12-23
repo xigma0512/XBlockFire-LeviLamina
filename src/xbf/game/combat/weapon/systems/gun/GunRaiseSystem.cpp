@@ -29,6 +29,7 @@ void init() {
         GunReloadSystem::cancel(player);
 
         if (auto actor = ActorManager::getActor(getSlot(player, newSlot))) startRaise(player, *actor);
+        else GunFireCooldownView::stop(player); // it was about the gun that was put away
     });
 
     gSubs.add(events::playerLeave(), [](Player& player) {
@@ -44,13 +45,16 @@ void shutdown() {
 
 void startRaise(Player& player, GunActor const& gunActor) {
     int raiseTime = gunActor.config.raiseTime;
+    int cooldown  = gunActor.fireCooldownLeft() * preciseClock::STEP_MS; // it went on while the gun was put away
 
     gRaisedAt[idOf(player)] = preciseClock::nowMs() + raiseTime;
-    GunFireCooldownView::startRaise(player, raiseTime);
+    if (cooldown > raiseTime) GunFireCooldownView::startCooldown(player, cooldown, gunActor.config.fire.rate);
+    else GunFireCooldownView::startRaise(player, raiseTime);
     GunAnimations::playGunRaiseAnimation(player, gunActor);
 }
 
 bool isRaised(Player& player) {
+    if (events::slotChangePending(player)) return false; // selected in this very tick: startRaise() comes at its end
     auto it = gRaisedAt.find(idOf(player));
     return it == gRaisedAt.end() || preciseClock::nowMs() >= it->second;
 }
