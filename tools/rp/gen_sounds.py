@@ -23,6 +23,8 @@ NOISE = np.random.default_rng(1)
 # slightly equalized (tone_shape) and set to a loudness.
 N = "snake/"
 DEEP = 0.88  # speed of every sound compared with its recording: about two semitones lower
+GUN_DEEP = 0.78  # the guns: about four semitones
+HAND_DEEP = 0.74  # throwing and bouncing grenades: about five semitones
 VARIANTS = (1.0, 1.025)  # speed of each file of a gun; the client picks one at random, so automatic fire is less uniform
 # gun: ([(recording, speed (1.1 = higher and shorter), level)], length, loudness in dB, (Hz, level) of a low thump, which
 #       the recordings hardly have)
@@ -266,9 +268,16 @@ def tone_shape(x):
     return np.fft.irfft(np.fft.rfft(x, 2 * len(x)) * 10 ** (gain / 20))[:len(x)]
 
 
-def lower(x):
+def duller(x, down=6, above=2200):
+    """Takes `down` dB off everything above that pitch, at the loudness it had."""
+    f = np.log2(np.maximum(np.fft.rfftfreq(2 * len(x), 1 / RATE), 1))
+    y = np.fft.irfft(np.fft.rfft(x, 2 * len(x)) * 10 ** (-down / (1 + np.exp(-3 * (f - np.log2(above)))) / 20))[:len(x)]
+    return y * min(10 ** ((loudness(x) - loudness(y)) / 20), 0.75 / np.abs(y).max())
+
+
+def lower(x, speed=DEEP):
     """Plays a finished sound slower and brings out its low half, at the loudness it had."""
-    y = np.interp(np.arange(int(len(x) / DEEP)) * DEEP, np.arange(len(x)), x)
+    y = np.interp(np.arange(int(len(x) / speed)) * speed, np.arange(len(x)), x)
     f = np.log2(np.maximum(np.fft.rfftfreq(2 * len(y), 1 / RATE), 1))
     gain = 3 / (1 + np.exp(4 * (f - np.log2(220))))
     y = np.fft.irfft(np.fft.rfft(y, 2 * len(y)) * 10 ** (gain / 20))[:len(y)]
@@ -279,7 +288,7 @@ def shot(gun, variant):
     layers, length, loud, (low, low_level) = FIRE[gun]
     x = np.zeros(int(length * RATE))
     for name, speed, level in layers:
-        x += level * unit(take(N + name, onset(N + name), length, speed * variant * DEEP))
+        x += level * unit(take(N + name, onset(N + name), length, speed * variant * GUN_DEEP))
     return finish(unit(tame(tone_shape(x))) + low_level * thump(length, low, 0.05), loud, 0.8)
 
 
@@ -289,7 +298,7 @@ SILENCED = ((1.0, 2600, 0.055, 0.042, 0.9), (1.05, 3000, 0.040, 0.052, 0.6), (0.
 
 def silenced(speed, cutoff, gas, slide_at, slide_level):
     """The silencer keeps the crack in: a dull blast, gas rushing out, the slide, which is no longer drowned, and the echo."""
-    length, speed = 0.62, speed * DEEP
+    length, speed = 0.62, speed * GUN_DEEP
     t = np.arange(int(length * RATE)) / RATE
     blast = take(N + "9mm Single", onset(N + "9mm Single"), length, speed)
     close = take(N + "22LR Single WAV", onset(N + "22LR Single WAV"), length, 0.85 * speed) * np.exp(-t / 0.03)
@@ -304,7 +313,7 @@ def assemble(length, parts, pitch, loud, fade=0.12):
     x = np.zeros(int(length * RATE))
     for at, part in parts:
         for name, moment, start, end, speed, level in PARTS[part]:
-            speed *= pitch * DEEP
+            speed *= pitch * GUN_DEEP
             piece = take(name if "/" in name else N + name, start, (end - start) / speed, speed)
             piece = unit(piece) if "/" not in name else piece / 0.25
             n = len(piece) // 3
@@ -374,7 +383,7 @@ def smoke_explode():
 
 def bounce(kind, pitch, times=(0, 0.17, 0.28, 0.35), length=0.6, body="impact_metal_heavy_002"):
     x = np.zeros(int(length * RATE))
-    for i, at in enumerate(times):
+    for i, at in enumerate(np.multiply(times, HAND_DEEP)):  # played slower afterwards
         add(x, at, unit(take(f"kenney/{kind}_00{i % 5}", 0, 0.4, pitch)), 0.45 ** i)
         add(x, at, unit(take("kenney/" + body, 0, 0.1, pitch)), 0.5 * 0.45 ** i)
     return finish(x, -15, 0.3)
@@ -387,7 +396,7 @@ def throw(pitch, clink):
     t = np.arange(int(0.34 * RATE)) / 0.34 / RATE
     swish = NOISE.standard_normal(len(t))
     swish = band(swish, 500 * pitch, 1800 * pitch) * (1 - t) + band(swish, 1200 * pitch, 5000 * pitch) * t
-    add(x, 0.32, unit(swish * np.sin(np.pi * t) ** 3), 0.7)
+    add(x, 0.36 * HAND_DEEP, unit(swish * np.sin(np.pi * t) ** 3), 0.7)
     return finish(x, -17, 0.15)
 
 
@@ -504,7 +513,7 @@ def result(match, won):
 
 
 def empty():
-    return finish(take(N + "9mm Pistol Dry Fire", 0, 0.28, DEEP), -17, 0.4)
+    return finish(take(N + "9mm Pistol Dry Fire", 0, 0.28, GUN_DEEP), -17, 0.4)
 
 
 SOUNDS = {
@@ -555,6 +564,10 @@ if __name__ == "__main__":
         if name.startswith(ONLY):
             NOISE = np.random.default_rng(sum(name.encode()))  # each sound on its own gives the same file as all of them
             x = make()
-            if not name.startswith("gun/") and name not in ("c4/c4_beep", "c4/planting"):  # those lower themselves
+            if name.startswith("gun/"):  # slower already, like the two of the C4 below
+                x = duller(x, 3 if "/fire/" in name else 6)  # a shot keeps its crack
+            elif "throwing" in name or "bounce" in name:
+                x = duller(lower(x, HAND_DEEP))
+            elif name not in ("c4/c4_beep", "c4/planting"):
                 x = lower(x)
             save(name, x)
