@@ -16,7 +16,9 @@ from PIL import Image, ImageDraw
 from bedrock_world import load
 
 # id: spawn blocks (from GameMaps.cpp) the walkable area is searched from
-MAPS = {0: [(130, 86, 28), (178, 86, -16)], 1: [(1, 81, -6), (-35, 75, 84)]}
+MAPS = {0: [(130, 86, 28), (178, 86, -16)], 1: [(1, 81, -6), (-35, 75, 84)],
+        2: [(1019, 81, -6), (992, 75, 83)], 3: [(2034, 84, 102), (1988, 88, -5)],
+        4: [(3030, 79, -209), (2978, 75, -303)]}
 RADIUS = 128  # blocks around the spawns that are read
 CELLS = 64    # Minimap::SIZE
 MARGIN = 2    # extra cells around the picture (the HUD control shows CELLS + 2 * MARGIN of them)
@@ -24,7 +26,9 @@ SCALE = 8     # texture pixels per cell
 DIRECTIONS = 12
 
 PASSABLE = re.compile(r"^(air|light_block.*|.*carpet|.*button|.*banner|.*sign|frame|vine|torch|tripwire_hook|.*fern"
-                      r"|short_grass|lever|.*pressure_plate|end_rod|ladder|flower_pot|.*door)$")
+                      r"|short_grass|tall_grass|.*dry_grass|.*bush|leaf_litter|wildflowers|pink_petals|small_dripleaf_block"
+                      r"|.*coral_fan|.*coral_wall_fan|glow_lichen|resin_clump|cave_vines.*|redstone_wire|.*rail|.*candle"
+                      r"|snow_layer|lever|.*pressure_plate|end_rod|ladder|flower_pot|.*door)$")
 TALL = re.compile(r"(fence|wall$|barrier)")  # cannot be jumped onto
 CLIMB = {"ladder", "vine"}
 MAX_DROP = 12

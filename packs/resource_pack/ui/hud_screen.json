@@ -8975,6 +8975,105 @@
         }
       },
       {
+        "map_2": {
+          "type": "image",
+          "texture": "textures/ui/xbf_minimap/map_2",
+          "size": [
+            119.0,
+            119.0
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            0,
+            0
+          ],
+          "layer": 1,
+          "keep_ratio": false,
+          "property_bag": {
+            "#xt": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#xt",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.31s' * #xt) = (('%.30s' * #xt) + 'I'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "map_3": {
+          "type": "image",
+          "texture": "textures/ui/xbf_minimap/map_3",
+          "size": [
+            119.0,
+            119.0
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            0,
+            0
+          ],
+          "layer": 1,
+          "keep_ratio": false,
+          "property_bag": {
+            "#xt": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#xt",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.31s' * #xt) = (('%.30s' * #xt) + 'J'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "map_4": {
+          "type": "image",
+          "texture": "textures/ui/xbf_minimap/map_4",
+          "size": [
+            119.0,
+            119.0
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            0,
+            0
+          ],
+          "layer": 1,
+          "keep_ratio": false,
+          "property_bag": {
+            "#xt": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#xt",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.31s' * #xt) = (('%.30s' * #xt) + 'K'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
         "c4": {
           "type": "stack_panel",
           "orientation": "horizontal",
