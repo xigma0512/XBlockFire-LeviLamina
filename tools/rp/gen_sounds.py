@@ -438,57 +438,69 @@ def announce(name):
 
 
 def kill(headshot):
-    """Confirms a kill to the shooter only: a dry, low knock; for a headshot the ring of struck metal is on top of it. Made
+    """Confirms a kill to the shooter only: a dry, low knock; for a headshot something breaks on top of it. Made
     without recordings, so any source directory will do."""
-    x = np.zeros(int((0.42 if headshot else 0.26) * RATE))
+    x = np.zeros(int((0.30 if headshot else 0.26) * RATE))
     t = np.arange(len(x)) / RATE
     click = band(NOISE.standard_normal(len(x)), 1200, 5000) * np.exp(-t / 0.006)
     x += 0.8 * thump(len(x) / RATE, 150, 0.045) + 0.35 * unit(click)
     x += 0.5 * np.sin(2 * np.pi * 430 * t) * np.minimum(t / 0.001, 1) * np.exp(-t / 0.028)  # what small speakers play of it
     if headshot:
-        for pitch, level, fall in ((2140, 0.55, 0.085), (3390, 0.40, 0.060), (5120, 0.25, 0.040), (7230, 0.12, 0.025)):
-            x += level * np.sin(2 * np.pi * pitch * t) * np.minimum(t / 0.0005, 1) * np.exp(-t / fall)
+        # Only noise: tones that ring on sound like a bell.
+        for at, low, high, level, fall in ((0, 1500, 8000, 3.4, 0.011), (0.022, 900, 4500, 2.4, 0.013), (0.047, 1300, 6000, 1.6, 0.016),
+                                           (0.075, 800, 3500, 0.9, 0.022)):
+            n = int(0.15 * RATE)
+            add(x, at, unit(band(NOISE.standard_normal(n), low, high)) * np.exp(-np.arange(n) / RATE / fall), level)
     return finish(x, -14, 0.4)
 
 
-def horns(length, notes, bright, drums=()):
-    """The result of a round or match, made without recordings: (moment, seconds, MIDI notes) played by detuned horns whose
-    overtones fade first, low drum hits, and a hall around it. `bright`: how many of the overtones there are."""
+def stabs(length, notes, bright, hits, hall):
+    """The result of a round or match, made without recordings: (moment, seconds, MIDI notes) played hard by overdriven saw
+    waves, and (moment, level) drum hits. `bright`: how many overtones there are; `hall`: level of the echo."""
     x = np.zeros(int(length * RATE))
     for at, hold, chord in notes:
-        t = np.arange(int(min(length - at, hold + 0.5) * RATE)) / RATE
-        level = np.minimum(t / 0.018, 1) * np.where(t < hold, 0.55 + 0.45 * np.exp(-t / 0.18), 0)
-        level[t >= hold] = level[t < hold][-1] * np.exp(-(t[t >= hold] - hold) / 0.09)
+        t = np.arange(int(min(length - at, hold + 0.3) * RATE)) / RATE
+        level = np.minimum(t / 0.003, 1) * (0.5 + 0.5 * np.exp(-t / 0.09)) * np.exp(-np.maximum(t - hold, 0) / 0.05)
+        piece = np.zeros(len(t))
         for note in chord:
             pitch = 440 * 2 ** ((note - 69) / 12)
-            for detune in (0.9965, 1.0, 1.0035):
-                for k in range(1, 13):
-                    if pitch * k > 9000:
-                        break
-                    fade = np.exp(-t * k / 2.6) * np.exp(-k / bright)
-                    add(x, at, np.sin(2 * np.pi * pitch * detune * k * t + NOISE.uniform(0, 2 * np.pi)) * fade * level, 1 / len(chord) ** 0.5)
-    x = unit(x)
-    for at, level in drums:
-        add(x, at, thump(0.7, 62, 0.16) + 0.12 * unit(band(NOISE.standard_normal(int(0.7 * RATE)), 200, 1800)) * np.exp(-np.arange(int(0.7 * RATE)) / RATE / 0.05), level)
-    t = np.arange(int(1.6 * RATE)) / RATE
-    hall = band(NOISE.standard_normal(len(t)), 200, 4200) * np.exp(-t / 0.38) * np.minimum(t / 0.012, 1)
-    n = len(x) + len(hall)
-    wet = np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(hall, n), n)[:len(x)]
-    return unit(x) + 0.32 * unit(wet)
+            for detune in (0.995, 1.0, 1.005):
+                for k in range(1, int(min(40, 9000 / pitch)) + 1):
+                    piece += np.sin(2 * np.pi * pitch * detune * k * t) / k ** 0.45 * np.exp(-k * (1 / bright + t / 9))
+        add(x, at, np.tanh(2.2 * unit(piece)) * level)
+    dry = 0.62 * unit(x)
+    for at, level in hits:
+        t = np.arange(int(0.8 * RATE)) / RATE
+        hit = 0.5 * thump(0.8, 88, 0.07) + 0.9 * unit(band(NOISE.standard_normal(len(t)), 700, 6500)) * np.exp(-t / 0.028)
+        add(dry, at, hit, level)
+    t = np.arange(int(2.0 * RATE)) / RATE
+    echo = band(NOISE.standard_normal(len(t)), 250, 6000) * np.exp(-t / (0.12 + 1.2 * hall))
+    n = len(dry) + len(echo)
+    return unit(dry) + hall * unit(np.fft.irfft(np.fft.rfft(dry, n) * np.fft.rfft(echo, n), n)[:len(dry)])
 
 
 def result(match, won):
-    """D major going up when won, D minor going down when lost; the match has the longer phrase."""
-    if match and won:
-        x = horns(4.0, [(0, 0.13, (57, 62)), (0.17, 0.13, (62, 66)), (0.34, 0.13, (66, 69)), (0.55, 2.1, (50, 57, 62, 66, 69, 74))], 3.2,
-                  [(0, 0.35), (0.55, 0.8)])
-    elif match:
-        x = horns(4.0, [(0, 0.38, (57, 62, 65)), (0.46, 0.38, (55, 60, 64)), (0.92, 1.9, (38, 50, 53, 57))], 1.7, [(0, 0.35), (0.92, 0.8)])
+    """A round: two quick stabs, up when won, down and duller when lost. The match: a whole phrase over drums."""
+    if not match and won:
+        x = stabs(0.85, [(0, 0.09, (45, 57, 64)), (0.14, 0.26, (50, 57, 62, 66, 69))], 16, [(0, 0.5), (0.14, 1.0)], 0.10)
+    elif not match:
+        x = stabs(0.85, [(0, 0.10, (50, 57, 62)), (0.17, 0.30, (39, 46, 51))], 8, [(0, 0.5), (0.17, 1.1)], 0.10)
     elif won:
-        x = horns(2.0, [(0, 0.11, (57, 62)), (0.16, 0.75, (50, 62, 66, 69))], 2.8, [(0.16, 0.5)])
+        x = stabs(6.6, [(0, 0.12, (46, 53, 58)), (0.20, 0.12, (46, 53, 58)), (0.40, 0.34, (46, 58, 62, 65)),
+                        (0.80, 0.12, (48, 55, 60)), (1.00, 0.12, (48, 55, 60)), (1.20, 0.34, (48, 60, 64, 67)),
+                        (1.60, 0.12, (50, 57, 62)), (1.80, 0.12, (50, 57, 62)), (2.00, 2.9, (38, 50, 57, 62, 66, 69, 74))], 14,
+                  [(0, 0.8), (0.40, 0.6), (0.80, 0.8), (1.20, 0.6), (1.60, 0.6), (1.70, 0.4), (1.80, 0.6),
+                   (1.90, 0.5), (2.00, 1.2), (2.80, 0.6), (3.60, 0.8)], 0.28)
     else:
-        x = horns(2.0, [(0, 0.2, (57, 62, 65)), (0.27, 0.75, (46, 53, 58, 62))], 1.6, [(0.27, 0.5)])
-    return finish(x, -15 if match else -17, 0.45)
+        x = stabs(6.6, [(0, 0.55, (50, 57, 62, 65)), (0.80, 0.55, (46, 53, 58, 62)), (1.60, 0.55, (43, 50, 55, 58)),
+                        (2.40, 2.4, (38, 45, 50, 53))], 7,
+                  [(0, 0.9), (0.80, 0.9), (1.60, 0.9), (2.20, 0.5), (2.40, 1.2), (3.60, 0.7)], 0.28)
+    # Bite: the range every speaker plays, up by `edge` dB, instead of bass.
+    f = np.log2(np.maximum(np.fft.rfftfreq(2 * len(x), 1 / RATE), 1))
+    edge = 11 if won else 9
+    gain = edge / (1 + np.exp(-3 * (f - np.log2(1100)))) - 7 / (1 + np.exp(4 * (f - np.log2(140))))
+    x = np.fft.irfft(np.fft.rfft(x, 2 * len(x)) * 10 ** (gain / 20))[:len(x)]
+    return finish(x, -14.5, 0.35)
 
 
 def empty():
