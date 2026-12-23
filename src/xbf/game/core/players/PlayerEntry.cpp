@@ -57,7 +57,11 @@ std::string joinHint(Player& player) {
 }
 
 void enter(Player& player) {
+    // Drawn into a team while still loading, and already placed on the map with everything. (Whoever comes back after
+    // leaving is not in the room before joinRoom.)
+    bool placed = MemberManager::isFighting(player);
     joinRoom(player);
+    if (placed && PhaseManager::matchRunning()) return;
     if (PhaseManager::matchRunning()) {
         // With a team the next round, or the deathmatch's respawn, brings the player into the fight.
         PhaseHelpers::disarm(player);

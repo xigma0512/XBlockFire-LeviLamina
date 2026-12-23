@@ -1,6 +1,7 @@
 #include "xbf/game/core/players/TeamSelection.h"
 
 #include "xbf/api/Output.h"
+#include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
@@ -58,6 +59,7 @@ TeamChange apply(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
     }
     MemberManager::setPlayerTeam(player, team.value_or(TeamEnum::Spectator));
     if (!inLobby) MemberManager::setPendingTeam(player, *team);
+    if (team == TeamEnum::Spectator) TeamArmor::remove(player); // still worn by the dead
     if (team) Chat::announce(cat(FC::Yellow, L::translate("command.join_team", nameOf(player), teamName(*team))));
     return TeamChange::Now;
 }

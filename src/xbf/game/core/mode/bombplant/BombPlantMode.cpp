@@ -23,7 +23,8 @@ namespace {
 void initializePlayers() {
     for (auto* player : MemberManager::getPlayers()) {
         LoadoutManager::initialize(*player);
-        HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn());
+        if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) PlayerInventory::clear(*player);
+        else HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn());
     }
 
     PhaseHelpers::giveDefusers();

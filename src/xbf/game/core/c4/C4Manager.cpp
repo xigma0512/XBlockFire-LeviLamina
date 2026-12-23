@@ -56,7 +56,7 @@ void dropFromLeaver(Player& player) {
     clearItemType(player, ItemIds::C4); // it is saved with the player
     // Next tick: not at all when the server is stopping.
     scheduler().run([where = location(player), phase = std::string(PhaseManager::getPhase().phaseId())] {
-        if (!gHandler || PhaseManager::inLobby()) return;
+        if (!gHandler || !PhaseManager::matchRunning()) return; // nor when the match has just been cleared away
         auto now = PhaseManager::getPhase().phaseId();
         if (now != phase && now == BombPlantPhaseEnum::PreRoundStart) return; // the new round has handed out its own
         auto state = gHandler->stateTag();
