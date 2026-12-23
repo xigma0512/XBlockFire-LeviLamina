@@ -3,7 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
 
 namespace xbf::game {
 

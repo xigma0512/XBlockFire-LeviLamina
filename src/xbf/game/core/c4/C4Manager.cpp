@@ -7,6 +7,7 @@
 #include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -29,8 +30,6 @@ TaskId                                        gGraveyardTask = kNoTask;
 SubscriptionId                                gLeaveSub      = 0;
 SubscriptionId                                gItemUseSub    = 0;
 
-constexpr const char* C4_ITEM_ID      = "xblockfire:c4";
-constexpr const char* DEFUSER_ITEM_ID = "xblockfire:defuser";
 
 void startRunning() {
     gTaskId = scheduler().runInterval([] {
@@ -52,8 +51,8 @@ void bury(std::shared_ptr<IC4StateHandler> handler) {
 
 // The carrier disconnects: the C4 stays where they stood.
 void dropFromLeaver(Player& player) {
-    if (!findItem(player, C4_ITEM_ID)) return;
-    clearItemType(player, C4_ITEM_ID); // it is saved with the player
+    if (!findItem(player, ItemIds::C4)) return;
+    clearItemType(player, ItemIds::C4); // it is saved with the player
     // Next tick: not at all when the server is stopping.
     scheduler().run([where = location(player)] {
         if (!gHandler || PhaseManager::inLobby()) return;
@@ -66,7 +65,7 @@ void dropFromLeaver(Player& player) {
 // Nothing to defuse unless the C4 is planted (C4PlantedState decides then): a use begun earlier would end after the
 // planting.
 void blockDefuser(events::ItemUse& ev) {
-    if (typeOf(ev.item) != DEFUSER_ITEM_ID || (gHandler && gHandler->stateTag() == C4StateEnum::Planted)) return;
+    if (typeOf(ev.item) != ItemIds::Defuser || (gHandler && gHandler->stateTag() == C4StateEnum::Planted)) return;
     ev.cancel = true;
     scheduler().run([id = idOf(ev.player)] {
         if (auto* p = findPlayer(id))
@@ -116,8 +115,8 @@ void updateState(std::unique_ptr<IC4StateHandler> newState) {
 }
 
 void dropFrom(Player& player) {
-    if (!findItem(player, C4_ITEM_ID)) return;
-    clearItemType(player, C4_ITEM_ID);
+    if (!findItem(player, ItemIds::C4)) return;
+    clearItemType(player, ItemIds::C4);
     updateState(std::make_unique<C4DroppedState>(location(player)));
 }
 

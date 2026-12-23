@@ -7,7 +7,8 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
-#include "xbf/game/ui/form/shop/ShopTypes.h"
+#include "xbf/game/core/shop/ShopTypes.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
@@ -53,7 +54,7 @@ void update() {
             close(*player, entry);
         // Removing the item sends the inventory again: not while the trigger is held.
         if (entry.closed && !itemInUse(*player)) {
-            clearItemType(*player, SHOP_ITEM_ID);
+            clearItemType(*player, ItemIds::Shop);
             it = gEntries.erase(it);
             continue;
         }
@@ -65,7 +66,7 @@ void update() {
 void init() {
     gSubs.add(events::tick(), update);
     gSubs.add(events::itemUse(), [](events::ItemUse& ev) {
-        if (typeOf(ev.item) == SHOP_ITEM_ID) return;
+        if (typeOf(ev.item) == ItemIds::Shop) return;
         auto it = gEntries.find(idOf(ev.player));
         if (it != gEntries.end()) close(ev.player, it->second);
     });
@@ -85,7 +86,7 @@ void closeAll() {
         auto* player = findPlayer(id);
         if (!player) continue;
         close(*player, entry);
-        clearItemType(*player, SHOP_ITEM_ID);
+        clearItemType(*player, ItemIds::Shop);
     }
     gEntries.clear();
 }

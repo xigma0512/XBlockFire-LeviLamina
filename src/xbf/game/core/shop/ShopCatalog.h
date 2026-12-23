@@ -1,6 +1,6 @@
 #pragma once
 
-#include "xbf/game/ui/form/shop/ShopTypes.h"
+#include "xbf/game/core/shop/ShopTypes.h"
 
 #include <vector>
 

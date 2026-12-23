@@ -12,11 +12,12 @@
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
+#include "xbf/game/media/Chat.h"
 #include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/core/Hotbar.h"
+#include "xbf/game/settings/Ids.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
@@ -56,7 +57,7 @@ void announceMap() {
     auto        text = L::translate("match.map", map.name);
     if (!map.author.empty()) text += L::translate("match.map.author", map.author);
     if (!map.description.empty()) text += "\n" + cat(FC::Gray, map.description);
-    HudDriver::chat(text);
+    Chat::announce(text);
 }
 
 void playRoundStartSound() { playToAll(START_ROUND_SOUND_ID, 1.0f); }
@@ -81,7 +82,7 @@ void giveDefusers() {
     for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Defender})) {
         auto hotbar     = HotbarManager::getPlayerHotbar(*player);
         hotbar.items[3] = makeItem(
-            ItemSpec{.type = "xblockfire:defuser", .lockMode = ItemLockMode::LockInSlot}
+            ItemSpec{.type = ItemIds::Defuser, .lockMode = ItemLockMode::LockInSlot}
         );
         HotbarManager::sendHotbar(*player, hotbar);
     }

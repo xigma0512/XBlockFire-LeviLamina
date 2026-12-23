@@ -1,5 +1,7 @@
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
 
+#include "xbf/game/core/shop/ShopCatalog.h"
+
 namespace xbf::game::EconomyManager {
 
 namespace {

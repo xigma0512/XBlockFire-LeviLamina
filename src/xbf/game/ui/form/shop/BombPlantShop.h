@@ -11,9 +11,6 @@ namespace Shop {
 // next tick with the new state, as long as the player can buy.
 void openShop(Player& player, bool playOpenSound = true);
 
-// The buying phase, or the time after it (LateShop).
-bool canBuy(Player& player);
-
 } // namespace Shop
 
 } // namespace xbf::game

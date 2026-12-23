@@ -11,8 +11,9 @@
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Format.h"
 
 #include "mc/world/actor/player/Player.h"
@@ -22,8 +23,6 @@
 namespace xbf::game {
 
 namespace {
-
-constexpr const char* C4_ITEM_ID = "xblockfire:c4";
 
 constexpr const char* C4_PLANTED_SOUND_ID          = "xblockfire.c4_planted";
 constexpr const char* PLANTING_SELF_SOUND_ID       = "xblockfire.planting.self";
@@ -43,14 +42,14 @@ void playPlantingSound(Player& source) {
 
 void C4PlantingState::on_entry() {
     mCompleteSub = events::itemCompleteUse().subscribe([this](Player& source, ItemStack const& item, int) {
-        if (typeOf(item) != C4_ITEM_ID) return;
+        if (typeOf(item) != ItemIds::C4) return;
         if (idOf(source) != mSource) return;
 
         auto phaseId = PhaseManager::getPhase().phaseId();
         if (phaseId != BombPlantPhaseEnum::Action && phaseId != BombPlantPhaseEnum::RoundEnd) return;
 
         if (phaseId == BombPlantPhaseEnum::Action) MatchStats::addPlant(source);
-        clearItemType(source, C4_ITEM_ID);
+        clearItemType(source, ItemIds::C4);
         Sound::playTo(C4_PLANTED_SOUND_ID, MemberManager::getPlayers());
 
         int  dimension = dimensionOf(source);
@@ -60,7 +59,7 @@ void C4PlantingState::on_entry() {
     });
 
     mStopSub = events::itemStopUse().subscribe([this](Player& source, ItemStack const& item, int) {
-        if (isEmpty(item) || typeOf(item) != C4_ITEM_ID) return;
+        if (isEmpty(item) || typeOf(item) != ItemIds::C4) return;
         if (idOf(source) != mSource) return;
 
         C4Manager::updateState(std::make_unique<C4IdleState>());

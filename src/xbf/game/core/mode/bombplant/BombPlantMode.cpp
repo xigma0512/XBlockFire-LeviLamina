@@ -4,21 +4,17 @@
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Items.h"
-#include "xbf/api/Output.h"
-#include "xbf/api/Scheduler.h"
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/bombplant/Idle.h"
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
 #include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/form/shop/BombPlantShop.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
-#include "xbf/game/util/FormatCode.h"
-#include "xbf/game/util/Lang.h"
+#include "xbf/game/core/Hotbar.h"
 #include "xbf/game/util/Variable.h"
 
 namespace xbf::game {
@@ -63,18 +59,8 @@ void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/) {
     xbf::setGameMode(deadPlayer, xbf::GameMode::Spectator);
 }
 
-void BombPlantMode::openShop(Player& player) {
-    PlayerId id = xbf::idOf(player);
-    if (!Shop::canBuy(player)) {
-        scheduler().run([id] {
-            if (auto* p = xbf::findPlayer(id)) xbf::sendMessage(*p, cat(FC::Red, L::translate("shop.error.not_buying")));
-        });
-        return;
-    }
-
-    scheduler().run([id] {
-        if (auto* p = xbf::findPlayer(id)) Shop::openShop(*p);
-    });
+char const* BombPlantMode::shopClosedReason(Player& player) {
+    return BombPlantShopRules::canBuy(player) ? nullptr : "shop.error.not_buying";
 }
 
 void BombPlantMode::applyLoadout(Player& player) { LoadoutManager::applyCurrentHotbar(player); }

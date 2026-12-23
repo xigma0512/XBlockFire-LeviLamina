@@ -25,7 +25,8 @@ public:
     virtual void prepareMatch() {}
     // `attacker` is null for suicide / environment / non-player killers.
     virtual void onPlayerDeath(Player& /*deadPlayer*/, Player* /*attacker*/) {}
-    virtual void openShop(Player& /*player*/) {}
+    // Lang key of why the shop is closed for this player, nullptr when it is open.
+    virtual char const* shopClosedReason(Player& player) = 0;
     virtual void applyLoadout(Player& /*player*/) {}
 };
 

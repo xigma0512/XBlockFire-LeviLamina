@@ -5,7 +5,7 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Raycast.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
 
 #include <cmath>
 

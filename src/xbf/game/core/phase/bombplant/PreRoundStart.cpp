@@ -10,15 +10,16 @@
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
-#include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
 #include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Buying.h"
 #include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
+#include "xbf/game/core/Hotbar.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
 #include "xbf/game/util/Variable.h"
@@ -31,10 +32,7 @@ namespace xbf::game {
 namespace {
 
 void initializePlayers() {
-    int pointLimit = EquipmentPointManager::getPointLimit(
-        (int)variableNumber("attacker_score", 0),
-        (int)variableNumber("defender_score", 0)
-    );
+    int pointLimit = BombPlantShopRules::pointLimit();
     for (auto* player : MemberManager::getPlayers()) {
         auto team = MemberManager::getPlayerTeam(*player);
         if (team == TeamEnum::Spectator) {
@@ -85,7 +83,7 @@ void teleportPlayers() {
 
 void resetPlayerInventory() {
     for (auto* player : MemberManager::getPlayers()) {
-        xbf::clearItemType(*player, "xblockfire:c4");
+        xbf::clearItemType(*player, ItemIds::C4);
 
         if (!prop::isAlive(*player).value_or(false)) {
             PlayerInventory::clear(*player);
@@ -112,7 +110,7 @@ void resetPlayerInventory() {
         Player* c4Player = attackers[idx];
 
         auto hotbar     = HotbarManager::getPlayerHotbar(*c4Player);
-        hotbar.items[3] = xbf::makeItem("xblockfire:c4"); // not slot-locked
+        hotbar.items[3] = xbf::makeItem(ItemIds::C4); // not slot-locked
         HotbarManager::sendHotbar(*c4Player, hotbar);
     }
 

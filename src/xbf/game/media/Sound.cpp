@@ -1,4 +1,4 @@
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
 
 namespace xbf::game::Sound {
 

@@ -1,7 +1,7 @@
 #include "xbf/game/ui/form/shop/ShopForm.h"
 
 #include "xbf/api/Output.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 

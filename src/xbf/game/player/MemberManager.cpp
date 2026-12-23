@@ -8,10 +8,10 @@
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/media/Chat.h"
 #include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/settings/Config.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Lifetime.h"
@@ -56,7 +56,7 @@ void joinRoom(Player& player) {
     member.identity = std::move(identity);
 
     auto text = cat(FC::Green, L::translate("member.join", nameOf(player)));
-    HudDriver::chat(text, getPlayers());
+    Chat::announce(text, getPlayers());
     Sound::playTo(MEMBER_JOIN_SOUND_ID, getPlayers(), SoundOptions{.volume = 0.8f, .pitch = 1.4f});
 }
 
@@ -67,7 +67,7 @@ void leaveRoom(PlayerId id, std::string const& playerName) {
         absent.insert_or_assign(member.mapped().identity, member.mapped());
 
     auto text = cat(FC::Red, L::translate("member.leave", playerName));
-    HudDriver::chat(text, getPlayers());
+    Chat::announce(text, getPlayers());
     Sound::playTo(MEMBER_LEAVE_SOUND_ID, getPlayers(), SoundOptions{.volume = 0.8f, .pitch = 0.8f});
 }
 

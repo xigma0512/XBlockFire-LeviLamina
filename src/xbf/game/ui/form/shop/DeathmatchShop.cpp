@@ -2,7 +2,8 @@
 
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/LoadoutManager.h"
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
+#include "xbf/game/core/mode/deathmatch/DeathmatchShopRules.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/ui/form/shop/ShopForm.h"
 #include "xbf/game/util/Lang.h"
 
@@ -10,17 +11,8 @@
 
 namespace xbf::game::DeathmatchShop {
 
-namespace {
-
-LoadoutError handleProduct(Player& player, ShopProduct const& product) {
-    return product.category == ShopCategoryId::Primary ? LoadoutManager::setPrimaryFree(player, product.productId)
-                                                       : LoadoutManager::setSecondaryFree(player, product.productId);
-}
-
-} // namespace
-
-void open(Player& player, bool playOpenSound, bool (*canOpen)(Player&)) {
-    if (!canOpen(player)) return;
+void open(Player& player, bool playOpenSound) {
+    if (DeathmatchShopRules::closedReason(player)) return;
 
     if (playOpenSound) ShopForm::playOpenSound(player);
 
@@ -43,13 +35,13 @@ void open(Player& player, bool playOpenSound, bool (*canOpen)(Player&)) {
         ShopLayout::GunsOnly,
         L::translate("shop.deathmatch.header"),
         std::move(cards),
-        [canOpen](Player& p, ShopCard const& card) {
-            if (!canOpen(p)) return; // the shop time ran out while the form was open
+        [](Player& p, ShopCard const& card) {
+            if (DeathmatchShopRules::closedReason(p)) return; // the shop time ran out while the form was open
 
-            ShopForm::reportResult(p, handleProduct(p, *card.product));
+            ShopForm::reportResult(p, DeathmatchShopRules::choose(p, *card.product));
 
-            scheduler().run([id = idOf(p), canOpen] {
-                if (auto* again = findPlayer(id)) open(*again, false, canOpen);
+            scheduler().run([id = idOf(p)] {
+                if (auto* again = findPlayer(id)) open(*again, false);
             });
         }
     );

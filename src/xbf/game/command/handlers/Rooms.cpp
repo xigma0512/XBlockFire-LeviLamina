@@ -6,9 +6,9 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/Stopped.h"
+#include "xbf/game/media/Chat.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/world/MapRegister.h"
@@ -35,7 +35,7 @@ CommandResult settingGamemode(std::string const& gamemode) {
 
     GameRoomFactory::createRoom(*mode, gameroom().gameMapId());
     auto name = L::translate(cat("mode.", toString(*mode)));
-    HudDriver::chat(cat(FC::Yellow, L::translate("command.mode_changed", name)));
+    Chat::announce(cat(FC::Yellow, L::translate("command.mode_changed", name)));
     return CommandResult::ok(L::translate("command.mode_set", name));
 }
 
@@ -46,7 +46,7 @@ CommandResult settingMap(int mapId) {
 
     auto const& map = MapRegister::getMap(mapId);
     GameRoomFactory::createRoom(gameroom().gameMode(), mapId);
-    HudDriver::chat(cat(FC::Yellow, L::translate("command.map_changed", map.name)));
+    Chat::announce(cat(FC::Yellow, L::translate("command.map_changed", map.name)));
     return CommandResult::ok(L::translate("command.map_set", map.name));
 }
 
@@ -54,12 +54,12 @@ CommandResult forcestart() {
     if (PhaseManager::isPhaseTransitioning()) return CommandResult::fail(L::translate("command.transitioning"));
     if (!PhaseManager::inLobby()) {
         PhaseManager::updatePhase(std::make_unique<StoppedPhase>(true));
-        HudDriver::chat(cat(FC::LightPurple, L::translate("command.force_restarted")));
+        Chat::announce(cat(FC::LightPurple, L::translate("command.force_restarted")));
         return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_restart"))};
     }
 
     PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
-    HudDriver::chat(cat(FC::LightPurple, L::translate("command.force_started")));
+    Chat::announce(cat(FC::LightPurple, L::translate("command.force_started")));
     return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_start"))};
 }
 
@@ -68,7 +68,7 @@ CommandResult forcestop() {
     if (PhaseManager::inLobby()) return CommandResult::fail(L::translate("command.no_match"));
 
     PhaseManager::updatePhase(std::make_unique<StoppedPhase>());
-    HudDriver::chat(cat(FC::LightPurple, L::translate("command.force_stopped")));
+    Chat::announce(cat(FC::LightPurple, L::translate("command.force_stopped")));
     return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_stop"))};
 }
 
@@ -115,7 +115,7 @@ TeamChange applyTeam(Player& player, std::optional<TeamEnum> team, bool byAdmin)
         }
     }
     MemberManager::setPlayerTeam(player, team.value_or(TeamEnum::Spectator));
-    if (team) HudDriver::chat(cat(FC::Yellow, L::translate("command.join_team", nameOf(player), teamName(*team))));
+    if (team) Chat::announce(cat(FC::Yellow, L::translate("command.join_team", nameOf(player), teamName(*team))));
     return TeamChange::Now;
 }
 } // namespace

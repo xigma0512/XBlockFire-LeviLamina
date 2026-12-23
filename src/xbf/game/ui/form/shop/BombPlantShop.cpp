@@ -2,35 +2,17 @@
 
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
-#include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
-#include "xbf/game/core/mode/bombplant/LateShop.h"
-#include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/ui/form/shop/ShopForm.h"
 #include "xbf/game/util/Lang.h"
-#include "xbf/game/util/Variable.h"
 
 #include "mc/world/actor/player/Player.h"
 
 namespace xbf::game::Shop {
 
 namespace {
-
-int getCurrentPointLimit() {
-    return EquipmentPointManager::getPointLimit(
-        (int)variableNumber("attacker_score", 0),
-        (int)variableNumber("defender_score", 0)
-    );
-}
-
-// One more of this throwable fits (its own limit, the total limit and the points).
-bool canAddThrowable(Player& player, ShopProduct const& product, int pointLimit) {
-    return LoadoutManager::getThrowableAmount(player, product.productId) < product.maxAmount
-        && LoadoutManager::getThrowableTotal(player) < THROWABLE_TOTAL_LIMIT
-        && EconomyManager::canAffordProduct(player, product, pointLimit);
-}
 
 ShopCard makeCard(Player& player, ShopProduct const& product, int pointLimit) {
     ShopCard    card{.product = &product, .name = product.name};
@@ -60,7 +42,7 @@ ShopCard makeThrowableCard(Player& player, ShopProduct const& product, int copy,
     if (LoadoutManager::getThrowableAmount(player, product.productId) >= copy) {
         card.state  = ShopCardState::Owned;
         card.detail = L::translate("shop.card.refund", price);
-    } else if (canAddThrowable(player, product, pointLimit)) {
+    } else if (BombPlantShopRules::canAddThrowable(player, product, pointLimit)) {
         card.state  = ShopCardState::Available;
         card.detail = price;
     } else {
@@ -71,49 +53,25 @@ ShopCard makeThrowableCard(Player& player, ShopProduct const& product, int copy,
     return card;
 }
 
-// Buys the card's product, or refunds it when the card is lit. Returns the lang key of the failure, nullopt on success.
-LoadoutError toggleCard(Player& player, ShopCard const& card, int pointLimit) {
-    auto const& product  = *card.product;
-    bool        selected = card.state == ShopCardState::Owned;
-    switch (product.category) {
-    case ShopCategoryId::Primary:
-        if (!selected) return EconomyManager::setPrimary(player, product.productId, pointLimit);
-        LoadoutManager::clearPrimary(player);
-        return std::nullopt;
-    case ShopCategoryId::Secondary:
-        return EconomyManager::setSecondary(player, selected ? DEFAULT_SECONDARY : product.productId.c_str(), pointLimit);
-    case ShopCategoryId::Armor:
-        return EconomyManager::setArmor(player, selected ? ArmorTier::None : product.armorTier, pointLimit);
-    case ShopCategoryId::Throwable:
-        if (!selected) return EconomyManager::addThrowable(player, product.productId, pointLimit);
-        LoadoutManager::removeThrowable(player, product.productId);
-        return std::nullopt;
-    }
-    return std::nullopt;
-}
-
 void onSelect(Player& player, ShopCard const& card) {
     // The form may still be open when the shop closes: buying then would hand out fresh ammo mid-round.
-    if (!canBuy(player)) return ShopForm::reportResult(player, "shop.error.not_buying");
+    if (!BombPlantShopRules::canBuy(player)) return ShopForm::reportResult(player, "shop.error.not_buying");
 
-    ShopForm::reportResult(player, toggleCard(player, card, getCurrentPointLimit()));
+    bool owned = card.state == ShopCardState::Owned;
+    ShopForm::reportResult(player, BombPlantShopRules::toggle(player, *card.product, owned, BombPlantShopRules::pointLimit()));
 
     scheduler().run([id = idOf(player)] {
         auto* again = findPlayer(id);
-        if (again && canBuy(*again)) openShop(*again, false);
+        if (again && BombPlantShopRules::canBuy(*again)) openShop(*again, false);
     });
 }
 
 } // namespace
 
-bool canBuy(Player& player) {
-    return PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Buying || LateShop::isOpen(player);
-}
-
 void openShop(Player& player, bool playOpenSound) {
     if (playOpenSound) ShopForm::playOpenSound(player);
 
-    int                   pointLimit = getCurrentPointLimit();
+    int                   pointLimit = BombPlantShopRules::pointLimit();
     std::vector<ShopCard> cards;
     for (auto const& product : shopCatalog()) {
         if (product.category == ShopCategoryId::Armor && product.armorTier == ArmorTier::None) continue; // = refunded

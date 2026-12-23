@@ -9,6 +9,7 @@
 #include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/c4/states/Planting.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -23,8 +24,6 @@
 namespace xbf::game {
 
 namespace {
-
-constexpr const char* C4_ITEM_ID = "xblockfire:c4";
 
 // All failures are shown as an actionbar message and return false.
 bool canPlantC4(Player& source) {
@@ -66,12 +65,12 @@ bool canPlantC4(Player& source) {
 
 void C4IdleState::on_entry() {
     // Overworld only: every dropped_c4 / planted_c4 entity (BP family "c4").
-    for (auto const* type : {"xblockfire:dropped_c4", "xblockfire:planted_c4"}) {
+    for (auto const* type : {EntityIds::DroppedC4, EntityIds::PlantedC4}) {
         for (auto* c4 : actorsOfType(0, type)) removeEntity(*c4);
     }
 
     mItemUseSub = events::itemUse().subscribe([](events::ItemUse& ev) {
-        if (typeOf(ev.item) != C4_ITEM_ID) return;
+        if (typeOf(ev.item) != ItemIds::C4) return;
 
         auto& source = ev.player;
         if (!MemberManager::includePlayer(source)) return;
@@ -83,7 +82,7 @@ void C4IdleState::on_entry() {
                 // Released, killed or reset in the meantime: a planting state nobody ends would skip the checks above.
                 auto* p = findPlayer(id);
                 auto const* used = p ? itemInUse(*p) : nullptr;
-                if (!used || typeOf(*used) != C4_ITEM_ID || C4Manager::getHandler().stateTag() != C4StateEnum::Idle) return;
+                if (!used || typeOf(*used) != ItemIds::C4 || C4Manager::getHandler().stateTag() != C4StateEnum::Idle) return;
                 C4Manager::updateState(std::make_unique<C4PlantingState>(id));
             });
         }
@@ -93,7 +92,7 @@ void C4IdleState::on_entry() {
         if (!isValid(&entity)) return;
 
         auto const* item = droppedItemOf(entity);
-        if (!item || typeOf(*item) != C4_ITEM_ID) return;
+        if (!item || typeOf(*item) != ItemIds::C4) return;
 
         Vec3 loc    = location(entity);
         Player* player = nullptr;

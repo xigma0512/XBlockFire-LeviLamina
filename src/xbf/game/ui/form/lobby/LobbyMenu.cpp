@@ -12,7 +12,7 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/ui/form/common/CardText.h"
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/world/MapRegister.h"

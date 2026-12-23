@@ -150,11 +150,6 @@ void shutdown() {
     lastActionbarText.clear();
 }
 
-void chat(std::string const& message, Targets const& target) {
-    auto text = cat(FC::Bold, FC::Gray, "> ", message);
-    for (auto* p : target.resolve()) sendMessage(*p, text);
-}
-
 void pushTitle(Targets const& target, std::string const& text, int duration, std::string const& category) {
     for (auto* p : target.resolve()) pushMessage(*p, titleQueue, text, duration, category);
 }

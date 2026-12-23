@@ -2,7 +2,7 @@
 
 #include "xbf/api/Items.h"
 #include "xbf/api/Server.h"
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 
 #include <map>
 #include <optional>
@@ -13,9 +13,6 @@ namespace xbf::game {
 // The mutating functions return the lang key of the error (nullopt = success). Callers translate it with
 // L::translate(*error).
 using LoadoutError = std::optional<std::string>;
-
-// Free, always there: what a refunded or too expensive pistol falls back to.
-inline constexpr char const* DEFAULT_SECONDARY = "glock17";
 
 struct PlayerLoadout {
     std::optional<std::string> primary;

@@ -5,7 +5,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/ItemStack.h"

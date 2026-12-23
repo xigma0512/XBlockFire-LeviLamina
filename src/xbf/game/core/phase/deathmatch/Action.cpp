@@ -12,10 +12,11 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
 #include "xbf/game/core/stats/MatchStats.h"
+#include "xbf/game/media/Chat.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/views/DeathmatchActionView.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
@@ -198,7 +199,7 @@ void DeathmatchActionPhase::transitions() {
     if (!DeathmatchState::isSuddenDeath()) {
         DeathmatchState::startSuddenDeath();
         Sound::playTo(SUDDEN_DEATH_START_SOUND_ID);
-        HudDriver::chat(cat(FC::Red, L::translate("deathmatch.sudden_death")));
+        Chat::announce(cat(FC::Red, L::translate("deathmatch.sudden_death")));
     }
 }
 

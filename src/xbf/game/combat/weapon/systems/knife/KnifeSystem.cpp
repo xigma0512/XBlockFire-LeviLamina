@@ -13,7 +13,8 @@
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
@@ -146,7 +147,7 @@ void startHold(Player& player) {
 }
 } // namespace
 
-bool isKnife(ItemStack const& item) { return typeOf(item) == KNIFE_ITEM_ID; }
+bool isKnife(ItemStack const& item) { return typeOf(item) == ItemIds::Knife; }
 
 void init() {
     gSubs.add(events::itemUse(), [](events::ItemUse& ev) {

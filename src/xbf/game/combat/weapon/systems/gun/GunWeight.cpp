@@ -7,7 +7,6 @@
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
 #include "xbf/game/util/Lifetime.h"
 
 namespace xbf::game::GunWeight {
@@ -32,12 +31,10 @@ void apply(Player& player, int slot) {
 
 void init() {
     gSubs.add(events::hotbarSlotChange(), [](Player& player, int, int newSlot) { apply(player, newSlot); });
-    hotbarWeaponHooks().onHotbarSent = [](Player& player) { apply(player, selectedSlot(player)); };
 }
 
-void shutdown() {
-    gSubs.clear();
-    hotbarWeaponHooks().onHotbarSent = nullptr;
-}
+void shutdown() { gSubs.clear(); }
+
+void update(Player& player) { apply(player, selectedSlot(player)); }
 
 } // namespace xbf::game::GunWeight

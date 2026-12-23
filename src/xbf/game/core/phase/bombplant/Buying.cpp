@@ -10,8 +10,9 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Action.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/form/shop/ShopTypes.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
+#include "xbf/game/core/shop/ShopTypes.h"
+#include "xbf/game/core/Hotbar.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/hud/views/ActionView.h"
 #include "xbf/game/util/FormatCode.h"
@@ -24,7 +25,7 @@ namespace {
 void sendShopItem() {
     for (auto* player : MemberManager::getPlayers()) {
         auto hotbar     = HotbarManager::getPlayerHotbar(*player);
-        hotbar.items[8] = makeItem(ItemSpec{.type = SHOP_ITEM_ID, .lockMode = ItemLockMode::LockInSlot});
+        hotbar.items[8] = makeItem(ItemSpec{.type = ItemIds::Shop, .lockMode = ItemLockMode::LockInSlot});
         HotbarManager::sendHotbar(*player, hotbar);
     }
 }
@@ -38,7 +39,7 @@ void restorePlayerDefaults() {
             LateShop::open(*player);
             continue;
         }
-        xbf::clearItemType(*player, SHOP_ITEM_ID);
+        xbf::clearItemType(*player, ItemIds::Shop);
         xbf::closeAllForms(*player);
     }
 }

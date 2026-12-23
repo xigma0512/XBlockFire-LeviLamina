@@ -2,7 +2,7 @@
 
 #include "xbf/api/Server.h"
 #include "xbf/game/ui/form/common/CardText.h"
-#include "xbf/game/ui/form/shop/ShopTypes.h"
+#include "xbf/game/core/shop/ShopTypes.h"
 
 #include <functional>
 #include <optional>

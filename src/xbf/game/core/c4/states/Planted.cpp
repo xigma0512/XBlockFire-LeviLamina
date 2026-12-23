@@ -16,9 +16,10 @@
 #include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Format.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -35,14 +36,12 @@ namespace xbf::game {
 
 namespace {
 
-constexpr const char* DEFUSER_ITEM_ID        = "xblockfire:defuser";
-constexpr const char* PLANTED_C4_ENTITY_ID   = "xblockfire:planted_c4";
-constexpr double      DEFUSE_RANGE           = 1.5;
-constexpr int         DEFUSING_TIME          = 5 * 20; // same as use_duration in items/defuser.json
-constexpr const char* C4_BEEP_SOUND_ID       = "xblockfire.c4_beep";
-constexpr const char* C4_EXPLOSION_SOUND_ID  = "xblockfire.c4_explosion";
-constexpr const char* C4_DEFUSED_SOUND_ID    = "xblockfire.c4_defused";
-constexpr const char* C4_DEFUSING_SOUND_ID   = "xblockfire.defusing";
+constexpr double      DEFUSE_RANGE          = 1.5;
+constexpr int         DEFUSING_TIME         = 5 * 20; // same as use_duration in items/defuser.json
+constexpr const char* C4_BEEP_SOUND_ID      = "xblockfire.c4_beep";
+constexpr const char* C4_EXPLOSION_SOUND_ID = "xblockfire.c4_explosion";
+constexpr const char* C4_DEFUSED_SOUND_ID   = "xblockfire.c4_defused";
+constexpr const char* C4_DEFUSING_SOUND_ID  = "xblockfire.defusing";
 
 bool isLivingDefender(Player& player) {
     return MemberManager::isFighting(player) && MemberManager::getPlayerTeam(player) == TeamEnum::Defender;
@@ -55,14 +54,14 @@ bool canDefuse(Actor* c4Entity, Player& player) {
 
 bool usesDefuser(Player& player) {
     auto const* used = itemInUse(player);
-    return used && typeOf(*used) == DEFUSER_ITEM_ID;
+    return used && typeOf(*used) == ItemIds::Defuser;
 }
 
 } // namespace
 
 void C4PlantedState::on_entry() {
     mItemUseSub = events::itemUse().subscribe([this](events::ItemUse& ev) {
-        if (typeOf(ev.item) != DEFUSER_ITEM_ID) return;
+        if (typeOf(ev.item) != ItemIds::Defuser) return;
 
         PlayerId id = idOf(ev.player);
         ev.cancel   = !canDefuse(c4(), ev.player);
@@ -84,7 +83,7 @@ void C4PlantedState::on_entry() {
     });
 
     mCompleteUseSub = events::itemCompleteUse().subscribe([this](Player& source, ItemStack const& item, int) {
-        if (typeOf(item) != DEFUSER_ITEM_ID) return;
+        if (typeOf(item) != ItemIds::Defuser) return;
         if (!mDefusing.contains(idOf(source)) || !canDefuse(c4(), source)) return;
 
         auto phaseId = PhaseManager::getPhase().phaseId();
@@ -100,9 +99,9 @@ void C4PlantedState::on_entry() {
         Sound::playTo(C4_DEFUSED_SOUND_ID, MemberManager::getPlayers());
     });
 
-    Actor* entity = spawnEntity(mDimension, PLANTED_C4_ENTITY_ID, mPosition);
+    Actor* entity = spawnEntity(mDimension, EntityIds::PlantedC4, mPosition);
     if (entity) mEntity = actorIdOf(*entity);
-    else xbf::logger().error("C4: failed to spawn {}", PLANTED_C4_ENTITY_ID);
+    else xbf::logger().error("C4: failed to spawn {}", EntityIds::PlantedC4);
 
     if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Action) {
         PhaseManager::updatePhase(std::make_unique<C4PlantedPhase>());

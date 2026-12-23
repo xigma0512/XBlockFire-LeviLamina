@@ -1,11 +1,11 @@
-#include "xbf/game/ui/hotbar/Hotbar.h"
+#include "xbf/game/core/Hotbar.h"
+
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/gun/GunWeight.h"
+#include "xbf/game/core/shop/ShopTypes.h"
+#include "xbf/game/settings/Ids.h"
 
 namespace xbf::game {
-
-HotbarWeaponHooks& hotbarWeaponHooks() {
-    static HotbarWeaponHooks hooks;
-    return hooks;
-}
 
 namespace HotbarManager {
 
@@ -17,11 +17,11 @@ IHotbar getPlayerHotbar(Player& player) {
 
 void sendHotbar(Player& player, IHotbar const& hotbar) {
     auto items = hotbar.items;
-    if (auto const& prepare = hotbarWeaponHooks().prepareItem)
-        for (auto& item : items)
-            if (!isEmpty(item)) prepare(item);
+    for (auto& item : items) {
+        if (!isEmpty(item) && ActorManager::getActor(item)) setLockMode(item, ItemLockMode::None);
+    }
     xbf::sendHotbar(player, items);
-    if (auto const& sent = hotbarWeaponHooks().onHotbarSent) sent(player);
+    GunWeight::update(player); // the item in hand may be another one without a slot change
 }
 
 IHotbar& resetItems(IHotbar& hotbar) {
@@ -29,11 +29,10 @@ IHotbar& resetItems(IHotbar& hotbar) {
         auto const& item = hotbar.items[index];
         if (isEmpty(item)) continue;
 
-        if (auto const& hook = hotbarWeaponHooks().resetActorItem) {
-            if (auto actorItem = hook(item)) {
-                hotbar.items[index] = std::move(*actorItem);
-                continue;
-            }
+        if (auto gun = ActorManager::getActor(item)) {
+            ActorManager::removeActor(gun->uuid);
+            hotbar.items[index] = createGunActor(gun->config.id)->item;
+            continue;
         }
 
         ItemSpec info;
@@ -55,8 +54,8 @@ namespace HotbarTemplate {
 IHotbar initSpawn() {
     IHotbar hotbar;
 
-    if (auto const& make = hotbarWeaponHooks().createSpawnSidearm) hotbar.items[1] = make();
-    hotbar.items[2] = makeItem(ItemSpec{.type = "xblockfire:knife", .lockMode = ItemLockMode::LockInSlot});
+    hotbar.items[1] = createGunActor(DEFAULT_SECONDARY)->item;
+    hotbar.items[2] = makeItem(ItemSpec{.type = ItemIds::Knife, .lockMode = ItemLockMode::LockInSlot});
 
     return hotbar;
 }

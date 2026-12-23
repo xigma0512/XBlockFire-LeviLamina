@@ -4,8 +4,8 @@
 
 namespace xbf::game {
 
-// The item that opens the shop.
-inline constexpr char const* SHOP_ITEM_ID = "minecraft:feather";
+// Free, always there: the pistol of a new loadout, and what a refunded or too expensive one falls back to.
+inline constexpr char const* DEFAULT_SECONDARY = "glock17";
 
 enum class ShopCategoryId { Primary, Secondary, Throwable, Armor };
 // Where a gun is good (GunConfigs.cpp). The shop groups the primaries by it.

@@ -1,4 +1,4 @@
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 
 
 namespace xbf::game {

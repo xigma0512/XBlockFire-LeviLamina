@@ -5,8 +5,9 @@
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchConfig.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
+#include "xbf/game/core/Hotbar.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
+#include "xbf/game/settings/Ids.h"
 
 namespace xbf::game::DeathmatchLoadout {
 
@@ -16,8 +17,8 @@ void apply(Player& player) {
     LoadoutManager::applyCurrentHotbar(player); // the guns
 
     auto hotbar     = HotbarManager::getPlayerHotbar(player);
-    hotbar.items[2] = makeItem(ItemSpec{.type = DeathmatchConfig::MELEE_ITEM_ID, .lockMode = ItemLockMode::LockInSlot});
-    hotbar.items[8] = makeItem(ItemSpec{.type = SHOP_ITEM_ID, .lockMode = ItemLockMode::LockInSlot});
+    hotbar.items[2] = makeItem(ItemSpec{.type = ItemIds::Knife, .lockMode = ItemLockMode::LockInSlot});
+    hotbar.items[8] = makeItem(ItemSpec{.type = ItemIds::Shop, .lockMode = ItemLockMode::LockInSlot});
     for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable)) {
         hotbar.items[product->slot] = LoadoutManager::createProductItem(*product);
     }

@@ -5,9 +5,10 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
@@ -20,7 +21,6 @@ namespace xbf::game::ItemRaise {
 
 namespace {
 constexpr int         RAISE_MS               = 400; // like the pistols
-constexpr const char* C4_ITEM_ID             = "xblockfire:c4";
 constexpr const char* GRENADE_RAISE_SOUND_ID = "xblockfire.raise.grenade";
 
 struct State {
@@ -48,7 +48,7 @@ void onSlotChange(Player& player, int newSlot) {
 
     auto const& item    = getSlot(player, newSlot);
     bool        grenade = !isEmpty(item) && isGrenade(item);
-    bool        raise   = grenade || (!isEmpty(item) && (KnifeSystem::isKnife(item) || typeOf(item) == C4_ITEM_ID));
+    bool        raise   = grenade || (!isEmpty(item) && (KnifeSystem::isKnife(item) || typeOf(item) == ItemIds::C4));
     setRaised(player, !raise);
     if (!raise) return;
 
