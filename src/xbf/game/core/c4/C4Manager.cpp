@@ -7,6 +7,9 @@
 #include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/ui/hud/drivers/HudDriver.h"
+#include "xbf/game/util/FormatCode.h"
+#include "xbf/game/util/Lang.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -24,8 +27,10 @@ TaskId                           gTaskId = kNoTask;
 std::vector<std::shared_ptr<IC4StateHandler>> gGraveyard;
 TaskId                                        gGraveyardTask = kNoTask;
 SubscriptionId                                gLeaveSub      = 0;
+SubscriptionId                                gItemUseSub    = 0;
 
-constexpr const char* C4_ITEM_ID = "xblockfire:c4";
+constexpr const char* C4_ITEM_ID      = "xblockfire:c4";
+constexpr const char* DEFUSER_ITEM_ID = "xblockfire:defuser";
 
 void startRunning() {
     gTaskId = scheduler().runInterval([] {
@@ -58,10 +63,22 @@ void dropFromLeaver(Player& player) {
     });
 }
 
+// Nothing to defuse unless the C4 is planted (C4PlantedState decides then): a use begun earlier would end after the
+// planting.
+void blockDefuser(events::ItemUse& ev) {
+    if (typeOf(ev.item) != DEFUSER_ITEM_ID || (gHandler && gHandler->stateTag() == C4StateEnum::Planted)) return;
+    ev.cancel = true;
+    scheduler().run([id = idOf(ev.player)] {
+        if (auto* p = findPlayer(id))
+            HudDriver::pushActionbar(*p, cat(FC::Red, L::translate("c4.defuse.no_range")), 40, "c4_status");
+    });
+}
+
 } // namespace
 
 void init() {
     if (!gLeaveSub) gLeaveSub = events::playerLeave().subscribe(dropFromLeaver);
+    if (!gItemUseSub) gItemUseSub = events::itemUse().subscribe(blockDefuser);
     gHandler = std::make_shared<C4IdleState>();
     auto initial = gHandler;
     scheduler().run([initial] {
@@ -73,7 +90,8 @@ void init() {
 
 void shutdown() {
     if (gLeaveSub) events::playerLeave().unsubscribe(gLeaveSub);
-    gLeaveSub = 0;
+    if (gItemUseSub) events::itemUse().unsubscribe(gItemUseSub);
+    gLeaveSub = gItemUseSub = 0;
     if (gTaskId != kNoTask) scheduler().clearRun(gTaskId);
     gTaskId = kNoTask;
     if (gGraveyardTask != kNoTask) scheduler().clearRun(gGraveyardTask);

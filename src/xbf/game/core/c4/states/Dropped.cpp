@@ -58,8 +58,7 @@ void C4DroppedState::on_exit() {
 }
 
 void C4DroppedState::attemptToPickup(Player& player) {
-    auto playerTeam = MemberManager::getPlayerTeam(player);
-    if (playerTeam != TeamEnum::Attacker) return;
+    if (!MemberManager::isFighting(player) || MemberManager::getPlayerTeam(player) != TeamEnum::Attacker) return;
 
     setSlot(player, 3, makeItem(C4_ITEM_ID));
 

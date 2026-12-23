@@ -30,8 +30,7 @@ constexpr const char* C4_ITEM_ID = "xblockfire:c4";
 
 // All failures are shown as an actionbar message and return false.
 bool canPlantC4(Player& source) {
-    auto sourceTeam = MemberManager::getPlayerTeam(source);
-    if (sourceTeam != TeamEnum::Attacker) {
+    if (!MemberManager::isFighting(source) || MemberManager::getPlayerTeam(source) != TeamEnum::Attacker) {
         HudDriver::pushActionbar(source, cat(FC::Red, L::translate("c4.planting.not_attacker")), 40);
         return false;
     }

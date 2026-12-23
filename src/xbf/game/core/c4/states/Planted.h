@@ -23,14 +23,9 @@ public:
     void on_exit() override;
 
 private:
-    struct Defusing {
-        TaskId         task = kNoTask;
-        SubscriptionId stop = 0;
-    };
-
-    void startDefusingProgress(PlayerId source);
-    void stopDefusingProgress(PlayerId source);
-    void stopAllDefusingProgress();
+    Actor* c4() const; // nullptr when it is gone
+    void   startDefusing(PlayerId source);
+    void   stopDefusing(PlayerId source);
 
     int                    mDimension;
     Vec3                   mPosition;
@@ -40,7 +35,8 @@ private:
     SubscriptionId mItemUseSub     = 0;
     SubscriptionId mCompleteUseSub = 0;
 
-    std::map<PlayerId, Defusing> mDefusing;
+    // Everybody who is defusing: began next to this C4 and has not been interrupted since. The task checks that every tick.
+    std::map<PlayerId, TaskId> mDefusing;
 };
 
 } // namespace xbf::game
