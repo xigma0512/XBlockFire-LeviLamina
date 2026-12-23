@@ -4,7 +4,7 @@
         "name": "XBlockFire",
         "description": "FPS Game In MCBE!!!",
         "uuid": "c0b3637a-e214-4d7e-881b-6b2ecf9b209b",
-        "version": [2, 31, 2],
+        "version": [2, 31, 3],
         "min_engine_version": [
             1,
             21,
@@ -16,7 +16,7 @@
             "description": "Resource Pack",
             "type": "resources",
             "uuid": "503fe660-142b-46a2-8fec-34a54e944720",
-            "version": [2, 31, 2]
+            "version": [2, 31, 3]
         }
     ],
     "dependencies": [

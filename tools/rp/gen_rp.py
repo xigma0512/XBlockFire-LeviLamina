@@ -264,7 +264,7 @@ bind(MINIMAP, visible=all_of(IS_BAR, f"(not {char_is(MINIMAP_START, 'S')})"))
 
 # Scope of the SSG 08 (ScopeSystem.cpp): shown while the subtitle holds the marker, which HudDriver::setScoped adds. The
 # picture is four times as wide as high and black outside the lens, so one image covers every aspect ratio. The panel it is
-# in (hud_title_text) sits 19 units above the screen's centre in the vanilla layout, which the offset undoes.
+# in (xbf_title_text) sits 19 units above the screen's centre like the vanilla one, which the offset undoes.
 SCOPE_MARKER = "§s§c§o§p§e§r"
 SCOPE_SIZE = 512
 
@@ -386,6 +386,12 @@ hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:
   "xbf_scope": ''' + hud_control(SCOPE) + ''',
 
 ''' + anchor)
+# A name of our own: a control with a vanilla name is merged with the vanilla one, whose "orientation" does not suit a panel.
+# The offset was the only other thing that came from there.
+hud = hud.replace(anchor, '''  "xbf_title_text": {
+    "offset": [ 0, -19 ],''')
+assert hud.count('"hud_title_text@hud.hud_title_text"') == 1
+hud = hud.replace('"hud_title_text@hud.hud_title_text"', '"hud_title_text@hud.xbf_title_text"')
 
 # d) kill feed: the boss bar's name, one line per kill, at the top right without the bar
 #    (the game shows no real boss bar; text from KillFeed.cpp). Not the smooth font: it sets Chinese characters on the
@@ -429,13 +435,12 @@ def feed_own_marker(index):
 
 
 def feed_alpha(alpha, level):
-    alpha = round(alpha * (1 - level / FEED_LEVELS), 3)
-    return {"alpha": alpha, "locked_alpha": alpha}
+    return round(alpha * (1 - level / FEED_LEVELS), 3)
 
 
 def feed_label(text, alpha, **more):
     return {"type": "label", "anchor_from": "top_right", "anchor_to": "top_right", "text": text, "color": [1, 1, 1],
-            "font_type": "default", "shadow": True, "localize": False, "text_alignment": "right", "layer": 3, **alpha, **more}
+            "font_type": "default", "shadow": True, "localize": False, "text_alignment": "right", "layer": 3, "alpha": alpha, "locked_alpha": alpha, **more}
 
 
 def feed_row(index, level):
@@ -444,7 +449,7 @@ def feed_row(index, level):
 
     def box(texture, alpha, layer, **more):
         return {"type": "image", "texture": texture, "keep_ratio": False, "size": ["100%", "100%"], "layer": layer,
-                **feed_alpha(alpha, level), **more}
+                "alpha": feed_alpha(alpha, level), **more}
 
     text = feed_label("#bossName", feed_alpha(1, level), offset=[-4, f"-{index * 200}%" if index else 0], bindings=[FEED_NAME])
     return {"type": "panel", "size": ["100%", "100%"], "clips_children": True, "bindings": feed_if(feed_level_marker(index, level)),
@@ -453,7 +458,7 @@ def feed_row(index, level):
                 {"own": box(WHITE_TEX, FEED_OWN, 2, color=FEED_OWN_COLOR, bindings=feed_if(feed_own_marker(index)))},
                 {"content": {"type": "panel", "size": ["100%", "100%"], "offset": [0, 2], "controls": [
                     # not seen: makes its neighbour as high as one line of text, which the offset of the text counts in
-                    {"ruler": feed_label("0", {"alpha": 0.0})},
+                    {"ruler": feed_label("0", 0.0)},
                     {"line": {"type": "panel", "size": ["100%", "100%sm"], "anchor_from": "top_right", "anchor_to": "top_right",
                               "controls": [{"text": text}]}},
                 ]}},
@@ -487,7 +492,7 @@ new_boss = '''    "size": [ 240, 44 ],
             },
             {
               // not seen, only measured: the rows are as wide as the longest line
-              "size": ''' + json.dumps(feed_label("#bossName", {"alpha": 0.0}, bindings=[FEED_NAME]), ensure_ascii=False) + '''
+              "size": ''' + json.dumps(feed_label("#bossName", 0.0, bindings=[FEED_NAME]), ensure_ascii=False) + '''
             }
           ]
         }
@@ -659,7 +664,7 @@ for i in range(1, FLASH_LEVELS + 1):
 third_person = "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator"
 desc["render_controllers"].append({"controller.render.player.xbf_xray": f"{third_person} && query.mark_variant == 1"})
 desc["render_controllers"].append({"controller.render.player.xbf_outline": f"{third_person} && query.mark_variant == 2"})
-desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{third_person} && query.property('player:flash_glow') > 0"})
+desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{third_person} && variable.xbf_in_world && query.property('player:flash_glow') > 0"})
 
 # Client-predicted gun fire (see src/xbf/game/combat/weapon/systems/gun/FirePrediction.h): the shooter's own client
 # plays the fire sound for the first shot the moment the trigger is pressed. player:predict_gun (server-synced enum)
@@ -689,7 +694,7 @@ desc["animations"]["xbf_predicted_fire"] = "controller.animation.xbf.predicted_f
 # predicted shot is heard twice. variable.is_paperdoll did not exclude the paper doll in game; query.is_in_ui does
 # (MCPE-186553: 1.0 for the paper doll and the inventory).
 desc["scripts"]["animate"].append(
-    {"xbf_predicted_fire": "query.is_local_player && !query.is_in_ui && !variable.map_face_icon"})
+    {"xbf_predicted_fire": "variable.xbf_in_world && query.is_local_player"})
 # Knife swing (src/xbf/game/combat/weapon/systems/knife/KnifeSystem.h): right click attacks; the arm swings on every
 # client that sees the knife in use (query.is_using_item is synced for other players too), so no server round trip.
 # The server's hit / miss sound follows. Two alternating states: a state cannot transition to itself.
@@ -718,6 +723,7 @@ for size, guns in KICKS.items():
     kick_size = holding(*guns) + f" ? {size}.0 : ({kick_size})"
 desc["scripts"]["initialize"] += ["variable.xbf_shot_seen = -1.0;", "variable.xbf_shot_time = -10.0;", "variable.xbf_kick = 0.0;"]
 desc["scripts"]["pre_animation"] += [
+    "variable.xbf_in_world ? {",
     "variable.xbf_shot_time = (variable.xbf_shot_seen >= 0.0 && query.property('player:shot_seq') != variable.xbf_shot_seen) "
     "? query.life_time : variable.xbf_shot_time;",
     "variable.xbf_shot_seen = query.property('player:shot_seq');",
@@ -725,11 +731,22 @@ desc["scripts"]["pre_animation"] += [
     f"variable.xbf_kick_size = {kick_size};",
     "variable.xbf_kick = variable.xbf_kick_size * (variable.xbf_shot_age < 0.03 ? math.max(variable.xbf_shot_age, 0.0) / 0.03 "
     ": math.pow(math.clamp(1.0 - (variable.xbf_shot_age - 0.03) / (0.06 + 0.018 * variable.xbf_kick_size), 0.0, 1.0), 2.0));",
+    "};",
 ]
 # Left click with the knife: no vanilla arm swing. variable.attack_time (written by the engine each frame) drives every
 # vanilla swing animation and the values derived from it below, so it is zeroed first while the knife is held.
-desc["scripts"]["pre_animation"].insert(0, "variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, "
-                                           "'xblockfire:knife') ? 0.0 : variable.attack_time;")
+desc["scripts"]["pre_animation"].insert(0, "variable.xbf_in_world ? { variable.attack_time = query.is_item_name_any("
+                                           "'slot.weapon.mainhand', 0, 'xblockfire:knife') ? 0.0 : variable.attack_time; };")
+# Not the paper doll, the inventory or the map: some of those have no player behind them, and the queries about items and
+# properties are errors there.
+desc["scripts"]["pre_animation"].insert(0, "variable.xbf_in_world = !(variable.is_paperdoll ?? 0.0) && "
+                                           "!(variable.map_face_icon ?? 0.0) && !query.is_in_ui;")
+# Asked for by the vanilla animations, which vp2660.json is older than. There are no spears in this game.
+desc["scripts"]["initialize"] += ["variable.xbf_in_world = 0.0;", "variable.melee_spear_equipped = 0.0;"]
+desc["scripts"]["pre_animation"] += [
+    "variable.melee_spear_equipped = 0.0;",
+    "variable.first_person_item_rotation_factor = variable.first_person_rotation_factor;",
+]
 dump(RP / "entity" / "player.entity.json", player)
 
 
