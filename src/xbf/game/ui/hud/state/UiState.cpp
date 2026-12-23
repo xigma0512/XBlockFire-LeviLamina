@@ -31,17 +31,17 @@ void setRoundEndMessage(TeamEnum winner, bool isGameOver) {
 
     for (auto* player : MemberManager::getPlayers()) {
         auto        playerTeam = MemberManager::getPlayerTeam(*player);
+        bool        isPlaying  = playerTeam == TeamEnum::Attacker || playerTeam == TeamEnum::Defender;
         bool        isWinner   = playerTeam == winner;
-        char const* color      = isWinner ? FC::Green : FC::Red;
+        char const* color      = !isPlaying ? FC::White : isWinner ? FC::Green : FC::Red;
 
         std::string winText;
         if (isGameOver) {
             // not the side that won: the teams have switched sides during the match
             winText = isWinner ? L::translate("game.over.win") : L::translate("game.over.loss");
-            if (playerTeam != TeamEnum::Attacker && playerTeam != TeamEnum::Defender) {
-                color   = FC::White;
-                winText = L::translate("game.over.spectator");
-            }
+            if (!isPlaying) winText = L::translate("game.over.spectator");
+        } else if (!isPlaying) {
+            winText = L::translate(winner == TeamEnum::Attacker ? "results.attacker_win" : "results.defender_win");
         } else {
             winText = isWinner ? L::translate("round.end.win") : L::translate("round.end.loss");
         }
