@@ -54,28 +54,46 @@ WORLD_SRC=<新版的 worlds/xblockfire> scripts/deploy.sh --update-world <伺服
 
 ```
 src/xbf/XBlockFire.*        插件進入點（load / enable / disable）
-src/xbf/api/                平台抽象層：排程、事件 hook、封包、物品、實體、射線、側邊欄
+src/xbf/api/                平台抽象層：排程、事件 hook、封包、物品、實體、射線、側邊欄、模擬玩家、效能量測
 src/xbf/xray/               隊伍透視
 src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關閉順序）
-  combat/                   武器、爆炸、燃燒與煙霧區域、隊伍裝甲、無敵時間
+  combat/                   武器、爆炸、燃燒與煙霧區域、隊伍裝甲、無敵時間（CombatRules.h：需要由 core 提供的比賽規則）
     weapon/config/gun/      槍械數值（GunConfigs.cpp）
     weapon/systems/         gun（開火、換彈、舉槍、狙擊鏡）、bullet（命中、彈道、延遲補償）、grenade、knife
-  core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、死亡掉落、戰績統計
-  player/                   隊伍成員、死亡處理、聊天、大廳物品、測試機器人
-  ui/                       HUD、頂部計分列、小地圖、擊殺訊息、快捷欄、表單（商店、比賽結算、大廳選單）
+  core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、快捷欄、死亡掉落
+    players/                進出房間、選隊、死亡處理、測試機器人、奔跑與容器限制
+    shop/                   商店目錄（購買規則在各模式的 *ShopRules）
+  player/                   隊伍成員、戰績統計、聊天、大廳物品
+  ui/                       HUD、頂部計分列、小地圖、擊殺訊息、表單（商店、比賽結算、大廳選單）
   command/                  指令
-  event/                    遊戲事件（玩家死亡、開槍）
+  event/                    遊戲事件（GameEvents.h：死亡、回合與比賽結果、公告、玩家提示等）
+  media/                    音效、聊天公告
   world/                    地圖註冊、玩家加入時的 HUD／鏡頭設定
-  settings/                 遊戲常數、地圖、語言
+  settings/                 遊戲常數、物品與實體 ID（Ids.h）、地圖、語言
   util/                     格式、語言、屬性等共用工具
 packs/behavior_pack/        行為包（原附加包的行為包，已移除腳本模組）
 packs/resource_pack/        資源包
 tools/rp/                   資源包產生工具
 scripts/deploy.sh           部署到本機 BDS
+scripts/include_graph.py    量測資料夾之間的引用與循環
 docs/                       文件
 ```
 
 `src/xbf/api/` 把 LeviLamina／BDS 的 API 包裝成接近 Script API 的介面（例如 `events::itemUse()`、`scheduler().runInterval()`），`game/` 裡的遊戲規則透過這一層操作遊戲世界；表單、指令與記錄直接使用 LeviLamina。各功能的運作方式見[技術說明](TECHNICAL.md)，可調整的數值見[設定說明](CONFIGURATION.md)。
+
+### 分層
+
+`game/` 內的引用只能由上往下，資料夾之間不可以有循環：
+
+```
+ui → command → core → combat → event → player → media → util → settings → api
+```
+
+- `core`、`combat`、`player` 不引用 `ui`。要讓畫面知道的事用 `event/GameEvents.h` 的事件送出，`ui/hud/Hud.cpp` 等處訂閱。事件是同步的：`emit()` 回來時，訂閱者都已經執行完。
+- `combat` 不引用 `core`。武器要問的比賽規則放在 `combat/CombatRules.h`，由 `core/MatchCombatRules.cpp` 提供。
+- `world` 只引用 `settings`、`util` 與 `api`；`Game.cpp` 引用所有模組，`Hud::init()` 必須最先、`Hud::shutdown()` 必須在 `Combat::shutdown()` 之後（原因見 `Hud.h`）。
+
+移動檔案或新增引用後執行 `python scripts/include_graph.py`，引用 `ui` 或出現資料夾循環時結束碼為 1；加上 `-v` 會列出檔案。
 
 ### 新增槍械
 

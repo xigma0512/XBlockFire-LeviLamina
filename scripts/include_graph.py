@@ -1,8 +1,8 @@
 """量測 src/ 的 include 依賴：各資料夾之間的引用數，以及互相依賴的循環（強連通元件）。
 
 用法：python scripts/include_graph.py [src 目錄] [-v]
-一個單元 = 同名的 .h 與 .cpp。-v 會列出循環內的檔案，以及 game/ 內違反分層規則的引用。
-有違反分層規則的引用時結束碼為 1。
+一個單元 = 同名的 .h 與 .cpp。-v 會列出循環內的檔案，以及 core、combat、player 對 ui 的引用。
+core、combat、player 引用了 ui，或資料夾之間出現循環時，結束碼為 1。
 """
 
 import re
@@ -89,13 +89,14 @@ def main():
     print("資料夾之間的引用：")
     for a in sorted(folders):
         print(f"  {a} -> " + "、".join(f"{b} {edges[a, b]}" for b in sorted(folders[a])))
-    print("資料夾循環：" + ("；".join("、".join(c) for c in components(folders)) or "無"))
+    folder_cycles = components(folders)
+    print("資料夾循環：" + ("；".join("、".join(c) for c in folder_cycles) or "無"))
 
     bad = [(a, b) for a in sorted(graph) for b in sorted(graph[a]) if folder(a) in RULE_LAYERS and folder(b) == "ui"]
     print(f"core、combat、player 引用 ui：{len(bad)}")
     if verbose:
         print("".join(f"  {a} -> {b}\n" for a, b in bad), end="")
-    return 1 if bad else 0
+    return 1 if bad or folder_cycles else 0
 
 
 if __name__ == "__main__":
