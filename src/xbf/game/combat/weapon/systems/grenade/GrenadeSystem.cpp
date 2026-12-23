@@ -62,20 +62,24 @@ std::optional<PlayerId> findThrower(Actor& grenade) {
     return idOf(*best);
 }
 
-// Thrown in a jump: the same speed, but aimed higher. Less and less towards straight up, so that a high throw stays one.
-void tiltForJump(Actor& grenade, std::optional<PlayerId> const& thrower) {
-    constexpr double TILT   = 15.0; // degrees, for a level throw
-    constexpr int    WINDOW = 16;   // ticks: a jump takes 12, and the grenade appears 3 to 4 after the button is released
-    if (!thrower) return;
-    auto jump = gLastJump.find(*thrower);
-    if (jump == gLastJump.end() || scheduler().currentTick() - jump->second > WINDOW) return;
+bool jumpedJustNow(PlayerId const& player) {
+    constexpr int WINDOW = 16; // ticks: a jump takes 12, and the grenade appears 3 to 4 after the button is released
+    auto          jump   = gLastJump.find(player);
+    return jump != gLastJump.end() && scheduler().currentTick() - jump->second <= WINDOW;
+}
+
+// A grenade flies a little above the crosshair, clearly more in a jump, at the same speed. Less and less towards straight
+// up, so that a high throw stays one.
+void tiltUp(Actor& grenade, std::optional<PlayerId> const& thrower) {
+    constexpr double TILT = 5.0, JUMP_TILT = 15.0; // degrees, for a level throw
+    double           tilt = thrower && jumpedJustNow(*thrower) ? JUMP_TILT : TILT;
 
     Vec3   v     = velocity(grenade);
     double level = std::hypot(v.x, v.z), speed = math::length(v);
     if (level < 1e-3) return;
     constexpr double RIGHT_ANGLE = std::numbers::pi / 2;
     double           pitch       = std::atan2(v.y, level);
-    pitch += TILT / 90.0 * (RIGHT_ANGLE - std::abs(pitch));
+    pitch += tilt / 90.0 * (RIGHT_ANGLE - std::abs(pitch));
     double flat = speed * std::cos(pitch) / level;
     setVelocity(grenade, math::v3(v.x * flat, speed * std::sin(pitch), v.z * flat));
 }
@@ -93,7 +97,7 @@ void init() {
         handler->ownerId  = findThrower(grenade);
         handler->overhand = isOverhand(grenade);
         gGrenades[id]     = handler;
-        tiltForJump(grenade, handler->ownerId);
+        tiltUp(grenade, handler->ownerId);
 
         // The thrower's spawn_entity fires set_overhand / set_underhand right after the spawn: read
         // grenade:throwing_type lazily one tick later, then arm the fuse.
