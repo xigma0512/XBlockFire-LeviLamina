@@ -2,15 +2,9 @@
 
 #include "xbf/api/Server.h"
 
-#include <string>
+namespace xbf::game::LobbyMenu {
 
-namespace xbf::game {
+// Players choose their team there. Admins also get the map, the mode, and pages for players, bots and test weapons.
+void open(Player& player);
 
-// tabId: 'team' | 'map' | 'mode', for admins also 'admin' | 'bot' | 'debug' (lobby only).
-namespace LobbyMenu {
-
-void open(Player& player, std::string const& tabId = "team");
-
-} // namespace LobbyMenu
-
-} // namespace xbf::game
+} // namespace xbf::game::LobbyMenu

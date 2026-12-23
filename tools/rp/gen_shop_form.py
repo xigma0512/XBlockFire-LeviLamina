@@ -1,11 +1,13 @@
-"""Generate the one-page shop (buy menu) and the match results page inside packs/resource_pack/ui/server_form.json.
+"""Generate the shop (buy menu), the lobby menu and the match results page in packs/resource_pack/ui/server_form.json.
 
 Usage (from the repository root): python tools/rp/gen_shop_form.py [resource_pack_dir]   (default: packs/resource_pack)
-Server side: src/xbf/game/ui/form/shop/ShopForm.cpp. The form is a plain SimpleForm:
+Server side: src/xbf/game/ui/form/shop/ShopForm.cpp and lobby/LobbyMenu.cpp. Each form is a plain SimpleForm:
   - the title starts with a marker that selects the layout (and hides the other two form layouts);
   - every button text is "xs" + group letter (GROUPS) + state letter (O owned, N available, X not affordable) +
     ":" + the label. Each group runs the same button factory and only shows its own letter (invisible
-    controls take no room in a stack panel; the lobby menu's tabs rely on the same thing).
+    controls take no room in a stack panel).
+The lobby menu has two layouts of the same cards: "menu" for admins (four columns; its first page also shows the
+column headings, the lists behind it do not) and "team" for everybody else (the teams next to a text).
 The results page (src/xbf/game/ui/form/results/MatchResults.cpp) is a SimpleForm too: every button is a column of a
 team's table, "xr" + team (A D) + kind (N name, V value) + ":" + one line per row, drawn as a plain label.
 Only expressions already proven in game are used: '%.Ns' truncation, comparison, and subtracting a literal.
@@ -19,10 +21,11 @@ from pathlib import Path
 RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
 PATH = RP / "ui" / "server_form.json"
 
-TABBED = "§c§u§s§t§o§m"
 SHOP = "§s§h§o§p"
 MARKER = {"full": SHOP + "§b§r", "guns": SHOP + "§d§r"}
-RESULTS = SHOP + "§e§r"  # shares the prefix: the default form is hidden for it as well
+RESULTS = SHOP + "§e§r"  # these share the prefix: the default form is hidden for them as well
+MENU, TEAM = SHOP + "§1§r", SHOP + "§2§r"
+HEADINGS = "§3§r"  # follows MENU: show the column headings
 
 # Must fit the smallest usual GUI space (about 450 x 240 at the default GUI scale).
 CARD_H, GAP, HEADER_H, TOP_H, PAD, COL_W, COL_GAP = 26, 2, 13, 26, 6, 106, 4
@@ -36,6 +39,10 @@ LAYOUTS = {  # columns of (group letter, heading)
     "full": [[("S", "副武器")], *PRIMARIES, [("T", "投擲物"), ("A", "護甲")]],
     "guns": [[("S", "副武器")], *PRIMARIES],
 }
+# LobbyMenu.cpp: the letter is the column. MENU_ROWS is its CARD_ROWS.
+MENU_COLUMNS = [("E", "選擇隊伍"), ("M", "地圖"), ("G", "模式"), ("K", "管理")]
+MENU_W = {"E": 102, "M": 122, "G": 96, "K": 104}  # map names are the longest texts
+MENU_ROWS, TEAM_ROWS, INFO_W = 5, 4, 146
 HINT = {"full": "點一下購買，再點一次退還", "guns": ""}
 
 BG, HEAD = [0.04, 0.05, 0.07], [0.09, 0.11, 0.14]
@@ -57,6 +64,7 @@ def view(source, target="#visible"):
 
 
 def card(cat):
+    col_w = MENU_W.get(cat, COL_W)
     is_state = lambda s: [text_binding(), view(f"(('%.4s' * #form_button_text) = 'xs{cat}{s}')")]
     label = "#form_button_text"
     for s in STATE:
@@ -81,7 +89,7 @@ def card(cat):
                      offset=[2, 0], bindings=is_state("X"))},
         {"label": {
             "type": "label", "text": "#card_text", "color": [1, 1, 1], "layer": 5, "font_type": "smooth",
-            "text_alignment": "left", "line_padding": 0, "size": [COL_W - ICON - 9, "default"], "offset": [ICON + 8, 0],
+            "text_alignment": "left", "line_padding": 0, "size": [col_w - ICON - 9, "default"], "offset": [ICON + 8, 0],
             "anchor_from": "left_middle", "anchor_to": "left_middle",
             "bindings": [text_binding(), view(label, "#card_text")]}},
         {"hit@common.button": {
@@ -111,19 +119,18 @@ def group(cat):
     }
 
 
-def heading(text):
-    return {"type": "panel", "size": ["100%", HEADER_H], "controls": [{"text": {
+def heading(text, **extra):
+    return {"type": "panel", "size": ["100%", HEADER_H], **extra, "controls": [{"text": {
         "type": "label", "text": text, "color": [0.72, 0.78, 0.86], "font_type": "smooth", "layer": 3,
         "offset": [1, -1], "anchor_from": "left_middle", "anchor_to": "left_middle"}}]}
 
 
-def column(index, groups):
+def column(x, groups, width=COL_W, **extra):
     controls = []
     for cat, title in groups:
-        controls += [{f"heading_{cat}": heading(title)}, {f"group_{cat}@server_form.xbf_shop_group_{cat}": {}}]
-    return {"type": "stack_panel", "orientation": "vertical", "size": [COL_W, "100%c"], "layer": 2,
-            "anchor_from": "top_left", "anchor_to": "top_left",
-            "offset": [PAD + index * (COL_W + COL_GAP), TOP_H], "controls": controls}
+        controls += [{f"heading_{cat}": heading(title, **extra)}, {f"group_{cat}@server_form.xbf_shop_group_{cat}": {}}]
+    return {"type": "stack_panel", "orientation": "vertical", "size": [width, "100%c"], "layer": 2,
+            "anchor_from": "top_left", "anchor_to": "top_left", "offset": [x, TOP_H], "controls": controls}
 
 
 def width(layout):
@@ -151,9 +158,57 @@ def panel(layout):
                 "text_alignment": "right", "offset": [-26, 7], "anchor_from": "top_right", "anchor_to": "top_right",
                 "bindings": [{"binding_name": "#form_text"}, view("#form_text", "#shop_points")]}},
             {"close@common.close_button": {"$close_button_offset": [0, 1], "layer": 10}},
-            *[{f"column_{i}": column(i, groups)} for i, groups in enumerate(LAYOUTS[layout])],
+            *[{f"column_{i}": column(PAD + i * (COL_W + COL_GAP), groups)} for i, groups in enumerate(LAYOUTS[layout])],
         ],
     }
+
+
+# ---- lobby menu ----
+def contains(marker):
+    return f"(not ((#title_text - '{marker}') = #title_text))"
+
+
+def frame(marker, size, title, body, columns):
+    return {
+        "type": "panel", "size": size, "layer": 2,
+        "bindings": [{"binding_name": "#title_text"}, view(contains(marker))],
+        "controls": [
+            {"bg": fill(BG, 0.93)},
+            {"top": fill(HEAD, 0.97, 2, ("100%", TOP_H - 4), anchor_from="top_left", anchor_to="top_left")},
+            {"title": {
+                "type": "label", "text": "#menu_title", "color": [1, 1, 1], "layer": 4, "font_scale_factor": 1.2,
+                "offset": [PAD, 5], "anchor_from": "top_left", "anchor_to": "top_left",
+                "bindings": [{"binding_name": "#title_text"}, view(title, "#menu_title")]}},
+            {"body": {
+                "type": "label", "text": "#menu_body", "color": [1, 1, 1], "layer": 4, "font_type": "smooth", **body,
+                "bindings": [{"binding_name": "#form_text"}, view("#form_text", "#menu_body")]}},
+            {"close@common.close_button": {"$close_button_offset": [0, 1], "layer": 10}},
+            *[{f"column_{i}": c} for i, c in enumerate(columns)],
+        ],
+    }
+
+
+def menu_panel():
+    on_first_page = {"bindings": [{"binding_name": "#title_text"}, view(contains(HEADINGS))]}
+    columns, x = [], PAD
+    for letter, title in MENU_COLUMNS:
+        columns.append(column(x, [(letter, title)], MENU_W[letter], **on_first_page))
+        x += MENU_W[letter] + COL_GAP
+    return frame(
+        MENU, [x - COL_GAP + PAD, TOP_H + HEADER_H + MENU_ROWS * (CARD_H + GAP) + PAD],
+        f"((#title_text - '{MENU}') - '{HEADINGS}')",
+        {"text_alignment": "right", "offset": [-26, 7], "anchor_from": "top_right", "anchor_to": "top_right"},
+        columns)
+
+
+def team_panel():
+    team_w = MENU_W["E"]
+    return frame(
+        TEAM, [2 * PAD + team_w + 10 + INFO_W, TOP_H + HEADER_H + TEAM_ROWS * (CARD_H + GAP) + PAD],
+        f"(#title_text - '{TEAM}')",
+        {"text_alignment": "left", "line_padding": 2, "size": [INFO_W, "default"],
+         "offset": [PAD + team_w + 10, TOP_H + HEADER_H], "anchor_from": "top_left", "anchor_to": "top_left"},
+        [column(PAD, MENU_COLUMNS[:1], team_w)])
 
 
 # ---- match results ----
@@ -223,21 +278,23 @@ def main():
     doc = {k: v for k, v in json.loads(raw).items() if not k.startswith("xbf_shop_")}
 
     forms = [c for c in doc["long_form"]["controls"] if not next(iter(c)).startswith("xbf_shop_")]
-    # the default (untabbed) form hides itself when a layout marker is present
+    # the default form hides itself when a layout marker is present
     default = next(iter(forms[0].values()))
-    default["bindings"][1]["source_property_name"] = (
-        f"(((#title_text - '{TABBED}') = #title_text) and ((#title_text - '{SHOP}') = #title_text))")
+    default["bindings"][1]["source_property_name"] = f"((#title_text - '{SHOP}') = #title_text)"
     for layout in LAYOUTS:
         forms.append({f"xbf_shop_{layout}@server_form.xbf_shop_panel_{layout}": {}})
         doc[f"xbf_shop_panel_{layout}"] = panel(layout)
     forms.append({"xbf_shop_results@server_form.xbf_shop_panel_results": {}})
     doc["xbf_shop_panel_results"] = results_panel()
+    for name, lobby in (("menu", menu_panel()), ("team", team_panel())):
+        forms.append({f"xbf_shop_{name}@server_form.xbf_shop_panel_{name}": {}})
+        doc[f"xbf_shop_panel_{name}"] = lobby
     for team in "AD":
         for kind in "NV":
             doc[f"xbf_shop_result_group_{team}{kind}"] = result_group(team, kind)
             doc[f"xbf_shop_result_cell_{team}{kind}"] = result_cell(team, kind)
     doc["long_form"]["controls"] = forms
-    for cat in GROUPS:
+    for cat in GROUPS + "".join(letter for letter, _ in MENU_COLUMNS):
         doc[f"xbf_shop_group_{cat}"] = group(cat)
         doc[f"xbf_shop_card_{cat}"] = card(cat)
     PATH.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")

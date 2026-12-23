@@ -32,24 +32,6 @@ char groupLetter(ShopProduct const& product) {
     return 'P';
 }
 
-std::string cardText(ShopCard const& card) {
-    char        state      = 'N';
-    char const* nameColor  = FC::White;
-    char const* priceColor = FC::Yellow;
-    if (card.state == ShopCardState::Owned) { // bright card: dark text
-        state      = 'O';
-        nameColor  = FC::Black;
-        priceColor = FC::Black;
-    } else if (card.state == ShopCardState::Unavailable) {
-        state      = 'X';
-        nameColor  = FC::Gray;
-        priceColor = FC::Red;
-    }
-    std::string text = std::string("xs") + groupLetter(*card.product) + state + ":" + nameColor + card.name;
-    if (!card.detail.empty()) text += std::string("\n") + priceColor + card.detail;
-    return text;
-}
-
 } // namespace
 
 void playOpenSound(Player& player) { Sound::playTo("ui.chest_open", player); }
@@ -69,7 +51,9 @@ void show(
     char const* marker = layout == ShopLayout::Full ? TITLE_MARKER_FULL : TITLE_MARKER_GUNS;
 
     ll::form::SimpleForm form{marker + L::translate("shop.title"), header};
-    for (auto const& card : cards) form.appendButton(cardText(card), card.product->iconPath, "path");
+    for (auto const& card : cards) {
+        form.appendButton(cardText(groupLetter(*card.product), card.state, card.name, card.detail), card.product->iconPath, "path");
+    }
     form.sendTo(
         player,
         [cards = std::move(cards), onSelect = std::move(onSelect)](Player& p, int selection, ll::form::FormCancelReason) {

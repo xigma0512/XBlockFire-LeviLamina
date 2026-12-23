@@ -11,31 +11,38 @@
 #include "xbf/game/player/BotManager.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
-#include "xbf/game/ui/form/common/TabbedActionForm.h"
+#include "xbf/game/ui/form/common/CardText.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/world/MapRegister.h"
 
+#include "ll/api/form/SimpleForm.h"
 #include "mc/server/commands/CommandPermissionLevel.h"
 #include "mc/world/actor/player/Player.h"
 
+#include <algorithm>
 #include <array>
 #include <functional>
+#include <memory>
+#include <optional>
 #include <vector>
 
 namespace xbf::game::LobbyMenu {
 
-// The lobby menu is one tabbed form (the resource pack's server_form.json layout, same as the shop). Every
-// button has an icon, the current selection is marked, and after an action the menu re-opens on the same tab
-// with the new state, so the player never drops out of the flow. Sub-pages (choosing a player's team) use the
-// same layout with a back button.
+// Everything is a card (CardText.h) in one of the two lobby layouts of the resource pack. After an action the page
+// opens again with the new state, so nobody drops out of the menu.
 
 namespace {
 
-enum class Action { select_team, select_map, select_mode, force_start, edit_player, add_bot, clear_bots, remove_bot, give_weapon, clear_weapons };
-
-constexpr std::array<TeamEnum, 3> kAllTeams = {TeamEnum::Attacker, TeamEnum::Defender, TeamEnum::Spectator};
+// ---- must match tools/rp/gen_shop_form.py ----
+constexpr char const* TITLE_MARKER_TEAM     = "§s§h§o§p§2§r"; // players: the teams next to a text
+constexpr char const* TITLE_MARKER_MENU     = "§s§h§o§p§1§r"; // admins: four columns
+constexpr char const* TITLE_MARKER_HEADINGS = "§3§r";         // after MENU: with the column headings
+constexpr char        COLUMNS[]             = {'E', 'M', 'G', 'K'};
+constexpr char        TEAM_COLUMN = 'E', MAP_COLUMN = 'M', MODE_COLUMN = 'G', ADMIN_COLUMN = 'K';
+constexpr std::size_t CARD_ROWS   = 5; // the first page is not split up: at most five maps
+constexpr std::size_t PAGE_CARDS  = std::size(COLUMNS) * CARD_ROWS;
 
 // ---- icons (vanilla textures + the pack's own item textures) ----
 constexpr char const* ICON_SPECTATOR   = "textures/items/ender_eye";
@@ -46,10 +53,59 @@ constexpr char const* ICON_MAP         = "textures/items/map_filled";
 constexpr char const* ICON_BOMBPLANT   = "textures/items/c4";
 constexpr char const* ICON_DEATHMATCH  = "textures/items/gun/ak47";
 constexpr char const* ICON_FORCE_START = "textures/items/clock_item";
+constexpr char const* ICON_PLAYERS     = "textures/items/name_tag";
 constexpr char const* ICON_BOT         = "textures/items/armor_stand";
 constexpr char const* ICON_CLEAR       = "textures/blocks/barrier";
 constexpr char const* ICON_BACK        = "textures/items/arrow";
 
+constexpr std::array<TeamEnum, 3> kAllTeams = {TeamEnum::Attacker, TeamEnum::Defender, TeamEnum::Spectator};
+
+struct Card {
+    std::string                  name;
+    std::string                  detail; // second line
+    std::string                  icon;
+    std::function<void(Player&)> onClick;
+    bool                         current     = false;
+    char const*                  nameColor   = FC::White;
+    char const*                  detailColor = FC::Gray;
+    char                         column      = TEAM_COLUMN; // lists set it themselves
+};
+
+void show(Player& player, std::string const& title, std::string const& body, std::vector<Card> cards) {
+    ll::form::SimpleForm form{title, body};
+    for (auto const& card : cards) {
+        auto state = card.current ? CardState::Owned : CardState::Available;
+        form.appendButton(
+            cardText(card.column, state, card.name, card.detail, card.nameColor, card.detailColor), card.icon, "path"
+        );
+    }
+    form.sendTo(player, [cards = std::move(cards)](Player& p, int selection, ll::form::FormCancelReason) {
+        if (selection >= 0 && (std::size_t)selection < cards.size()) cards[(std::size_t)selection].onClick(p);
+    });
+}
+
+// A page behind the admins' first one, filled row by row: `fixed` cards on every page, then the items.
+struct List {
+    std::string       title;
+    std::string       body;
+    std::vector<Card> fixed;
+    std::vector<Card> items;
+};
+
+void showList(Player& player, std::shared_ptr<List const> list, std::size_t from = 0) {
+    auto        cards = list->fixed;
+    std::size_t room  = PAGE_CARDS - cards.size();
+    if (list->items.size() > room) {
+        --room;
+        std::size_t next = from + room < list->items.size() ? from + room : 0;
+        cards.push_back({L::translate("menu.next"), "", ICON_BACK, [list, next](Player& p) { showList(p, list, next); }});
+    }
+    for (std::size_t i = from; i < list->items.size() && i < from + room; ++i) cards.push_back(list->items[i]);
+    for (std::size_t i = 0; i < cards.size(); ++i) cards[i].column = COLUMNS[i % std::size(COLUMNS)];
+    show(player, TITLE_MARKER_MENU + list->title, list->body, std::move(cards));
+}
+
+// ---- state ----
 char const* teamIcon(TeamEnum team) {
     switch (team) {
     case TeamEnum::Attacker: return ICON_ATTACKER;
@@ -61,11 +117,9 @@ char const* teamIcon(TeamEnum team) {
 
 std::string teamName(TeamEnum team) { return L::translate(std::string("team.") + toString(team)); }
 std::string modeName(GameModeEnum mode) { return L::translate(std::string("mode.") + toString(mode)); }
-std::string coloredTeam(TeamEnum team) { return cat(teamColor(team), teamName(team), FC::Reset); }
 
-// Second label line: "current" marker or a dim hint.
-std::string currentLine(bool current, std::string const& otherwise = "") {
-    return current ? cat(FC::Green, L::translate("menu.current")) : cat(FC::Gray, otherwise);
+std::string mapAuthor(GameMapType const& map) {
+    return map.author.empty() ? std::string() : L::translate("menu.map.author", map.author);
 }
 
 bool isAdmin(Player& player) { return player.getCommandPermissionLevel() >= CommandPermissionLevel::GameDirectors; }
@@ -80,263 +134,297 @@ std::optional<TeamEnum> shownTeam(Player& player) {
     return PhaseManager::inLobby() ? MemberManager::chosenTeam(player) : teamOf(player);
 }
 
-std::string shownTeamName(std::optional<TeamEnum> team) {
-    return team ? coloredTeam(*team) : cat(FC::White, L::translate("menu.team.unselected"));
-}
+struct TeamCounts {
+    std::size_t attackers, defenders, spectators, undecided;
 
-std::size_t countTeam(TeamEnum team) { return MemberManager::getPlayers({.team = team}).size(); }
+    [[nodiscard]] std::size_t of(TeamEnum team) const {
+        return team == TeamEnum::Attacker ? attackers : team == TeamEnum::Defender ? defenders : spectators;
+    }
+};
+
+TeamCounts countTeams() {
+    TeamCounts counts{};
+    for (auto* p : MemberManager::getPlayers()) {
+        auto team = MemberManager::getPlayerTeam(*p);
+        if (team == TeamEnum::Attacker) ++counts.attackers;
+        else if (team == TeamEnum::Defender) ++counts.defenders;
+        // in the lobby those who did not choose are listed as spectators
+        else if (PhaseManager::inLobby() && !MemberManager::chosenTeam(*p)) ++counts.undecided;
+        else ++counts.spectators;
+    }
+    return counts;
+}
 
 // Runs a room / bot handler after the permission check its command registration enforces. Failures are always
 // shown; success messages only when `showSuccess` (room handlers already announce themselves in chat).
-bool run(
-    Player&                                                    player,
-    CommandPermissionLevel                                     required,
-    std::function<std::optional<CommandResult>()> fn,
-    bool                                                       showSuccess = false
+void run(
+    Player&                                              player,
+    CommandPermissionLevel                               required,
+    std::function<std::optional<CommandResult>()> const& fn,
+    bool                                                 showSuccess = false
 ) {
     if (player.getCommandPermissionLevel() < required) {
         sendMessage(player, cat(FC::Red, L::translate("menu.no_permission")));
-        return false;
+        return;
     }
     auto result = fn();
-    if (!result) return true;
+    if (!result) return;
     if (!result->success) sendMessage(player, cat(FC::Red, result->message));
     else if (showSuccess && !result->message.empty()) sendMessage(player, result->message);
-    return result->success;
 }
 
-void reopen(PlayerId id, std::string const& tab) {
-    if (auto* p = findPlayer(id)) open(*p, tab);
+// A click that runs an admin action, then opens a page again (`then` may be empty: the menu stays closed).
+template <class Action>
+std::function<void(Player&)> adminClick(Action action, std::function<void(Player&)> then, bool showSuccess = false) {
+    return [=](Player& p) {
+        run(p, CommandPermissionLevel::GameDirectors, [&]() -> std::optional<CommandResult> { return action(p); }, showSuccess);
+        if (then) then(p);
+    };
 }
 
-// ---- sub-page: set one player's team ----
-void openPlayerTeamPage(Player& viewer, std::string const& targetName) {
-    auto* target  = findPlayerByName(targetName);
-    auto  current = target ? shownTeam(*target) : std::nullopt;
-
-    TabbedActionForm<Action> form;
-    form.title(L::translate("menu.player.title"));
-    form.tab(
-        "player",
-        targetName,
-        L::translate("menu.player.body", targetName, target ? shownTeamName(current) : std::string("-"))
-    );
+// The three teams and "auto". `choose` gets the name that RoomCommand's team handlers take.
+std::vector<Card> teamCards(
+    std::optional<TeamEnum>                          current,
+    std::optional<TeamCounts>                        counts,
+    std::function<void(Player&, std::string const&)> choose
+) {
+    std::vector<Card> cards;
     for (auto team : kAllTeams) {
-        form.button("player", {cat(teamColor(team), teamName(team), "\n", currentLine(current == team)), teamIcon(team), Action::select_team, std::string(toString(team))});
+        cards.push_back(
+            {teamName(team),
+             counts ? L::translate("menu.team.members", counts->of(team)) : std::string(),
+             teamIcon(team),
+             [choose, name = std::string(toString(team))](Player& p) { choose(p, name); },
+             current == team,
+             teamColor(team)}
+        );
     }
-    form.button("player", {cat(FC::White, L::translate("team.auto"), "\n", currentLine(target && !current, L::translate("menu.team.auto.sub"))), ICON_AUTO, Action::select_team, std::string(RoomCommand::AUTO_TEAM)});
-    form.button("player", {cat(FC::White, L::translate("menu.back")), ICON_BACK, Action::edit_player, std::nullopt});
+    cards.push_back(
+        {L::translate("team.auto"),
+         L::translate("menu.team.auto.sub"),
+         ICON_AUTO,
+         [choose](Player& p) { choose(p, RoomCommand::AUTO_TEAM); },
+         !current}
+    );
+    return cards;
+}
 
-    PlayerId viewerId = idOf(viewer);
-    form.show(viewer, "player", [viewerId, targetName](Player& p, TabbedActionFormResult<Action> const& r) {
-        if (r.canceled || !r.action) return;
-        if (*r.action == Action::select_team && r.value) {
-            run(p, CommandPermissionLevel::GameDirectors, [&]() -> std::optional<CommandResult> {
-                auto* t = findPlayerByName(targetName);
-                if (!t) return CommandResult{cat(FC::Red, L::translate("menu.player.gone", targetName)), false};
-                return RoomCommand::adminSelectTeam({t}, *r.value);
-            });
-        }
-        reopen(viewerId, "admin");
+Card backCard(std::function<void(Player&)> to) { return {L::translate("menu.back"), "", ICON_BACK, std::move(to)}; }
+
+// ---- the pages behind the admins' first one ----
+void openPlayers(Player& viewer);
+
+void openPlayerTeam(Player& viewer, std::string const& targetName) {
+    auto* target = findPlayerByName(targetName);
+    if (!target) {
+        sendMessage(viewer, cat(FC::Red, L::translate("menu.player.gone", targetName)));
+        openPlayers(viewer);
+        return;
+    }
+
+    auto choose = [targetName](Player& p, std::string const& team) {
+        run(p, CommandPermissionLevel::GameDirectors, [&]() -> std::optional<CommandResult> {
+            auto* t = findPlayerByName(targetName);
+            if (!t) return CommandResult::fail(L::translate("menu.player.gone", targetName));
+            return RoomCommand::adminSelectTeam({t}, team);
+        });
+        openPlayers(p);
+    };
+    auto list = std::make_shared<List>(
+        L::translate("menu.players"),
+        L::translate("menu.player.body", targetName),
+        std::vector{backCard(openPlayers)},
+        teamCards(shownTeam(*target), std::nullopt, choose)
+    );
+    showList(viewer, list);
+}
+
+void openPlayers(Player& viewer) {
+    auto players = MemberManager::getPlayers();
+    std::ranges::sort(players, {}, [](Player* p) { return nameOf(*p); }); // else every visit has another order
+
+    std::vector<Card> items;
+    for (auto* p : players) {
+        auto team = shownTeam(*p);
+        items.push_back(
+            {.name        = nameOf(*p),
+             .detail      = team ? teamName(*team) : L::translate("team.auto"),
+             .icon        = team ? teamIcon(*team) : ICON_AUTO,
+             .onClick     = [name = nameOf(*p)](Player& v) { openPlayerTeam(v, name); },
+             .detailColor = team ? teamColor(*team) : FC::Gray}
+        );
+    }
+    showList(
+        viewer,
+        std::make_shared<List>(
+            L::translate("menu.players"), L::translate("menu.players.body"), std::vector{backCard(open)}, std::move(items)
+        )
+    );
+}
+
+void openBots(Player& viewer) {
+    auto bots  = BotManager::list();
+    auto fixed = std::vector{backCard(open)};
+    for (auto team : {TeamEnum::Attacker, TeamEnum::Defender}) {
+        fixed.push_back(
+            {.name        = L::translate("menu.bots.add"),
+             .detail      = teamName(team),
+             .icon        = teamIcon(team),
+             .onClick     = adminClick([team](Player& p) { return BotCommand::addBots(team, 1, location(p)); }, openBots, true),
+             .detailColor = teamColor(team)}
+        );
+    }
+    if (!bots.empty()) {
+        fixed.push_back(
+            {L::translate("menu.bots.clear"),
+             L::translate("menu.bots.count", bots.size()),
+             ICON_CLEAR,
+             adminClick([](Player&) { return BotCommand::clearBots(); }, openBots, true),
+             false,
+             FC::Red}
+        );
+    }
+
+    std::vector<Card> items;
+    for (auto const& name : bots) {
+        auto* bot  = findPlayerByName(name);
+        auto  team = bot ? teamOf(*bot) : std::nullopt;
+        items.push_back(
+            {.name        = name,
+             .detail      = team ? teamName(*team) : std::string("?"),
+             .icon        = ICON_BOT,
+             .onClick     = adminClick([name](Player&) { return BotCommand::removeBot(name); }, openBots, true),
+             .detailColor = team ? teamColor(*team) : FC::Gray}
+        );
+    }
+    showList(
+        viewer,
+        std::make_shared<List>(L::translate("menu.bots"), L::translate("menu.bots.body"), std::move(fixed), std::move(items))
+    );
+}
+
+// The menu stays closed after a choice: the weapon is what the player wants to look at now.
+void openWeapons(Player& viewer) {
+    auto fixed = std::vector{backCard(open)};
+    fixed.push_back(
+        {L::translate("menu.weapons.clear"),
+         "",
+         ICON_CLEAR,
+         adminClick([](Player& p) { return DebugWeaponCommand::clear({&p}); }, nullptr, true),
+         false,
+         FC::Red}
+    );
+
+    std::vector<Card> items;
+    for (auto const& product : shopCatalog()) {
+        if (product.category == ShopCategoryId::Armor) continue;
+        bool gun = product.category != ShopCategoryId::Throwable;
+        items.push_back(
+            {product.name,
+             L::translate(gun ? roleKey(product.role) : "menu.weapons.give"),
+             product.iconPath,
+             adminClick([id = product.productId](Player& p) { return DebugWeaponCommand::give({&p}, id); }, nullptr, true)}
+        );
+    }
+    showList(
+        viewer,
+        std::make_shared<List>(
+            L::translate("menu.weapons"), L::translate("menu.weapons.body"), std::move(fixed), std::move(items)
+        )
+    );
+}
+
+// ---- first pages ----
+std::vector<Card> ownTeamCards(Player& player, TeamCounts const& counts) {
+    return teamCards(shownTeam(player), counts, [](Player& p, std::string const& team) {
+        run(p, CommandPermissionLevel::Any, [&] { return RoomCommand::selectTeam(&p, team); });
+        open(p);
     });
+}
+
+void openForPlayer(Player& player) {
+    auto        counts = countTeams();
+    std::string map;
+    if (int id = gameroom().gameMapId(); MapRegister::hasMap(id)) {
+        auto const& type = MapRegister::getMap(id);
+        map              = type.name;
+        if (!type.author.empty()) map += cat("\n", FC::Gray, mapAuthor(type));
+    }
+    auto info = L::translate(
+        "menu.info", map, modeName(gameroom().gameMode()), counts.attackers, counts.defenders, counts.spectators, counts.undecided
+    );
+    show(player, TITLE_MARKER_TEAM + L::translate("menu.title"), info, ownTeamCards(player, counts));
+}
+
+void openForAdmin(Player& player) {
+    auto counts = countTeams();
+    auto cards  = ownTeamCards(player, counts);
+
+    for (auto const& [id, map] : MapRegister::availableMaps()) {
+        cards.push_back(
+            {.name    = map.name,
+             .detail  = mapAuthor(map),
+             .icon    = ICON_MAP,
+             .onClick = adminClick([id](Player&) { return RoomCommand::settingMap(id); }, open),
+             .current = id == gameroom().gameMapId(),
+             .column  = MAP_COLUMN}
+        );
+    }
+    for (auto mode : kAllGameModes) {
+        cards.push_back(
+            {.name    = modeName(mode),
+             .icon    = mode == GameModeEnum::BombPlant ? ICON_BOMBPLANT : ICON_DEATHMATCH,
+             .onClick = adminClick([mode](Player&) { return RoomCommand::settingGamemode(toString(mode)); }, open),
+             .current = mode == gameroom().gameMode(),
+             .column  = MODE_COLUMN}
+        );
+    }
+
+    cards.push_back(
+        {.name      = L::translate("menu.force_start"),
+         .detail    = L::translate("menu.force_start.sub"),
+         .icon      = ICON_FORCE_START,
+         .onClick   = adminClick([](Player&) { return RoomCommand::forcestart(); }, nullptr),
+         .nameColor = FC::LightPurple,
+         .column    = ADMIN_COLUMN}
+    );
+    cards.push_back(
+        {.name    = L::translate("menu.players"),
+         .detail  = L::translate("menu.team.members", MemberManager::getPlayers().size()),
+         .icon    = ICON_PLAYERS,
+         .onClick = openPlayers,
+         .column  = ADMIN_COLUMN}
+    );
+    cards.push_back(
+        {.name    = L::translate("menu.bots"),
+         .detail  = L::translate("menu.bots.count", BotManager::list().size()),
+         .icon    = ICON_BOT,
+         .onClick = openBots,
+         .column  = ADMIN_COLUMN}
+    );
+    if (PhaseManager::inLobby()) {
+        cards.push_back(
+            {.name    = L::translate("menu.weapons"),
+             .detail  = L::translate("menu.weapons.sub"),
+             .icon    = ICON_DEATHMATCH,
+             .onClick = openWeapons,
+             .column  = ADMIN_COLUMN}
+        );
+    }
+
+    show(
+        player,
+        cat(TITLE_MARKER_MENU, TITLE_MARKER_HEADINGS, L::translate("menu.title")),
+        L::translate("menu.teams", counts.attackers, counts.defenders, counts.spectators, counts.undecided),
+        std::move(cards)
+    );
 }
 
 } // namespace
 
-void open(Player& player, std::string const& tabId) {
-    bool admin    = isAdmin(player);
-    auto myTeam   = shownTeam(player);
-    auto& room    = gameroom();
-    int   mapId   = room.gameMapId();
-    auto  mode    = room.gameMode();
-    auto  adminHint = admin ? std::string() : "\n" + cat(FC::Gray, L::translate("menu.admin_only"));
-
-    TabbedActionForm<Action> form;
-    form.title(L::translate("menu.title"));
-
-    std::size_t undecided = 0; // in the lobby they are listed as spectators
-    if (PhaseManager::inLobby()) {
-        for (auto* p : MemberManager::getPlayers()) {
-            undecided += !MemberManager::chosenTeam(*p) && MemberManager::getPlayerTeam(*p) == TeamEnum::Spectator;
-        }
-    }
-
-    // ---- team ----
-    form.tab(
-        "team",
-        L::translate("menu.tab.team"),
-        L::translate(
-            "menu.team.body",
-            shownTeamName(myTeam),
-            countTeam(TeamEnum::Attacker),
-            countTeam(TeamEnum::Defender),
-            countTeam(TeamEnum::Spectator) - undecided,
-            undecided
-        )
-    );
-    for (auto team : kAllTeams) {
-        auto members = std::to_string(countTeam(team) - (team == TeamEnum::Spectator ? undecided : 0));
-        form.button(
-            "team",
-            {cat(teamColor(team), teamName(team), "\n", currentLine(myTeam == team, L::translate("menu.team.members", members))),
-             teamIcon(team),
-             Action::select_team,
-             std::string(toString(team))}
-        );
-    }
-    form.button(
-        "team",
-        {cat(FC::White, L::translate("team.auto"), "\n", currentLine(!myTeam, L::translate("menu.team.auto.sub"))),
-         ICON_AUTO,
-         Action::select_team,
-         std::string(RoomCommand::AUTO_TEAM)}
-    );
-
-    // ---- map ----
-    std::string mapBody;
-    if (MapRegister::hasMap(mapId)) {
-        auto const& map = MapRegister::getMap(mapId);
-        mapBody         = L::translate("menu.map.body", map.name, map.description);
-    }
-    form.tab("map", L::translate("menu.tab.map"), mapBody + adminHint);
-    for (auto const& [id, map] : MapRegister::availableMaps()) {
-        form.button(
-            "map",
-            {cat(FC::White, map.name, "\n", currentLine(id == mapId, "#" + std::to_string(id))),
-             ICON_MAP,
-             Action::select_map,
-             std::to_string(id)}
-        );
-    }
-
-    // ---- mode ----
-    form.tab("mode", L::translate("menu.tab.mode"), L::translate("menu.mode.body", modeName(mode)) + adminHint);
-    for (auto m : kAllGameModes) {
-        form.button(
-            "mode",
-            {cat(FC::White, modeName(m), "\n", currentLine(m == mode)),
-             m == GameModeEnum::BombPlant ? ICON_BOMBPLANT : ICON_DEATHMATCH,
-             Action::select_mode,
-             std::string(toString(m))}
-        );
-    }
-
-    // ---- admin (only shown to operators) ----
-    if (admin) {
-        form.tab("admin", L::translate("menu.tab.admin"), L::translate("menu.admin.body"));
-        form.button(
-            "admin",
-            {cat(FC::LightPurple, L::translate("menu.admin.force_start"), "\n", FC::Gray, L::translate("menu.admin.force_start.sub")),
-             ICON_FORCE_START,
-             Action::force_start,
-             std::nullopt}
-        );
-        for (auto* p : MemberManager::getPlayers()) {
-            auto team = shownTeam(*p);
-            form.button(
-                "admin",
-                {cat(FC::White, nameOf(*p), "\n", team ? coloredTeam(*team) : cat(FC::Gray, L::translate("team.auto"))),
-                 team ? teamIcon(*team) : ICON_AUTO,
-                 Action::edit_player,
-                 nameOf(*p)}
-            );
-        }
-
-        // ---- bots ----
-        auto bots = BotManager::list();
-        form.tab("bot", L::translate("menu.tab.bot"), L::translate("menu.bot.body", bots.size()));
-        for (auto team : {TeamEnum::Attacker, TeamEnum::Defender}) {
-            form.button(
-                "bot",
-                {cat(FC::White, L::translate("menu.bot.add"), "\n", teamColor(team), teamName(team)),
-                 teamIcon(team),
-                 Action::add_bot,
-                 std::string(toString(team))}
-            );
-        }
-        if (!bots.empty()) {
-            form.button("bot", {cat(FC::Red, L::translate("menu.bot.clear"), "\n", FC::Gray, std::to_string(bots.size())), ICON_CLEAR, Action::clear_bots, std::nullopt});
-        }
-        for (auto const& name : bots) {
-            std::string sub = cat(FC::Gray, "?");
-            if (auto* b = findPlayerByName(name)) {
-                if (auto team = teamOf(*b)) sub = cat(teamColor(*team), teamName(*team));
-            }
-            form.button("bot", {cat(FC::White, name, "\n", sub), ICON_BOT, Action::remove_bot, name});
-        }
-
-        // ---- debug weapons ----
-        if (PhaseManager::inLobby()) {
-            form.tab("debug", L::translate("menu.tab.debug"), L::translate("menu.debug.body"));
-            for (auto const& product : shopCatalog()) {
-                if (product.category == ShopCategoryId::Armor) continue;
-                bool gun = product.category != ShopCategoryId::Throwable;
-                form.button(
-                    "debug",
-                    {cat(FC::White, product.name, "\n", FC::Gray, L::translate(gun ? roleKey(product.role) : "menu.debug.give")),
-                     product.iconPath,
-                     Action::give_weapon,
-                     product.productId}
-                );
-            }
-            form.button(
-                "debug",
-                {cat(FC::Red, L::translate("menu.debug.clear"), "\n", FC::Gray, L::translate("menu.debug.clear.sub")),
-                 ICON_CLEAR,
-                 Action::clear_weapons,
-                 std::nullopt}
-            );
-        }
-    }
-
-    form.show(player, tabId, [](Player& p, TabbedActionFormResult<Action> const& r) {
-        if (r.canceled || !r.action) return;
-        std::string value = r.value.value_or("");
-        PlayerId    id    = idOf(p);
-
-        switch (*r.action) {
-        case Action::select_team:
-            run(p, CommandPermissionLevel::Any, [&]() { return RoomCommand::selectTeam(&p, value); });
-            reopen(id, r.tabId);
-            break;
-        case Action::select_map:
-            run(p, CommandPermissionLevel::GameDirectors, [&]() { return RoomCommand::settingMap(std::atoi(value.c_str())); });
-            reopen(id, r.tabId);
-            break;
-        case Action::select_mode:
-            run(p, CommandPermissionLevel::GameDirectors, [&]() { return RoomCommand::settingGamemode(value); });
-            reopen(id, r.tabId);
-            break;
-        case Action::force_start:
-            // The round starts: close the menu.
-            run(p, CommandPermissionLevel::GameDirectors, [&]() { return RoomCommand::forcestart(); });
-            break;
-        case Action::edit_player: openPlayerTeamPage(p, value); break;
-        case Action::add_bot: {
-            auto team = parseTeam(value).value_or(TeamEnum::Attacker);
-            run(p, CommandPermissionLevel::GameDirectors, [&]() {
-                return BotCommand::addBots(team, 1, location(p));
-            }, true);
-            reopen(id, r.tabId);
-            break;
-        }
-        case Action::clear_bots:
-            run(p, CommandPermissionLevel::GameDirectors, [&]() { return BotCommand::clearBots(); }, true);
-            reopen(id, r.tabId);
-            break;
-        case Action::remove_bot:
-            run(p, CommandPermissionLevel::GameDirectors, [&]() { return BotCommand::removeBot(value); }, true);
-            reopen(id, r.tabId);
-            break;
-        // The menu stays closed: the weapon is what the player wants to look at now.
-        case Action::give_weapon:
-            run(p, CommandPermissionLevel::GameDirectors, [&]() { return DebugWeaponCommand::give({&p}, value); }, true);
-            break;
-        case Action::clear_weapons:
-            run(p, CommandPermissionLevel::GameDirectors, [&]() { return DebugWeaponCommand::clear({&p}); }, true);
-            break;
-        }
-    });
+void open(Player& player) {
+    if (isAdmin(player)) openForAdmin(player);
+    else openForPlayer(player);
 }
 
 } // namespace xbf::game::LobbyMenu
