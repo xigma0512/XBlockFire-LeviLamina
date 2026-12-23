@@ -262,6 +262,7 @@ Bedrock 不會把 R 鍵等任意按鍵傳給伺服器，所以改用丟棄鍵 Q�
 - **標記**：`KillFeed.cpp` 在文字最前面加上只由格式代碼組成、不會顯示的標記：每行一個「第幾行、淡出到第幾段」，與自己有關的行再加一個。資源包（`gen_rp.py` 的 `FEED_ROWS`）看到標記就顯示對應的背景與透明度。
 - **逐行透明**：JSON UI 沒辦法從文字中取出某一行，所以每一列都放整段文字，往上移到該行的位置，再用 `clips_children` 裁掉其他行。圖示比文字高，因此 `KillFeed.cpp` 在兩行之間多送一個空行，每列高 13 px（`FEED_ROW`），圖示才不會被裁掉或露出上下行的文字。
 - 同一個 tick 有多人陣亡時只送一次，避免客戶端反覆重建血條。
+- **投擲物的兩段音效**：按住使用鍵時播放 `xblockfire.grenade_pin`（行為包 `grenade.animation_controllers.json` 進入 `pull` 狀態時），放開後投擲物生成時播放 `xblockfire.throwing_*`（插件的 `GrenadeHandler`）。附近的玩家也聽得到。
 - **回合與比賽結果**：`xblockfire.round_win`／`round_lose`／`match_win`／`match_lose`，由 `gen_sounds.py` 合成。敗方聽到 `lose`，勝方與觀戰者聽到 `win`；決定比賽的那一回合只播放比賽結果。
 - **擊殺音效**：`xblockfire.kill` 與 `xblockfire.kill_headshot`，由 `gen_sounds.py` 合成，只播給擊殺者。
 - 圖示是資源包 `font/glyph_E2.png` 的自訂字元（U+E200 C4、U+E201 爆炸、U+E202 骷髏頭），由 `tools/rp/gen_glyphs.py` 繪製。
