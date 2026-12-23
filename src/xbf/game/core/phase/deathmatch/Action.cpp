@@ -13,6 +13,7 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 #include "xbf/game/ui/media/Sound.h"
@@ -32,18 +33,10 @@ constexpr const char* SUDDEN_DEATH_START_SOUND_ID = "mob.wither.spawn";
 DeathmatchActionPhase::~DeathmatchActionPhase() { cleanup(); }
 
 void DeathmatchActionPhase::on_entry() {
-    mPlayerLeaveSub = events::playerLeave().subscribe([this](Player& player) { cancelRespawn(xbf::idOf(player)); });
-    mThrowableRestockTaskId = scheduler().runInterval(
-        [] {
-            for (auto* player : MemberManager::getPlayers()) {
-                if (!xbf::isValid(player)) continue;
-                if (!prop::isAlive(*player).value_or(false)) continue;
-
-                DeathmatchLoadout::restockThrowables(*player);
-            }
-        },
-        DeathmatchConfig::THROWABLE_RESTOCK_INTERVAL
-    );
+    mPlayerLeaveSub = events::playerLeave().subscribe([this](Player& player) {
+        cancelRespawn(xbf::idOf(player));
+        mThrowableCooldowns.erase(xbf::idOf(player));
+    });
 
     for (auto* player : MemberManager::getPlayers()) {
         if (prop::isAlive(*player).value_or(false)) {
@@ -58,6 +51,7 @@ void DeathmatchActionPhase::on_entry() {
 void DeathmatchActionPhase::on_running() {
     if (!DeathmatchState::isSuddenDeath()) mCurrentTick--;
     respawnNewMembers();
+    restockThrowables();
     DeathmatchActionView::update();
     transitions();
 }
@@ -75,11 +69,7 @@ void DeathmatchActionPhase::cleanup() {
 
     for (auto const& [id, taskId] : mClearShopItemTasks) scheduler().clearRun(taskId);
     mClearShopItemTasks.clear();
-
-    if (mThrowableRestockTaskId != kNoTask) {
-        scheduler().clearRun(mThrowableRestockTaskId);
-        mThrowableRestockTaskId = kNoTask;
-    }
+    mThrowableCooldowns.clear();
 }
 
 void DeathmatchActionPhase::scheduleClearShopItem(PlayerId playerId) {
@@ -94,6 +84,29 @@ void DeathmatchActionPhase::scheduleClearShopItem(PlayerId playerId) {
         },
         DeathmatchConfig::SHOP_TIME
     );
+}
+
+void DeathmatchActionPhase::restockThrowables() {
+    auto now = scheduler().currentTick();
+    for (auto* player : MemberManager::getPlayers()) {
+        PlayerId id = xbf::idOf(*player);
+        if (!prop::isAlive(*player).value_or(false)) {
+            mThrowableCooldowns.erase(id); // the next life starts with one of each
+            continue;
+        }
+
+        auto& cooldowns = mThrowableCooldowns[id];
+        for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable)) {
+            if (DeathmatchLoadout::hasThrowable(*player, *product)) {
+                cooldowns.erase(product->slot);
+                continue;
+            }
+            auto [cooldown, thrown] = cooldowns.try_emplace(product->slot, now + DeathmatchConfig::THROWABLE_COOLDOWN);
+            if (thrown || now < cooldown->second) continue;
+            DeathmatchLoadout::giveThrowable(*player, *product);
+            cooldowns.erase(cooldown);
+        }
+    }
 }
 
 void DeathmatchActionPhase::respawnNewMembers() {

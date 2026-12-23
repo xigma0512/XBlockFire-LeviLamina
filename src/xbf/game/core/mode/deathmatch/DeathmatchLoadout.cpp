@@ -19,16 +19,8 @@ void clearObjectiveItems(Player& player) {
     }
 }
 
-// One of each throwable, where the slot does not hold exactly that. Returns whether anything changed.
-bool restock(xbf::Hotbar& items) {
-    bool changed = false;
-    for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable)) {
-        auto& item = items[product->slot];
-        if (typeOf(item) == product->itemStackTypeId && amountOf(item) == 1) continue;
-        item    = makeItem(ItemSpec{.type = product->itemStackTypeId, .lockMode = ItemLockMode::LockInSlot});
-        changed = true;
-    }
-    return changed;
+ItemStack throwableItem(ShopProduct const& product) {
+    return makeItem(ItemSpec{.type = product.itemStackTypeId, .lockMode = ItemLockMode::LockInSlot});
 }
 
 } // namespace
@@ -41,15 +33,30 @@ void apply(Player& player) {
     auto hotbar     = HotbarManager::getPlayerHotbar(player);
     hotbar.items[2] = makeItem(ItemSpec{.type = DeathmatchConfig::MELEE_ITEM_ID, .lockMode = ItemLockMode::LockInSlot});
     hotbar.items[8] = makeItem(ItemSpec{.type = SHOP_ITEM_ID, .lockMode = ItemLockMode::LockInSlot});
-    restock(hotbar.items);
+    for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable)) {
+        hotbar.items[product->slot] = throwableItem(*product);
+    }
     HotbarManager::sendHotbar(player, hotbar);
 
     TeamArmor::equip(player);
 }
 
-void restockThrowables(Player& player) {
+bool hasThrowable(Player& player, ShopProduct const& product) {
+    return typeOf(xbf::getSlot(player, product.slot)) == product.itemStackTypeId;
+}
+
+void giveThrowable(Player& player, ShopProduct const& product) {
+    auto hotbar                = HotbarManager::getPlayerHotbar(player);
+    hotbar.items[product.slot] = throwableItem(product);
+    HotbarManager::sendHotbar(player, hotbar);
+}
+
+void returnThrowables(Player& player, IHotbar const& before) {
     auto hotbar = HotbarManager::getPlayerHotbar(player);
-    if (restock(hotbar.items)) HotbarManager::sendHotbar(player, hotbar);
+    for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable)) {
+        hotbar.items[product->slot] = before.items[product->slot];
+    }
+    HotbarManager::sendHotbar(player, hotbar);
 }
 
 void clearShopItem(Player& player) {

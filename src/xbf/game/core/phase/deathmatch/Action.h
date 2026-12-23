@@ -8,6 +8,7 @@
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
 #include "xbf/game/player/TeamEnum.h"
 
+#include <cstdint>
 #include <map>
 
 namespace xbf::game {
@@ -41,6 +42,8 @@ private:
     // Players who got into a team after the start.
     void respawnNewMembers();
     void scheduleClearShopItem(PlayerId playerId);
+    // Hands out a thrown grenade again, THROWABLE_COOLDOWN after it left its slot.
+    void restockThrowables();
     void transitions();
     void finish(TeamEnum winner);
 
@@ -49,8 +52,9 @@ private:
     std::map<PlayerId, RespawnTask> mRespawnTasks;
     // Every pending "remove the shop feather" timeout.
     std::map<PlayerId, TaskId> mClearShopItemTasks;
-    TaskId                     mThrowableRestockTaskId = kNoTask;
-    SubscriptionId             mPlayerLeaveSub         = 0;
+    // Hotbar slot of every thrown throwable -> tick it comes back.
+    std::map<PlayerId, std::map<int, std::uint64_t>> mThrowableCooldowns;
+    SubscriptionId                                   mPlayerLeaveSub = 0;
 };
 
 } // namespace xbf::game

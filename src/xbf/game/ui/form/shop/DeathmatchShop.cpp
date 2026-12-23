@@ -5,6 +5,7 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchLoadout.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/ui/form/shop/ShopForm.h"
+#include "xbf/game/ui/hotbar/Hotbar.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
 
@@ -15,10 +16,13 @@ namespace xbf::game::DeathmatchShop {
 namespace {
 
 LoadoutError handleProduct(Player& player, ShopProduct const& product) {
-    auto err = product.category == ShopCategoryId::Primary ? LoadoutManager::setPrimaryFree(player, product.productId)
-                                                           : LoadoutManager::setSecondaryFree(player, product.productId);
-    // The new hotbar has no throwables: they are not part of the loadout here.
-    if (!err && prop::isAlive(player).value_or(false)) DeathmatchLoadout::restockThrowables(player);
+    auto before = HotbarManager::getPlayerHotbar(player);
+    auto err    = product.category == ShopCategoryId::Primary
+                    ? LoadoutManager::setPrimaryFree(player, product.productId)
+                    : LoadoutManager::setSecondaryFree(player, product.productId);
+    // The new hotbar has no throwables: they are not part of the loadout here. Thrown ones stay away until their
+    // cooldown ends.
+    if (!err && prop::isAlive(player).value_or(false)) DeathmatchLoadout::returnThrowables(player, before);
     return err;
 }
 
