@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/Stopped.h"
 #include "xbf/game/player/MemberManager.h"
@@ -21,6 +22,8 @@
 #include "mc/server/commands/CommandSelector.h"
 #include "mc/server/commands/CommandFlag.h"
 #include "mc/world/actor/player/Player.h"
+
+#include <map>
 
 namespace xbf::game::RoomCommand {
 
@@ -62,39 +65,80 @@ CommandResult forcestop() {
 }
 
 namespace {
+std::string teamName(TeamEnum team) { return L::translate(cat("team.", toString(team))); }
+
+// When a choice of team counts.
+enum class TeamChange { Now, NextLife, Stays, NextMatch };
+
+std::string changeKey(TeamChange change) {
+    switch (change) {
+    case TeamChange::Now: return "now";
+    case TeamChange::NextLife: return gameroom().gameMode() == GameModeEnum::BombPlant ? "next_round" : "next_respawn";
+    case TeamChange::Stays: return "stays";
+    case TeamChange::NextMatch: return "next_match";
+    }
+    return "now";
+}
+
 // Changing sides during a match would show a player both teams' positions: the choice then counts from the next match.
-// Admins, and players who are not in a team yet (joined late), can still change it at once.
-void applyTeam(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
+// Players who have not been in a team yet (watched from the start, joined late) can still get into one, and admins can
+// move everybody: whoever is fighting changes sides with the next life, and stops at once to watch.
+TeamChange applyTeam(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
     if (team) MemberManager::chooseTeam(player, *team);
     else MemberManager::clearChosenTeam(player);
 
     bool inLobby = PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); // not once the teams are drawn
-    bool canJoin = team && (byAdmin || MemberManager::getPlayerTeam(player) == TeamEnum::Spectator);
+    bool over    = PhaseManager::getPhase().phaseId().ends_with(".gameover");
+    bool canJoin = team && !over && (byAdmin || !MemberManager::hasPlayed(player));
     if (!inLobby && !canJoin) {
         sendMessage(player, cat(FC::Yellow, L::translate("command.team_next_match")));
-        return;
+        return TeamChange::NextMatch;
+    }
+
+    if (!inLobby && MemberManager::isFighting(player)) {
+        if (*team == TeamEnum::Spectator) {
+            PhaseHelpers::withdraw(player);
+        } else {
+            bool stays  = *team == MemberManager::getPlayerTeam(player);
+            auto change = stays ? TeamChange::Stays : TeamChange::NextLife;
+            MemberManager::setPendingTeam(player, stays ? std::nullopt : team);
+            sendMessage(player, cat(FC::Yellow, L::translate("command.moved." + changeKey(change), teamName(*team))));
+            return change;
+        }
     }
     MemberManager::setPlayerTeam(player, team.value_or(TeamEnum::Spectator));
-    if (team) HudDriver::chat(cat(FC::Yellow, L::translate("command.join_team", nameOf(player), toString(*team))));
+    if (team) HudDriver::chat(cat(FC::Yellow, L::translate("command.join_team", nameOf(player), teamName(*team))));
+    return TeamChange::Now;
 }
 } // namespace
 
 std::optional<CommandResult> selectTeam(Player* executor, std::string const& team) {
-    if (!executor) return CommandResult::fail("請用玩家身分執行指令");
+    if (!executor) return CommandResult::fail(L::translate("command.players_only"));
 
     auto parsed = parseTeam(team);
-    if (!parsed && team != AUTO_TEAM) return CommandResult::fail("未知的隊伍名稱");
+    if (!parsed && team != AUTO_TEAM) return CommandResult::fail(L::translate("command.unknown_team"));
 
     applyTeam(*executor, parsed, false);
     return std::nullopt;
 }
 
-std::optional<CommandResult> adminSelectTeam(std::vector<Player*> const& players, std::string const& team) {
+CommandResult adminSelectTeam(std::vector<Player*> const& players, std::string const& team) {
     auto parsed = parseTeam(team);
-    if (!parsed && team != AUTO_TEAM) return CommandResult::fail("未知的隊伍名稱");
+    if (!parsed && team != AUTO_TEAM) return CommandResult::fail(L::translate("command.unknown_team"));
+    if (players.empty()) return CommandResult::fail(L::translate("command.no_player"));
 
-    for (auto* p : players) applyTeam(*p, parsed, true);
-    return std::nullopt;
+    std::map<TeamChange, std::string> names;
+    for (auto* p : players) {
+        auto& list  = names[applyTeam(*p, parsed, true)];
+        list       += (list.empty() ? "" : ", ") + nameOf(*p);
+    }
+
+    std::string text;
+    for (auto const& [change, list] : names) {
+        text += cat(text.empty() ? "" : "\n", FC::Yellow);
+        text += L::translate("command.admin_team." + changeKey(change), list, parsed ? teamName(*parsed) : L::translate("team.auto"));
+    }
+    return CommandResult::ok(text);
 }
 
 } // namespace xbf::game::RoomCommand

@@ -9,7 +9,6 @@
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/c4/C4Manager.h"
-#include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/phase/bombplant/Idle.h"
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
 #include "xbf/game/ui/form/shop/BombPlantShop.h"
@@ -23,10 +22,7 @@ std::unique_ptr<IPhaseHandler> BombPlantMode::createIdlePhase() { return std::ma
 std::unique_ptr<IPhaseHandler> BombPlantMode::createForceStartPhase() { return std::make_unique<PreRoundStartPhase>(); }
 
 void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/) {
-    // dropC4 (before the inventory is cleared)
-    if (xbf::findItem(deadPlayer, "xblockfire:c4")) {
-        C4Manager::updateState(std::make_unique<C4DroppedState>(xbf::location(deadPlayer)));
-    }
+    C4Manager::dropFrom(deadPlayer); // before the inventory is cleared
     DroppedWeapons::dropOnDeath(deadPlayer);
     xbf::clearInventory(deadPlayer);
     xbf::setGameMode(deadPlayer, xbf::GameMode::Spectator);

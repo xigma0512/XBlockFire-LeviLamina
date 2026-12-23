@@ -45,10 +45,16 @@ void playResultSound(TeamEnum winner, bool matchOver);
 // Bomb plant: every defender carries a defuse kit in slot 3.
 void giveDefusers();
 
+// Takes everything a player had in the fight: items, team armor, the rights and limits of the phase. No longer "alive".
+void disarm(Player& player);
 // Watches the match from the current map.
 void spectate(Player& player);
+// An admin takes a fighting player out of the match, which is not a death. The C4 stays where the player stood.
+void withdraw(Player& player);
 
-// Back at the lobby spawn; not "alive", so nobody can be hit there.
+// Adventure mode with the lobby items; not "alive", so nobody can be hit there.
+void resetForLobby(Player& player);
+// The same, back at the lobby spawn.
 void returnToLobby(Player& player);
 // After a match.
 void returnPlayersToLobby();

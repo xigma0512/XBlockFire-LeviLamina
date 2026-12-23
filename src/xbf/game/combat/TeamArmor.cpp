@@ -33,4 +33,8 @@ void equip(Player& player) {
     }
 }
 
+void remove(Player& player) {
+    for (auto slot : {ArmorSlot::Head, ArmorSlot::Chest, ArmorSlot::Legs, ArmorSlot::Feet}) setArmor(player, slot, ItemStack{});
+}
+
 } // namespace xbf::game::TeamArmor

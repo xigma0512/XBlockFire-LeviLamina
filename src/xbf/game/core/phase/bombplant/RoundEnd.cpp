@@ -38,12 +38,10 @@ void announceSides(const char* titleKey) {
 }
 
 void switchSide(const char* titleKey) {
+    MemberManager::switchSides();
     for (auto* player : MemberManager::getPlayers()) {
-        auto playerTeam = MemberManager::getPlayerTeam(*player);
-        if (playerTeam == TeamEnum::Spectator) continue;
-        MemberManager::setPlayerTeam(*player, playerTeam == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker);
-        // not alive: PreRoundStart then gives the starting equipment of the new side
-        prop::setAlive(*player, false);
+        // clear players inventory
+        if (MemberManager::getPlayerTeam(*player) != TeamEnum::Spectator) prop::setAlive(*player, false);
     }
 
     double attacker_score = variableNumber("attacker_score", 0);

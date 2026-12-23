@@ -227,7 +227,7 @@ void openPlayerTeam(Player& viewer, std::string const& targetName) {
             auto* t = findPlayerByName(targetName);
             if (!t) return CommandResult::fail(L::translate("menu.player.gone", targetName));
             return RoomCommand::adminSelectTeam({t}, team);
-        });
+        }, true);
         openPlayers(p);
     };
     auto list = std::make_shared<List>(

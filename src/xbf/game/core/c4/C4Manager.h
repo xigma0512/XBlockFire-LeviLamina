@@ -20,6 +20,8 @@ void shutdown();
 
 void updateState(std::unique_ptr<IC4StateHandler> newState);
 IC4StateHandler& getHandler();
+// The carrier leaves the fight: the C4 stays where they stand. Nothing when the player does not carry it.
+void dropFrom(Player& player);
 // The dropped or planted C4; nullptr while it is carried.
 Actor* entity();
 

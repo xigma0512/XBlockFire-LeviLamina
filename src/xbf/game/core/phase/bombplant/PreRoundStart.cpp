@@ -121,6 +121,8 @@ void PreRoundStartPhase::on_entry() {
     MatchStats::startRound();
     PhaseHelpers::clearBattlefield();
     resetC4ToIdle();
+    // After the sides were switched: an admin names the team of the new round. Not "alive" = starts with a new inventory.
+    for (auto* player : MemberManager::applyPendingTeams()) prop::setAlive(*player, false);
     teleportPlayers();
     resetPlayerInventory();
     initializePlayers();

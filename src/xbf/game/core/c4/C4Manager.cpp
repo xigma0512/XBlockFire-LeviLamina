@@ -115,6 +115,12 @@ void updateState(std::unique_ptr<IC4StateHandler> newState) {
     startRunning();
 }
 
+void dropFrom(Player& player) {
+    if (!findItem(player, C4_ITEM_ID)) return;
+    clearItemType(player, C4_ITEM_ID);
+    updateState(std::make_unique<C4DroppedState>(location(player)));
+}
+
 IC4StateHandler& getHandler() {
     if (!gHandler) init();
     return *gHandler;

@@ -111,7 +111,10 @@ void DeathmatchActionPhase::restockThrowables() {
 
 void DeathmatchActionPhase::respawnNewMembers() {
     for (auto* player : MemberManager::getPlayers()) {
-        if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) continue;
+        if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) {
+            cancelRespawn(xbf::idOf(*player)); // moved here by an admin while waiting
+            continue;
+        }
         if (!prop::isAlive(*player).value_or(false)) queueRespawn(*player); // does nothing when already queued
     }
 }
@@ -179,6 +182,7 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     if (!MemberManager::includePlayer(*player)) return;
     if (prop::isAlive(*player).value_or(false)) return;
 
+    MemberManager::applyPendingTeam(*player);
     auto team = MemberManager::getPlayerTeam(*player);
     if (team != TeamEnum::Attacker && team != TeamEnum::Defender) return;
 

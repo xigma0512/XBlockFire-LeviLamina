@@ -1,11 +1,15 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 
 #include "xbf/api/Actors.h"
+#include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
+#include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/player/MemberManager.h"
@@ -88,6 +92,14 @@ void clearBattlefield() {
     AreaEffectSystem::clearAll();
 }
 
+void disarm(Player& player) {
+    xbf::clearInventory(player);
+    TeamArmor::remove(player);
+    xbf::setInputPermission(player, "lateral_movement", true); // off in the freeze time
+    prop::setAlive(player, false);
+    prop::setNative(player, prop::kCanUseItem, false);
+}
+
 void spectate(Player& player) {
     auto const& spawns = MapRegister::getMap(gameroom().gameMapId()).positions.spawns.Spectator;
     if (!spawns.empty()) xbf::teleport(player, spawns.front().toVec3());
@@ -95,13 +107,23 @@ void spectate(Player& player) {
     prop::setAlive(player, false);
 }
 
-void returnToLobby(Player& player) {
+void withdraw(Player& player) {
+    C4Manager::dropFrom(player);
+    disarm(player);
+    LoadoutManager::initialize(player);
+    xbf::closeAllForms(player);
+    spectate(player);
+}
+
+void resetForLobby(Player& player) {
     xbf::setGameMode(player, xbf::GameMode::Adventure);
-    xbf::teleport(player, xbf::defaultSpawnLocation());
-    xbf::setInputPermission(player, "lateral_movement", true); // the match may have ended in the freeze time
+    disarm(player);
     setupLobbyPlayer(player);
-    prop::setAlive(player, false);
-    prop::setNative(player, prop::kCanUseItem, false);
+}
+
+void returnToLobby(Player& player) {
+    resetForLobby(player);
+    xbf::teleport(player, xbf::defaultSpawnLocation());
 }
 
 void returnPlayersToLobby() {

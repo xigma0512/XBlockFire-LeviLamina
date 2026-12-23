@@ -22,10 +22,6 @@ namespace MemberManager {
 void init();
 void shutdown();
 
-void joinRoom(Player& player);
-// The leaver is already gone: only id and name are available (runs one tick after playerLeave).
-void leaveRoom(PlayerId id, std::string const& playerName);
-
 bool includePlayer(Player const& player);
 
 // A living member of one of the two teams.
@@ -34,10 +30,25 @@ bool isFighting(Player const& player);
 // All online players filtered by team / alive state. Pointers are valid for the current tick only.
 std::vector<Player*> getPlayers(PlayerOptions const& options = {});
 
-// The team in the running match. In the lobby it is the chosen team.
+// ---- the teams of the running match, from assignTeams() to restoreChosenTeams(). Whoever has been in one of the two
+// teams keeps the record also while away: a reconnect brings the player back into the same team. ----
+
+// At once; drops a pending move. In the lobby it is the chosen team.
 void     setPlayerTeam(Player const& player, TeamEnum team);
 // Lazily registers unknown players as Spectator.
 TeamEnum getPlayerTeam(Player const& player);
+// Has been in one of the two teams of this match, so knows where that team is: may no longer choose a side for it.
+bool hasPlayed(Player const& player);
+
+// A fighting player goes on for now and changes to `team` with the next life (nullopt: stays after all).
+void setPendingTeam(Player const& player, std::optional<TeamEnum> team);
+// The next life begins: carries out the pending move, if any. True = the team was set.
+bool applyPendingTeam(Player const& player);
+// The same for everybody, also those who are away. Returns the online players who were moved.
+std::vector<Player*> applyPendingTeams();
+
+// Attackers become defenders and the other way round, also those who are away. Pending moves name the team after it.
+void switchSides();
 
 // ---- the team a player (or an admin, for them) chose. It outlives the match, where the sides are switched. ----
 // Does not touch the current team.
