@@ -50,8 +50,8 @@ int applyArmorReduction(Player& player, int damage) {
     double reduction = 0;
     switch (getLoadout(player).armorTier) {
     case ArmorTier::None: break;
-    case ArmorTier::Light: reduction = 0.3; break;
-    case ArmorTier::Heavy: reduction = 0.45; break;
+    case ArmorTier::Light: reduction = 0.2; break;
+    case ArmorTier::Heavy: reduction = 0.35; break;
     }
     return (int)std::ceil(damage * (1 - reduction));
 }
