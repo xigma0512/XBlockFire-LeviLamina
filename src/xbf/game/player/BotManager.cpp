@@ -5,7 +5,6 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/command/handlers/Rooms.h"
 #include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Lifetime.h"
 
 #include "ll/api/io/Logger.h"
@@ -102,18 +101,9 @@ bool remove(std::string const& name) {
     return true;
 }
 
-int removeAll(std::optional<TeamEnum> team) {
-    std::vector<std::string> names;
-    for (auto const& [name, id] : gBots) {
-        if (team) {
-            auto* player = findPlayer(id);
-            if (!player || !MemberManager::includePlayer(*player) || MemberManager::getPlayerTeam(*player) != *team)
-                continue;
-        }
-        names.push_back(name);
-    }
+int removeAll() {
     int removed = 0;
-    for (auto const& name : names)
+    for (auto const& name : list()) // a copy: remove() changes gBots
         if (remove(name)) ++removed;
     return removed;
 }

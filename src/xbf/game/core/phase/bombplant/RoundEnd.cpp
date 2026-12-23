@@ -42,7 +42,7 @@ void switchSide(const char* titleKey) {
         auto playerTeam = MemberManager::getPlayerTeam(*player);
         if (playerTeam == TeamEnum::Spectator) continue;
         MemberManager::setPlayerTeam(*player, playerTeam == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker);
-        // clear players inventory
+        // not alive: PreRoundStart then gives the starting equipment of the new side
         prop::setAlive(*player, false);
     }
 

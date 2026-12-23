@@ -24,8 +24,8 @@ std::optional<std::string> add(TeamEnum team, std::optional<Vec3> const& pos = s
 // Removes the bot named `name`. Returns false if no such bot exists.
 bool remove(std::string const& name);
 
-// Removes every bot (optionally only those in `team`). Returns the number removed.
-int removeAll(std::optional<TeamEnum> team = std::nullopt);
+// Removes every bot. Returns the number removed.
+int removeAll();
 
 // Names of the live bots, in spawn order.
 std::vector<std::string> list();

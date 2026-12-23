@@ -2,7 +2,7 @@
 
 namespace xbf::game::WorldSetup {
 
-// Hides HUD elements, forces first-person camera and shows the settings hint on join.
+// Hides HUD elements and forces the first-person camera on join.
 void init();
 void shutdown();
 
