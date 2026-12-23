@@ -28,15 +28,16 @@ MENU, TEAM = SHOP + "§1§r", SHOP + "§2§r"
 HEADINGS = "§3§r"  # follows MENU: show the column headings
 
 # Must fit the smallest usual GUI space (about 450 x 240 at the default GUI scale).
-CARD_H, GAP, HEADER_H, TOP_H, PAD, COL_W, COL_GAP = 26, 2, 13, 26, 6, 106, 4
+CARD_H, GAP, HEADER_H, TOP_H, PAD, COL_GAP = 26, 2, 13, 26, 6, 4
+COL_W = {"full": 84, "guns": 106}
 ICON = 22
 MAX_ROWS, MAX_HEADERS = 6, 2  # of one column
 HEIGHT = TOP_H + MAX_HEADERS * HEADER_H + MAX_ROWS * (CARD_H + GAP) + PAD
 WHITE = "textures/ui/white_background"
-GROUPS = "SPCFTA"  # ShopForm.cpp groupLetter
+GROUPS = "SPCFTA"  # ShopForm.cpp groupLetter; cards of each: 5 4 3 2 5 2 (ShopCatalog.cpp, one per piece of a throwable)
 PRIMARIES = [[("P", "主武器 · 均衡"), ("F", "主武器 · 遠距離")], [("C", "主武器 · 近距離")]]
 LAYOUTS = {  # columns of (group letter, heading)
-    "full": [[("S", "副武器")], *PRIMARIES, [("T", "投擲物"), ("A", "護甲")]],
+    "full": [[("S", "副武器")], *PRIMARIES, [("T", "投擲物")], [("A", "護甲")]],
     "guns": [[("S", "副武器")], *PRIMARIES],
 }
 # LobbyMenu.cpp: the letter is the column. MENU_ROWS is its CARD_ROWS.
@@ -64,7 +65,10 @@ def view(source, target="#visible"):
 
 
 def card(cat):
-    col_w = MENU_W.get(cat, COL_W)
+    # a card of the shop is in both layouts, whose columns differ. In the narrow one the text has 53 px and
+    # would wrap to a third line, for which there is no room: the longest is 重型護甲(35) with 48 (smooth font: a Chinese
+    # character takes about 9 px, a digit 5).
+    label_w = MENU_W[cat] - ICON - 9 if cat in MENU_W else f"100% - {ICON + 9}px"
     is_state = lambda s: [text_binding(), view(f"(('%.4s' * #form_button_text) = 'xs{cat}{s}')")]
     label = "#form_button_text"
     for s in STATE:
@@ -89,7 +93,7 @@ def card(cat):
                      offset=[2, 0], bindings=is_state("X"))},
         {"label": {
             "type": "label", "text": "#card_text", "color": [1, 1, 1], "layer": 5, "font_type": "smooth",
-            "text_alignment": "left", "line_padding": 0, "size": [col_w - ICON - 9, "default"], "offset": [ICON + 8, 0],
+            "text_alignment": "left", "line_padding": 0, "size": [label_w, "default"], "offset": [ICON + 8, 0],
             "anchor_from": "left_middle", "anchor_to": "left_middle",
             "bindings": [text_binding(), view(label, "#card_text")]}},
         {"hit@common.button": {
@@ -125,7 +129,7 @@ def heading(text, **extra):
         "offset": [1, -1], "anchor_from": "left_middle", "anchor_to": "left_middle"}}]}
 
 
-def column(x, groups, width=COL_W, **extra):
+def column(x, groups, width, **extra):
     controls = []
     for cat, title in groups:
         controls += [{f"heading_{cat}": heading(title, **extra)}, {f"group_{cat}@server_form.xbf_shop_group_{cat}": {}}]
@@ -135,7 +139,7 @@ def column(x, groups, width=COL_W, **extra):
 
 def width(layout):
     n = len(LAYOUTS[layout])
-    return 2 * PAD + n * COL_W + (n - 1) * COL_GAP
+    return 2 * PAD + n * COL_W[layout] + (n - 1) * COL_GAP
 
 
 def panel(layout):
@@ -158,7 +162,7 @@ def panel(layout):
                 "text_alignment": "right", "offset": [-26, 7], "anchor_from": "top_right", "anchor_to": "top_right",
                 "bindings": [{"binding_name": "#form_text"}, view("#form_text", "#shop_points")]}},
             {"close@common.close_button": {"$close_button_offset": [0, 1], "layer": 10}},
-            *[{f"column_{i}": column(PAD + i * (COL_W + COL_GAP), groups)} for i, groups in enumerate(LAYOUTS[layout])],
+            *[{f"column_{i}": column(PAD + i * (COL_W[layout] + COL_GAP), groups, COL_W[layout])} for i, groups in enumerate(LAYOUTS[layout])],
         ],
     }
 

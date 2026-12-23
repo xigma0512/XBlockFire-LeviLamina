@@ -54,7 +54,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
 
         {"shop.title", "商店"},
         {"shop.points", "§7剩餘點數 §e%1§7 / %2"},
-        {"shop.card.refund", "%1 · 再點退還"},
+        {"shop.card.refund", "%1 · 退還"},
         {"shop.card.throwables_full", "最多帶 %1 個"},
         {"shop.card.default", "預設手槍"},
         {"shop.card.selected", "使用中"},

@@ -227,7 +227,7 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            106,
+            84,
             "100%c"
           ],
           "layer": 2,
@@ -279,14 +279,14 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            106,
+            84,
             "100%c"
           ],
           "layer": 2,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            116,
+            94,
             26
           ],
           "controls": [
@@ -364,14 +364,14 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            106,
+            84,
             "100%c"
           ],
           "layer": 2,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            226,
+            182,
             26
           ],
           "controls": [
@@ -416,14 +416,14 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            106,
+            84,
             "100%c"
           ],
           "layer": 2,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            336,
+            270,
             26
           ],
           "controls": [
@@ -459,7 +459,26 @@
             },
             {
               "group_T@server_form.xbf_shop_group_T": {}
-            },
+            }
+          ]
+        }
+      },
+      {
+        "column_4": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [
+            84,
+            "100%c"
+          ],
+          "layer": 2,
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            358,
+            26
+          ],
+          "controls": [
             {
               "heading_A": {
                 "type": "panel",
@@ -2228,7 +2247,7 @@
                 "text_alignment": "left",
                 "line_padding": 0,
                 "size": [
-                  75,
+                  "100% - 31px",
                   "default"
                 ],
                 "offset": [
@@ -2640,7 +2659,7 @@
                 "text_alignment": "left",
                 "line_padding": 0,
                 "size": [
-                  75,
+                  "100% - 31px",
                   "default"
                 ],
                 "offset": [
@@ -3052,7 +3071,7 @@
                 "text_alignment": "left",
                 "line_padding": 0,
                 "size": [
-                  75,
+                  "100% - 31px",
                   "default"
                 ],
                 "offset": [
@@ -3464,7 +3483,7 @@
                 "text_alignment": "left",
                 "line_padding": 0,
                 "size": [
-                  75,
+                  "100% - 31px",
                   "default"
                 ],
                 "offset": [
@@ -3876,7 +3895,7 @@
                 "text_alignment": "left",
                 "line_padding": 0,
                 "size": [
-                  75,
+                  "100% - 31px",
                   "default"
                 ],
                 "offset": [
@@ -4288,7 +4307,7 @@
                 "text_alignment": "left",
                 "line_padding": 0,
                 "size": [
-                  75,
+                  "100% - 31px",
                   "default"
                 ],
                 "offset": [

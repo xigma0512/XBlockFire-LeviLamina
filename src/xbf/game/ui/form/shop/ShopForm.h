@@ -24,7 +24,7 @@ struct ShopCard {
 };
 
 enum class ShopLayout {
-    Full,    // secondary + armor | balanced + far primaries | near primaries | throwables
+    Full,    // secondary | balanced + far primaries | near primaries | throwables | armor
     GunsOnly // secondary | balanced + far primaries | near primaries
 };
 
