@@ -70,7 +70,7 @@
                 "player:predict_gun": {
                     "client_sync": true,
                     "type": "enum",
-                    "values": ["none", "glock17", "deagle", "ak47", "m4a4", "awp", "p90", "sg200", "ump45", "skorpion", "m249"],
+                    "values": ["none", "ak47", "m4a4", "p90", "sg200", "ump45", "skorpion", "m249"],
                     "default": "none"
                 }
             }
