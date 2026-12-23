@@ -28,7 +28,7 @@ M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與�
 ```
 <資料夾>/snake/      槍聲與換彈      <資料夾>/kenney/  金屬與按鍵聲
 <資料夾>/firearms/   爆炸的衝擊聲    <資料夾>/voice/   語音
-<資料夾>/sse/        機械、爆炸、氣體
+<資料夾>/sse/        機械、爆炸、氣體      <資料夾>/rpg/     衣料、金屬扣
 ```
 
 ### `snake/`：所有槍的開槍、換彈、掏槍與空槍聲
@@ -58,7 +58,7 @@ M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與�
 
 檔名是錄音編號加 `.wav`：破片手雷使用 `O_21P`（Benelli Nova），C4 爆炸使用 `N_30P`（Mossberg），閃光彈使用 `D_32P`（AR-15）。
 
-### `sse/`：爆炸、煙霧、拆除 C4、投擲物拉環
+### `sse/`：爆炸、煙霧、拆除 C4
 
 - 名稱：SSE Library（電影音效錄音帶的數位化，錄音來自 Sunset Editorial／USC，由 Craig Smith 提供）
 - 來源：`https://archive.org/details/SSE_Library_<分類>`，例如 https://archive.org/details/SSE_Library_GUNS（上傳者 Jason Scott）
@@ -72,15 +72,21 @@ M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與�
 | `exp-violent` | EXPLOSIONS | `REAL/EXPLReal_Violent explosion and debris; 2 takes_CHS_USC.wav` |
 | `co2-long` | AIR | `BURST/AIRBrst_Carbon dioxide fire extinguisher; long blast_CS_USC.wav` |
 | `lock` | MECHANICAL | `LOCK/MECHLock_Lock opens; could be door; gun or other small_CS_USC.wav` |
-| `chain` | CHAINS | `MOVEMENT/CHAINMvmt_Rattling chains or spurs; high metal clinks_CS_USC.wav` |
-| `g-hammer` | GUNS | `MECHANISM/GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.wav` |
 
 ### `kenney/`：金屬撞擊、玻璃、按鍵
 
 - 名稱：Impact Sounds、Interface Sounds
 - 作者：Kenney（https://kenney.nl/assets/impact-sounds 、https://kenney.nl/assets/interface-sounds ）；下載自 GitHub 上的鏡像 `Boyquotes/kenney-impact-sounds-for-godot` 與 `Calinou/kenney-interface-sounds`
 - 授權：CC0 1.0（公眾領域）
-- 檔名與原始檔案相同，改成小寫加底線（例如 `impactMetal_medium_004` → `impact_metal_medium_004`）。使用 `impact_{metal,tin,glass,generic}_*` 與 `click_001`。
+- 檔名與原始檔案相同，改成小寫加底線（例如 `impactMetal_medium_004` → `impact_metal_medium_004`）。使用 `impact_{glass,generic,plate}_*` 與 `click_001`。
+
+### `rpg/`：投擲物的拉保險與丟出聲
+
+- 名稱：50 RPG sound effects
+- 作者：Kenney（由作者本人上傳）
+- 來源：https://opengameart.org/content/50-rpg-sound-effects
+- 授權：CC0 1.0（公眾領域）
+- 檔名不變。使用 `cloth2`、`cloth4`、`clothBelt2`、`metalClick`、`metalLatch`
 
 ### `voice/`：語音
 

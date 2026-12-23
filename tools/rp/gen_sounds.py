@@ -24,7 +24,6 @@ NOISE = np.random.default_rng(1)
 N = "snake/"
 DEEP = 0.88  # speed of the other sounds compared with its recording: about two semitones lower
 GUN_DEEP = 0.78  # the guns: about four semitones
-HAND_DEEP = 0.60  # the pin, throw and bounces of grenades: about nine semitones
 C4_DEEP = {"c4/c4_planted": 0.82, "c4/c4_defused": 0.82, "c4/defusing": 0.74, "c4/c4_explosion": 0.78}  # voices stay clear
 TONE_DEEP = 0.66  # the beeps of the C4
 VARIANTS = (1.0, 1.025)  # speed of each file of a gun; the client picks one at random, so automatic fire is less uniform
@@ -135,6 +134,10 @@ BANDS = (30, 80, 160, 400, 1000, 2500, 6000, 12000, 20000)
 SHARP = (-9.5, -7.5, -9, -9.5, -8, -7, -8, -14)
 BLAST = (-7, -5.5, -7, -9, -9, -9, -11.5, -19)
 BIG_BLAST = (-5, -4.5, -7, -10, -11, -12, -15, -23)
+# Handling a grenade: spread like the sounds of CS:GO, with a little less above 2.5 kHz.
+RUSTLE = (-26, -17, -9, -5, -5, -9, -14, -22)
+CLICK = (-26, -18, -13, -8, -4, -6, -12, -20)
+HIT = (-24, -14, -9, -6, -5, -8, -14, -22)
 
 _cache = {}
 
@@ -383,34 +386,31 @@ def smoke_explode():
     return finish(x, -18, 0.35)
 
 
-def bounce(kind, pitch, times=(0, 0.17, 0.28, 0.35), length=0.6, body="impact_metal_heavy_002"):
-    x = np.zeros(int(length * RATE))
-    for i, at in enumerate(np.multiply(times, HAND_DEEP)):  # played slower afterwards
-        add(x, at, unit(take(f"kenney/{kind}_00{i % 5}", 0, 0.4, pitch)), 0.45 ** i)
-        add(x, at, unit(take("kenney/" + body, 0, 0.1, pitch)), 0.5 * 0.45 ** i)
-    return finish(x, -15, 0.3)
+def bounce(number, speed):
+    """One hit without a ring. The game plays it at every bounce."""
+    x = take(f"kenney/impact_plate_light_00{number}", 0, 0.30, speed)
+    x *= np.exp(-np.arange(len(x)) / RATE / 0.07)
+    return finish(match(x, HIT), -16, 0.4)
 
 
 def pin(speed):
-    """The pin is pulled: played when the throw is held. Two dull clicks; a chain or ring would sound like a bell."""
-    x = np.zeros(int(0.17 * RATE))
-    for at, faster, level in ((0, 1.0, 0.6), (0.05, 0.85, 1.0)):
-        click = unit(take("sse/g-hammer", 20.395, 0.09, 0.75 * speed * faster))
-        add(x, at, click * np.exp(-np.arange(len(click)) / RATE / 0.018), level)
-    x = unit(band(x, 250, 1000))  # recorded close up, it is mostly a sharp hiss
-    add(x, 0.05, thump(0.1, 260, 0.015), 0.2)
-    return finish(x, -18, 0.3)
+    """The pin is pulled: played when the throw is held. Two clicks close together over a little cloth."""
+    x = np.zeros(int(0.30 * RATE))
+    add(x, 0, unit(take("rpg/cloth4", 0.02, 0.30, speed)), 0.12)
+    for at, name, start, level in ((0.03, "metalLatch", 0.030, 0.8), (0.075, "metalClick", 0.085, 1.0)):
+        click = unit(take("rpg/" + name, start, 0.10, 0.8 * speed))
+        add(x, at, click * np.exp(-np.arange(len(click)) / RATE / 0.03), level)
+    return finish(match(x, CLICK), -18, 0.4)
 
 
-def throw(pitch):
-    """The arm swings: played when the grenade leaves the hand. One soft gust that rises and falls, not broad noise."""
-    n = int(0.22 * RATE)
-    t = np.arange(n) / n
-    gust = band(NOISE.standard_normal(n), 0, 260) + 1j * band(NOISE.standard_normal(n), 0, 260)
-    gust /= np.abs(gust) ** 0.5  # evens out its crackle
-    hz = pitch * (330 + 330 * np.sin(np.pi * t ** 0.8))
-    x = np.real(gust * np.exp(2j * np.pi * np.cumsum(hz) / RATE)) * np.sin(np.pi * t ** 0.7) ** 2
-    return finish(unit(band(x, 100, 1100)), -20, 0.15)
+def throw(speed):
+    """The arm swings: played when the grenade leaves the hand. The sleeve and the webbing, and the hand letting go."""
+    x = np.zeros(int(0.46 * RATE))
+    add(x, 0, unit(take("rpg/cloth2", 0.08, 0.40, 0.9 * speed)), 0.8)
+    add(x, 0.02, unit(take("rpg/clothBelt2", 0.05, 0.44, 0.9 * speed)) * np.exp(-np.arange(int(0.44 * RATE)) / RATE / 0.16), 0.5)
+    x = match(x, RUSTLE)
+    add(x, 0.07, unit(take("kenney/impact_generic_light_000", 0, 0.10, 1.2)), 0.45 * np.abs(x).max())
+    return finish(x, -18, 0.5)
 
 
 def tone(length, *partials):
@@ -535,14 +535,14 @@ SOUNDS = {
     "grenade/flash_explode": flash_explode,
     "grenade/inc_explode": fire_explode,
     "grenade/smoke_explode": smoke_explode,
-    "grenade/frag_bounce": lambda: bounce("impact_metal_medium", 0.9),
-    "grenade/flash_bounce": lambda: bounce("impact_metal_light", 0.85),
-    "grenade/smoke_bounce": lambda: bounce("impact_tin_medium", 1.1),
-    "grenade/inc_bounce": lambda: bounce("impact_glass_light", 0.9, (0, 0.19), 0.5, "impact_generic_light_001"),
-    "grenade/throwing_frag": lambda: throw(0.9),
-    "grenade/throwing_flash": lambda: throw(1.1),
-    "grenade/throwing_smoke": lambda: throw(1.0),
-    "grenade/throwing_inc": lambda: throw(0.95),
+    "grenade/frag_bounce": lambda: bounce(0, 0.95),
+    "grenade/flash_bounce": lambda: bounce(1, 1.15),
+    "grenade/smoke_bounce": lambda: bounce(2, 0.85),
+    "grenade/inc_bounce": lambda: bounce(3, 1.05),
+    "grenade/throwing_frag": lambda: throw(0.95),
+    "grenade/throwing_flash": lambda: throw(1.06),
+    "grenade/throwing_smoke": lambda: throw(0.98),
+    "grenade/throwing_inc": lambda: throw(1.02),
     "grenade/pin_1": lambda: pin(0.94),
     "grenade/pin_2": lambda: pin(0.98),
     "grenade/pin_3": lambda: pin(1.02),
@@ -583,12 +583,10 @@ if __name__ == "__main__":
             x = make()
             if name.startswith("gun/"):  # slower already
                 x = duller(x, 3 if "/fire/" in name else 6)  # a shot keeps its crack
-            elif name.startswith(("grenade/throwing", "grenade/pin")) or "bounce" in name:
-                x = duller(lower(x, HAND_DEEP), 9, 1500)
             elif name in C4_DEEP:
                 x = duller(lower(x, C4_DEEP[name]), 4)
             elif name in ("c4/c4_beep", "c4/planting"):
                 x = duller(x)
-            else:
+            elif not (name.startswith(("grenade/throwing", "grenade/pin")) or "bounce" in name):  # those have their pitch
                 x = lower(x)
             save(name, x)
