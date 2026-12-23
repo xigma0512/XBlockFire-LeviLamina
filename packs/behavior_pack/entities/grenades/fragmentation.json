@@ -35,7 +35,7 @@
                     },
                     "ignored_entities": ["player"],
                     "anchor": 1,
-                    "power": 1.5,
+                    "power": 1.35,
                     "gravity": 0.08,
                     "inertia": 1,
                     "liquid_inertia": 1,

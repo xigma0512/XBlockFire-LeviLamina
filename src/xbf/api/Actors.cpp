@@ -36,6 +36,8 @@ Vec3        viewDirection(Actor const& actor) { return actor.getViewVector(1.0f)
 Vec2        rotation(Actor const& actor) { return actor.getRotation(); }
 void        setRotation(Actor& actor, Vec2 const& rot) { const_cast<Vec2&>(actor.getRotation()) = rot; }
 
+Vec3 velocity(Actor const& actor) { return actor.getPosDelta(); }
+
 void setVelocity(Actor& actor, Vec3 const& v) {
     const_cast<Vec3&>(actor.getPosDelta()) = v;
     actor.sendMotionPacketIfNeeded();

@@ -13,6 +13,8 @@
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
+#include <cmath>
+#include <numbers>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -21,6 +23,7 @@ namespace xbf::game::GrenadeSystem {
 
 namespace {
 std::unordered_map<ActorId, std::shared_ptr<GrenadeHandler>> gGrenades;
+std::unordered_map<PlayerId, std::uint64_t>                  gLastJump; // tick
 Subs                                                          gSubs;
 
 constexpr GrenadeConfig kFlashbang{"xblockfire.throwing_flash", "xblockfire.flash_explode", "xblockfire.flash_bounce", 40, 20};
@@ -59,9 +62,29 @@ std::optional<PlayerId> findThrower(Actor& grenade) {
     return idOf(*best);
 }
 
+// Thrown in a jump: the same speed, but aimed higher. Less and less towards straight up, so that a high throw stays one.
+void tiltForJump(Actor& grenade, std::optional<PlayerId> const& thrower) {
+    constexpr double TILT   = 15.0; // degrees, for a level throw
+    constexpr int    WINDOW = 16;   // ticks: a jump takes 12, and the grenade appears 3 to 4 after the button is released
+    if (!thrower) return;
+    auto jump = gLastJump.find(*thrower);
+    if (jump == gLastJump.end() || scheduler().currentTick() - jump->second > WINDOW) return;
+
+    Vec3   v     = velocity(grenade);
+    double level = std::hypot(v.x, v.z), speed = math::length(v);
+    if (level < 1e-3) return;
+    constexpr double RIGHT_ANGLE = std::numbers::pi / 2;
+    double           pitch       = std::atan2(v.y, level);
+    pitch += TILT / 90.0 * (RIGHT_ANGLE - std::abs(pitch));
+    double flat = speed * std::cos(pitch) / level;
+    setVelocity(grenade, math::v3(v.x * flat, speed * std::sin(pitch), v.z * flat));
+}
+
 } // namespace
 
 void init() {
+    gSubs.add(events::playerJump(), [](Player& player) { gLastJump[idOf(player)] = scheduler().currentTick(); });
+    gSubs.add(events::playerLeave(), [](Player& player) { gLastJump.erase(idOf(player)); });
     gSubs.add(events::actorSpawn(), [](Actor& grenade) {
         if (!isValid(&grenade)) return;
         ActorId id      = actorIdOf(grenade);
@@ -70,6 +93,7 @@ void init() {
         handler->ownerId  = findThrower(grenade);
         handler->overhand = isOverhand(grenade);
         gGrenades[id]     = handler;
+        tiltForJump(grenade, handler->ownerId);
 
         // The thrower's spawn_entity fires set_overhand / set_underhand right after the spawn: read
         // grenade:throwing_type lazily one tick later, then arm the fuse.
@@ -90,6 +114,7 @@ void init() {
 void shutdown() {
     gSubs.clear();
     gGrenades.clear();
+    gLastJump.clear();
 }
 
 std::shared_ptr<GrenadeHandler> getHandler(ActorId entityId) {

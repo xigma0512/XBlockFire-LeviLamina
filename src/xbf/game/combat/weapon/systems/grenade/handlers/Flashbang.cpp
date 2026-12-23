@@ -19,6 +19,7 @@ void FlashbangHandler::execute() {
         return;
     }
     Vec3 grenadeLocation = location(*entity);
+    spawnParticle(dimensionOf(*entity), "xblockfire:flash_burst", math::add(grenadeLocation, math::v3(0, 0.3, 0)));
 
     for (auto* player : MemberManager::getPlayers({.is_alive = true})) {
         Vec3 eyeLocation = math::add(headLocation(*player), math::v3(0, 0.1, 0));

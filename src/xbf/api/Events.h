@@ -35,6 +35,9 @@ Signal<PlayerChat&>& playerChat();
 // its next tick.
 Signal<Player&, Vec2 const&>& authInput();
 
+// The player jumps off the ground, as the client says.
+Signal<Player&>& playerJump();
+
 // Charged / food-style items.
 // Order on release: itemReleaseUse -> itemStopUse. On completion: itemCompleteUse -> itemStopUse.
 // `item` is a copy of the item that was being used; useDuration = remaining use ticks.

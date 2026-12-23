@@ -59,6 +59,7 @@ namespace xbf::events {
 XBF_SIGNAL(itemUse, ItemUse&)
 XBF_SIGNAL(playerChat, PlayerChat&)
 XBF_SIGNAL(authInput, Player&, Vec2 const&)
+XBF_SIGNAL(playerJump, Player&)
 XBF_SIGNAL(itemReleaseUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(itemStopUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(itemCompleteUse, Player&, ItemStack const&, int)
@@ -319,11 +320,15 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     PlayerAuthInputPacket const& packet
 ) {
     using namespace xbf;
-    Vec2 rot = *packet.mRot;
+    Vec2 rot  = *packet.mRot;
+    bool jump = packet.mInputData->contains(PlayerAuthInputPacket::InputData::StartJumping);
     origin(source, packet);
     events::flushAfterPacket();
     if (!events::gInstalled) return;
-    if (auto* player = events::playerOf(source)) events::authInput().emit(*player, rot);
+    auto* player = events::playerOf(source);
+    if (!player) return;
+    events::authInput().emit(*player, rot);
+    if (jump) events::playerJump().emit(*player);
 }
 
 // The server's own log only says that a player is gone, not why.

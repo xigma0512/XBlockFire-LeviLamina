@@ -28,6 +28,7 @@ namespace xbf {
 [[nodiscard]] Vec3        viewDirection(Actor const& actor);
 [[nodiscard]] Vec2        rotation(Actor const& actor); // x = pitch, y = yaw (degrees)
 void                      setRotation(Actor& actor, Vec2 const& rot);
+Vec3 velocity(Actor const& actor);
 void                      setVelocity(Actor& actor, Vec3 const& v); // blocks / tick
 [[nodiscard]] bool        isSneaking(Actor const& actor);
 void                      teleport(Actor& actor, Vec3 const& pos); // keeps the dimension and the rotation
