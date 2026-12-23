@@ -8,6 +8,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/bombplant/Idle.h"
@@ -58,7 +59,7 @@ void BombPlantMode::prepareMatch() {
 void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/) {
     C4Manager::dropFrom(deadPlayer); // before the inventory is cleared
     DroppedWeapons::dropOnDeath(deadPlayer);
-    xbf::clearInventory(deadPlayer);
+    PlayerInventory::clear(deadPlayer);
     xbf::setGameMode(deadPlayer, xbf::GameMode::Spectator);
 }
 

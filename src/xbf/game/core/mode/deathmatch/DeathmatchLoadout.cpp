@@ -3,6 +3,7 @@
 #include "xbf/api/Items.h"
 #include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchConfig.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
@@ -11,14 +12,6 @@ namespace xbf::game::DeathmatchLoadout {
 
 namespace {
 
-void clearObjectiveItems(Player& player) {
-    int size = xbf::inventorySize(player);
-    for (int slot = 0; slot < size; ++slot) {
-        auto type = typeOf(xbf::getSlot(player, slot));
-        if (type == "xblockfire:c4" || type == "xblockfire:defuser") xbf::clearSlot(player, slot);
-    }
-}
-
 ItemStack throwableItem(ShopProduct const& product) {
     return makeItem(ItemSpec{.type = product.itemStackTypeId, .lockMode = ItemLockMode::LockInSlot});
 }
@@ -26,9 +19,9 @@ ItemStack throwableItem(ShopProduct const& product) {
 } // namespace
 
 void apply(Player& player) {
-    clearObjectiveItems(player);
+    PlayerInventory::clear(player);
     LoadoutManager::setArmorFree(player, DeathmatchConfig::ARMOR_TIER);
-    LoadoutManager::clearThrowables(player); // hands out the guns
+    LoadoutManager::applyCurrentHotbar(player); // the guns
 
     auto hotbar     = HotbarManager::getPlayerHotbar(player);
     hotbar.items[2] = makeItem(ItemSpec{.type = DeathmatchConfig::MELEE_ITEM_ID, .lockMode = ItemLockMode::LockInSlot});

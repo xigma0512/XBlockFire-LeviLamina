@@ -106,28 +106,48 @@ void setSlot(Player& player, int slot, ItemStack const& item) {
 
 void clearSlot(Player& player, int slot) { setSlot(player, slot, ItemStack{}); }
 
+void removeItems(Player& player, std::function<bool(ItemStack const& item, int slot)> const& remove) {
+    auto shouldRemove = [&remove](ItemStack const& item, int slot) { return !isEmpty(item) && remove(item, slot); };
+    bool changed      = false;
+
+    auto& inv = player.getInventory();
+    for (int i = 0; i < inv.getContainerSize(); ++i) {
+        if (!shouldRemove(inv.getItem(i), i)) continue;
+        inv.setItem(i, ItemStack{});
+        inv.setContainerChanged(i);
+        changed = true;
+    }
+    if (shouldRemove(player.getOffhandSlot(), kNotInInventory)) {
+        player.setOffhandSlot(ItemStack{});
+        changed = true;
+    }
+    // The cursor, the 2x2 crafting grid and the input slots of every other screen.
+    auto& ui = *player.mPlayerUIContainer;
+    for (int i = 0; i < ui.getContainerSize(); ++i) {
+        if (!shouldRemove(ui.getItem(i), kNotInInventory)) continue;
+        player.setPlayerUIItem(static_cast<PlayerUISlot>(i), ItemStack{}, false);
+        changed = true;
+    }
+    if (changed) player.refreshInventory();
+}
+
 void clearInventory(Player& player) {
-    player.getInventory().removeAllItems();
-    player.refreshInventory();
+    removeItems(player, [](ItemStack const&, int) { return true; });
 }
 
 void clearItemType(Player& player, std::string const& type) {
-    auto& inv     = player.getInventory();
-    bool  changed = false;
-    for (int i = 0; i < inv.getContainerSize(); ++i) {
-        if (typeOf(inv.getItem(i)) == type) {
-            inv.setItem(i, ItemStack{});
-            inv.setContainerChanged(i);
-            changed = true;
-        }
-    }
-    if (changed) player.refreshInventory();
+    removeItems(player, [&type](ItemStack const& item, int) { return typeOf(item) == type; });
 }
 
 std::optional<int> findItem(Player& player, std::string const& type) {
     auto& inv = player.getInventory();
     for (int i = 0; i < inv.getContainerSize(); ++i) {
         if (typeOf(inv.getItem(i)) == type) return i;
+    }
+    if (typeOf(player.getOffhandSlot()) == type) return kNotInInventory;
+    auto& ui = *player.mPlayerUIContainer;
+    for (int i = 0; i < ui.getContainerSize(); ++i) {
+        if (typeOf(ui.getItem(i)) == type) return kNotInInventory;
     }
     return std::nullopt;
 }

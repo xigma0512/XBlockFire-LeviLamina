@@ -10,7 +10,7 @@ namespace xbf::game::DroppedWeapons {
 //   (int property xblockfire:gun_index selects the model). The gun's ItemStack is kept as is, so its GunActor
 //   (magazine / reserve ammo) comes back on pickup. Picked up like the C4: attack it. Any team member may take it;
 //   a gun already in that slot is swapped onto the ground. A picked-up gun lives in the hotbar only (not the
-//   loadout), so it lasts until the next loadout re-application (next round / respawn / shop).
+//   loadout), so it lasts until the next round, or until the player buys another gun for that slot.
 // - Throwables: vanilla item entities, touch-picked up only while the player can still carry that throwable (shop
 //   maxAmount per type and THROWABLE_TOTAL_LIMIT).
 void init();

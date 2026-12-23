@@ -172,7 +172,8 @@ void dropOnDeath(Player& deadPlayer) {
     // one gun: the primary, else the secondary
     for (int slot : {0, 1}) {
         if (GunSlotGuard::homeSlot(hotbar.items[slot])) {
-            dropGun(hotbar.items[slot], pos, rotation(deadPlayer).y);
+            // it lies on the ground now, and is not lost with the inventory
+            if (dropGun(hotbar.items[slot], pos, rotation(deadPlayer).y)) clearSlot(deadPlayer, slot);
             break;
         }
     }

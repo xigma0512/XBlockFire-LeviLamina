@@ -3,6 +3,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/game/combat/weapon/GunActor.h"
+#include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
 
 #include "ll/api/io/Logger.h"
@@ -25,6 +26,46 @@ std::map<PlayerId, PlayerLoadout>& loadouts() {
 
 xbf::SubscriptionId gLeaveSub = 0;
 
+constexpr int kPrimarySlot   = 0;
+constexpr int kSecondarySlot = 1;
+
+struct Parts {
+    bool primary    = false;
+    bool secondary  = false;
+    bool throwables = false;
+};
+
+ItemStack newItem(std::string const& productId, ShopCategoryId category) {
+    if (auto const* product = requireItemProduct(productId, category)) return createProductItem(*product);
+    xbf::logger().error("LoadoutManager: {}", kProductNotFound);
+    return {};
+}
+
+void putThrowables(IHotbar& hotbar, PlayerLoadout const& loadout) {
+    for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable)) {
+        auto it = loadout.throwables.find(product->productId);
+        hotbar.items[product->slot] = ItemStack{};
+        if (it == loadout.throwables.end()) continue;
+        hotbar.items[product->slot] = createProductItem(*product);
+        setAmount(hotbar.items[product->slot], it->second);
+    }
+}
+
+// Puts these parts of the loadout into the hotbar. The guns are new, and end the player's old ones of the same slot.
+void handOut(Player& player, Parts parts) {
+    if (parts.primary) PlayerInventory::retireGuns(player, kPrimarySlot);
+    if (parts.secondary) PlayerInventory::retireGuns(player, kSecondarySlot);
+
+    auto const& loadout = getLoadout(player);
+    auto        hotbar  = HotbarManager::getPlayerHotbar(player);
+    if (parts.primary) {
+        hotbar.items[kPrimarySlot] = loadout.primary ? newItem(*loadout.primary, ShopCategoryId::Primary) : ItemStack{};
+    }
+    if (parts.secondary) hotbar.items[kSecondarySlot] = newItem(loadout.secondary, ShopCategoryId::Secondary);
+    if (parts.throwables) putThrowables(hotbar, loadout);
+    HotbarManager::sendHotbar(player, hotbar);
+}
+
 } // namespace
 
 ItemStack createProductItem(ShopProduct const& product) {
@@ -33,7 +74,10 @@ ItemStack createProductItem(ShopProduct const& product) {
 }
 
 void init() {
-    gLeaveSub = events::playerLeave().subscribe([](Player& player) { loadouts().erase(idOf(player)); });
+    gLeaveSub = events::playerLeave().subscribe([](Player& player) {
+        loadouts().erase(idOf(player));
+        PlayerInventory::retireAllGuns(player);
+    });
 }
 
 void shutdown() {
@@ -79,19 +123,19 @@ bool isProductSelected(Player& player, ShopProduct const& product) {
 
 void clearPrimary(Player& player) {
     getLoadout(player).primary.reset();
-    applyCurrentHotbar(player);
+    handOut(player, {.primary = true});
 }
 
 void removeThrowable(Player& player, std::string const& productId) {
     auto& throwables = getLoadout(player).throwables;
     auto  it         = throwables.find(productId);
     if (it != throwables.end() && --it->second <= 0) throwables.erase(it);
-    applyCurrentHotbar(player);
+    handOut(player, {.throwables = true});
 }
 
-void clearThrowables(Player& player) {
-    getLoadout(player).throwables.clear();
-    applyCurrentHotbar(player);
+void addThrowable(Player& player, std::string const& productId) {
+    ++getLoadout(player).throwables[productId];
+    handOut(player, {.throwables = true});
 }
 
 ShopProduct const* requireItemProduct(std::string const& productId, ShopCategoryId category) {
@@ -104,7 +148,7 @@ LoadoutError setPrimaryFree(Player& player, std::string const& productId) {
     auto const* product = requireItemProduct(productId, ShopCategoryId::Primary);
     if (!product) return std::string(kProductNotFound);
     getLoadout(player).primary = product->productId;
-    applyCurrentHotbar(player);
+    handOut(player, {.primary = true});
     return std::nullopt;
 }
 
@@ -112,7 +156,7 @@ LoadoutError setSecondaryFree(Player& player, std::string const& productId) {
     auto const* product = requireItemProduct(productId, ShopCategoryId::Secondary);
     if (!product) return std::string(kProductNotFound);
     getLoadout(player).secondary = product->productId;
-    applyCurrentHotbar(player);
+    handOut(player, {.secondary = true});
     return std::nullopt;
 }
 
@@ -124,42 +168,7 @@ LoadoutError setArmorFree(Player& player, ArmorTier armorTier) {
 }
 
 void applyCurrentHotbar(Player& player) {
-    auto& loadout = getLoadout(player);
-    auto  hotbar  = HotbarManager::getPlayerHotbar(player);
-
-    if (loadout.primary) {
-        if (auto const* product = requireItemProduct(*loadout.primary, ShopCategoryId::Primary)) {
-            hotbar.items[0] = createProductItem(*product);
-        } else {
-            xbf::logger().error("LoadoutManager: {}", kProductNotFound);
-            hotbar.items[0] = ItemStack{};
-        }
-    } else {
-        hotbar.items[0] = ItemStack{};
-    }
-
-    if (auto const* product = requireItemProduct(loadout.secondary, ShopCategoryId::Secondary)) {
-        hotbar.items[1] = createProductItem(*product);
-    } else {
-        xbf::logger().error("LoadoutManager: {}", kProductNotFound);
-    }
-
-    for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable)) {
-        hotbar.items[product->slot] = ItemStack{};
-    }
-
-    for (auto const& [productId, amount] : loadout.throwables) {
-        auto const* product = requireItemProduct(productId, ShopCategoryId::Throwable);
-        if (!product) {
-            xbf::logger().error("LoadoutManager: {}", kProductNotFound);
-            continue;
-        }
-        ItemStack item = createProductItem(*product);
-        setAmount(item, amount);
-        hotbar.items[product->slot] = std::move(item);
-    }
-
-    HotbarManager::sendHotbar(player, hotbar);
+    handOut(player, {.primary = true, .secondary = true, .throwables = true});
 }
 
 } // namespace LoadoutManager

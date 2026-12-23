@@ -7,6 +7,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchLoadout.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseManager.h"
@@ -47,7 +48,7 @@ void DeathmatchMode::prepareMatch() {
 }
 
 void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker) {
-    xbf::clearInventory(deadPlayer);
+    PlayerInventory::clear(deadPlayer);
     xbf::closeAllForms(deadPlayer);
     xbf::setGameMode(deadPlayer, xbf::GameMode::Spectator);
 

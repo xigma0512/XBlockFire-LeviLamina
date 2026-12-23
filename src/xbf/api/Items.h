@@ -4,6 +4,7 @@
 #include "mc/world/item/ItemStack.h"
 
 #include <array>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -51,9 +52,14 @@ int              inventorySize(Player& player);
 ItemStack const& getSlot(Player& player, int slot);
 void             setSlot(Player& player, int slot, ItemStack const& item);
 void             clearSlot(Player& player, int slot);
-void             clearInventory(Player& player);                          // container.clearAll()
-void             clearItemType(Player& player, std::string const& type);  // `clear @s <type>`
-std::optional<int> findItem(Player& player, std::string const& type);     // container.find()
+// The functions below also cover what is not in one of the slots above: the off hand, the cursor and the crafting grid
+// (the client puts the last two back into the inventory when it closes the screen). Their `slot` is kNotInInventory.
+constexpr int kNotInInventory = -1;
+// Removes every item `remove` returns true for. Not the armor.
+void removeItems(Player& player, std::function<bool(ItemStack const& item, int slot)> const& remove);
+void clearInventory(Player& player);
+void clearItemType(Player& player, std::string const& type); // `clear @s <type>`
+std::optional<int> findItem(Player& player, std::string const& type);
 // Closes the screen of a chest, a crafting table, ... at once; does nothing for the player's own inventory.
 void closeContainer(Player& player);
 int              selectedSlot(Player& player);

@@ -7,6 +7,7 @@
 #include "xbf/api/Output.h"
 #include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
@@ -86,8 +87,10 @@ void resetPlayerInventory() {
         xbf::clearItemType(*player, "xblockfire:c4");
 
         if (!prop::isAlive(*player).value_or(false)) {
+            PlayerInventory::clear(*player);
             HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn());
         } else {
+            PlayerInventory::clearOutsideHotbar(*player);
             auto hotbar = HotbarManager::getPlayerHotbar(*player);
             HotbarManager::resetItems(hotbar);
             HotbarManager::sendHotbar(*player, hotbar);

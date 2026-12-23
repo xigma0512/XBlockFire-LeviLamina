@@ -81,8 +81,7 @@ LoadoutError addThrowable(Player& player, std::string const& productId, int poin
     }
     if (auto err = checkAffordable(player, product, pointLimit)) return err;
 
-    ++LoadoutManager::getLoadout(player).throwables[productId];
-    LoadoutManager::applyCurrentHotbar(player);
+    LoadoutManager::addThrowable(player, productId);
     return std::nullopt;
 }
 
