@@ -6,6 +6,7 @@
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/GameModeRegistry.h"
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchLoadout.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseManager.h"
@@ -36,6 +37,13 @@ std::unique_ptr<IPhaseHandler> DeathmatchMode::createIdlePhase() { return std::m
 
 std::unique_ptr<IPhaseHandler> DeathmatchMode::createForceStartPhase() {
     return std::make_unique<DeathmatchPreStartPhase>();
+}
+
+void DeathmatchMode::prepareMatch() {
+    MemberManager::assignTeams();
+    auto players = MemberManager::getPlayers();
+    for (auto* player : players) LoadoutManager::initialize(*player);
+    DeathmatchState::reset(players);
 }
 
 void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker) {

@@ -51,6 +51,13 @@ CommandResult settingMap(int mapId) {
 }
 
 CommandResult forcestart() {
+    if (PhaseManager::isPhaseTransitioning()) return CommandResult::fail(L::translate("command.transitioning"));
+    if (!PhaseManager::inLobby()) {
+        PhaseManager::updatePhase(std::make_unique<StoppedPhase>(true));
+        HudDriver::chat(cat(FC::LightPurple, L::translate("command.force_restarted")));
+        return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_restart"))};
+    }
+
     PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
     HudDriver::chat(cat(FC::LightPurple, L::translate("command.force_started")));
     return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_start"))};

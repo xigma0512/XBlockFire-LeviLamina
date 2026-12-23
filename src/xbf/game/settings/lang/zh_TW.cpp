@@ -68,6 +68,8 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"command.no_match", "目前沒有進行中的比賽"},
         {"command.force_started", "遊戲已強制開始"},
         {"command.force_start", "強制開始"},
+        {"command.force_restarted", "比賽已重新開始"},
+        {"command.force_restart", "重新開始比賽"},
         {"command.force_stopped", "遊戲已強制停止"},
         {"command.force_stop", "強制停止"},
         {"command.players_only", "請用玩家身分執行指令"},

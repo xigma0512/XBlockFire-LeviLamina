@@ -2,8 +2,6 @@
 
 #include "mc/world/actor/player/Player.h"
 #include "xbf/game/core/GameRoom.h"
-#include "xbf/game/core/LoadoutManager.h"
-#include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/MemberManager.h"
@@ -20,11 +18,7 @@ void DeathmatchIdlePhase::on_running() {
     if (mCurrentTick <= 0) PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
 }
 
-void DeathmatchIdlePhase::on_exit() {
-    MemberManager::assignTeams();
-    auto players = MemberManager::getPlayers();
-    for (auto* player : players) LoadoutManager::initialize(*player);
-    DeathmatchState::reset(players);
-}
+// Of the room's mode: it may have been changed since this phase began.
+void DeathmatchIdlePhase::on_exit() { gameroom().activeMode().prepareMatch(); }
 
 } // namespace xbf::game
