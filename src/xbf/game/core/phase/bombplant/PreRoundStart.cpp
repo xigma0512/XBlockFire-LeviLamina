@@ -118,6 +118,9 @@ void PreRoundStartPhase::on_entry() {
     teleportPlayers();
     resetPlayerInventory();
     initializePlayers();
+
+    bool firstRound = variableNumber("attacker_score", 0) + variableNumber("defender_score", 0) == 0;
+    if (firstRound) PhaseHelpers::announceMap();
 }
 
 void PreRoundStartPhase::on_running() { transitions(); }

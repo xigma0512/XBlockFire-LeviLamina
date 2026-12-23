@@ -31,6 +31,9 @@ inline std::optional<TeamEnum> variableTeam(std::string const& key) {
 // One tick of a mode's waiting phase: counts down while there are enough players, else starts over at `fullTime`.
 void tickWaitingCountdown(int& currentTick, int fullTime);
 
+// The match starts: name, author and description of the map in the chat.
+void announceMap();
+
 // Start of a round: the freeze time's opening sound, its last five seconds, and the moment everybody may move.
 void playRoundStartSound();
 void playFreezeCountdown(int currentTick);

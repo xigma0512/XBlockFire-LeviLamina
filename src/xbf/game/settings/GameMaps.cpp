@@ -7,6 +7,7 @@ std::map<int, GameMapType> const& gameMaps() {
     {0, {
         0,
         "Melon Map",
+        "xigma0512",
         "A Good Map",
         {
             {
@@ -24,6 +25,7 @@ std::map<int, GameMapType> const& gameMaps() {
     {1, {
         1,
         "CS:GO DUST II",
+        "_Codre_",
         "",
         {
             {
@@ -41,6 +43,7 @@ std::map<int, GameMapType> const& gameMaps() {
     {2, {
         2,
         "Dust II v0.6.2",
+        "_Codre_",
         "",
         {
             {
@@ -58,6 +61,7 @@ std::map<int, GameMapType> const& gameMaps() {
     {3, {
         3,
         "Inferno CS1.6",
+        "_Codre_",
         "",
         {
             {
@@ -75,6 +79,7 @@ std::map<int, GameMapType> const& gameMaps() {
     {4, {
         4,
         "Mirage CS2",
+        "_Codre_",
         "",
         {
             {

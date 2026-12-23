@@ -5,12 +5,17 @@
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
+#include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
+#include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/util/FormatCode.h"
+#include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/world/MapRegister.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -36,6 +41,17 @@ void tickWaitingCountdown(int& currentTick, int fullTime) {
         currentTick = fullTime;
         playToAll(WAITING_COUNTDOWN_CANCEL_SOUND_ID, 0.8f);
     }
+}
+
+void announceMap() {
+    int mapId = gameroom().gameMapId();
+    if (!MapRegister::hasMap(mapId)) return;
+
+    auto const& map  = MapRegister::getMap(mapId);
+    auto        text = L::translate("match.map", map.name);
+    if (!map.author.empty()) text += L::translate("match.map.author", map.author);
+    if (!map.description.empty()) text += "\n" + cat(FC::Gray, map.description);
+    HudDriver::chat(text);
 }
 
 void playRoundStartSound() { playToAll(START_ROUND_SOUND_ID, 1.0f); }

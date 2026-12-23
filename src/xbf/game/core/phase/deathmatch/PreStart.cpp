@@ -35,6 +35,7 @@ void DeathmatchPreStartPhase::on_entry() {
         InvincibilitySystem::setInvincible(*player, 100);
     }
 
+    PhaseHelpers::announceMap();
     PhaseHelpers::playRoundStartSound();
 }
 

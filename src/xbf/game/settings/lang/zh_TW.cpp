@@ -111,6 +111,10 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"menu.debug.clear", "收回武器"},
         {"menu.debug.clear.sub", "清除測試武器"},
 
+        // Start of a match
+        {"match.map", "§e本場地圖 §a%1"},
+        {"match.map.author", "  §7作者 §f%1"},
+
         // Debug weapons
         {"debug.in_match", "比賽進行中，只能在比賽外取得測試武器"},
         {"debug.no_player", "找不到玩家"},

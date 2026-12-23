@@ -39,7 +39,7 @@ CommandResult settingMap(int mapId) {
 
     auto const& map = MapRegister::getMap(mapId);
     GameRoomFactory::createRoom(gameroom().gameMode(), mapId);
-    HudDriver::chat(cat("$", FC::Yellow, "遊戲地圖 - ", FC::Green, map.name));
+    HudDriver::chat(cat(FC::Yellow, "遊戲地圖 - ", FC::Green, map.name));
     return CommandResult::ok(cat("設定遊戲地圖為 ", FC::Green, map.name));
 }
 
