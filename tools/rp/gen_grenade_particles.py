@@ -1,13 +1,17 @@
 """Draws the particles of the grenades. Needs numpy and Pillow.
 
+Usage (from the repository root): python tools/rp/gen_grenade_particles.py [resource_pack_dir]   (default: packs/resource_pack)
+
 xbf_smoke.png: the puffs of the smoke (particles/smoke_cloud.json), four of 16x16 in a row, opaque with hard edges, so that
 nobody sees through them. xbf_flash_burst.png: the light of an exploding flashbang (particles/flash_burst.json)."""
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-OUT = Path(__file__).resolve().parents[2] / "packs/resource_pack/textures/particles"
+RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
+OUT = RP / "textures" / "particles"
 
 
 def puff(seed):
