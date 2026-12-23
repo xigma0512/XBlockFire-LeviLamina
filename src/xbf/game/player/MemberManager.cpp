@@ -72,8 +72,8 @@ void add(Player const& player) {
     auto  identity  = identityOf(player);
     auto  left      = absent.extract(identity);
     auto& member    = members[idOf(player)];
-    if (!left.empty()) member = std::move(left.mapped());
-    else if (!teamsDrawn || !member.played) member = Member{}; // else drawn into a team while still loading
+    // One who got a team while still loading keeps it, also over the one from before leaving.
+    if (!teamsDrawn || !member.played) member = left.empty() ? Member{} : std::move(left.mapped());
     member.identity = std::move(identity);
 }
 
