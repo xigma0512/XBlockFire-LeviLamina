@@ -20,7 +20,7 @@ constexpr double MAX_DISTANCE = 100;
 struct Hit {
     Player* target;
     double  distance;
-    double  feetHeight; // y of the target's feet at the moment the shooter saw it
+    AABB    box; // the target's hitbox at the moment the shooter saw it
 };
 
 // The closest living player on the ray, teammates too: they stop bullets.
@@ -33,7 +33,7 @@ std::optional<Hit> findHit(Player& shooter, Vec3 const& eye, Vec3 const& directi
         if (!prop::isAlive(*player).value_or(false) || InvincibilitySystem::isInvincible(*player)) continue;
         AABB box      = LagCompensation::boxAt(*player, rewind);
         auto distance = rayBox(eye, direction, box, closest ? closest->distance : maxDistance);
-        if (distance) closest = Hit{player, *distance, box.min.y};
+        if (distance) closest = Hit{player, *distance, box};
     }
     return closest;
 }
@@ -70,11 +70,14 @@ void shoot(Player& owner, GunActor const& gunActor, Shot const& shot) {
     double rewind = LagCompensation::rewindMs(owner);
     if (rewind > 0) rewind += shot.waitedMs; // the others went on moving while the shot waited for its direction
     auto hit = findHit(owner, eyeLocation, shootVector, distance, rewind);
-    if (hit) distance = hit->distance;
+    if (hit) {
+        distance = hit->distance;
+        hitBlock.reset(); // the bullet stops here: no hole in the wall behind
+    }
 
     Vec3 hitLocation = math::add(eyeLocation, math::scale(shootVector, distance));
     BulletAnimation::spawnBulletEffects(owner, eyeLocation, shot.view, hitLocation, hitBlock, !gunActor.config.fire.silenced);
-    if (hit) DamageSystem::applyBulletDamage(owner, *hit->target, gunActor, hitLocation, hit->feetHeight);
+    if (hit) DamageSystem::applyBulletDamage(owner, *hit->target, gunActor, hitLocation, hit->box);
 }
 
 } // namespace xbf::game::BulletSystem

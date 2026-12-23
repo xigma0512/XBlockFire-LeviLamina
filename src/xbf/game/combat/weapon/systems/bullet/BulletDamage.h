@@ -4,13 +4,15 @@
 #include "xbf/game/combat/weapon/GunActor.h"
 
 #include "mc/deps/core/math/Vec3.h"
+#include "mc/world/phys/AABB.h"
 
 #include <string>
 
 namespace xbf::game {
 
 namespace DamageSystem {
-void applyBulletDamage(Player& attacker, Player& target, GunActor const& gunActor, Vec3 const& hitLocation, double targetFeetHeight);
+// targetBox: the hitbox that was hit, which may be an older one (LagCompensation).
+void applyBulletDamage(Player& attacker, Player& target, GunActor const& gunActor, Vec3 const& hitLocation, AABB const& targetBox);
 // Armor, health / death event, hit feedback. No damage between teammates.
 // weapon: id for the kill feed (see PlayerDiedEvent).
 void applyPlayerDamage(
