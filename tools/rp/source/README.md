@@ -19,6 +19,14 @@
 | `Revolver_1` | Deagle |
 | `Pistol_5` | USP-S（滅音器為本專案自製） |
 
+## puresaltt/
+
+- 名稱：fn p90，用於 P90
+- 作者：puresaltt（https://sketchfab.com/PureSaltt）
+- 來源：https://sketchfab.com/3d-models/fn-p90-b31ab8d0fd744b7d8263902ac1fe0e5e （glTF 格式，下載需登入）
+- 授權：CC BY 4.0，http://creativecommons.org/licenses/by/4.0/ ；作者標示見同資料夾的 `license.txt`
+- `gen_guns.py` 的 `load_gltf()` 把共平面的三角形併成四邊形（3,091 → 1,712 面），外形不變
+
 M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與圖示也由該腳本產生。
 
 ## 音效（`gen_sounds.py`）

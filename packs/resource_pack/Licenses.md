@@ -12,10 +12,12 @@
   - License: Creative Commons Attribution 4.0
   - License URL: http://creativecommons.org/licenses/by/4.0/
 
-- **P90 (FREE)**
-  - Source: https://skfb.ly/pz8DZ
-  - Author: CombatCraft | UnitedPechoraRecords Studio
-  - License: Free Standard
+- **fn p90** (P90)
+  - Source: https://sketchfab.com/3d-models/fn-p90-b31ab8d0fd744b7d8263902ac1fe0e5e
+  - Author: puresaltt (https://sketchfab.com/PureSaltt)
+  - License: Creative Commons Attribution 4.0
+  - License URL: http://creativecommons.org/licenses/by/4.0/
+  - Changes: converted to Bedrock geometry; texture, icon, bones and the version on the ground made for this project
 
 - **AWP**
   - Source: https://skfb.ly/oMrKq
