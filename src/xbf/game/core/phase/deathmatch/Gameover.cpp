@@ -9,22 +9,16 @@
 #include "xbf/game/ui/form/results/MatchResults.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/hud/views/DeathmatchActionView.h"
-#include "xbf/game/ui/media/Sound.h"
 
 namespace xbf::game {
-
-namespace {
-constexpr const char* ROUND_END_SOUND_ID = "mob.wolf.whine";
-} // namespace
 
 void DeathmatchGameOverPhase::on_entry() {
     auto winner = DeathmatchState::getWinner();
 
-    Sound::playTo(ROUND_END_SOUND_ID, MemberManager::getPlayers(), SoundOptions{.volume = 1.0f, .pitch = 0.8f});
     // Spectator: never set.
     if (winner != TeamEnum::Spectator) UiStateManager::setRoundEndMessage(winner, true);
 
-    PhaseHelpers::playRoundResultSounds(winner);
+    PhaseHelpers::playResultSound(winner, true);
 
     auto scores = DeathmatchState::getScores();
     MatchResults::show({

@@ -22,8 +22,6 @@ constexpr const char* WAITING_COUNTDOWN_CANCEL_SOUND_ID = "block.false_permissio
 constexpr const char* START_ROUND_SOUND_ID              = "mob.villager.idle";
 constexpr const char* FREEZE_COUNTDOWN_SOUND_ID         = "random.click";
 constexpr const char* ACTION_START_SOUND_ID             = "mob.blaze.shoot";
-constexpr const char* ROUND_WIN_SOUND_ID                = "random.levelup";
-constexpr const char* ROUND_LOSE_SOUND_ID               = "respawn_anchor.deplete";
 
 void playToAll(const char* soundId, float pitch) {
     Sound::playTo(soundId, MemberManager::getPlayers(), SoundOptions{.volume = 1.0f, .pitch = pitch});
@@ -48,19 +46,14 @@ void playFreezeCountdown(int currentTick) {
 
 void playActionStartSound() { playToAll(ACTION_START_SOUND_ID, 1.2f); }
 
-void playRoundResultSounds(TeamEnum winner) {
-    if (winner != TeamEnum::Attacker && winner != TeamEnum::Defender) return;
+void playResultSound(TeamEnum winner, bool matchOver) {
+    if (winner == TeamEnum::Spectator) return;
     TeamEnum loser = winner == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
-    Sound::playTo(
-        ROUND_WIN_SOUND_ID,
-        MemberManager::getPlayers({.team = winner}),
-        SoundOptions{.volume = 1.0f, .pitch = 1.2f}
-    );
-    Sound::playTo(
-        ROUND_LOSE_SOUND_ID,
-        MemberManager::getPlayers({.team = loser}),
-        SoundOptions{.volume = 1.0f, .pitch = 0.8f}
-    );
+    for (auto* player : MemberManager::getPlayers()) {
+        bool lost = MemberManager::getPlayerTeam(*player) == loser; // spectators hear the winner's
+        if (matchOver) Sound::playTo(lost ? "xblockfire.match_lose" : "xblockfire.match_win", *player);
+        else Sound::playTo(lost ? "xblockfire.round_lose" : "xblockfire.round_win", *player);
+    }
 }
 
 void giveDefusers() {

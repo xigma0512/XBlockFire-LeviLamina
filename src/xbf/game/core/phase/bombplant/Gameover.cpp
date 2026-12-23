@@ -8,16 +8,11 @@
 #include "xbf/game/ui/form/results/MatchResults.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/hud/views/ActionView.h"
-#include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/Variable.h"
 
 #include "ll/api/io/Logger.h"
 
 namespace xbf::game {
-
-namespace {
-constexpr const char* ROUND_END_SOUND_ID = "mob.wolf.whine";
-} // namespace
 
 void GameOverPhase::on_entry() {
     auto winner        = PhaseHelpers::variableTeam("winner");
@@ -29,7 +24,7 @@ void GameOverPhase::on_entry() {
         attackerScore, defenderScore
     );
 
-    Sound::playTo(ROUND_END_SOUND_ID, xbf::allPlayers(), SoundOptions{.volume = 1.0f, .pitch = 0.8f});
+    if (winner) PhaseHelpers::playResultSound(*winner, true);
     MatchResults::show({
         .winner        = winner,
         .attackerScore = attackerScore,

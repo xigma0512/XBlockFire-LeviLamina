@@ -36,8 +36,8 @@ void playRoundStartSound();
 void playFreezeCountdown(int currentTick);
 void playActionStartSound();
 
-// Win / lose sound for the two teams. Any other winner is silent.
-void playRoundResultSounds(TeamEnum winner);
+// The result of a round or of the match: one sound for the losing team, one for everybody else. No winner is silent.
+void playResultSound(TeamEnum winner, bool matchOver);
 
 // Bomb plant: every defender carries a defuse kit in slot 3.
 void giveDefusers();

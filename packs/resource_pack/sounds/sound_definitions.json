@@ -21,6 +21,42 @@
             ],
             "category": "block"
         },
+        "xblockfire.round_win": {
+            "sounds": [
+                {
+                    "name": "sounds/game/round_win",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.round_lose": {
+            "sounds": [
+                {
+                    "name": "sounds/game/round_lose",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.match_win": {
+            "sounds": [
+                {
+                    "name": "sounds/game/match_win",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
+        "xblockfire.match_lose": {
+            "sounds": [
+                {
+                    "name": "sounds/game/match_lose",
+                    "is3D": false
+                }
+            ],
+            "category": "block"
+        },
         "xblockfire.30_sec_left": {
             "sounds": [
                 {

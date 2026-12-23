@@ -22,7 +22,6 @@
 namespace xbf::game {
 
 namespace {
-constexpr const char* ROUND_END_SOUND_ID   = "mob.wolf.whine";
 constexpr const char* SWITCH_SIDE_SOUND_ID = "beacon.activate";
 
 void announceSides(const char* titleKey) {
@@ -64,6 +63,12 @@ void processWinner() {
         setVariable("defender_score", variableNumber("defender_score", 0) + 1);
     }
 }
+
+std::optional<TeamEnum> matchWinner() {
+    if (variableNumber("defender_score", 0) >= BombPlantConfig::WINNING_SCORE) return TeamEnum::Defender;
+    if (variableNumber("attacker_score", 0) >= BombPlantConfig::WINNING_SCORE) return TeamEnum::Attacker;
+    return std::nullopt;
+}
 } // namespace
 
 void endRound(TeamEnum winner, bool matchOver) {
@@ -79,12 +84,8 @@ void endRound(TeamEnum winner, bool matchOver) {
 
 void RoundEndPhase::on_entry() {
     processWinner();
-    if (auto winner = PhaseHelpers::variableTeam("round_winner")) PhaseHelpers::playRoundResultSounds(*winner);
-    Sound::playTo(
-        ROUND_END_SOUND_ID,
-        MemberManager::getPlayers(),
-        SoundOptions{.volume = 1.0f, .pitch = 0.8f}
-    );
+    if (matchWinner()) return; // the sound of the match follows at once
+    if (auto winner = PhaseHelpers::variableTeam("round_winner")) PhaseHelpers::playResultSound(*winner, false);
 }
 
 void RoundEndPhase::on_running() {
@@ -94,20 +95,16 @@ void RoundEndPhase::on_running() {
 }
 
 void RoundEndPhase::transitions() {
-    double attackerScore = variableNumber("attacker_score", 0);
-    double defenderScore = variableNumber("defender_score", 0);
-
-    std::optional<TeamEnum> winner;
-    if (attackerScore >= BombPlantConfig::WINNING_SCORE) winner = TeamEnum::Attacker;
-    if (defenderScore >= BombPlantConfig::WINNING_SCORE) winner = TeamEnum::Defender;
-
-    if (winner) {
+    if (auto winner = matchWinner()) {
         setVariable("winner", toString(*winner));
         PhaseManager::updatePhase(std::make_unique<GameOverPhase>());
         return;
     }
 
     if (mCurrentTick <= 0) {
+        double attackerScore = variableNumber("attacker_score", 0);
+        double defenderScore = variableNumber("defender_score", 0);
+
         constexpr int kLast = BombPlantConfig::WINNING_SCORE - 1;
         if (attackerScore == kLast && defenderScore == kLast) {
             // deciding round: which team attacks is drawn at random

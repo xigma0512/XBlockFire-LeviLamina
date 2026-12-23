@@ -451,6 +451,46 @@ def kill(headshot):
     return finish(x, -14, 0.4)
 
 
+def horns(length, notes, bright, drums=()):
+    """The result of a round or match, made without recordings: (moment, seconds, MIDI notes) played by detuned horns whose
+    overtones fade first, low drum hits, and a hall around it. `bright`: how many of the overtones there are."""
+    x = np.zeros(int(length * RATE))
+    for at, hold, chord in notes:
+        t = np.arange(int(min(length - at, hold + 0.5) * RATE)) / RATE
+        level = np.minimum(t / 0.018, 1) * np.where(t < hold, 0.55 + 0.45 * np.exp(-t / 0.18), 0)
+        level[t >= hold] = level[t < hold][-1] * np.exp(-(t[t >= hold] - hold) / 0.09)
+        for note in chord:
+            pitch = 440 * 2 ** ((note - 69) / 12)
+            for detune in (0.9965, 1.0, 1.0035):
+                for k in range(1, 13):
+                    if pitch * k > 9000:
+                        break
+                    fade = np.exp(-t * k / 2.6) * np.exp(-k / bright)
+                    add(x, at, np.sin(2 * np.pi * pitch * detune * k * t + NOISE.uniform(0, 2 * np.pi)) * fade * level, 1 / len(chord) ** 0.5)
+    x = unit(x)
+    for at, level in drums:
+        add(x, at, thump(0.7, 62, 0.16) + 0.12 * unit(band(NOISE.standard_normal(int(0.7 * RATE)), 200, 1800)) * np.exp(-np.arange(int(0.7 * RATE)) / RATE / 0.05), level)
+    t = np.arange(int(1.6 * RATE)) / RATE
+    hall = band(NOISE.standard_normal(len(t)), 200, 4200) * np.exp(-t / 0.38) * np.minimum(t / 0.012, 1)
+    n = len(x) + len(hall)
+    wet = np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(hall, n), n)[:len(x)]
+    return unit(x) + 0.32 * unit(wet)
+
+
+def result(match, won):
+    """D major going up when won, D minor going down when lost; the match has the longer phrase."""
+    if match and won:
+        x = horns(4.0, [(0, 0.13, (57, 62)), (0.17, 0.13, (62, 66)), (0.34, 0.13, (66, 69)), (0.55, 2.1, (50, 57, 62, 66, 69, 74))], 3.2,
+                  [(0, 0.35), (0.55, 0.8)])
+    elif match:
+        x = horns(4.0, [(0, 0.38, (57, 62, 65)), (0.46, 0.38, (55, 60, 64)), (0.92, 1.9, (38, 50, 53, 57))], 1.7, [(0, 0.35), (0.92, 0.8)])
+    elif won:
+        x = horns(2.0, [(0, 0.11, (57, 62)), (0.16, 0.75, (50, 62, 66, 69))], 2.8, [(0.16, 0.5)])
+    else:
+        x = horns(2.0, [(0, 0.2, (57, 62, 65)), (0.27, 0.75, (46, 53, 58, 62))], 1.6, [(0.27, 0.5)])
+    return finish(x, -15 if match else -17, 0.45)
+
+
 def empty():
     return finish(take(N + "9mm Pistol Dry Fire", 0, 0.28, DEEP), -17, 0.4)
 
@@ -478,6 +518,10 @@ SOUNDS = {
     "game/30_sec_left": lambda: announce("thirty"),
     "game/kill": lambda: kill(False),
     "game/kill_headshot": lambda: kill(True),
+    "game/round_win": lambda: result(False, True),
+    "game/round_lose": lambda: result(False, False),
+    "game/match_win": lambda: result(True, True),
+    "game/match_lose": lambda: result(True, False),
 }
 for _gun in FIRE:
     for _i, _speed in enumerate(VARIANTS):
