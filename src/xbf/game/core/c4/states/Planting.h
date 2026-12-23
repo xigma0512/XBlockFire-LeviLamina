@@ -5,7 +5,6 @@
 
 namespace xbf::game {
 
-// modules/core/c4state/states/Planting.ts
 class C4PlantingState : public IC4StateHandler {
 public:
     explicit C4PlantingState(PlayerId source) : mSource(source) {}

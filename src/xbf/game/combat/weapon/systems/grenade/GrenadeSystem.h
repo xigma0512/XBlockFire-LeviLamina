@@ -7,16 +7,16 @@
 
 namespace xbf::game {
 
-// systems/grenade/GrenadeSystem.ts: grenade entity id -> handler.
+// Grenade entity id -> handler.
 namespace GrenadeSystem {
 
-// Subscribes actorSpawn (creates the handler) and actorRemoved (PORT-FIX: drops handlers of despawned grenades).
+// Subscribes actorSpawn (creates the handler) and actorRemoved (drops handlers of despawned grenades).
 void init();
 void shutdown();
 
 std::shared_ptr<GrenadeHandler> getHandler(ActorId entityId);
-void                            setHandler(ActorId entityId, std::shared_ptr<GrenadeHandler> handler);
 void                            removeHandler(ActorId entityId);
+void                            clearAll(); // removes the grenades in flight
 
 } // namespace GrenadeSystem
 

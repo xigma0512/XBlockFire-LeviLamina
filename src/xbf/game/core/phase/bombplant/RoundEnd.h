@@ -3,11 +3,10 @@
 #include "xbf/game/core/phase/IPhaseHandler.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
-#include "xbf/game/ui/hud/views/ActionView.h"
+#include "xbf/game/player/TeamEnum.h"
 
 namespace xbf::game {
 
-// modules/core/gamephase/bombplant/RoundEnd.ts
 class RoundEndPhase final : public IPhaseHandler {
 public:
     [[nodiscard]] std::string_view phaseId() const override { return BombPlantPhaseEnum::RoundEnd; }
@@ -20,8 +19,10 @@ public:
 private:
     void transitions();
 
-    ActionView mHud;
-    int        mCurrentTick = BombPlantConfig::ROUND_END_TIME;
+    int mCurrentTick = BombPlantConfig::ROUND_END_TIME;
 };
+
+// Announces the winner and switches to the round-end phase, or to the end of the match.
+void endRound(TeamEnum winner, bool matchOver = false);
 
 } // namespace xbf::game

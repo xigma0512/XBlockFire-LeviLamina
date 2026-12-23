@@ -6,7 +6,6 @@
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/GameModeRegistry.h"
-#include "xbf/game/core/mode/deathmatch/DeathmatchConfig.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchLoadout.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseManager.h"
@@ -17,15 +16,19 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/shop/DeathmatchShop.h"
 #include "xbf/game/util/FormatCode.h"
+#include "xbf/game/util/Lang.h"
+#include "xbf/game/util/Property.h"
 
 #include <string_view>
 
 namespace xbf::game {
 
 namespace {
-bool canOpenShop() {
+// As long as the player has the shop item: it is taken away after the shop time and on death.
+bool canOpenShop(Player& player) {
     std::string_view phaseId = PhaseManager::getPhase().phaseId();
-    return phaseId == DeathmatchPhaseEnum::PreStart || phaseId == DeathmatchPhaseEnum::Action;
+    return (phaseId == DeathmatchPhaseEnum::PreStart || phaseId == DeathmatchPhaseEnum::Action)
+        && prop::isAlive(player).value_or(false) && xbf::findItem(player, SHOP_ITEM_ID);
 }
 } // namespace
 
@@ -35,13 +38,9 @@ std::unique_ptr<IPhaseHandler> DeathmatchMode::createForceStartPhase() {
     return std::make_unique<DeathmatchPreStartPhase>();
 }
 
-std::vector<TaskId> DeathmatchMode::setupModeTasks() {
-    // The original AlliesMarker loop was removed (teammates are shown by xbf::xray).
-    return {};
-}
-
 void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker) {
     xbf::clearInventory(deadPlayer);
+    xbf::closeAllForms(deadPlayer);
     xbf::setGameMode(deadPlayer, xbf::GameMode::Spectator);
 
     if (attacker) {
@@ -60,16 +59,12 @@ void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker) {
     }
 }
 
-std::optional<int> DeathmatchMode::getShopPointLimit(int /*attackerScore*/, int /*defenderScore*/) {
-    return DeathmatchConfig::SHOP_POINT_LIMIT;
-}
-
 void DeathmatchMode::openShop(Player& player) {
     PlayerId id = xbf::idOf(player);
-    if (!canOpenShop()) {
+    if (!canOpenShop(player)) {
         scheduler().run([id] {
             if (auto* p = xbf::findPlayer(id))
-                xbf::sendMessage(*p, cat(FC::Red, "Deathmatch shop is only available before and during action."));
+                xbf::sendMessage(*p, cat(FC::Red, L::translate("shop.error.not_buying")));
         });
         return;
     }

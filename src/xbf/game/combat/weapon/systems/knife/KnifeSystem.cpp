@@ -23,8 +23,6 @@
 #include "mc/world/phys/AABB.h"
 
 #include <algorithm>
-#include <cmath>
-#include <optional>
 #include <unordered_map>
 
 namespace xbf::game::KnifeSystem {
@@ -45,30 +43,6 @@ std::unordered_map<PlayerId, State>  gStates;
 
 WeaponSettings::Knife const& settings() { return WeaponSettings::get().knife; }
 
-bool isFighter(Player& player) {
-    if (!MemberManager::includePlayer(player) || !prop::isAlive(player).value_or(false)) return false;
-    auto team = MemberManager::getPlayerTeam(player);
-    return team == TeamEnum::Attacker || team == TeamEnum::Defender;
-}
-
-// Entry distance of a ray into a box, or nullopt (slab test; 0 when the origin is inside).
-std::optional<double> rayBox(Vec3 const& o, Vec3 const& d, Vec3 const& mn, Vec3 const& mx, double maxDist) {
-    double tmin = 0.0, tmax = maxDist;
-    double oo[3] = {o.x, o.y, o.z}, dd[3] = {d.x, d.y, d.z}, lo[3] = {mn.x, mn.y, mn.z}, hi[3] = {mx.x, mx.y, mx.z};
-    for (int i = 0; i < 3; ++i) {
-        if (std::abs(dd[i]) < 1e-9) {
-            if (oo[i] < lo[i] || oo[i] > hi[i]) return std::nullopt;
-            continue;
-        }
-        double t1 = (lo[i] - oo[i]) / dd[i], t2 = (hi[i] - oo[i]) / dd[i];
-        if (t1 > t2) std::swap(t1, t2);
-        tmin = std::max(tmin, t1);
-        tmax = std::min(tmax, t2);
-        if (tmin > tmax) return std::nullopt;
-    }
-    return tmin;
-}
-
 // The closest living enemy whose (slightly widened) hitbox the view ray enters within range, not behind a wall.
 Player* findTarget(Player& attacker) {
     int    dim   = dimensionOf(attacker);
@@ -80,14 +54,15 @@ Player* findTarget(Player& attacker) {
     Player* best     = nullptr;
     double  bestDist = range;
     for (auto* other : allPlayers()) {
-        if (!other || other == &attacker || dimensionOf(*other) != dim) continue;
-        if (!isFighter(*other) || MemberManager::getPlayerTeam(*other) == team) continue;
+        if (other == &attacker || dimensionOf(*other) != dim) continue;
+        if (!MemberManager::isFighting(*other) || MemberManager::getPlayerTeam(*other) == team) continue;
         if (InvincibilitySystem::isInvincible(*other)) continue;
 
-        AABB const& box = other->getAABB();
-        Vec3        mn  = math::sub(box.min, math::v3(kHitboxSlack, kHitboxSlack, kHitboxSlack));
-        Vec3        mx  = math::add(box.max, math::v3(kHitboxSlack, kHitboxSlack, kHitboxSlack));
-        auto        t   = rayBox(eye, dir, mn, mx, range);
+        Vec3 slack = math::v3(kHitboxSlack, kHitboxSlack, kHitboxSlack);
+        AABB box   = other->getAABB();
+        box.min    = math::sub(box.min, slack);
+        box.max    = math::add(box.max, slack);
+        auto t     = rayBox(eye, dir, box, range);
         if (!t || *t > bestDist) continue;
         if (*t > 0 && isLineBlocked(dim, eye, math::add(eye, math::scale(dir, *t)))) continue;
         best     = other;
@@ -116,7 +91,7 @@ void playSlash(Player& player) {
 }
 
 bool canAttack(Player& player) {
-    return isFighter(player) && prop::nativeBool(player, prop::kCanUseItem).value_or(false)
+    return MemberManager::isFighting(player) && prop::nativeBool(player, prop::kCanUseItem).value_or(false)
         && ItemRaise::isRaised(player);
 }
 

@@ -1,4 +1,4 @@
-"""Generate the first-person gun animations (draw / fire / reload).
+"""Generate the first-person animations of the guns (draw / fire / reload) and the grenades (draw / pull the pin / throw).
 
 Usage (from the repository root): python tools/rp/gen_gun_anim.py [resource_pack_dir]   (default: packs/resource_pack)
 
@@ -11,7 +11,9 @@ How it works
   - The controller (controller.animation.xbf.gun_fpp) lives on the attachable and reads the owner's synced properties:
     player:state.reload, player:shot_seq (+1 per shot, GunAnimations.cpp) and player:predict_gun (first shot of a
     press, played without waiting for the server; the server's shot_seq for that shot is swallowed when it arrives).
-The script is idempotent. Run gen_dropped_gun.py afterwards.
+  - Grenades work the same way (controller.animation.xbf.grenade_fpp), driven by the use of the item: held = the pin is out,
+    released = thrown. The third-person arms are in gen_rp.py.
+The script is idempotent. Run it again after gen_item_models.py. Run gen_dropped_gun.py afterwards.
 """
 import json
 import math
@@ -149,7 +151,7 @@ def break_reload():
 
 RELOAD = {
     "pistol": magazine_reload(1.3), "machine_pistol": magazine_reload(1.3), "rifle": magazine_reload(1.7),
-    "sniper": magazine_reload(2.2), "shotgun": shell_reload(4), "double": break_reload(),
+    "sniper": magazine_reload(2.2), "shotgun": shell_reload(6), "double": break_reload(),
 }
 # Fire: (length in seconds, keys)
 FIRE = {
@@ -157,9 +159,10 @@ FIRE = {
     "rifle": (0.1, [(0.0, *REST), (0.3, 3.4, -0.5, 0.8, 0, 0.1, -1.4), (1.0, *REST)]),
     "machine_pistol": (0.1, [(0.0, *REST), (0.3, 5, 0.6, -0.8, 0, 0.15, -1.0), (1.0, *REST)]),
     "double": (0.45, [(0.0, *REST), (0.1, 19, 1.5, 2, 0, 0.8, -3.0), (0.4, 6, 0.5, 1, 0, 0.2, -0.9), (1.0, *REST)]),
-    "sniper": (0.95, [(0.0, *REST), (0.05, 13, 1, 1, 0, 0.5, -3.0), (0.2, 4, 0, 0, 0, 0.1, -0.7), (0.36, *REST),
-                      (0.48, 5, 3, 16, -0.4, -0.5, -0.2), (0.6, 7, 3, 18, -0.4, -0.5, -1.7),
-                      (0.74, 4, 2, 15, -0.4, -0.4, 0.2), (1.0, *REST)]),
+    # sniper, shotgun: the bolt / pump moves in time with BOLT in gen_sounds.py
+    "sniper": (0.8, [(0.0, *REST), (0.06, 13, 1, 1, 0, 0.5, -3.0), (0.24, 4, 0, 0, 0, 0.1, -0.7), (0.42, *REST),
+                     (0.53, 5, 3, 16, -0.4, -0.5, -0.2), (0.62, 7, 3, 18, -0.4, -0.5, -1.7),
+                     (0.73, 4, 2, 15, -0.4, -0.4, 0.2), (1.0, *REST)]),
     "shotgun": (0.9, [(0.0, *REST), (0.05, 15, 1, 0, 0, 0.6, -2.8), (0.22, 4, 0, 0, 0, 0.1, -0.6), (0.36, 1, 0, 0, 0, 0, 0),
                       (0.52, 7, 0, 4, -0.2, -0.4, -1.8), (0.68, 1, 0, 1, 0, -0.1, 0.4), (1.0, *REST)]),
 }
@@ -293,7 +296,6 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
         desc["scripts"]["animate"].append({"xbf_scope_hide": "c.is_first_person && v.xbf_using && !v.xbf_reloading && "
                                                              f"{owner}q.property('player:can_use_item')"})
     dump(path, doc)
-    (RP / "animation_controllers" / "guns" / f"{gun}.animation_controllers.json").unlink(missing_ok=True)
 
 animations["animation.xbf.scope_hide"] = {"loop": True, "bones": {"xbf_root": {"scale": 0.0}}}
 dump(RP / "animations" / "xbf_gun.animation.json", {"format_version": "1.8.0", "animations": animations})
@@ -336,6 +338,134 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
             "initial_state": "a",
             "states": {cur: {"on_entry": [SEEN, "v.xbf_third = 1.0;"], "transitions": [{nxt: "1"}]}
                        for cur, nxt in (("a", "b"), ("b", "a"))},
+        },
+    },
+})
+
+# ---- grenades ----
+# The throw is (seconds, pose): the server's grenade appears about 0.2 s after the release, so the one in the hand is gone by then.
+PULL_LENGTH, THROW_LENGTH, GONE = 0.45, 0.6, 0.17
+COCKED = (20, 8, 8, 0.2, 2.6, -0.6)
+PULL = [(0.0, *REST), (0.28, 8, -12, -20, -4.2, 2.6, 1.0), (0.42, 10, -13, -22, -4.5, 2.9, 1.0),
+        (0.5, 1, -3, -8, -3.0, 1.7, 0.6), (0.62, 6, -4, -6, -2.6, 2.2, 0.2), (1.0, *COCKED)]
+PIN_OUT = (0.42, 0.66)  # when the pin starts to move and when it has left
+THROWS = {
+    "throw": [(0.0, *COCKED), (0.05, 30, 10, 10, 1.0, 3.0, -2.0), (0.12, -14, -2, 0, -2.0, 4.0, 4.0), (GONE, -46, -10, -8, -4.0, 3.0, 11.0)],
+    "throw_low": [(0.0, *COCKED), (0.06, 6, 6, 4, -0.6, -2.6, -1.4), (0.12, 18, 0, 0, -2.0, -0.8, 3.0), (GONE, 40, -6, -4, -3.4, 2.4, 10.0)],
+}
+# id: (bone of the hold pose, bone of the pin, file with the hold poses)
+PLAYER_BONES = {"body", "head", "hat", "cape", "waist", "root", "rightArm", "leftArm", "rightLeg", "leftLeg", "rightItem", "leftItem"}
+GRENADES = {
+    "flashbang": ("held_item", "pin", "flashbang"), "smoke_grenade": ("main", "ring", "smoke_grenade"),
+    "fragmentation": ("held_item", "pin", "flashbang"), "incendiary_grenade": ("held_item", None, "flashbang"),
+}
+
+
+def size_keys(*keys):
+    """Three numbers per key: a single one is only valid without key frames (the vanilla files never use it either)."""
+    return {f"{t:.3f}": [size] * 3 for t, size in keys}
+
+
+def turned(hold, v):
+    """A camera-space offset (right, up, forward) in the space of the held grenade's bone."""
+    world = [v[0] * r + v[1] * u + v[2] * f for r, u, f in zip(RIGHT, UP, FORWARD)]
+    m = rotation(hold["rotation"])
+    return [round(sum(m[j][i] * world[j] for j in range(3)) / hold["scale"], 3) + 0.0 for i in range(3)]
+
+
+animations = {}
+for grenade, (bone_name, pin, poses) in GRENADES.items():
+    path = RP / "models" / "entity" / "grenade" / f"{grenade}.geo.json"
+    doc = load(path)
+    geo = doc["minecraft:geometry"][0]
+    bones = [b for b in geo["bones"] if b["name"] not in WRAPPERS]
+    for b in bones:
+        b.pop("binding", None)
+        if b.get("parent", WRAPPERS[1]) in WRAPPERS:
+            b["parent"] = WRAPPERS[1]
+    hold = load(RP / "animations" / "grenade" / f"{poses}.animations.json")
+    hold = hold["animations"][f"animation.{poses}_item.fpp_hold"]["bones"][bone_name]
+    held = next(b for b in bones if b["name"] == bone_name)
+    assert not PLAYER_BONES & {b["name"] for b in bones}, "a bone named like one of the player's would leave the hand"
+    # turn about the middle of the grenade as it is held
+    corners = [[c["origin"][i] + c["size"][i] / 2 for i in range(3)] for c in held["cubes"]]
+    centre = [sum(c[i] for c in corners) / len(corners) for i in range(3)]
+    centre = apply(rotation(hold["rotation"]), [(c - p) * hold["scale"] for c, p in zip(centre, held["pivot"])])
+    pivot = [round(c + p + o, 3) for c, p, o in zip(centre, held["pivot"], hold["position"])]
+    geo["bones"] = [{"name": "xbf_root", "pivot": [0, 0, 0], "binding": BINDING},
+                    {"name": "xbf_anim", "parent": "xbf_root", "pivot": pivot}] + bones
+    dump(path, doc)
+
+    name = f"animation.xbf.{grenade}"
+    animations[f"{name}.draw"] = animation(DRAW, 0.4)  # RAISE_MS in ItemRaise.cpp
+    animations[f"{name}.pull"] = {**animation(PULL, PULL_LENGTH), "loop": "hold_on_last_frame"}
+    for throw, keys in THROWS.items():
+        a = animation([(t / THROW_LENGTH, *p) for t, *p in keys] + [(1.0, *keys[-1][1:])], THROW_LENGTH)
+        a["bones"]["xbf_anim"]["scale"] = size_keys((0, 1), (GONE - 0.01, 1), (GONE, 0))
+        animations[f"{name}.{throw}"] = a
+    if pin:
+        start, end = (round(PULL_LENGTH * t, 3) for t in PIN_OUT)
+        animations[f"{name}.pull"]["bones"][pin] = {
+            "position": {"0.0": [0, 0, 0], f"{start}": [0, 0, 0], f"{end}": turned(hold, (-9, -1.5, -1))},
+            "scale": size_keys((0, 1), (end, 1), (end + 0.01, 0))}
+        out = {pin: {"scale": 0}}
+        for throw in THROWS:
+            animations[f"{name}.{throw}"]["bones"].update(out)
+        animations[f"{name}.pin_out"] = {"loop": True, "bones": out}  # third person and the thrown grenade
+
+    path = RP / "attachables" / "grenade" / f"{grenade}_item.json"
+    doc = load(path)
+    desc = doc["minecraft:attachable"]["description"]
+    desc["animations"] = {
+        "fpp_hold": f"animation.{poses}_item.fpp_hold", "tpp_hold": f"animation.{poses}_item.tpp_hold",
+        **{f"xbf_{a}": f"{name}.{a}" for a in ("draw", "pull", *THROWS)},
+        "xbf_grenade_fpp": "controller.animation.xbf.grenade_fpp",
+    }
+    owner = "c.owning_entity->"
+    desc["scripts"] = {
+        "pre_animation": [
+            # one "->" per statement: what follows it is evaluated on the owner
+            f"v.xbf_can_use = {owner}q.property('player:can_use_item');",
+            f"v.xbf_raised = {owner}q.property('player:item_raised');",
+            "v.xbf_ready = v.xbf_can_use && v.xbf_raised;",
+            f"v.xbf_using = {owner}q.is_using_item;",
+            f"v.xbf_low = {owner}q.is_sneaking;",
+            "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",  # see the guns
+            "v.xbf_time = q.life_time;",
+        ],
+        "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
+                    {"xbf_grenade_fpp": "c.is_first_person"}],
+    }
+    if pin:
+        desc["animations"]["xbf_pin_out"] = f"{name}.pin_out"
+        desc["scripts"]["animate"].append({"xbf_pin_out": "!c.is_first_person && v.xbf_using && v.xbf_ready"})
+        path_thrown = RP / "entity" / "grenade" / f"{grenade}.entity.json"
+        thrown = load(path_thrown)
+        thrown_desc = thrown["minecraft:client_entity"]["description"]
+        if thrown_desc["geometry"]["default"] == f"geometry.{grenade}":  # the others have a model without the pin
+            thrown_desc["animations"] = {"xbf_pin_out": f"{name}.pin_out"}
+            thrown_desc["scripts"] = {"animate": ["xbf_pin_out"]}
+            dump(path_thrown, thrown)
+    dump(path, doc)
+dump(RP / "animations" / "xbf_grenade.animation.json", {"format_version": "1.8.0", "animations": animations})
+
+HELD_DOWN = "v.xbf_using && v.xbf_ready"
+dump(RP / "animation_controllers" / "xbf_grenade_fpp.animation_controllers.json", {
+    "format_version": "1.10.0",
+    "animation_controllers": {
+        "controller.animation.xbf.grenade_fpp": {
+            "initial_state": "draw",
+            "states": {
+                "draw": {"animations": ["xbf_draw"], "blend_transition": 0.05,
+                         "transitions": [{"pull": HELD_DOWN}, {"hold": DONE}]},
+                "hold": {"transitions": [{"draw": REDRAW}, {"pull": HELD_DOWN}]},
+                "pull": {"animations": ["xbf_pull"], "blend_transition": 0.05,
+                         "transitions": [{"draw": f"{REDRAW} || !v.xbf_ready"}, {"throw_low": "!v.xbf_using && v.xbf_low"},
+                                         {"throw": "!v.xbf_using"}]},
+                # after it, the next one of the same kind is drawn (two flashbangs)
+                **{throw: {"animations": [f"xbf_{throw}"], "blend_transition": 0.05,
+                           "transitions": [{"draw": f"{REDRAW} || {DONE}"}]} for throw in THROWS},
+            },
         },
     },
 })

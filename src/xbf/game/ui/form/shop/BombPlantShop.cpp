@@ -1,17 +1,14 @@
 #include "xbf/game/ui/form/shop/BombPlantShop.h"
 
-#include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
+#include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/ui/form/shop/ShopForm.h"
-#include "xbf/game/ui/media/Sound.h"
-#include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Variable.h"
 
@@ -21,19 +18,11 @@ namespace xbf::game::Shop {
 
 namespace {
 
-constexpr char const* DEFAULT_SECONDARY   = "glock17"; // free, always there: what a refunded pistol falls back to
-constexpr char const* SHOP_OPEN_SOUND_ID  = "ui.chest_open";
-constexpr char const* SHOP_CLOSE_SOUND_ID = "ui.chest_close";
-constexpr char const* SHOP_YES_SOUND_ID   = "mob.villager.yes";
-constexpr char const* SHOP_NO_SOUND_ID    = "mob.villager.no";
-
-bool isBuyingPhase() { return PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Buying; }
-
 int getCurrentPointLimit() {
-    int attacker = (int)variableNumber("attacker_score", 0);
-    int defender = (int)variableNumber("defender_score", 0);
-    auto limit   = gameroom().activeMode().getShopPointLimit(attacker, defender);
-    return limit ? *limit : EquipmentPointManager::getPointLimit(attacker, defender);
+    return EquipmentPointManager::getPointLimit(
+        (int)variableNumber("attacker_score", 0),
+        (int)variableNumber("defender_score", 0)
+    );
 }
 
 // One more of this throwable fits (its own limit, the total limit and the points).
@@ -92,7 +81,7 @@ LoadoutError toggleCard(Player& player, ShopCard const& card, int pointLimit) {
         LoadoutManager::clearPrimary(player);
         return std::nullopt;
     case ShopCategoryId::Secondary:
-        return EconomyManager::setSecondary(player, selected ? DEFAULT_SECONDARY : product.productId, pointLimit);
+        return EconomyManager::setSecondary(player, selected ? DEFAULT_SECONDARY : product.productId.c_str(), pointLimit);
     case ShopCategoryId::Armor:
         return EconomyManager::setArmor(player, selected ? ArmorTier::None : product.armorTier, pointLimit);
     case ShopCategoryId::Throwable:
@@ -103,35 +92,26 @@ LoadoutError toggleCard(Player& player, ShopCard const& card, int pointLimit) {
     return std::nullopt;
 }
 
-void onSelect(Player& player, ShopCard const* card) {
-    if (!card) {
-        Sound::playTo(SHOP_CLOSE_SOUND_ID, player);
-        return;
-    }
-    // The form may still be open when the round starts: buying then would hand out fresh ammo mid-round.
-    if (!isBuyingPhase()) {
-        sendMessage(player, cat(FC::Red, L::translate("shop.error.not_buying")));
-        Sound::playTo(SHOP_NO_SOUND_ID, player);
-        return;
-    }
+void onSelect(Player& player, ShopCard const& card) {
+    // The form may still be open when the shop closes: buying then would hand out fresh ammo mid-round.
+    if (!canBuy(player)) return ShopForm::reportResult(player, "shop.error.not_buying");
 
-    if (auto error = toggleCard(player, *card, getCurrentPointLimit())) {
-        sendMessage(player, cat(FC::Red, L::translate(*error)));
-        Sound::playTo(SHOP_NO_SOUND_ID, player);
-    } else {
-        Sound::playTo(SHOP_YES_SOUND_ID, player);
-    }
+    ShopForm::reportResult(player, toggleCard(player, card, getCurrentPointLimit()));
 
     scheduler().run([id = idOf(player)] {
         auto* again = findPlayer(id);
-        if (again && isBuyingPhase()) openShop(*again, false);
+        if (again && canBuy(*again)) openShop(*again, false);
     });
 }
 
 } // namespace
 
+bool canBuy(Player& player) {
+    return PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Buying || LateShop::isOpen(player);
+}
+
 void openShop(Player& player, bool playOpenSound) {
-    if (playOpenSound) Sound::playTo(SHOP_OPEN_SOUND_ID, player);
+    if (playOpenSound) ShopForm::playOpenSound(player);
 
     int                   pointLimit = getCurrentPointLimit();
     std::vector<ShopCard> cards;
@@ -149,9 +129,8 @@ void openShop(Player& player, bool playOpenSound) {
     ShopForm::show(
         player,
         ShopLayout::Full,
-        L::translate("shop.title"),
         L::translate("shop.points", pointLimit - EconomyManager::getUsedPoints(player), pointLimit),
-        cards,
+        std::move(cards),
         onSelect
     );
 }

@@ -6,7 +6,6 @@
 
 namespace xbf::game {
 
-// modules/core/gamemodes/GameModeRegistry.ts
 // Game modes register themselves from their module init() (called from Game.cpp init()):
 //   GameModeRegistry::registerMode(std::make_shared<BombPlantMode>());
 // getMode() falls back to BombPlant; if nothing is registered at all a built-in null mode is returned

@@ -5,7 +5,6 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
-#include "xbf/game/combat/weapon/components/gun/GunFireComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/Entity.h"
@@ -29,16 +28,16 @@ Subs                         gSubs;
 std::unordered_set<PlayerId> gScoped;
 std::unordered_set<PlayerId> gNoCrosshair;
 
-bool isScoping(Player& player, GunFireComponent const* fire) {
-    if (!fire || !fire->custom_scope || player.getItemUseDuration() <= 0) return false;
+bool isScoping(Player& player, GunActor const* gun) {
+    if (!gun || !gun->config.fire.customScope || player.getItemUseDuration() <= 0) return false;
     if (!prop::nativeBool(player, prop::kCanUseItem).value_or(false)) return false;
     return prop::nativeString(player, prop::kStateReload) != GunReloadState::Reloading;
 }
 
 // Sniper rifles (the guns that fire on release) are aimed through the scope only. The overlay of a custom scope has its
 // own reticle, the vanilla spyglass needs the crosshair.
-bool hidesCrosshair(Player& player, GunFireComponent const* fire) {
-    return fire && fire->release_to_fire && (fire->custom_scope || player.getItemUseDuration() <= 0);
+bool hidesCrosshair(Player& player, GunActor const* gun) {
+    return gun && gun->config.fire.releaseToFire && (gun->config.fire.customScope || player.getItemUseDuration() <= 0);
 }
 
 void setScoped(Player& player, bool scoped) {
@@ -56,11 +55,10 @@ void update() {
     for (auto* player : allPlayers()) {
         PlayerId    id       = idOf(*player);
         auto const* handItem = player->isAlive() ? getPlayerHandItem(*player) : nullptr;
-        auto        actor    = handItem ? ActorManager::getActor(*handItem) : nullptr;
-        auto const* fire     = actor ? actor->getComponent<GunFireComponent>() : nullptr;
+        auto        gun      = handItem ? ActorManager::getActor(*handItem) : nullptr;
 
-        if (bool scoping = isScoping(*player, fire); changed(gScoped, id, scoping)) setScoped(*player, scoping);
-        if (bool hide = hidesCrosshair(*player, fire); changed(gNoCrosshair, id, hide)) {
+        if (bool scoping = isScoping(*player, gun.get()); changed(gScoped, id, scoping)) setScoped(*player, scoping);
+        if (bool hide = hidesCrosshair(*player, gun.get()); changed(gNoCrosshair, id, hide)) {
             if (hide) hideHudElements(*player, {CROSSHAIR});
             else showHudElement(*player, CROSSHAIR);
         }

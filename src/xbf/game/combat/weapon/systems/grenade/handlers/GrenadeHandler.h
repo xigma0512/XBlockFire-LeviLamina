@@ -4,34 +4,46 @@
 
 #include <optional>
 
-#include "xbf/game/combat/weapon/actors/entity/grenade/GrenadeActors.h"
-
-#include <memory>
-
 namespace xbf::game {
 
-// systems/grenade/handlers/GrenadeHandler.ts
+struct GrenadeConfig {
+    char const* throwSound;
+    char const* explodeSound;
+    char const* bounceSound;
+    int         overhandFuse; // ticks from the throw to execute(); 0: no fuse
+    int         underhandFuse;
+};
+
 class GrenadeHandler {
 public:
-    explicit GrenadeHandler(std::shared_ptr<GrenadeEntityActor> actor);
+    // Plays the throw sound.
+    GrenadeHandler(ActorId entityId, GrenadeConfig const& config);
     virtual ~GrenadeHandler() = default;
-
-    const std::shared_ptr<GrenadeEntityActor> entityActor;
 
     // Player who threw the grenade (credited with kills). Set by GrenadeSystem when the grenade spawns.
     std::optional<PlayerId> ownerId;
 
-    // Throw sound at the entity location.
-    void spawn();
+    bool overhand = true;
+    int  bounces  = 0;
+
+    [[nodiscard]] double             bounceFactor() const { return overhand ? 0.6 : 0.2; }
+    [[nodiscard]] GrenadeConfig const& config() const { return mConfig; }
+
     // Explode sound, then handler + entity removal 3 ticks later. Subclasses call this at the END of their execute().
     virtual void execute();
 
-    // Called once, one tick after spawn (the throwing type is read lazily, see GrenadeSystem): schedules execute()
-    // `executeDelay` ticks after the spawn tick. Incendiary grenades have no fuse.
-    virtual void startFuse();
+    // Called once, one tick after spawn (when `overhand` is known, see GrenadeSystem): schedules execute().
+    void startFuse();
+
+    // It hit a block from above. true: it sticks there instead of bouncing.
+    virtual bool onLanded() { return false; }
 
 protected:
-    [[nodiscard]] ActorId entityId() const { return entityActor->entityId; }
+    [[nodiscard]] ActorId entityId() const { return mEntityId; }
+
+private:
+    ActorId              mEntityId;
+    GrenadeConfig const& mConfig;
 };
 
 } // namespace xbf::game

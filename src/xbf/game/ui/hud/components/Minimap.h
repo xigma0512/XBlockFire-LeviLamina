@@ -1,8 +1,8 @@
 #pragma once
 
-#include <string>
+#include "xbf/api/Server.h"
 
-class Player;
+#include <string>
 
 namespace xbf::game::Minimap {
 
@@ -21,5 +21,6 @@ constexpr int MARKERS   = 1 + TEAMMATES + 1;
 
 // Text for one viewer; always the same length.
 std::string format(Player& viewer);
+void        forget(PlayerId viewer);
 
 } // namespace xbf::game::Minimap

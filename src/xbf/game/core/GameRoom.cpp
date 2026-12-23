@@ -12,22 +12,11 @@ std::unique_ptr<GameRoom> current;
 GameRoom::GameRoom(GameModeEnum gameMode, int gameMapId)
 : mGameMode(gameMode),
   mGameMapId(gameMapId),
-  mActiveMode(GameModeRegistry::getMode(gameMode)) {
-    mModeTaskIds = mActiveMode->setupModeTasks();
-}
-
-void GameRoom::close() {
-    if (mIsClosed) return;
-    DroppedWeapons::clearAll();
-
-    for (auto taskId : mModeTaskIds) scheduler().clearRun(taskId);
-    mModeTaskIds.clear();
-    mIsClosed = true;
-}
+  mActiveMode(GameModeRegistry::getMode(gameMode)) {}
 
 namespace GameRoomFactory {
 void createRoom(GameModeEnum mode, int gameMapId) {
-    if (current) current->close();
+    DroppedWeapons::clearAll();
     current = std::make_unique<GameRoom>(mode, gameMapId);
 }
 } // namespace GameRoomFactory
@@ -38,7 +27,7 @@ GameRoom& gameroom() {
 }
 
 void resetGameRoom() {
-    if (current) current->close();
+    DroppedWeapons::clearAll();
     current.reset();
 }
 

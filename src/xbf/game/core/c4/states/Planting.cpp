@@ -17,7 +17,7 @@
 
 #include "mc/world/actor/player/Player.h"
 
-#include <string_view>
+#include <vector>
 
 namespace xbf::game {
 
@@ -50,7 +50,7 @@ void C4PlantingState::on_entry() {
         if (phaseId != BombPlantPhaseEnum::Action && phaseId != BombPlantPhaseEnum::RoundEnd) return;
 
         if (phaseId == BombPlantPhaseEnum::Action) MatchStats::addPlant(source);
-        clearItemType(source, C4_ITEM_ID); // clear @s xblockfire:c4
+        clearItemType(source, C4_ITEM_ID);
         Sound::playTo(C4_PLANTED_SOUND_ID, MemberManager::getPlayers());
 
         int  dimension = dimensionOf(source);
@@ -74,7 +74,7 @@ void C4PlantingState::on_entry() {
 void C4PlantingState::on_running() {
     auto* source = findPlayer(mSource);
     if (!source) {
-        // PORT-FIX: the planter left without an itemStopUse reaching us: drop back to Idle instead of ticking forever.
+        // The planter left without an itemStopUse reaching us: drop back to Idle instead of ticking forever.
         C4Manager::updateState(std::make_unique<C4IdleState>());
         return;
     }

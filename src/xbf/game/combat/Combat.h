@@ -2,9 +2,8 @@
 
 namespace xbf::game::Combat {
 
-// modules/combat/index.ts: side-effect imports (InvincibilitySystem, BulletSystem, GrenadeBounce, GrenadeSystem,
-// GunFireSystem, GunRaiseSystem, GunReloadSystem, GunWeight) plus ActorManager and the hotbar weapon hooks.
-// InvincibilitySystem::init() is called separately by Game.cpp (stage 1).
+// All weapon systems, ActorManager and the hotbar weapon hooks. InvincibilitySystem::init() is called separately by
+// Game.cpp.
 void init();
 void shutdown();
 

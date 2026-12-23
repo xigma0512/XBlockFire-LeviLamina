@@ -6,8 +6,7 @@
 
 namespace xbf::game {
 
-// Script `Player | Player[] | undefined` message/sound target.
-// Default-constructed = every online player (the `undefined` case).
+// Who gets a message or sound. Default-constructed = every online player.
 // Holds raw Player pointers: only valid for the duration of the call it is passed to.
 class Targets {
 public:

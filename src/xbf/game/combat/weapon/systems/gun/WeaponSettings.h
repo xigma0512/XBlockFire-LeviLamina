@@ -10,14 +10,23 @@ struct Knife {
     double moveSpeed        = 0.13; // movement speed while the knife is held (guns: 0.08 - 0.12), before moveSpeedScale
 };
 
+struct LagCompensation {
+    bool enabled = true;
+    // Upper limit: the higher, the later after reaching cover one can still be hit.
+    int maxRewindMs = 250;
+    // How long clients take to show a movement, on top of the ping: the same for everyone (docs/TECHNICAL.md).
+    int interpolationMs = 140;
+};
+
 struct Config {
-    int version = 6;
+    int version = 7;
     // Client-predicted fire sound / kick for the first shot of each press (FirePrediction.h).
     bool  clientPredictedFire = true;
     // Fire rate, raise, reload and knife in steps of 10 ms (PreciseClock.h); false = whole server ticks (50 ms).
     bool  preciseTiming = true;
     // Multiplies the movement speed with anything in the hand, also with nothing.
     double moveSpeedScale = 0.85;
+    LagCompensation lagCompensation{};
     Knife knife{};
 };
 

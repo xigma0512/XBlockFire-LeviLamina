@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// systems/grenade/handlers/Flashbang.ts
 class FlashbangHandler : public GrenadeHandler {
 public:
     using GrenadeHandler::GrenadeHandler;

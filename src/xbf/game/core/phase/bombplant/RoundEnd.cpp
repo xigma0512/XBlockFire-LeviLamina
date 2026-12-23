@@ -10,6 +10,7 @@
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/state/UiState.h"
+#include "xbf/game/ui/hud/views/ActionView.h"
 #include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -21,7 +22,6 @@
 namespace xbf::game {
 
 namespace {
-constexpr const char* ROUND_END_SOUND_ID   = "mob.wolf.whine";
 constexpr const char* SWITCH_SIDE_SOUND_ID = "beacon.activate";
 
 void announceSides(const char* titleKey) {
@@ -34,13 +34,13 @@ void announceSides(const char* titleKey) {
         MemberManager::getPlayers(),
         SoundOptions{.volume = 1.0f, .pitch = 0.8f}
     );
-    UiStateManager::setNotifyMessage(cat(FC::Bold, FC::Gold, "<<", L::translate(titleKey), ">>"), 20 * 20);
+    UiStateManager::setNotifyMessage(cat(FC::Gold, L::translate(titleKey)), 20 * 20);
 }
 
 void switchSide(const char* titleKey) {
     for (auto* player : MemberManager::getPlayers()) {
         auto playerTeam = MemberManager::getPlayerTeam(*player);
-        if (playerTeam == TeamEnum::Spectator) continue; // PORT-FIX: the original turned spectators into Attackers
+        if (playerTeam == TeamEnum::Spectator) continue;
         MemberManager::setPlayerTeam(*player, playerTeam == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker);
         // clear players inventory
         prop::setAlive(*player, false);
@@ -63,40 +63,48 @@ void processWinner() {
         setVariable("defender_score", variableNumber("defender_score", 0) + 1);
     }
 }
+
+std::optional<TeamEnum> matchWinner() {
+    if (variableNumber("defender_score", 0) >= BombPlantConfig::WINNING_SCORE) return TeamEnum::Defender;
+    if (variableNumber("attacker_score", 0) >= BombPlantConfig::WINNING_SCORE) return TeamEnum::Attacker;
+    return std::nullopt;
+}
 } // namespace
 
+void endRound(TeamEnum winner, bool matchOver) {
+    UiStateManager::setRoundEndMessage(winner, matchOver);
+    setVariable("round_winner", toString(winner));
+    if (matchOver) {
+        setVariable("winner", toString(winner));
+        PhaseManager::updatePhase(std::make_unique<GameOverPhase>());
+    } else {
+        PhaseManager::updatePhase(std::make_unique<RoundEndPhase>());
+    }
+}
+
 void RoundEndPhase::on_entry() {
-    mCurrentTick = BombPlantConfig::ROUND_END_TIME;
     processWinner();
-    if (auto winner = PhaseHelpers::variableTeam("round_winner")) PhaseHelpers::playRoundResultSounds(*winner);
-    Sound::playTo(
-        ROUND_END_SOUND_ID,
-        MemberManager::getPlayers(),
-        SoundOptions{.volume = 1.0f, .pitch = 0.8f}
-    );
+    if (matchWinner()) return; // the sound of the match follows at once
+    if (auto winner = PhaseHelpers::variableTeam("round_winner")) PhaseHelpers::playResultSound(*winner, false);
 }
 
 void RoundEndPhase::on_running() {
     mCurrentTick--;
-    mHud.update();
+    ActionView::update();
     transitions();
 }
 
 void RoundEndPhase::transitions() {
-    double attackerScore = variableNumber("attacker_score", 0);
-    double defenderScore = variableNumber("defender_score", 0);
-
-    std::optional<TeamEnum> winner;
-    if (attackerScore >= BombPlantConfig::WINNING_SCORE) winner = TeamEnum::Attacker;
-    if (defenderScore >= BombPlantConfig::WINNING_SCORE) winner = TeamEnum::Defender;
-
-    if (winner) {
+    if (auto winner = matchWinner()) {
         setVariable("winner", toString(*winner));
         PhaseManager::updatePhase(std::make_unique<GameOverPhase>());
         return;
     }
 
     if (mCurrentTick <= 0) {
+        double attackerScore = variableNumber("attacker_score", 0);
+        double defenderScore = variableNumber("defender_score", 0);
+
         constexpr int kLast = BombPlantConfig::WINNING_SCORE - 1;
         if (attackerScore == kLast && defenderScore == kLast) {
             // deciding round: which team attacks is drawn at random

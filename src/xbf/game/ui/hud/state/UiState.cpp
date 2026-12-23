@@ -20,12 +20,14 @@ struct UiMessage {
 
 std::unordered_map<PlayerId, UiMessage> roundEndMessages;
 std::unordered_map<PlayerId, UiMessage> notifyMessages;
+std::optional<UiMessage>                phaseMessage;
 
 int64_t now() { return (int64_t)scheduler().currentTick(); }
 } // namespace
 
 void setRoundEndMessage(TeamEnum winner, bool isGameOver) {
     int64_t expireTick = now() + 6 * 20;
+    phaseMessage.reset();
 
     for (auto* player : MemberManager::getPlayers()) {
         auto        playerTeam = MemberManager::getPlayerTeam(*player);
@@ -34,13 +36,17 @@ void setRoundEndMessage(TeamEnum winner, bool isGameOver) {
 
         std::string winText;
         if (isGameOver) {
-            winText = winner == TeamEnum::Attacker ? L::translate("game.over.attacker_win")
-                                                   : L::translate("game.over.defender_win");
+            // not the side that won: the teams have switched sides during the match
+            winText = isWinner ? L::translate("game.over.win") : L::translate("game.over.loss");
+            if (playerTeam != TeamEnum::Attacker && playerTeam != TeamEnum::Defender) {
+                color   = FC::White;
+                winText = L::translate("game.over.spectator");
+            }
         } else {
             winText = isWinner ? L::translate("round.end.win") : L::translate("round.end.loss");
         }
 
-        roundEndMessages[idOf(*player)] = UiMessage{cat(color, FC::Bold, winText), expireTick};
+        roundEndMessages[idOf(*player)] = UiMessage{cat(color, winText), expireTick};
     }
 }
 
@@ -73,7 +79,20 @@ std::optional<std::string> getNotifyMessage(Player const& player) {
     return std::nullopt;
 }
 
+void setPhaseMessage(std::string const& text, int duration) { phaseMessage = UiMessage{text, now() + duration}; }
+
+std::optional<std::string> getPhaseMessage() {
+    if (phaseMessage && now() > phaseMessage->expireTick) phaseMessage.reset();
+    return phaseMessage ? std::optional(phaseMessage->text) : std::nullopt;
+}
+
+void forget(PlayerId player) {
+    roundEndMessages.erase(player);
+    notifyMessages.erase(player);
+}
+
 void clearState() {
+    phaseMessage.reset();
     roundEndMessages.clear();
     notifyMessages.clear();
 }

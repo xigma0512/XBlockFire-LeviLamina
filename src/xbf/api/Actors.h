@@ -8,6 +8,7 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -19,7 +20,6 @@ namespace xbf {
 
 // ---- identity / basic state -------------------------------------------------
 [[nodiscard]] std::string typeIdOf(Actor const& actor); // e.g. "minecraft:player", "xblockfire:fragmentation"
-[[nodiscard]] bool        isPlayer(Actor const& actor);
 [[nodiscard]] Player*     asPlayer(Actor* actor);
 [[nodiscard]] bool        isValid(Actor const* actor); // alive in world, not removed
 [[nodiscard]] int         dimensionOf(Actor const& actor);
@@ -28,20 +28,16 @@ namespace xbf {
 [[nodiscard]] Vec3        viewDirection(Actor const& actor);
 [[nodiscard]] Vec2        rotation(Actor const& actor); // x = pitch, y = yaw (degrees)
 void                      setRotation(Actor& actor, Vec2 const& rot);
-[[nodiscard]] Vec3        velocity(Actor const& actor); // blocks / tick
-void                      setVelocity(Actor& actor, Vec3 const& v);
+Vec3 velocity(Actor const& actor);
+void                      setVelocity(Actor& actor, Vec3 const& v); // blocks / tick
 [[nodiscard]] bool        isSneaking(Actor const& actor);
-[[nodiscard]] bool        isOnGround(Actor const& actor);
-// Script semantics: teleport to location keeping dimension (rotation unchanged unless given).
-void teleport(Actor& actor, Vec3 const& pos);
-void teleport(Actor& actor, Vec3 const& pos, Vec2 const& rot);
+void                      teleport(Actor& actor, Vec3 const& pos); // keeps the dimension and the rotation
 
 [[nodiscard]] std::string nameTagOf(Actor const& actor);
 void                      setNameTag(Actor& actor, std::string const& name);
 
-bool               addTag(Actor& actor, std::string const& tag);
-bool               removeTag(Actor& actor, std::string const& tag);
-[[nodiscard]] bool hasTag(Actor const& actor, std::string const& tag);
+bool addTag(Actor& actor, std::string const& tag);
+bool removeTag(Actor& actor, std::string const& tag);
 
 // Item carried by a dropped item entity (minecraft:item), nullptr otherwise.
 [[nodiscard]] ItemStack const* droppedItemOf(Actor const& actor);
@@ -61,45 +57,38 @@ std::vector<Actor*> actorsNear(int dimId, Vec3 const& center, float maxDistance,
 
 // ---- native (data-driven) actor properties ----------------------------------
 using PropertyValue = std::variant<int, float, bool, std::string>;
-[[nodiscard]] std::optional<PropertyValue> getProperty(Actor const& actor, std::string const& name);
-[[nodiscard]] std::optional<std::string>   getPropertyString(Actor const& actor, std::string const& name); // enum props
-[[nodiscard]] std::optional<int>           getPropertyInt(Actor const& actor, std::string const& name);
-[[nodiscard]] std::optional<bool>          getPropertyBool(Actor const& actor, std::string const& name);
+[[nodiscard]] std::optional<PropertyValue> getProperty(Actor const& actor, std::string_view name);
+[[nodiscard]] std::optional<std::string>   getPropertyString(Actor const& actor, std::string_view name); // enum props
+[[nodiscard]] std::optional<int>           getPropertyInt(Actor const& actor, std::string_view name);
+[[nodiscard]] std::optional<bool>          getPropertyBool(Actor const& actor, std::string_view name);
 // Queues the value like Script setProperty (applied end of tick, synced to clients).
-bool setProperty(Actor& actor, std::string const& name, PropertyValue const& value);
+bool setProperty(Actor& actor, std::string_view name, PropertyValue const& value);
 
-// ---- in-memory dynamic properties (Script set/getDynamicProperty) -----------
-using DynamicValue = std::variant<bool, double, std::string>;
-void                        setDynamic(ActorId id, std::string const& key, std::optional<DynamicValue> value);
-std::optional<DynamicValue> getDynamic(ActorId id, std::string const& key);
-bool                        getDynamicBool(ActorId id, std::string const& key, bool fallback = false);
-void                        clearDynamic(ActorId id);
+// ---- alive in the current round (kept here, not on the entity; forgotten when the player leaves) ----
+void                setAliveFlag(PlayerId id, bool alive);
+std::optional<bool> aliveFlag(PlayerId id); // nullopt: never set
+void                clearAliveFlag(PlayerId id);
 
 // ---- health / damage ---------------------------------------------------------
 [[nodiscard]] float currentHealth(Actor const& actor);
 [[nodiscard]] float maxHealth(Actor const& actor);
 void                setHealth(Actor& actor, float value);
 void                resetHealthToMax(Actor& actor); // health component resetToMaxValue()
-enum class DamageCause { Override, EntityAttack, Projectile, EntityExplosion, Fire };
-// Script applyDamage(amount, {cause, damagingEntity}). Returns true if damage was applied.
-bool applyDamage(Actor& target, float amount, DamageCause cause = DamageCause::Override, Actor* attacker = nullptr);
-void kill(Actor& actor);
+// With the cause "override". Returns true if damage was applied.
+bool                applyDamage(Actor& target, float amount);
 
 // ---- movement speed attribute (Script getComponent('movement')) --------------
 [[nodiscard]] float defaultMovementSpeed(Actor const& actor);
 void                setMovementSpeed(Actor& actor, float value);
 
 // ---- effects ----------------------------------------------------------------
-// name: Script effect id without namespace ("slowness", "regeneration", "saturation", "blindness", ...).
-void addEffect(Actor& actor, std::string const& name, int durationTicks, int amplifier = 0, bool showParticles = true);
-void removeEffect(Actor& actor, std::string const& name);
+void addSlowness(Actor& actor, int durationTicks); // level 1, without particles
 
 // ---- player only -------------------------------------------------------------
 enum class GameMode { Survival = 0, Creative = 1, Adventure = 2, Spectator = 6 };
 void setGameMode(Player& player, GameMode mode);
-// XP (Script player.resetLevel / addLevels / addExperience / level / getTotalXp).
+// XP
 void              resetLevel(Player& player);
-void              addLevels(Player& player, int levels);
 void              addExperience(Player& player, int xp);
 [[nodiscard]] int levelOf(Player const& player);
 [[nodiscard]] int totalXp(Player& player);

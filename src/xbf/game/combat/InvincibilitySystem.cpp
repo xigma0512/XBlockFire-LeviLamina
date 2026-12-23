@@ -3,7 +3,6 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/Format.h"
-#include "xbf/game/util/Property.h"
 
 #include <algorithm>
 #include <map>
@@ -28,10 +27,26 @@ std::string formatText(InvincibilityState const& state, int64_t remainingTicks) 
 
     return "無敵時間\n" + progressBar((double)totalTicks, (double)elapsedTicks, 30);
 }
+
+void update() {
+    for (auto it = invinciblePlayers.begin(); it != invinciblePlayers.end();) {
+        int64_t remainingTicks = it->second.expireTick - now();
+        if (remainingTicks <= 0) {
+            it = invinciblePlayers.erase(it);
+            continue;
+        }
+
+        auto* player = findPlayerByName(it->first);
+        if (player) { // WeaponView runs later and replaces it by its own line for a gun
+            HudDriver::pushActionbar(*player, formatText(it->second, remainingTicks), 2, "invincibility");
+        }
+        ++it;
+    }
+}
 } // namespace
 
 void init() {
-    gTask = scheduler().runInterval([] { update(); }, 1);
+    gTask = scheduler().runInterval(update, 1);
 }
 
 void shutdown() {
@@ -65,22 +80,6 @@ std::optional<std::string> getInvincibilityText(Player const& player) {
         return std::nullopt;
     }
     return formatText(it->second, remainingTicks);
-}
-
-void update() {
-    for (auto it = invinciblePlayers.begin(); it != invinciblePlayers.end();) {
-        int64_t remainingTicks = it->second.expireTick - now();
-        if (remainingTicks <= 0) {
-            it = invinciblePlayers.erase(it);
-            continue;
-        }
-
-        auto* player = findPlayerByName(it->first);
-        if (player && !prop::isHoldingGun(*player)) {
-            HudDriver::pushActionbar(*player, formatText(it->second, remainingTicks), 2, "invincibility");
-        }
-        ++it;
-    }
 }
 
 } // namespace xbf::game::InvincibilitySystem

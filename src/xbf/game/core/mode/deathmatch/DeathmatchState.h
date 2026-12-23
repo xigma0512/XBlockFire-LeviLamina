@@ -7,7 +7,7 @@
 
 namespace xbf::game {
 
-// modules/core/gamemodes/Deathmatch/DeathmatchState.ts (global variable store)
+// Kept in the global variable store (Variable.h).
 namespace DeathmatchState {
 
 struct Scores {

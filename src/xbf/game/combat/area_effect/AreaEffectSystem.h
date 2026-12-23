@@ -9,7 +9,6 @@
 
 namespace xbf::game {
 
-// area_effect/AreaEffectSystem.ts
 struct FireAreaOptions {
     int                     dimension = 0; // dimension id
     Vec3                    origin;
@@ -23,6 +22,8 @@ struct FireAreaOptions {
 
 namespace AreaEffectSystem {
 void createFireArea(FireAreaOptions const& options);
+void createSmoke(int dimension, Vec3 const& origin, int duration); // ticks
+void clearAll();
 } // namespace AreaEffectSystem
 
 } // namespace xbf::game

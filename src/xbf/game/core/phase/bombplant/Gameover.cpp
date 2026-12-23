@@ -1,51 +1,45 @@
 #include "xbf/game/core/phase/bombplant/Gameover.h"
 
-#include "xbf/game/core/drops/DroppedWeapons.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Idle.h"
-#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/results/MatchResults.h"
 #include "xbf/game/ui/hud/state/UiState.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/ui/hud/views/ActionView.h"
 #include "xbf/game/util/Variable.h"
 
 #include "ll/api/io/Logger.h"
 
 namespace xbf::game {
 
-namespace {
-constexpr const char* ROUND_END_SOUND_ID = "mob.wolf.whine";
-} // namespace
-
 void GameOverPhase::on_entry() {
-    mCurrentTick = BombPlantConfig::GAMEOVER_TIME;
-    auto winner  = PhaseHelpers::variableTeam("winner");
+    auto winner        = PhaseHelpers::variableTeam("winner");
+    int  attackerScore = (int)variableNumber("attacker_score", 0);
+    int  defenderScore = (int)variableNumber("defender_score", 0);
     if (winner) UiStateManager::setRoundEndMessage(*winner, true);
     xbf::logger().info(
         "BombPlant: game over, winner {} (attacker {} : {} defender)", winner ? toString(*winner) : "none",
-        variableNumber("attacker_score", 0), variableNumber("defender_score", 0)
+        attackerScore, defenderScore
     );
 
-    Sound::playTo(ROUND_END_SOUND_ID, xbf::allPlayers(), SoundOptions{.volume = 1.0f, .pitch = 0.8f});
+    if (winner) PhaseHelpers::playResultSound(*winner, true);
     MatchResults::show({
         .winner        = winner,
-        .attackerScore = (int)variableNumber("attacker_score", 0),
-        .defenderScore = (int)variableNumber("defender_score", 0),
+        .attackerScore = attackerScore,
+        .defenderScore = defenderScore,
         .bombPlant     = true,
     });
 }
 
 void GameOverPhase::on_running() {
     mCurrentTick--;
-    mHud.update();
+    ActionView::update();
     transitions();
 }
 
 void GameOverPhase::on_exit() {
-    DroppedWeapons::clearAll();
     resetC4ToIdle();
     PhaseHelpers::returnPlayersToLobby();
 }

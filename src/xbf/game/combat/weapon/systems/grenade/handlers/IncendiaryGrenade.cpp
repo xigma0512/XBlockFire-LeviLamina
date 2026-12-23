@@ -7,14 +7,14 @@
 
 namespace xbf::game {
 
-void IncendiaryGrenadeHandler::trigger() {
-    if (mHasTriggered) return;
+bool IncendiaryGrenadeHandler::onLanded() {
+    if (mHasTriggered) return true;
     mHasTriggered = true;
 
     auto* entity = findActor(entityId());
     if (!entity || !isValid(entity)) {
         GrenadeSystem::removeHandler(entityId());
-        return;
+        return true;
     }
 
     AreaEffectSystem::createFireArea(FireAreaOptions{
@@ -24,11 +24,12 @@ void IncendiaryGrenadeHandler::trigger() {
         .radius         = 3,
         .damageInterval = 10, // 0.5 seconds
         .damagePerTick  = 5,
-        .sourcePlayer   = ownerId, // PORT-FIX: credit the thrower (the original passed no source: no kill feed)
+        .sourcePlayer   = ownerId, // credits the thrower in the kill feed
         .weapon         = "incendiary_grenade",
     });
 
     GrenadeHandler::execute();
+    return true;
 }
 
 } // namespace xbf::game

@@ -1,20 +1,18 @@
 #include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
 
-#include "xbf/api/Actors.h"
+#include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
-#include "xbf/game/combat/weapon/components/gun/GunFireComponent.h"
-#include "xbf/game/combat/weapon/components/gun/GunMagazineComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Entity.h"
+#include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
-#include "mc/network/NetworkPeer.h"
 #include "mc/world/actor/player/Player.h"
 
 #include <algorithm>
@@ -29,6 +27,7 @@ constexpr const char* kNone       = "none";
 
 bool   enabled() { return WeaponSettings::get().clientPredictedFire; }
 TaskId gTask = kNoTask;
+Subs   gSubs;
 
 // Per player, whether player:predict_gun was set (not "none") at each of the last kHistory ticks.
 constexpr std::uint64_t kHistory = 64;
@@ -46,22 +45,21 @@ std::string fireableGun(Player& player) {
     auto const* handItem = getPlayerHandItem(player);
     if (!handItem) return kNone;
     auto actor = ActorManager::getActor(*handItem);
-    if (!actor || !actor->hasComponent(ComponentId::Gun)) return kNone;
+    if (!actor) return kNone;
     // Release-to-fire (AWP, SSG 08) is not predicted: the client could not reliably tell a scoped release from the server's
     // shot, so the shooter gets the server's sound.
-    auto* fire = actor->getComponent<GunFireComponent>();
-    if (!fire || fire->release_to_fire) return kNone;
+    auto const& fire = actor->config.fire;
+    if (fire.releaseToFire) return kNone;
     // Guns that are tapped quickly (pistols, burst, Sawed-off) are not predicted either: rapid taps land on the cooldown
     // edge, where the server cannot tell whether the client predicted (doubled or lost sounds), so the shooter gets the
     // server's sound. Keep in step with the "server" guns in tools/rp/gen_rp.py.
     constexpr int kSlowestTap = 600; // ms
-    if (fire->fire_mode != FireModeEnum::FullyAuto && fire->fire_rate <= kSlowestTap) return kNone;
-    auto* magazine = actor->getComponent<GunMagazineComponent>();
-    if (!magazine || magazine->ammo <= 0) return kNone;
+    if (fire.mode != FireModeEnum::FullyAuto && fire.rate <= kSlowestTap) return kNone;
+    if (actor->ammo <= 0) return kNone;
     if (!GunRaiseSystem::isRaised(player)) return kNone;
     if (gunRuntimeState().isFireCoolingDown(idOf(player))) return kNone;
 
-    return actor->typeId;
+    return actor->config.id;
 }
 
 void update() {
@@ -78,11 +76,13 @@ void update() {
 
 void init() {
     gTask = scheduler().runInterval(update, 1);
+    gSubs.add(events::playerLeave(), [](Player& player) { gHistory.erase(idOf(player)); });
 }
 
 void shutdown() {
     if (gTask != kNoTask) scheduler().clearRun(gTask);
     gTask = kNoTask;
+    gSubs.clear();
     for (auto* player : allPlayers()) prop::setNative(*player, kPredictGun, std::string(kNone));
     gHistory.clear();
 }
@@ -95,10 +95,8 @@ bool predictsFor(Player& player) {
     // a tick of slack each way; at a state edge the server plays the sound itself (at worst doubled, never silent).
     auto it = gHistory.find(idOf(player));
     if (it == gHistory.end()) return false;
-    long long pingMs = 0;
-    if (auto status = player.getNetworkStatus()) pingMs = status->mAveragePing->count();
     auto now     = scheduler().currentTick();
-    auto rttTick = static_cast<std::uint64_t>((pingMs + 25) / 50);
+    auto rttTick = static_cast<std::uint64_t>((pingOf(player).value_or(0) + 25) / 50);
     // back 0 = this tick: not recorded yet when the press is handled, and never seen by the client anyway
     for (std::uint64_t back = std::max<std::uint64_t>(rttTick, 1); back <= rttTick + 2; ++back) {
         if (back >= kHistory || back > now) return false;

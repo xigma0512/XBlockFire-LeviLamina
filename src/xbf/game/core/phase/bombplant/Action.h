@@ -3,11 +3,9 @@
 #include "xbf/game/core/phase/IPhaseHandler.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
-#include "xbf/game/ui/hud/views/ActionView.h"
 
 namespace xbf::game {
 
-// modules/core/gamephase/bombplant/Action.ts
 class ActionPhase final : public IPhaseHandler {
 public:
     [[nodiscard]] std::string_view phaseId() const override { return BombPlantPhaseEnum::Action; }
@@ -15,13 +13,12 @@ public:
 
     void on_entry() override;
     void on_running() override;
-    void on_exit() override {}
+    void on_exit() override;
 
 private:
     void transitions();
 
-    ActionView mHud;
-    int        mCurrentTick = BombPlantConfig::ACTION_TIME;
+    int mCurrentTick = BombPlantConfig::ACTION_TIME;
 };
 
 } // namespace xbf::game

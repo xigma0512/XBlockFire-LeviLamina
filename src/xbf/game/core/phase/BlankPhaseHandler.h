@@ -4,7 +4,7 @@
 
 namespace xbf::game {
 
-// modules/core/gamephase/BlankPhaseHandler.ts: initial phase; hands over to the active mode's idle phase.
+// Initial phase; hands over to the active mode's idle phase.
 class BlankPhase final : public IPhaseHandler {
 public:
     [[nodiscard]] std::string_view phaseId() const override { return "blank"; }

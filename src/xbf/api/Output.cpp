@@ -76,28 +76,41 @@ void setBossBarText(Player& player, std::string const& text) {
     if (!text.empty()) sendBossEvent(player, BossEventUpdateType::Add, text);
 }
 
+void changeBossBarText(Player& player, std::string const& text) { sendBossEvent(player, BossEventUpdateType::UpdateName, text); }
+
 namespace {
-void sendSound(Player& player, std::string const& id, Vec3 const& pos, float volume, float pitch) {
-    auto  base           = MinecraftPackets::createPacket(MinecraftPacketIds::PlaySound);
-    auto& pkt            = static_cast<PlaySoundPacket&>(*base);
-    pkt.mName            = id;
+// One call for all: the packet is encoded once.
+void sendToAll(std::vector<Player*> const& players, Packet& packet) {
+    std::vector<NetworkIdentifierWithSubId> clients;
+    clients.reserve(players.size());
+    for (auto* p : players) clients.push_back({p->getNetworkIdentifier(), p->getClientSubId()});
+    level()->getPacketSender()->sendToClients(clients, packet);
+}
+
+std::shared_ptr<PlaySoundPacket> makeSound(std::string const& id, Vec3 const& pos, float volume, float pitch) {
+    auto pkt   = std::static_pointer_cast<PlaySoundPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::PlaySound));
+    pkt->mName = id;
     // Network position is stored as block-pos * 8.
-    pkt.mPos             = BlockPos{(int)std::floor(pos.x * 8.0f), (int)std::floor(pos.y * 8.0f), (int)std::floor(pos.z * 8.0f)};
-    pkt.mVolume          = volume;
-    pkt.mPitch           = pitch;
-    pkt.mLoopCount       = 0;
-    pkt.mBypassListenerRangeCheck = false;
-    pkt.sendTo(player);
+    pkt->mPos       = BlockPos{(int)std::floor(pos.x * 8.0f), (int)std::floor(pos.y * 8.0f), (int)std::floor(pos.z * 8.0f)};
+    pkt->mVolume    = volume;
+    pkt->mPitch     = pitch;
+    pkt->mLoopCount = 0;
+    pkt->mBypassListenerRangeCheck = false;
+    return pkt;
 }
 } // namespace
 
 void playSound(Player& player, std::string const& id, SoundOptions const& options) {
     Vec3 pos = options.location ? *options.location : player.getHeadPos();
-    sendSound(player, id, pos, options.volume, options.pitch);
+    makeSound(id, pos, options.volume, options.pitch)->sendTo(player);
+}
+
+void playSoundFor(std::vector<Player*> const& players, std::string const& id, Vec3 const& location, float volume, float pitch) {
+    if (!players.empty()) sendToAll(players, *makeSound(id, location, volume, pitch));
 }
 
 void playSoundAt(int dimId, std::string const& id, Vec3 const& location, float volume, float pitch) {
-    for (auto* p : playersInDimension(dimId)) sendSound(*p, id, location, volume, pitch);
+    playSoundFor(playersInDimension(dimId), id, location, volume, pitch);
 }
 
 void stopSound(Player& player, std::string const& id) {
@@ -147,11 +160,7 @@ void spawnParticleFor(
     MolangFloats const&         vars
 ) {
     if (players.empty()) return;
-    auto pkt = makeParticle((int)players.front()->getDimensionId(), id, pos, vars);
-    // One call for all: the packet is encoded once, and encoding variables is what costs time.
-    std::vector<NetworkIdentifierWithSubId> clients;
-    for (auto* p : players) clients.push_back({p->getNetworkIdentifier(), p->getClientSubId()});
-    level()->getPacketSender()->sendToClients(clients, *pkt);
+    sendToAll(players, *makeParticle((int)players.front()->getDimensionId(), id, pos, vars));
 }
 
 void cameraShake(Player& player, float intensity, float seconds, bool rotational) {
@@ -194,10 +203,6 @@ void hideHudElements(Player& player, std::vector<std::string> const& elements) {
 void showHudElement(Player& player, std::string const& element) {
     runCommand(std::format("hud {} reset {}", target(player), element));
 }
-
-} // namespace xbf
-
-namespace xbf {
 
 void closeAllForms(Player& player) {
     // ClientboundCloseFormPacket is registered as packet id ClientboundCloseScreen (310).

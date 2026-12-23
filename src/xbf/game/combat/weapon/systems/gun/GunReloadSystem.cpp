@@ -8,8 +8,6 @@
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
-#include "xbf/game/combat/weapon/components/gun/GunMagazineComponent.h"
-#include "xbf/game/combat/weapon/components/gun/GunReloadComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
@@ -34,108 +32,49 @@ Subs gSubs;
 
 void setReloadState(Player& player, char const* state) { prop::setNative(player, prop::kStateReload, std::string(state)); }
 
-// class GunReloadSystem in the original (one instance per event, wrapping the player).
-class PlayerReload {
-public:
-    explicit PlayerReload(Player& player) : mPlayerId(idOf(player)) {}
-    explicit PlayerReload(PlayerId id) : mPlayerId(id) {}
+bool canReload(Player& player, GunActor const& actor) {
+    if (!GunRaiseSystem::isRaised(player)) return false;
+    if (prop::nativeString(player, prop::kStateReload) == GunReloadState::Reloading) return false;
+    return actor.ammo < actor.config.magazine.ammo && (hasInfiniteSpareAmmo() || actor.storageAmmo > 0);
+}
 
-    void cancelActiveReload() { cancelReload(); }
+void finishReload(PlayerId id, GunActor& actor) {
+    if (!gunRuntimeState().completeReload(id)) return;
 
-    // Drop key: start a reload when possible, otherwise do nothing (no "fail" feedback for a plain key press).
-    void requestReload() {
-        auto* player = findPlayer(mPlayerId);
-        if (!player) return;
-        auto const* handItem = getPlayerHandItem(*player);
-        if (!handItem) return;
-        auto actor = ActorManager::getActor(*handItem);
-        if (!actor || !actor->hasComponent(ComponentId::Gun)) return;
-        if (!canReload(*player, *actor)) return;
-        startReload(*player, actor);
+    int needed = actor.config.magazine.ammo - actor.ammo;
+    if (!hasInfiniteSpareAmmo()) {
+        needed = std::min(needed, actor.storageAmmo);
+        actor.storageAmmo -= needed;
     }
+    actor.ammo += needed;
 
-private:
-    void startReload(Player& player, std::shared_ptr<ItemActor> const& actor) {
-        auto* reloadComp = actor->getComponent<GunReloadComponent>();
-        if (!reloadComp) return cancelReload();
+    if (auto* player = findPlayer(id)) setReloadState(*player, GunReloadState::Success);
+}
 
-        int      reloadTime = reloadComp->reload_time;
-        auto     startMs    = preciseClock::nowMs();
-        PlayerId id         = mPlayerId;
+void startReload(Player& player, std::shared_ptr<GunActor> const& actor) {
+    PlayerId id         = idOf(player);
+    int      reloadTime = actor->config.reloadTime;
+    auto     startMs    = preciseClock::nowMs();
 
-        gunRuntimeState().stopFiring(id);
+    gunRuntimeState().stopFiring(id);
 
-        TaskId progressBarTaskId = scheduler().runInterval(
-            [id, startMs, reloadTime] {
-                auto* p = findPlayer(id);
-                if (!p) return;
-                setActionBar(*p, progressBar(reloadTime, (double)(preciseClock::nowMs() - startMs), 30));
-            },
-            1
-        );
+    TaskId progressTaskId = scheduler().runInterval([id, startMs, reloadTime] {
+        if (auto* p = findPlayer(id)) setActionBar(*p, progressBar(reloadTime, (double)(preciseClock::nowMs() - startMs), 30));
+    });
+    TaskId timeoutTaskId = preciseClock::scheduler().runTimeout([id, actor] { finishReload(id, *actor); }, preciseClock::steps(reloadTime));
+    gunRuntimeState().setReloadSession(id, ReloadSession{timeoutTaskId, progressTaskId, "xblockfire.reload." + actor->config.id});
 
-        TaskId timeoutTaskId = preciseClock::scheduler().runTimeout(
-            [id, actor] { PlayerReload(id).finishReload(actor); }, preciseClock::steps(reloadTime)
-        );
+    setReloadState(player, GunReloadState::Reloading);
+    GunAnimations::playGunReloadAnimation(player, *actor);
+}
 
-        gunRuntimeState().setReloadSession(
-            id,
-            ReloadSession{
-                .timeoutTaskId  = timeoutTaskId,
-                .progressTaskId = progressBarTaskId,
-                .reloadSound    = "xblockfire.reload." + actor->typeId,
-            }
-        );
+// Drop key: start a reload when possible, otherwise do nothing (no "fail" feedback for a plain key press).
+void requestReload(Player& player) {
+    auto const* handItem = getPlayerHandItem(player);
+    auto        actor    = handItem ? ActorManager::getActor(*handItem) : nullptr;
+    if (actor && canReload(player, *actor)) startReload(player, actor);
+}
 
-        setReloadState(player, GunReloadState::Reloading);
-        GunAnimations::playGunReloadAnimation(player, *actor);
-    }
-
-    bool canReload(Player& player, ItemActor const& actor) {
-        if (!GunRaiseSystem::isRaised(player)) return false;
-
-        auto isReloading = prop::nativeString(player, prop::kStateReload);
-        if (isReloading == GunReloadState::Reloading) return false;
-
-        auto* magazineComp = actor.getComponent<GunMagazineComponent>();
-        if (!magazineComp) return false;
-
-        return magazineComp->ammo < magazineComp->capacity
-            && (hasInfiniteSpareAmmo() || magazineComp->storageAmmo > 0);
-    }
-
-    void cancelReload() {
-        auto session = gunRuntimeState().cancelReload(mPlayerId);
-        auto* player = findPlayer(mPlayerId);
-        if (!player) return;
-        if (session && session->reloadSound) stopSound(*player, *session->reloadSound);
-
-        setReloadState(*player, GunReloadState::Fail);
-    }
-
-    void finishReload(std::shared_ptr<ItemActor> const& actor) {
-        auto session = gunRuntimeState().completeReload(mPlayerId);
-        if (!session) return;
-
-        complete(*actor);
-    }
-
-    void complete(ItemActor& actor) {
-        auto* magazineComp = actor.getComponent<GunMagazineComponent>();
-        if (!magazineComp) return cancelReload();
-
-        int  ammoNeeded     = magazineComp->capacity - magazineComp->ammo;
-        bool infiniteAmmo   = hasInfiniteSpareAmmo();
-        int  ammoToTransfer = infiniteAmmo ? ammoNeeded : std::min(ammoNeeded, magazineComp->storageAmmo);
-
-        magazineComp->ammo += ammoToTransfer;
-        if (!infiniteAmmo) magazineComp->storageAmmo -= ammoToTransfer;
-
-        if (auto* player = findPlayer(mPlayerId)) setReloadState(*player, GunReloadState::Success);
-    }
-
-    PlayerId mPlayerId;
-};
 bool holdsActor(Player& player, std::string const& uuid) {
     for (int slot = 0, n = inventorySize(player); slot < n; ++slot) {
         auto actor = ActorManager::getActor(getSlot(player, slot));
@@ -150,7 +89,7 @@ bool holdsActor(Player& player, std::string const& uuid) {
 bool onPlayerDrop(Player& player, ItemStack const& item) {
     if (!player.isAlive()) return false;
     auto actor = ActorManager::getActor(item);
-    if (!actor || !actor->hasComponent(ComponentId::Gun)) return false;
+    if (!actor) return false;
 
     PlayerId id   = idOf(player);
     int      from = selectedSlot(player);
@@ -173,7 +112,7 @@ bool onPlayerDrop(Player& player, ItemStack const& item) {
         gunRuntimeState().clearPendingReleaseFire(id);
         if (p->getItemUseDuration() > 0) p->stopUsingItem();
         FirePrediction::suppress(*p);
-        PlayerReload(id).requestReload(); // no-op while already reloading
+        requestReload(*p); // no-op while already reloading
     });
     return true;
 }
@@ -186,11 +125,8 @@ void init() {
     gSubs.add(
         events::playerPropertyChange(),
         [](Player& player, std::string const& name, std::string const&, std::string const& value) {
-            if (name != prop::kStateReload) return;
-
-            if (value == GunReloadState::Fail) {
-                PlayerReload(player).cancelActiveReload();
-            }
+            if (name != prop::kStateReload || value != GunReloadState::Fail) return;
+            if (!cancel(player)) setReloadState(player, GunReloadState::Fail);
         }
     );
 }
@@ -198,6 +134,14 @@ void init() {
 void shutdown() {
     events::setPlayerDropHandler({});
     gSubs.clear();
+}
+
+bool cancel(Player& player) {
+    auto session = gunRuntimeState().cancelReload(idOf(player));
+    if (!session) return false;
+    stopSound(player, session->reloadSound);
+    setReloadState(player, GunReloadState::Fail);
+    return true;
 }
 
 bool hasInfiniteSpareAmmo() {

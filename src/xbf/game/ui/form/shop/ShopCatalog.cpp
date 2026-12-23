@@ -1,12 +1,10 @@
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 
-#include "xbf/game/combat/weapon/actors/item/GunActors.h"
 
 namespace xbf::game {
 
 namespace {
 
-template <class T>
 ShopProduct gun(
     std::string id,
     ShopCategoryId category,
@@ -23,7 +21,6 @@ ShopProduct gun(
     p.role      = role;
     p.slot      = category == ShopCategoryId::Primary ? 0 : 1;
     p.maxAmount = 1;
-    p.itemActor = []() -> std::shared_ptr<ItemActor> { return createGunActor<T>(); };
     return p;
 }
 
@@ -63,20 +60,20 @@ ShopProduct armor(std::string id, std::string name, int pointCost, ArmorTier tie
 
 std::vector<ShopProduct> const& shopCatalog() {
     static std::vector<ShopProduct> const catalog = {
-        gun<Glock17>("glock17", ShopCategoryId::Secondary, GunRole::Balanced, "Glock17", 0),
-        gun<USPS>("usp_s", ShopCategoryId::Secondary, GunRole::Far, "USP-S", 2),
-        gun<Skorpion>("skorpion", ShopCategoryId::Secondary, GunRole::Near, "Skorpion", 3),
-        gun<SawedOff>("sawed_off", ShopCategoryId::Secondary, GunRole::Near, "Sawed-off", 5),
-        gun<Deagle>("deagle", ShopCategoryId::Secondary, GunRole::Far, "Deagle", 4),
-        gun<AK47>("ak47", ShopCategoryId::Primary, GunRole::Balanced, "AK47", 14),
-        gun<M4A4>("m4a4", ShopCategoryId::Primary, GunRole::Balanced, "M4A4", 14),
-        gun<MDR>("mdr", ShopCategoryId::Primary, GunRole::Balanced, "MDR", 14),
-        gun<M249>("m249", ShopCategoryId::Primary, GunRole::Balanced, "M249", 17),
-        gun<UMP45>("ump45", ShopCategoryId::Primary, GunRole::Near, "UMP45", 11),
-        gun<SG200>("sg200", ShopCategoryId::Primary, GunRole::Near, "SG200", 12),
-        gun<P90>("p90", ShopCategoryId::Primary, GunRole::Near, "P90", 12),
-        gun<SSG08>("ssg08", ShopCategoryId::Primary, GunRole::Far, "SSG 08", 12),
-        gun<AWP>("awp", ShopCategoryId::Primary, GunRole::Far, "AWP", 24),
+        gun("glock17", ShopCategoryId::Secondary, GunRole::Balanced, "Glock17", 0),
+        gun("usp_s", ShopCategoryId::Secondary, GunRole::Far, "USP-S", 2),
+        gun("skorpion", ShopCategoryId::Secondary, GunRole::Near, "Skorpion", 3),
+        gun("sawed_off", ShopCategoryId::Secondary, GunRole::Near, "Sawed-off", 5),
+        gun("deagle", ShopCategoryId::Secondary, GunRole::Far, "Deagle", 4),
+        gun("ak47", ShopCategoryId::Primary, GunRole::Balanced, "AK47", 14),
+        gun("m4a4", ShopCategoryId::Primary, GunRole::Balanced, "M4A4", 14),
+        gun("mdr", ShopCategoryId::Primary, GunRole::Balanced, "MDR", 14),
+        gun("m249", ShopCategoryId::Primary, GunRole::Balanced, "M249", 17),
+        gun("ump45", ShopCategoryId::Primary, GunRole::Near, "UMP45", 11),
+        gun("sg200", ShopCategoryId::Primary, GunRole::Near, "SG200", 12),
+        gun("p90", ShopCategoryId::Primary, GunRole::Near, "P90", 12),
+        gun("ssg08", ShopCategoryId::Primary, GunRole::Far, "SSG 08", 12),
+        gun("awp", ShopCategoryId::Primary, GunRole::Far, "AWP", 24),
         throwable(
             "smoke_grenade",
             "煙霧彈",
@@ -114,8 +111,8 @@ std::vector<ShopProduct> const& shopCatalog() {
             "textures/items/grenade/incendiary_grenade_item"
         ),
         armor("armor_none", "無護甲", 0, ArmorTier::None, "textures/blocks/barrier"),
-        armor("armor_light", "輕型護甲(30)", 4, ArmorTier::Light, "textures/items/iron_chestplate"),
-        armor("armor_heavy", "重型護甲(45)", 11, ArmorTier::Heavy, "textures/items/diamond_chestplate"),
+        armor("armor_light", "輕型護甲(20)", 4, ArmorTier::Light, "textures/items/iron_chestplate"),
+        armor("armor_heavy", "重型護甲(35)", 11, ArmorTier::Heavy, "textures/items/diamond_chestplate"),
     };
     return catalog;
 }

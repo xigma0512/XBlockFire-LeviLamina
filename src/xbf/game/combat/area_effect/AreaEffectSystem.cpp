@@ -4,31 +4,34 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
+#include "xbf/api/Raycast.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/AreaDamage.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/media/Sound.h"
 
 #include "mc/world/level/BlockPos.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/block/Block.h"
 
+#include <array>
 #include <cmath>
 #include <limits>
 #include <memory>
+#include <set>
 #include <vector>
 
 namespace xbf::game::AreaEffectSystem {
 
 namespace {
+std::set<TaskId> gRunning;
+
+void stop(TaskId task) {
+    scheduler().clearRun(task);
+    gRunning.erase(task);
+}
+
 void applyDamageToPlayers(FireAreaOptions const& options) {
-    std::vector<PlayerId> ids;
-    for (auto* player : MemberManager::getPlayers({.is_alive = true})) ids.push_back(idOf(*player));
-
-    for (PlayerId id : ids) {
-        auto* player = findPlayer(id);
-        if (!player) continue;
-
+    for (auto* player : MemberManager::getPlayers({.is_alive = true})) {
         Vec3   loc = location(*player);
         double dx  = loc.x - options.origin.x;
         double dz  = loc.z - options.origin.z;
@@ -48,6 +51,35 @@ struct FireAreaState {
     int               nextDamageTick = 0;
     TaskId            taskId         = kNoTask;
 };
+
+// Where the puffs of a smoke are, nearest first: it spreads from block to block and stops at walls.
+std::vector<Vec3> smokePuffs(int dimension, Vec3 const& origin) {
+    constexpr int RADIUS = 6, HEIGHT = 4; // blocks
+    struct Cell {
+        int x, y, z;
+    };
+    constexpr Cell STEPS[] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
+
+    Vec3 middle = math::v3(std::floor(origin.x) + 0.5, std::floor(origin.y + 0.5) + 0.5, std::floor(origin.z) + 0.5);
+    auto centre = [&](Cell c) { return math::add(middle, math::v3(c.x, c.y, c.z)); };
+
+    std::vector<Vec3>            puffs;
+    std::vector<Cell>            reached{{0, 0, 0}};
+    std::set<std::array<int, 3>> seen{{0, 0, 0}};
+    for (size_t i = 0; i < reached.size(); ++i) {
+        Cell c = reached[i];
+        // every fourth block: a puff is 2.5 blocks wide
+        if ((c.x & 1) == (c.y & 1) && (c.y & 1) == (c.z & 1)) puffs.push_back(centre(c));
+        for (auto const& step : STEPS) {
+            Cell   n{c.x + step.x, c.y + step.y, c.z + step.z};
+            double far = (double)(n.x * n.x + n.z * n.z) / (RADIUS * RADIUS) + (double)(n.y * n.y) / (HEIGHT * HEIGHT);
+            if (far > 1 || seen.contains({n.x, n.y, n.z}) || isLineBlocked(dimension, centre(c), centre(n))) continue;
+            seen.insert({n.x, n.y, n.z});
+            reached.push_back(n);
+        }
+    }
+    return puffs;
+}
 } // namespace
 
 void createFireArea(FireAreaOptions const& options) {
@@ -99,22 +131,18 @@ void createFireArea(FireAreaOptions const& options) {
 
             // Check for expiration
             if (state->elapsedTicks >= opts.duration) {
-                scheduler().clearRun(state->taskId);
+                stop(state->taskId);
                 return;
             }
 
             // Render visual effects (particles)
             if (state->elapsedTicks % 5 == 0) {
+                // Every flame is a packet to every player: this is already 350 per second.
+                auto players = playersInDimension(opts.dimension);
                 for (auto const& surface : state->validSurfaces) {
-                    double randomOffsetX = (math::random() - 0.5) * 0.8;
-                    double randomOffsetZ = (math::random() - 0.5) * 0.8;
-
-                    for (int i = 0; i < 10; ++i) {
-                        spawnParticle(
-                            opts.dimension,
-                            "minecraft:basic_flame_particle",
-                            math::v3(surface.x + randomOffsetX, surface.y, surface.z + randomOffsetZ)
-                        );
+                    for (int i = 0; i < 3; ++i) {
+                        double x = surface.x + (math::random() - 0.5) * 0.8, z = surface.z + (math::random() - 0.5) * 0.8;
+                        spawnParticleFor(players, "minecraft:basic_flame_particle", math::v3(x, surface.y, z));
                     }
                 }
             }
@@ -129,6 +157,34 @@ void createFireArea(FireAreaOptions const& options) {
         },
         1
     );
+    gRunning.insert(state->taskId);
+}
+
+void createSmoke(int dimension, Vec3 const& origin, int duration) {
+    constexpr int GROW  = 10; // ticks until it has its full size
+    constexpr int CYCLE = 20; // ticks a smoke_cloud emitter runs
+    constexpr int FADE  = 50; // ticks the last puffs need to go
+
+    auto puffs   = std::make_shared<std::vector<Vec3> const>(smokePuffs(dimension, origin));
+    auto elapsed = std::make_shared<int>(0);
+    // Sent again and again instead of once with a long life: a player who was far away or joins late must see it too, and it
+    // is gone soon after clearAll().
+    TaskId task = scheduler().runInterval([dimension, puffs, elapsed] {
+        auto players = playersInDimension(dimension);
+        for (size_t i = 0; i < puffs->size(); ++i) {
+            int age = *elapsed - (int)(i * GROW / puffs->size());
+            if (age < 0 || age % CYCLE != 0) continue;
+            for (int k = age == 0 ? 3 : 1; k > 0; --k) spawnParticleFor(players, "xblockfire:smoke_cloud", (*puffs)[i]); // dense at once
+        }
+        ++*elapsed;
+    });
+    gRunning.insert(task);
+    scheduler().runTimeout([task] { stop(task); }, duration - FADE);
+}
+
+void clearAll() {
+    for (auto task : gRunning) scheduler().clearRun(task);
+    gRunning.clear();
 }
 
 } // namespace xbf::game::AreaEffectSystem

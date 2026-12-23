@@ -7,15 +7,13 @@
 
 namespace xbf::game {
 
-// ui/media/Sound.ts
 struct PerspectiveSoundRequest {
     Player&      owner;
     Targets      listeners; // default = all players
     std::string  self;      // first-person variant (played to owner, no location)
     std::string  world;     // 3D variant played to every other listener at `location`
     Vec3         location;
-    SoundOptions selfOptions = {};
-    SoundOptions options     = {}; // location is overridden by `location`
+    SoundOptions options = {}; // of the world sound; location is overridden by `location`
 };
 
 namespace Sound {

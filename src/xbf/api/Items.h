@@ -12,7 +12,6 @@ class Player;
 
 namespace xbf {
 
-// Mirrors utils/ItemStackFactory.new(): {typeId, amount, nametag, lore, keepOnDeath, lockMode}.
 struct ItemSpec {
     std::string                type;
     int                        amount = 1;
@@ -64,6 +63,5 @@ void   sendHotbar(Player& player, Hotbar const& hotbar); // writes all 9 slots
 enum class ArmorSlot { Head = 0, Chest = 1, Legs = 2, Feet = 3 };
 void setArmor(Player& player, ArmorSlot slot, ItemStack const& item);
 
-void refreshInventory(Player& player);
 
 } // namespace xbf

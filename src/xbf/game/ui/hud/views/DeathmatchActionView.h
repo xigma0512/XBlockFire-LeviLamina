@@ -1,17 +1,8 @@
 #pragma once
 
-#include "xbf/game/ui/InGameHud.h"
+namespace xbf::game::DeathmatchActionView {
 
-namespace xbf::game {
+// Deathmatch HUD, from the preparation to the end of the match. Once per phase tick.
+void update();
 
-// ui/hud/views/DeathmatchActionView.ts
-class DeathmatchActionView : public InGameHud {
-public:
-    void update() override;
-
-private:
-    void updateTitle();
-    void updateSidebar();
-};
-
-} // namespace xbf::game
+} // namespace xbf::game::DeathmatchActionView

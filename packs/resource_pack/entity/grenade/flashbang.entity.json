@@ -1,20 +1,28 @@
 {
-	"format_version": "1.10.0",
-	"minecraft:client_entity": {
-		"description": {
-			"identifier": "xblockfire:flashbang",
-			"materials": {
-				"default": "entity_alphatest"
-			},
-			"textures": {
-				"default": "textures/models/grenade/flashbang"
-			},
-			"geometry": {
-				"default": "geometry.flashbang"
-			},
-			"render_controllers": [
-				"controller.render.default"
-			]
-		}
-	}
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "xblockfire:flashbang",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/models/grenade/flashbang"
+      },
+      "geometry": {
+        "default": "geometry.flashbang"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "animations": {
+        "xbf_pin_out": "animation.xbf.flashbang.pin_out"
+      },
+      "scripts": {
+        "animate": [
+          "xbf_pin_out"
+        ]
+      }
+    }
+  }
 }

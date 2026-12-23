@@ -1,0 +1,81 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.xbf.grenade_arms": {
+      "initial_state": "default",
+      "states": {
+        "default": {
+          "blend_transition": 0.15,
+          "transitions": [
+            {
+              "pull_low": "query.is_using_item && query.is_sneaking && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:flashbang_item', 'xblockfire:smoke_grenade_item', 'xblockfire:fragmentation_item', 'xblockfire:incendiary_grenade_item') && query.property('player:can_use_item') && query.property('player:item_raised')"
+            },
+            {
+              "pull": "query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:flashbang_item', 'xblockfire:smoke_grenade_item', 'xblockfire:fragmentation_item', 'xblockfire:incendiary_grenade_item') && query.property('player:can_use_item') && query.property('player:item_raised')"
+            }
+          ]
+        },
+        "pull": {
+          "animations": [
+            "xbf_free_arms",
+            "xbf_grenade_pull"
+          ],
+          "blend_transition": 0.05,
+          "transitions": [
+            {
+              "default": "query.is_item_equipped('main_hand') && !(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:flashbang_item', 'xblockfire:smoke_grenade_item', 'xblockfire:fragmentation_item', 'xblockfire:incendiary_grenade_item') && query.property('player:can_use_item') && query.property('player:item_raised'))"
+            },
+            {
+              "throw_low": "!query.is_using_item && query.is_sneaking"
+            },
+            {
+              "throw": "!query.is_using_item"
+            }
+          ]
+        },
+        "pull_low": {
+          "animations": [
+            "xbf_free_arms",
+            "xbf_grenade_pull_low"
+          ],
+          "blend_transition": 0.05,
+          "transitions": [
+            {
+              "default": "query.is_item_equipped('main_hand') && !(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:flashbang_item', 'xblockfire:smoke_grenade_item', 'xblockfire:fragmentation_item', 'xblockfire:incendiary_grenade_item') && query.property('player:can_use_item') && query.property('player:item_raised'))"
+            },
+            {
+              "throw_low": "!query.is_using_item && query.is_sneaking"
+            },
+            {
+              "throw": "!query.is_using_item"
+            }
+          ]
+        },
+        "throw": {
+          "animations": [
+            "xbf_free_arms",
+            "xbf_grenade_throw"
+          ],
+          "blend_transition": 0.15,
+          "transitions": [
+            {
+              "default": "query.state_time >= 0.4"
+            }
+          ]
+        },
+        "throw_low": {
+          "animations": [
+            "xbf_free_arms",
+            "xbf_grenade_throw_low"
+          ],
+          "blend_transition": 0.15,
+          "transitions": [
+            {
+              "default": "query.state_time >= 0.4"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

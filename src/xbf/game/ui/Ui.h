@@ -2,8 +2,7 @@
 
 namespace xbf::game::Ui {
 
-// ui/index.ts: imports the shop listener, lobby menu listener and weapon HUD views
-// (BombPlantShop / DeathmatchShop have no side effects; GunFireCooldownView is initialised with the combat module).
+// The shop listener, the lobby menu listener and the weapon HUD (GunFireCooldownView is initialised by Game.cpp).
 void init();
 void shutdown();
 

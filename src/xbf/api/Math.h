@@ -2,7 +2,6 @@
 
 #include "mc/deps/core/math/Vec3.h"
 
-#include <algorithm>
 #include <cmath>
 #include <random>
 
@@ -12,7 +11,6 @@ inline Vec3 v3(double x, double y, double z) { return Vec3{(float)x, (float)y, (
 inline Vec3 add(Vec3 const& a, Vec3 const& b) { return v3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline Vec3 sub(Vec3 const& a, Vec3 const& b) { return v3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline Vec3 scale(Vec3 const& a, double s) { return v3(a.x * s, a.y * s, a.z * s); }
-inline Vec3 mul(Vec3 const& a, Vec3 const& b) { return v3(a.x * b.x, a.y * b.y, a.z * b.z); }
 inline double dot(Vec3 const& a, Vec3 const& b) { return (double)a.x * b.x + (double)a.y * b.y + (double)a.z * b.z; }
 inline Vec3 cross(Vec3 const& a, Vec3 const& b) {
     return v3((double)a.y * b.z - (double)a.z * b.y, (double)a.z * b.x - (double)a.x * b.z, (double)a.x * b.y - (double)a.y * b.x);
@@ -46,7 +44,7 @@ inline double random() {
     static std::uniform_real_distribution<> dist(0.0, 1.0);
     return dist(rng);
 }
-// JS Math.round (halves round toward +infinity).
+// Halves round toward +infinity.
 inline double jsRound(double v) { return std::floor(v + 0.5); }
 
 } // namespace xbf::math

@@ -3,13 +3,14 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 
 namespace xbf {
 
 using TaskId = std::uint64_t;
 constexpr TaskId kNoTask = 0;
 
-// Tick scheduler mirroring the Script API `system` helpers. Driven once per server level tick.
+// Tick scheduler. Driven once per server level tick.
 //  - run(fn)                 : runs on the next tick.
 //  - runTimeout(fn, n)       : runs once after n ticks (n <= 0 behaves like run).
 //  - runInterval(fn, n = 1)  : runs every n ticks, first run after n ticks.
@@ -31,9 +32,9 @@ public:
 
 private:
     struct Task {
-        std::function<void()> fn;
-        std::uint64_t         nextTick;
-        int                   period; // 0 = one shot
+        std::shared_ptr<std::function<void()>> fn;
+        std::uint64_t                          nextTick;
+        int                                    period; // 0 = one shot
     };
     std::uint64_t          mTick   = 0;
     TaskId                 mNextId = 0;

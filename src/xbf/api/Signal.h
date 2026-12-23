@@ -40,8 +40,6 @@ public:
         }
     }
 
-    [[nodiscard]] bool empty() const { return mListeners.empty(); }
-
 private:
     struct Entry {
         SubscriptionId id;

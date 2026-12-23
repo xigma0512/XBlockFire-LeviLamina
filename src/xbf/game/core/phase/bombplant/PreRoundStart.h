@@ -5,7 +5,7 @@
 
 namespace xbf::game {
 
-// modules/core/gamephase/bombplant/PreRoundStart.ts (no HUD, currentTick -1)
+// No HUD, currentTick -1
 class PreRoundStartPhase final : public IPhaseHandler {
 public:
     [[nodiscard]] std::string_view phaseId() const override { return BombPlantPhaseEnum::PreRoundStart; }

@@ -4,7 +4,6 @@
 
 namespace xbf::game {
 
-// systems/grenade/handlers/SmokeGrenade.ts
 class SmokeGrenadeHandler : public GrenadeHandler {
 public:
     using GrenadeHandler::GrenadeHandler;

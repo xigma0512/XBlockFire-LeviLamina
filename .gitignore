@@ -13,6 +13,7 @@ compile_commands.json
 
 # Compiled
 *.obj
+!tools/rp/source/**/*.obj
 *.pdb
 *.dll
 *.lib
@@ -22,3 +23,6 @@ compile_commands.json
 
 # Python
 __pycache__/
+
+# Claude Code (personal)
+CLAUDE.local.md

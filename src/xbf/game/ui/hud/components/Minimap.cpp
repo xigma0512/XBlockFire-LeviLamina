@@ -4,6 +4,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/world/MapRegister.h"
 
@@ -78,12 +79,7 @@ std::string build(Player& viewer) {
 
     std::string c4 = UNUSED;
     if (team == TeamEnum::Attacker) {
-        for (auto const* type : {"xblockfire:planted_c4", "xblockfire:dropped_c4"}) {
-            if (auto found = actorsOfType(dim, type); !found.empty()) {
-                c4 = marker('G', location(*found.front()), area);
-                break;
-            }
-        }
+        if (auto* entity = C4Manager::entity(); entity && dimensionOf(*entity) == dim) c4 = marker('G', location(*entity), area);
     }
     return out + c4;
 }
@@ -95,5 +91,7 @@ std::string format(Player& viewer) {
     if (entry.text.empty() || now >= entry.tick + UPDATE_INTERVAL) entry = {build(viewer), now};
     return entry.text;
 }
+
+void forget(PlayerId viewer) { cache.erase(viewer); }
 
 } // namespace xbf::game::Minimap

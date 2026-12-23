@@ -8,7 +8,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
 
         {"c4.dropped", "C4 已掉落"},
         {"c4.pickup.broadcast", "玩家 %1 撿起了 C4。"},
-        {"c4.planted.title", "<<C4已被安裝>>"},
+        {"c4.planted.title", "C4已被安裝"},
         {"c4.defuse.no_range", "範圍內沒有 C4 可以拆除"},
         {"c4.planting.not_attacker", "只有進攻方能夠安裝C4"},
         {"c4.planting.not_raised", "C4 還沒拿好，請放開再按一次"},
@@ -16,28 +16,28 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
 
         {"game.assigned.attacker", "你已被分配到 §6進攻方 (Attacker)"},
         {"game.assigned.defender", "你已被分配到 §b防守方 (Defender)"},
-        {"game.wait_players", "玩家人數不足，正在等待更多玩家..."},
         {"game.wait_teams", "兩隊都需要有人才能開始"},
         {"game.switch_side.title", "攻守互換"},
         {"game.decider.switch", "決勝局：抽籤結果攻守互換"},
         {"game.decider.keep", "決勝局：抽籤結果攻守不變"},
-        {"game.killed_you", "%1 擊殺了你"},
 
         // Kill feed
         {"killfeed.knife", "刀"},
-        {"killfeed.headshot", "爆頭"},
         {"killfeed.kill", "%1 §f擊殺 %2"},
         {"killfeed.suicide", "%1 §7被自己的投擲物擊殺"},
 
         // Player chat
         {"chat.format", "%1[%2] %3§r§7: §f%4"},
 
-        {"round.end.win", "[ 回合勝利 ]"},
-        {"round.end.loss", "[ 回合失敗 ]"},
+        {"round.buying", "購買階段"},
+        {"round.start", "回合開始"},
+        {"round.end.win", "回合勝利"},
+        {"round.end.loss", "回合失敗"},
 
         // Game Over Messages
-        {"game.over.attacker_win", "<進攻方獲勝>"},
-        {"game.over.defender_win", "<防守方獲勝>"},
+        {"game.over.win", "遊戲勝利"},
+        {"game.over.loss", "遊戲失敗"},
+        {"game.over.spectator", "遊戲結束"},
 
         {"hud.waiting", "等待更多玩家加入遊戲"},
         {"hud.start_in", "遊戲將在 %1 秒後開始。"},
@@ -50,10 +50,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"member.leave", "%1 離開了房間。"},
         {"command.join_team", "%1 加入了 [%2]"},
         {"command.team_next_match", "已記住你的選擇，下一場比賽生效"},
-
-        {"prestart.suggest_settings", "* 建議設定"},
-        {"prestart.camera_shake", "* 設定->視訊->相機晃動%1(開啟)"},
-        {"prestart.fov_adjust", "* 設定->視訊->視野可透過遊戲控制調整%1(關閉)"},
 
         {"shop.title", "商店"},
         {"shop.points", "§7剩餘點數 §e%1§7 / %2"},
@@ -70,7 +66,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"shop.error.item_limit_reached", "已達到該裝備上限"},
         {"shop.error.throwable_total_limit_reached", "已達到投擲物總上限"},
         {"shop.error.product_not_found", "找不到該商品"},
-        {"shop.error.not_buying", "只能在購買階段開啟商店"},
+        {"shop.error.not_buying", "現在不能使用商店"},
         {"shop.loadout.reset", "上一回合配置超出本回合點數上限，已重置部分裝備。"},
 
         {"deathmatch.sudden_death", "驟死賽開始，下一個有效擊殺決定勝負"},

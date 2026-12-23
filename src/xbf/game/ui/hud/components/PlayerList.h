@@ -5,7 +5,7 @@
 
 namespace xbf::game::PlayerList {
 
-// ui/hud/components/PlayerList.ts: player lines for the sidebar, "[ping] name [kills/deaths/assists]".
-std::vector<std::string> format(bool showKDA = false);
+// Player lines for the sidebar, "[ping] name [kills/deaths/assists]".
+std::vector<std::string> format(bool showKDA);
 
 } // namespace xbf::game::PlayerList

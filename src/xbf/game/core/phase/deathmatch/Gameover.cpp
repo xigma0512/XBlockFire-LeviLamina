@@ -8,23 +8,17 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/results/MatchResults.h"
 #include "xbf/game/ui/hud/state/UiState.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 
 namespace xbf::game {
 
-namespace {
-constexpr const char* ROUND_END_SOUND_ID = "mob.wolf.whine";
-} // namespace
-
 void DeathmatchGameOverPhase::on_entry() {
-    mCurrentTick = DeathmatchConfig::GAMEOVER_TIME;
-    auto winner  = DeathmatchState::getWinner();
+    auto winner = DeathmatchState::getWinner();
 
-    Sound::playTo(ROUND_END_SOUND_ID, MemberManager::getPlayers(), SoundOptions{.volume = 1.0f, .pitch = 0.8f});
-    // getWinner() yields Spectator when never set (the original's `undefined` only before the first reset).
+    // Spectator: never set.
     if (winner != TeamEnum::Spectator) UiStateManager::setRoundEndMessage(winner, true);
 
-    PhaseHelpers::playRoundResultSounds(winner);
+    PhaseHelpers::playResultSound(winner, true);
 
     auto scores = DeathmatchState::getScores();
     MatchResults::show({
@@ -36,7 +30,7 @@ void DeathmatchGameOverPhase::on_entry() {
 
 void DeathmatchGameOverPhase::on_running() {
     mCurrentTick--;
-    mHud.update();
+    DeathmatchActionView::update();
     if (mCurrentTick <= 0) PhaseManager::updatePhase(std::make_unique<DeathmatchIdlePhase>());
 }
 

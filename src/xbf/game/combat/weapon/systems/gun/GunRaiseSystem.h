@@ -1,18 +1,17 @@
 #pragma once
 
 #include "xbf/api/Server.h"
-#include "xbf/game/combat/weapon/actors/Actor.h"
+#include "xbf/game/combat/weapon/GunActor.h"
 
 namespace xbf::game {
 
-// systems/gun/GunRaiseSystem.ts
+// A gun can be fired and reloaded only its raise time after it was taken in hand.
 namespace GunRaiseSystem {
 void init();
 void shutdown();
 
-void startRaise(Player& player, ItemActor const& gunActor);
+void startRaise(Player& player, GunActor const& gunActor);
 bool isRaised(Player& player);
-void cleanupPlayer(PlayerId playerId);
 } // namespace GunRaiseSystem
 
 } // namespace xbf::game

@@ -6,12 +6,11 @@
 
 namespace xbf::game {
 
-// modules/world/MapRegister.ts
 namespace MapRegister {
 
 std::map<int, GameMapType> const& availableMaps();
 bool                              hasMap(int mapId);
-// TS throws "Cannot get map <id>."; PORT-FIX: logs the error and falls back to the first map instead.
+// Unknown id: logs the error and falls back to the first map.
 GameMapType const& getMap(int mapId);
 
 } // namespace MapRegister

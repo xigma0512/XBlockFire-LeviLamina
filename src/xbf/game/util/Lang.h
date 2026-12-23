@@ -1,7 +1,5 @@
 #pragma once
 
-#include <cmath>
-#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -9,12 +7,12 @@
 
 namespace xbf::game {
 
-// utils/Language.ts. Usage: L::translate("member.join", name). Alias `L` mirrors the TS import.
+// Usage: L::translate("member.join", name).
 namespace Lang {
 
 namespace detail {
 std::string translateImpl(std::string_view key, std::vector<std::string> const& args);
-std::string numberToString(double v); // JS Number.prototype.toString for the common cases
+std::string numberToString(double v); // no trailing zeros
 
 inline std::string toArg(std::string const& s) { return s; }
 inline std::string toArg(std::string_view s) { return std::string(s); }

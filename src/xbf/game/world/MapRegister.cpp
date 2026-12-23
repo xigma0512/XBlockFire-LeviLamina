@@ -14,7 +14,6 @@ GameMapType const& getMap(int mapId) {
     auto const& maps = gameMaps();
     auto        it   = maps.find(mapId);
     if (it != maps.end()) return it->second;
-    // PORT-FIX: original throws Error(`Cannot get map ${mapId}.`); no exceptions here.
     logger().error("Cannot get map {}.", mapId);
     return maps.begin()->second;
 }

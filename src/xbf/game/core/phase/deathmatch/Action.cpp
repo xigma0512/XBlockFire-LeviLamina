@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Events.h"
+#include "xbf/api/Output.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
@@ -13,6 +14,7 @@
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
+#include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 #include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -30,7 +32,6 @@ constexpr const char* SUDDEN_DEATH_START_SOUND_ID = "mob.wither.spawn";
 DeathmatchActionPhase::~DeathmatchActionPhase() { cleanup(); }
 
 void DeathmatchActionPhase::on_entry() {
-    mCurrentTick    = DeathmatchConfig::ACTION_TIME;
     mPlayerLeaveSub = events::playerLeave().subscribe([this](Player& player) { cancelRespawn(xbf::idOf(player)); });
     mThrowableRestockTaskId = scheduler().runInterval(
         [] {
@@ -56,7 +57,8 @@ void DeathmatchActionPhase::on_entry() {
 
 void DeathmatchActionPhase::on_running() {
     if (!DeathmatchState::isSuddenDeath()) mCurrentTick--;
-    mHud.update();
+    respawnNewMembers();
+    DeathmatchActionView::update();
     transitions();
 }
 
@@ -71,7 +73,7 @@ void DeathmatchActionPhase::cleanup() {
     for (auto const& [id, task] : mRespawnTasks) clearRespawnTask(task);
     mRespawnTasks.clear();
 
-    for (auto taskId : mClearShopItemTasks) scheduler().clearRun(taskId);
+    for (auto const& [id, taskId] : mClearShopItemTasks) scheduler().clearRun(taskId);
     mClearShopItemTasks.clear();
 
     if (mThrowableRestockTaskId != kNoTask) {
@@ -81,13 +83,24 @@ void DeathmatchActionPhase::cleanup() {
 }
 
 void DeathmatchActionPhase::scheduleClearShopItem(PlayerId playerId) {
-    mClearShopItemTasks.push_back(scheduler().runTimeout(
+    auto& task = mClearShopItemTasks[playerId];
+    if (task != kNoTask) scheduler().clearRun(task); // of the previous life
+    task = scheduler().runTimeout(
         [playerId] {
             Player* p = xbf::findPlayer(playerId);
-            if (p && xbf::isValid(p)) DeathmatchLoadout::clearShopItem(*p);
+            if (!p || !xbf::isValid(p)) return;
+            DeathmatchLoadout::clearShopItem(*p);
+            xbf::closeAllForms(*p);
         },
-        200
-    ));
+        DeathmatchConfig::SHOP_TIME
+    );
+}
+
+void DeathmatchActionPhase::respawnNewMembers() {
+    for (auto* player : MemberManager::getPlayers()) {
+        if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) continue;
+        if (!prop::isAlive(*player).value_or(false)) queueRespawn(*player); // does nothing when already queued
+    }
 }
 
 void DeathmatchActionPhase::queueRespawn(Player& player) {

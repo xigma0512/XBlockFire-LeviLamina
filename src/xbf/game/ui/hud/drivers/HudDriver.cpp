@@ -4,6 +4,8 @@
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Sidebar.h"
+#include "xbf/game/ui/hud/components/Minimap.h"
+#include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Lifetime.h"
@@ -121,13 +123,14 @@ void cleanupPlayer(PlayerId id) {
     lastTitleText.erase(id);
     lastSubtitleText.erase(id);
     lastActionbarText.erase(id);
+    Minimap::forget(id);
+    UiStateManager::forget(id);
 }
 
 } // namespace
 
 void init() {
     gTask = scheduler().runInterval(update, 1);
-    // afterEvents.playerLeave: cleanup one tick later (the id is all that is needed).
     gSubs.add(events::playerLeave(), [](Player& player) {
         PlayerId id = idOf(player);
         scheduler().run([id] { cleanupPlayer(id); });
@@ -150,15 +153,6 @@ void shutdown() {
 void chat(std::string const& message, Targets const& target) {
     auto text = cat(FC::Bold, FC::Gray, "> ", message);
     for (auto* p : target.resolve()) sendMessage(*p, text);
-}
-
-void chat(std::vector<std::string> const& message, Targets const& target) {
-    std::string joined;
-    for (size_t i = 0; i < message.size(); ++i) {
-        if (i) joined += "\n";
-        joined += message[i];
-    }
-    chat(joined, target);
 }
 
 void pushTitle(Targets const& target, std::string const& text, int duration, std::string const& category) {

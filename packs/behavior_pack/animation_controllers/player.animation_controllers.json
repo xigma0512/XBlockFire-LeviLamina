@@ -14,19 +14,6 @@
                         }
 					]
 				},
-                "pre_reload": {
-                    "on_entry": [
-                        "/event entity @s property:state.reload.pre_reload"
-					],
-                    "transitions": [
-                        {
-                            "reloading": "q.property('player:state.reload') == 'reloading'"
-                        },
-                        {
-                            "fail": "q.property('player:state.reload') == 'fail'"
-                        }
-                    ]
-                },
 				"reloading": {
 					"on_entry": [
                         "/event entity @s property:state.reload.reloading"
@@ -81,19 +68,6 @@
                         }
 					]
 				},
-                "pre_reload": {
-                    "on_entry": [
-                        "/event entity @s property:state.reload.pre_reload"
-					],
-                    "transitions": [
-                        {
-                            "reloading": "q.property('player:state.reload') == 'reloading'"
-                        },
-                        {
-                            "fail": "q.property('player:state.reload') == 'fail'"
-                        }
-                    ]
-                },
 				"reloading": {
 					"on_entry": [
                         "/event entity @s property:state.reload.reloading"

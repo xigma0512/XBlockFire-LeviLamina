@@ -8,7 +8,6 @@
 
 namespace xbf::game {
 
-// types/GameMap.d.ts
 struct Position {
     double x, y, z;
     [[nodiscard]] Vec3 toVec3() const { return Vec3{(float)x, (float)y, (float)z}; }
@@ -44,7 +43,7 @@ struct GameMapType {
     MinimapArea      minimap;
 };
 
-// settings/game_maps.ts (key = map id; list order matters for spawn assignment).
+// Key = map id; list order matters for spawn assignment
 std::map<int, GameMapType> const& gameMaps();
 
 } // namespace xbf::game

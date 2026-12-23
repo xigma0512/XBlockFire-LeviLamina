@@ -32,7 +32,7 @@
                 "player:state.reload": {
                     "client_sync": true,
                     "type": "enum",
-                    "values": ["idle", "pre_reload", "reloading", "success", "fail"],
+                    "values": ["idle", "reloading", "success", "fail"],
                     "default": "idle"
                 },
                 "player:is_moving": {
@@ -320,11 +320,6 @@
             "property:state.reload.idle": {
                 "set_property": {
                     "player:state.reload": "idle"
-                }
-            },
-            "property:state.reload.pre_reload": {
-                "set_property": {
-                    "player:state.reload": "pre_reload"
                 }
             },
             "property:state.reload.reloading": {

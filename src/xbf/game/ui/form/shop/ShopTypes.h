@@ -1,21 +1,18 @@
 #pragma once
 
-#include "xbf/game/combat/weapon/actors/Actor.h"
-
-#include <functional>
-#include <memory>
 #include <string>
 
 namespace xbf::game {
 
-// ui/form/shop/ShopTypes.d.ts
+// The item that opens the shop.
+inline constexpr char const* SHOP_ITEM_ID = "minecraft:feather";
+
 enum class ShopCategoryId { Primary, Secondary, Throwable, Armor };
 // Where a gun is good (GunConfigs.cpp). The shop groups the primaries by it.
 enum class GunRole { Balanced, Near, Far };
 enum class ArmorTier { None, Light, Heavy };
 
-// The TS BaseShopProduct / ItemShopProduct / ArmorShopProduct union is flattened into one struct:
-//  - item products (primary/secondary/throwable) use slot, maxAmount and itemActor / itemStackTypeId;
+//  - guns (primary/secondary; the product id is the gun id) and throwables use slot and maxAmount;
 //  - armor products use armorTier.
 struct ShopProduct {
     std::string    productId;
@@ -25,18 +22,16 @@ struct ShopProduct {
     std::string    iconPath;
     GunRole        role = GunRole::Balanced; // guns only
 
-    // ItemShopProduct
-    int slot      = 0;
-    int maxAmount = 1;
-    // `new product.itemActor()`: creates a fresh, registered weapon actor. Empty for plain item products.
-    std::function<std::shared_ptr<ItemActor>()> itemActor;
-    std::string                                 itemStackTypeId; // empty = undefined
+    // items
+    int         slot      = 0;
+    int         maxAmount = 1;
+    std::string itemStackTypeId; // throwables only
 
-    // ArmorShopProduct
+    // armor
     ArmorTier armorTier = ArmorTier::None;
+
+    [[nodiscard]] bool isGun() const { return category == ShopCategoryId::Primary || category == ShopCategoryId::Secondary; }
 };
-using ItemShopProduct  = ShopProduct;
-using ArmorShopProduct = ShopProduct;
 
 // lang key
 inline char const* roleKey(GunRole role) {
@@ -46,16 +41,6 @@ inline char const* roleKey(GunRole role) {
     case GunRole::Balanced: break;
     }
     return "shop.role.balanced";
-}
-
-// 'none' | 'light' | 'heavy'
-inline char const* toString(ArmorTier tier) {
-    switch (tier) {
-    case ArmorTier::None: return "none";
-    case ArmorTier::Light: return "light";
-    case ArmorTier::Heavy: return "heavy";
-    }
-    return "none";
 }
 
 } // namespace xbf::game

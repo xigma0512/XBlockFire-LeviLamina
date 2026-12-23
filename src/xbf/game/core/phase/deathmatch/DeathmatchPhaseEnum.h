@@ -2,7 +2,7 @@
 
 namespace xbf::game::DeathmatchPhaseEnum {
 
-// modules/core/gamephase/deathmatch/DeathmatchPhaseEnum.ts (phase id strings)
+// Phase ids
 inline constexpr const char* Idle     = "deathmatch.idle";
 inline constexpr const char* PreStart = "deathmatch.pre_start";
 inline constexpr const char* Action   = "deathmatch.action";

@@ -7,7 +7,6 @@
 
 namespace xbf::game {
 
-// modules/core/c4state/IC4StateHandler.d.ts
 class IC4StateHandler {
 public:
     virtual ~IC4StateHandler() = default;
