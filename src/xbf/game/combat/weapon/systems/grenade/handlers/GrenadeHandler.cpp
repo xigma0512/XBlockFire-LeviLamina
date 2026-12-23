@@ -7,9 +7,7 @@
 
 namespace xbf::game {
 
-GrenadeHandler::GrenadeHandler(ActorId entityId, GrenadeConfig const& config) : mEntityId(entityId), mConfig(config) {
-    if (auto* entity = findActor(entityId)) Sound::playAt(config.throwSound, dimensionOf(*entity), location(*entity), 3.0f);
-}
+GrenadeHandler::GrenadeHandler(ActorId entityId, GrenadeConfig const& config) : mEntityId(entityId), mConfig(config) {}
 
 void GrenadeHandler::execute() {
     if (auto* entity = findActor(mEntityId)) Sound::playAt(mConfig.explodeSound, dimensionOf(*entity), location(*entity), 5.0f);

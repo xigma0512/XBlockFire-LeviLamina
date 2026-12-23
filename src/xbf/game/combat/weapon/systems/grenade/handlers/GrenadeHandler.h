@@ -18,7 +18,6 @@ struct GrenadeConfig {
 
 class GrenadeHandler {
 public:
-    // Plays the throw sound.
     GrenadeHandler(ActorId entityId, GrenadeConfig const& config);
     virtual ~GrenadeHandler() = default;
 

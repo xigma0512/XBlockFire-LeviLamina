@@ -14,7 +14,8 @@ namespace xbf::game::ExplosionSystem {
 bool isShielded(int dimension, Vec3 const& eye, Vec3 const& at) {
     if (!isLineBlocked(dimension, eye, at)) return false;
     constexpr double ABOVE = 0.25, CLEARANCE = 0.15; // no less, or it could look through a low ceiling
-    if (isLineBlocked(dimension, at, math::add(at, math::v3(0, ABOVE + CLEARANCE, 0)))) return true;
+    // Downwards: a ray that starts on the face the grenade lies on (a stair, a slab) would hit that face.
+    if (isLineBlocked(dimension, math::add(at, math::v3(0, ABOVE + CLEARANCE, 0)), at)) return true;
     return isLineBlocked(dimension, eye, math::add(at, math::v3(0, ABOVE, 0)));
 }
 

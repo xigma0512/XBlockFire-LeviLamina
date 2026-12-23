@@ -10,6 +10,7 @@
 #include "xbf/game/combat/weapon/systems/grenade/handlers/Fragmentation.h"
 #include "xbf/game/combat/weapon/systems/grenade/handlers/IncendiaryGrenade.h"
 #include "xbf/game/combat/weapon/systems/grenade/handlers/SmokeGrenade.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
@@ -130,6 +131,7 @@ void init() {
             });
             return;
         }
+        Sound::playAt(handler->config().throwSound, dimensionOf(grenade), location(grenade), 3.0f);
         handler->ownerId  = findThrower(grenade, typeId);
         handler->overhand = isOverhand(grenade);
         gGrenades[id]     = handler;

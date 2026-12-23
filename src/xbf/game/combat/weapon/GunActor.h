@@ -25,7 +25,7 @@ public:
     // The time until the next shot belongs to the gun: it runs on while the gun is put away or lies on the ground.
     void              startFireCooldown();      // for the fire rate
     [[nodiscard]] int fireCooldownLeft() const; // steps of preciseClock, 0: ready
-    // A gun that takes the place of the same gun: buying it again must not get around the fire rate.
+    // For a gun that takes the place of another one: buying must not get around the fire rate.
     void takeOverCooldown(GunActor const& old) { mFireReadyAt = old.mFireReadyAt; }
 
 private:

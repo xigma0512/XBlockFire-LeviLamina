@@ -2,6 +2,8 @@
 
 #include "xbf/api/Items.h"
 #include "xbf/game/combat/TeamArmor.h"
+#include "xbf/game/combat/weapon/systems/ItemRaise.h"
+#include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
@@ -23,6 +25,7 @@ void apply(Player& player) {
         hotbar.items[product->slot] = LoadoutManager::createProductItem(*product);
     }
     HotbarManager::sendHotbar(player, hotbar);
+    if (!GunSlotGuard::homeSlot(getSlot(player, selectedSlot(player)))) ItemRaise::itemChanged(player); // guns: done above
 
     TeamArmor::equip(player);
 }

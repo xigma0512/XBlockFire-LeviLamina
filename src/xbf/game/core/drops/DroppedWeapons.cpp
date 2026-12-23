@@ -6,6 +6,7 @@
 #include "xbf/api/Output.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
@@ -134,6 +135,7 @@ bool onPickUp(Player& player, Actor& entity) {
     setAmount(item, have + take);
     hotbar.items[product->slot] = std::move(item);
     HotbarManager::sendHotbar(player, hotbar);
+    if (have == 0 && selectedSlot(player) == product->slot) ItemRaise::itemChanged(player);
     playSound(player, "random.pop");
 
     int left = amountOf(*stack) - take;
