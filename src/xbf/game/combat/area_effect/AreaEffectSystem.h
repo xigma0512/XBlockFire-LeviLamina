@@ -11,9 +11,9 @@ namespace xbf::game {
 
 struct FireAreaOptions {
     int                     dimension = 0; // dimension id
-    Vec3                    origin;
+    Vec3                    origin; // where it landed, on the ground
     int                     duration       = 0; // ticks
-    double                  radius         = 0;
+    double                  radius         = 0; // blocks, how far it spreads at most
     int                     damageInterval = 0; // ticks
     double                  damagePerTick  = 0;
     std::optional<PlayerId> sourcePlayer;

@@ -9,14 +9,11 @@
 #include "xbf/game/combat/AreaDamage.h"
 #include "xbf/game/player/MemberManager.h"
 
-#include "mc/world/level/BlockPos.h"
-#include "mc/world/level/BlockSource.h"
-#include "mc/world/level/block/Block.h"
-
+#include <algorithm>
 #include <array>
 #include <cmath>
-#include <limits>
 #include <memory>
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -30,26 +27,81 @@ void stop(TaskId task) {
     gRunning.erase(task);
 }
 
-void applyDamageToPlayers(FireAreaOptions const& options) {
-    for (auto* player : MemberManager::getPlayers({.is_alive = true})) {
-        Vec3   loc = location(*player);
-        double dx  = loc.x - options.origin.x;
-        double dz  = loc.z - options.origin.z;
-        double dy  = loc.y - options.origin.y;
+// One block column of a fire: its ground burns.
+struct FireColumn {
+    int    x, z;
+    double ground; // y
+};
 
-        // Damage applies if within the radius and within y +/- 3 cylinder
-        if (dx * dx + dz * dz <= options.radius * options.radius && dy >= -3 && dy <= 3) {
-            applyAreaDamage(*player, options.damagePerTick, options.sourcePlayer, options.weapon);
+// Fire spreads over the ground from where the grenade landed, column by column: a step of one block up or down does not
+// stop it, a wall, a fence or a drop does, and it never gets to another floor.
+std::vector<FireColumn> burningGround(int dimension, Vec3 const& landed, double radius) {
+    constexpr double STEP       = 1.0;
+    constexpr double HEIGHTS[]  = {0.1, STEP / 2 + 0.1, STEP + 0.1}; // above the ground, the lowest way over an obstacle first
+    constexpr double PROBE      = 0.45; // where the ground of a column is measured. Not in its middle: stairs have an edge there
+    constexpr int    SIDES[][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+    auto isClear = [&](Vec3 const& a, Vec3 const& b) { return !getBlockFromRay(dimension, a, math::sub(b, a), (float)math::distance(a, b)); };
+    // The ground of the next column, reached from `from` on the ground of this one.
+    auto spread = [&](Vec3 const& from, int x, int z) -> std::optional<Vec3> {
+        Vec3 bottom = math::add(from, math::v3(0, HEIGHTS[0], 0));
+        for (double height : HEIGHTS) {
+            Vec3 above = math::add(from, math::v3(0, height, 0));
+            if (height > HEIGHTS[0] && !isClear(bottom, above)) return std::nullopt; // a low ceiling
+            Vec3 next = math::v3(x + PROBE, above.y, z + PROBE);
+            if (!isClear(above, next)) continue;
+            auto ground = getBlockFromRay(dimension, next, math::v3(0, -1, 0), (float)(height + STEP + 0.05));
+            if (!ground || ground->face != BlockFace::Up) return std::nullopt;
+            return ground->hitPos;
         }
+        return std::nullopt;
+    };
+
+    int                          x0 = (int)std::floor(landed.x), z0 = (int)std::floor(landed.z);
+    std::vector<FireColumn>      columns{{x0, z0, landed.y}};
+    std::vector<Vec3>            points{landed}; // on the ground of each column
+    std::set<std::array<int, 2>> seen{{x0, z0}};
+    for (size_t i = 0; i < columns.size(); ++i) {
+        for (auto const& side : SIDES) {
+            int x = columns[i].x + side[0], z = columns[i].z + side[1];
+            if ((x - x0) * (x - x0) + (z - z0) * (z - z0) > radius * radius || seen.contains({x, z})) continue;
+            auto ground = spread(points[i], x, z);
+            if (!ground) continue; // but maybe from another side
+            seen.insert({x, z});
+            columns.push_back({x, z, ground->y});
+            points.push_back(*ground);
+        }
+    }
+    return columns;
+}
+
+// On burning ground with at least a part of the body, or jumping over it.
+bool standsInFire(Player const& player, std::vector<FireColumn> const& columns) {
+    constexpr double REACH = 0.7;           // from the middle of a column: half a block, and most of half a player
+    constexpr double SLOPE = 0.6;           // stairs: the ground is not level within a column
+    double           above = player.isOnGround() ? SLOPE : 1.3; // a jump is 1.25 high
+
+    Vec3 feet = location(player);
+    return std::any_of(columns.begin(), columns.end(), [&](FireColumn const& column) {
+        double height = feet.y - column.ground;
+        return std::abs(feet.x - (column.x + 0.5)) < REACH && std::abs(feet.z - (column.z + 0.5)) < REACH && height > -SLOPE
+            && height < above;
+    });
+}
+
+void burnPlayers(FireAreaOptions const& options, std::vector<FireColumn> const& columns) {
+    for (auto* player : MemberManager::getPlayers({.is_alive = true})) {
+        if (dimensionOf(*player) != options.dimension || !standsInFire(*player, columns)) continue;
+        applyAreaDamage(*player, options.damagePerTick, options.sourcePlayer, options.weapon);
     }
 }
 
 struct FireAreaState {
-    FireAreaOptions   options;
-    std::vector<Vec3> validSurfaces;
-    int               elapsedTicks   = 0;
-    int               nextDamageTick = 0;
-    TaskId            taskId         = kNoTask;
+    FireAreaOptions         options;
+    std::vector<FireColumn> columns; // drawn and hurting
+    int                     elapsedTicks   = 0;
+    int                     nextDamageTick = 0;
+    TaskId                  taskId         = kNoTask;
 };
 
 // Where the puffs of a smoke are, nearest first: it spreads from block to block and stops at walls.
@@ -85,45 +137,7 @@ std::vector<Vec3> smokePuffs(int dimension, Vec3 const& origin) {
 void createFireArea(FireAreaOptions const& options) {
     auto state     = std::make_shared<FireAreaState>();
     state->options = options;
-
-    int  maxR   = (int)std::ceil(options.radius);
-    Vec3 origin = options.origin;
-    int  floorY = (int)std::floor(origin.y);
-
-    // Pre-calculate all valid top surfaces within the cylinder
-    if (auto* region = blockSource(options.dimension)) {
-        for (int dx = -maxR; dx <= maxR; ++dx) {
-            for (int dz = -maxR; dz <= maxR; ++dz) {
-                if (dx * dx + dz * dz > options.radius * options.radius) continue;
-
-                int x = (int)std::floor(origin.x) + dx;
-                int z = (int)std::floor(origin.z) + dz;
-
-                bool bestFound = false;
-                Vec3 bestSurface{};
-                double minDiff = std::numeric_limits<double>::infinity();
-
-                for (int dy = 3; dy >= -3; --dy) {
-                    int y = floorY + dy;
-                    auto const& block      = region->getBlock(BlockPos{x, y, z});
-                    auto const& blockAbove = region->getBlock(BlockPos{x, y + 1, z});
-
-                    if (!block.isAir() && blockAbove.isAir()) {
-                        if ((y + 1) <= origin.y + 3 && (y + 1) >= origin.y - 3) {
-                            double diff = std::abs((y + 1) - (double)origin.y);
-                            if (diff < minDiff) {
-                                minDiff     = diff;
-                                bestSurface = Vec3{(float)x + 0.5f, (float)(y + 1), (float)z + 0.5f};
-                                bestFound   = true;
-                            }
-                        }
-                    }
-                }
-
-                if (bestFound) state->validSurfaces.push_back(bestSurface);
-            }
-        }
-    }
+    state->columns = burningGround(options.dimension, options.origin, options.radius);
 
     state->taskId = scheduler().runInterval(
         [state] {
@@ -139,17 +153,17 @@ void createFireArea(FireAreaOptions const& options) {
             if (state->elapsedTicks % 5 == 0) {
                 // Every flame is a packet to every player: this is already 350 per second.
                 auto players = playersInDimension(opts.dimension);
-                for (auto const& surface : state->validSurfaces) {
+                for (auto const& column : state->columns) {
                     for (int i = 0; i < 3; ++i) {
-                        double x = surface.x + (math::random() - 0.5) * 0.8, z = surface.z + (math::random() - 0.5) * 0.8;
-                        spawnParticleFor(players, "minecraft:basic_flame_particle", math::v3(x, surface.y, z));
+                        double x = column.x + 0.5 + (math::random() - 0.5) * 0.8, z = column.z + 0.5 + (math::random() - 0.5) * 0.8;
+                        spawnParticleFor(players, "minecraft:basic_flame_particle", math::v3(x, column.ground, z));
                     }
                 }
             }
 
             // Handle damage
             if (state->elapsedTicks >= state->nextDamageTick) {
-                applyDamageToPlayers(opts);
+                burnPlayers(opts, state->columns);
                 state->nextDamageTick += opts.damageInterval;
             }
 

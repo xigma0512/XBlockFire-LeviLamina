@@ -7,7 +7,7 @@
 
 namespace xbf::game {
 
-bool IncendiaryGrenadeHandler::onLanded() {
+bool IncendiaryGrenadeHandler::onLanded(Vec3 const& at) {
     if (mHasTriggered) return true;
     mHasTriggered = true;
 
@@ -19,7 +19,7 @@ bool IncendiaryGrenadeHandler::onLanded() {
 
     AreaEffectSystem::createFireArea(FireAreaOptions{
         .dimension      = dimensionOf(*entity),
-        .origin         = location(*entity),
+        .origin         = at,
         .duration       = 140, // 7 seconds (7 * 20 ticks)
         .radius         = 3,
         .damageInterval = 10, // 0.5 seconds

@@ -57,7 +57,7 @@ bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hi
 
     auto handler = GrenadeSystem::getHandler(actorIdOf(projectile));
     if (!handler) return false; // not a grenade
-    if (hit.face == BlockFace::Up && handler->onLanded()) return false;
+    if (hit.face == BlockFace::Up && handler->onLanded(hit.hitPos)) return false;
 
     Vec3 position = math::add(hit.hitPos, math::scale(normalOf(hit.face), PUSH));
     teleport(projectile, position);

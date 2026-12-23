@@ -2,6 +2,8 @@
 
 #include "xbf/api/Server.h"
 
+#include "mc/deps/core/math/Vec3.h"
+
 #include <optional>
 
 namespace xbf::game {
@@ -20,7 +22,7 @@ public:
     GrenadeHandler(ActorId entityId, GrenadeConfig const& config);
     virtual ~GrenadeHandler() = default;
 
-    // Player who threw the grenade (credited with kills). Set by GrenadeSystem when the grenade spawns.
+    // Player who threw the grenade (credited with kills); empty: nobody is. Set by GrenadeSystem when the grenade spawns.
     std::optional<PlayerId> ownerId;
 
     bool overhand = true;
@@ -35,8 +37,11 @@ public:
     // Called once, one tick after spawn (when `overhand` is known, see GrenadeSystem): schedules execute().
     void startFuse();
 
-    // It hit a block from above. true: it sticks there instead of bouncing.
-    virtual bool onLanded() { return false; }
+    // It hit a block from above, at `at`. true: it sticks there instead of bouncing.
+    virtual bool onLanded(Vec3 const& at) {
+        (void)at;
+        return false;
+    }
 
 protected:
     [[nodiscard]] ActorId entityId() const { return mEntityId; }

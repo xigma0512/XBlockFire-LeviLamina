@@ -9,7 +9,7 @@ public:
     using GrenadeHandler::GrenadeHandler;
 
     // Burns where it lands; it has no fuse.
-    bool onLanded() override;
+    bool onLanded(Vec3 const& at) override;
 
 private:
     bool mHasTriggered = false;
