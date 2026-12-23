@@ -7,6 +7,7 @@
 #include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/FormatCode.h"
@@ -14,6 +15,7 @@
 
 #include "mc/world/actor/player/Player.h"
 
+#include <string>
 #include <vector>
 
 namespace xbf::game {
@@ -53,8 +55,10 @@ void dropFromLeaver(Player& player) {
     if (!findItem(player, ItemIds::C4)) return;
     clearItemType(player, ItemIds::C4); // it is saved with the player
     // Next tick: not at all when the server is stopping.
-    scheduler().run([where = location(player)] {
+    scheduler().run([where = location(player), phase = std::string(PhaseManager::getPhase().phaseId())] {
         if (!gHandler || PhaseManager::inLobby()) return;
+        auto now = PhaseManager::getPhase().phaseId();
+        if (now != phase && now == BombPlantPhaseEnum::PreRoundStart) return; // the new round has handed out its own
         auto state = gHandler->stateTag();
         if (state == C4StateEnum::Idle || state == C4StateEnum::Planting)
             updateState(std::make_unique<C4DroppedState>(where));

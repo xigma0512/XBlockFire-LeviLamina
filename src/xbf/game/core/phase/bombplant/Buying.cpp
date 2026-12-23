@@ -21,7 +21,7 @@ namespace xbf::game {
 
 namespace {
 void sendShopItem() {
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : MemberManager::getPlayers({.is_alive = true})) {
         auto hotbar     = HotbarManager::getPlayerHotbar(*player);
         hotbar.items[8] = makeItem(ItemSpec{.type = ItemIds::Shop, .lockMode = ItemLockMode::LockInSlot});
         HotbarManager::sendHotbar(*player, hotbar);

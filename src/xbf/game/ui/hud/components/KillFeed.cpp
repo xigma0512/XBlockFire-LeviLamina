@@ -106,6 +106,11 @@ void pushKill(Player& deadPlayer, Player& attacker, DeathCountedEvent const& ev)
     push(line, idOf(deadPlayer), idOf(attacker));
 }
 
+// "victim (weapon)": the thrower has left, or is not known
+void pushUncreditedDeath(Player& deadPlayer, std::string const& weapon) {
+    push(cat(coloredName(deadPlayer), " ", FC::Gray, "(", weaponName(weapon), ")"), idOf(deadPlayer));
+}
+
 // "victim (C4 explosion)": nobody is credited with the kills of the C4
 void pushC4Death(Player& deadPlayer) {
     push(cat(coloredName(deadPlayer), " ", FC::Gray, "(", FC::White, C4_ICON, EXPLOSION_ICON, FC::Gray, ")"), idOf(deadPlayer));
@@ -115,6 +120,7 @@ void pushC4Death(Player& deadPlayer) {
 void pushDeath(DeathCountedEvent const& ev) {
     if (ev.attacker) pushKill(ev.dead, *ev.attacker, ev);
     else if (ev.weapon == "c4") pushC4Death(ev.dead);
+    else if (!ev.weapon.empty()) pushUncreditedDeath(ev.dead, ev.weapon);
 }
 
 void shutdown() {
