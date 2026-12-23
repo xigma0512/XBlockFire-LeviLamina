@@ -12,6 +12,7 @@ namespace xbf::game::RoomCommand {
 CommandResult settingGamemode(std::string const& gamemode);
 CommandResult settingMap(int mapId);
 CommandResult forcestart();
+CommandResult forcestop();
 
 // Team name for "no choice": the player is put into a team when the match starts.
 inline constexpr char const* AUTO_TEAM = "Auto";

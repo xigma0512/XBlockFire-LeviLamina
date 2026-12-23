@@ -66,12 +66,13 @@ void BuyingPhase::on_running() {
 }
 
 void BuyingPhase::on_exit() {
-    PhaseHelpers::playActionStartSound();
     restorePlayerDefaults();
 }
 
 void BuyingPhase::transitions() {
-    if (mCurrentTick <= 0) PhaseManager::updatePhase(std::make_unique<ActionPhase>());
+    if (mCurrentTick > 0) return;
+    PhaseHelpers::playActionStartSound();
+    PhaseManager::updatePhase(std::make_unique<ActionPhase>());
 }
 
 } // namespace xbf::game

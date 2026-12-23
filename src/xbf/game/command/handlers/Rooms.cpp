@@ -4,6 +4,7 @@
 #include "xbf/api/Output.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/phase/Stopped.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
@@ -49,6 +50,15 @@ CommandResult forcestart() {
     PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
     HudDriver::chat(cat(FC::LightPurple, "遊戲已強制開始"));
     return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, "強制開始")};
+}
+
+CommandResult forcestop() {
+    if (PhaseManager::isPhaseTransitioning()) return CommandResult::fail("正在切換階段，請再試一次");
+    if (PhaseManager::inLobby()) return CommandResult::fail("目前沒有進行中的比賽");
+
+    PhaseManager::updatePhase(std::make_unique<StoppedPhase>());
+    HudDriver::chat(cat(FC::LightPurple, "遊戲已強制停止"));
+    return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, "強制停止")};
 }
 
 namespace {
@@ -206,6 +216,15 @@ void registerCommands() {
             CommandFlagValue::None
         );
         cmd.overload().execute([](CommandOrigin const&, CommandOutput& output) { report(output, forcestart()); });
+    }
+    {
+        auto& cmd = registrar.getOrCreateCommand(
+            "xblockfire:forcestop",
+            "強制停止遊戲",
+            CommandPermissionLevel::GameDirectors,
+            CommandFlagValue::None
+        );
+        cmd.overload().execute([](CommandOrigin const&, CommandOutput& output) { report(output, forcestop()); });
     }
 }
 
