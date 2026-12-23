@@ -98,6 +98,11 @@ void resetPlayerInventory() {
 
     auto attackers = MemberManager::getPlayers({.team = TeamEnum::Attacker});
     if (!attackers.empty()) {
+        // Test bots do not plant: only when the whole team is bots.
+        auto humans = attackers;
+        std::erase_if(humans, [](Player* player) { return player->isSimulatedPlayer(); });
+        if (!humans.empty()) attackers = std::move(humans);
+
         size_t idx = (size_t)(xbf::math::random() * (double)attackers.size());
         if (idx >= attackers.size()) idx = attackers.size() - 1;
         Player* c4Player = attackers[idx];
