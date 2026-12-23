@@ -166,7 +166,8 @@ void DeathmatchActionPhase::clearRespawnTask(RespawnTask const& task) {
 
 void DeathmatchActionPhase::showRespawnCountdown(Player& player, int remainingTicks) {
     int remainingSeconds = std::max(1, (int)std::ceil(remainingTicks / 20.0));
-    HudDriver::pushActionbar(player, L::translate("deathmatch.respawn_in", remainingSeconds), 20, "deathmatch_respawn");
+    // longer than the 20 ticks until the next one: the HUD is sent before that is pushed
+    HudDriver::pushActionbar(player, L::translate("deathmatch.respawn_in", remainingSeconds), 22, "deathmatch_respawn");
 }
 
 void DeathmatchActionPhase::respawn(PlayerId playerId) {

@@ -36,7 +36,7 @@ void updateTitle() {
         if (auto notify = UiStateManager::getNotifyMessage(*player)) bar.extraLines.push_back(*notify);
         if (auto extra = UiStateManager::getRoundEndMessage(*player)) bar.extraLines.push_back(*extra);
 
-        HudDriver::pushTitle(*player, TopBar::format(bar), 2, "game_status");
+        HudDriver::pushTitle(*player, TopBar::format(bar), TopBar::STAY, TopBar::CATEGORY);
     }
 }
 } // namespace

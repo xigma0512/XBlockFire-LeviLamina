@@ -2,6 +2,7 @@
 
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/phase/BlankPhaseHandler.h"
+#include "xbf/game/ui/hud/components/TopBar.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 
 namespace xbf::game::PhaseManager {
@@ -53,8 +54,11 @@ void updatePhase(std::unique_ptr<IPhaseHandler> newPhase) {
         scheduler().clearRun(taskId);
         taskId = kNoTask;
 
-        // Clear the sidebar when transitioning to avoid leaking game-in-progress lines
-        HudDriver::clearSidebar();
+        // Back to the lobby: nothing of the match stays on the screen. Between the phases of a match it does (no flicker).
+        if (next->phaseId().ends_with(".idle")) {
+            HudDriver::clearTitle(TopBar::CATEGORY);
+            HudDriver::clearSidebar();
+        }
 
         scheduler().runTimeout(
             [next] {

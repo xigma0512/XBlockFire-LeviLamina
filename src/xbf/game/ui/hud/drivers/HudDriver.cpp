@@ -163,6 +163,10 @@ void pushSubtitle(Targets const& target, std::string const& text, int duration, 
     for (auto* p : target.resolve()) pushMessage(*p, subtitleQueue, text, duration, category);
 }
 
+void clearTitle(std::string const& category) {
+    for (auto& [id, queue] : titleQueue) std::erase_if(queue, [&](HudMessage const& m) { return m.category == category; });
+}
+
 void pushActionbar(Targets const& target, std::string const& text, int duration, std::string const& category) {
     for (auto* p : target.resolve()) {
         actionbarQueue[idOf(*p)].clear(); // Last one wins logic

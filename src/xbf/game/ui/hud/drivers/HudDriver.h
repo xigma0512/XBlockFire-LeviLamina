@@ -19,6 +19,8 @@ void chat(std::string const& message, Targets const& target = {});
 // duration in ticks; category "default" de-duplicates identical text, other categories replace each other.
 void pushTitle(Targets const& target, std::string const& text, int duration, std::string const& category = "default");
 void pushSubtitle(Targets const& target, std::string const& text, int duration, std::string const& category = "default");
+// Takes the title messages of this category away from everybody, before their time is over.
+void clearTitle(std::string const& category);
 // Last one wins: empties the player's actionbar queue first.
 void pushActionbar(Targets const& target, std::string const& text, int duration, std::string const& category = "default");
 

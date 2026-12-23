@@ -33,6 +33,11 @@ struct Data {
     std::vector<std::string> extraLines;
 };
 
+// How long (ticks) the views keep the bar up after a push. They push it every tick, except while the phase changes:
+// RoundEnd -> PreRoundStart -> Buying is the longest gap, 14 ticks. PhaseManager removes it on the way to the lobby.
+constexpr int         STAY     = 30;
+constexpr char const* CATEGORY = "game_status";
+
 std::string format(Data const& data);
 
 // "mm:ss", or "ss.ss" when `precise` (last seconds), from a tick count (always 5 chars).
