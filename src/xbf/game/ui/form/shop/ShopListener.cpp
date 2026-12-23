@@ -4,6 +4,7 @@
 #include "xbf/api/Items.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/ui/form/shop/ShopTypes.h"
 #include "xbf/game/util/Lifetime.h"
 
 namespace xbf::game::ShopListener {
@@ -14,7 +15,7 @@ Subs gSubs;
 
 void init() {
     gSubs.add(events::itemUse(), [](events::ItemUse& ev) {
-        if (typeOf(ev.item) != "minecraft:feather") return;
+        if (typeOf(ev.item) != SHOP_ITEM_ID) return;
 
         if (!MemberManager::includePlayer(ev.player)) return;
 

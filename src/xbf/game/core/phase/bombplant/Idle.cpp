@@ -8,6 +8,7 @@
 #include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
+#include "xbf/game/ui/hud/views/WaitingView.h"
 #include "xbf/game/util/Variable.h"
 
 namespace xbf::game {
@@ -35,14 +36,11 @@ void initializeVariable() {
 }
 } // namespace
 
-void IdlePhase::on_entry() {
-    mCurrentTick = BombPlantConfig::IDLE_TIME;
-    MemberManager::restoreChosenTeams();
-}
+void IdlePhase::on_entry() { MemberManager::restoreChosenTeams(); }
 
 void IdlePhase::on_running() {
     PhaseHelpers::tickWaitingCountdown(mCurrentTick, BombPlantConfig::IDLE_TIME);
-    mHud.update();
+    WaitingView::update();
     transitions();
 }
 

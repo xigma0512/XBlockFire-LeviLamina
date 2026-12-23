@@ -8,7 +8,7 @@ namespace xbf::game {
 namespace Shop {
 
 // Click an item to buy it, click an owned (lit) item to refund it. After every click the shop reopens itself on the
-// next tick with the new state, as long as the buying phase lasts.
+// next tick with the new state, as long as the player can buy.
 void openShop(Player& player, bool playOpenSound = true);
 
 // The buying phase, or the time after it (LateShop).

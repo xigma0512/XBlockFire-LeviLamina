@@ -7,10 +7,8 @@
 #include "xbf/game/core/phase/IPhaseHandler.h"
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
 #include "xbf/game/player/TeamEnum.h"
-#include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 
 #include <map>
-#include <vector>
 
 namespace xbf::game {
 
@@ -40,18 +38,19 @@ private:
     void clearRespawnTask(RespawnTask const& task);
     void showRespawnCountdown(Player& player, int remainingTicks);
     void respawn(PlayerId playerId);
+    // Players who got into a team after the start.
+    void respawnNewMembers();
     void scheduleClearShopItem(PlayerId playerId);
     void transitions();
     void finish(TeamEnum winner);
 
-    DeathmatchActionView mHud;
-    int                  mCurrentTick = DeathmatchConfig::ACTION_TIME;
+    int mCurrentTick = DeathmatchConfig::ACTION_TIME;
 
     std::map<PlayerId, RespawnTask> mRespawnTasks;
     // Every pending "remove the shop feather" timeout.
-    std::vector<TaskId> mClearShopItemTasks;
-    TaskId              mThrowableRestockTaskId = kNoTask;
-    SubscriptionId      mPlayerLeaveSub         = 0;
+    std::map<PlayerId, TaskId> mClearShopItemTasks;
+    TaskId                     mThrowableRestockTaskId = kNoTask;
+    SubscriptionId             mPlayerLeaveSub         = 0;
 };
 
 } // namespace xbf::game

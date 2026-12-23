@@ -1,11 +1,8 @@
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 
-#include "xbf/XBlockFire.h"
+#include "xbf/api/ConfigFile.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Server.h"
-
-#include "ll/api/Config.h"
-#include "ll/api/io/Logger.h"
 
 #include <algorithm>
 
@@ -13,13 +10,10 @@ namespace xbf::game::WeaponSettings {
 
 namespace {
 Config gConfig;
-
-auto path() { return XBlockFire::getInstance().getSelf().getConfigDir() / "weapon.json"; }
-
 } // namespace
 
 void load() {
-    if (!ll::config::loadConfig(gConfig, path())) ll::config::saveConfig(gConfig, path());
+    loadConfigFile(gConfig, "weapon.json");
     auto& lag = gConfig.lagCompensation;
     lag.maxRewindMs     = std::clamp(lag.maxRewindMs, 0, 500);
     lag.interpolationMs = std::clamp(lag.interpolationMs, 0, 300);

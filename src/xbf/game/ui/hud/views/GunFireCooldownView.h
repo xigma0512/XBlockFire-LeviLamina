@@ -11,9 +11,7 @@ namespace GunFireCooldownView {
 void init();
 void shutdown();
 
-void start(Player& player, double duration);
 void startRaise(Player& player, double duration);
-void cleanupPlayer(PlayerId playerId);
 
 } // namespace GunFireCooldownView
 

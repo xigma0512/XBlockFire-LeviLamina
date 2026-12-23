@@ -9,8 +9,6 @@
 // against the hitboxes of that moment. Nobody is moved, only the test looks at older boxes.
 namespace xbf::game::LagCompensation {
 
-constexpr int HISTORY_MS = 600; // how far back boxAt() knows the hitboxes
-
 void init();
 void shutdown();
 

@@ -2,7 +2,6 @@
 
 #include "xbf/api/Server.h"
 
-#include "mc/deps/nbt/ByteTag.h"
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/deps/nbt/StringTag.h"
 #include "mc/deps/shared_types/legacy/actor/ArmorSlot.h"
@@ -155,6 +154,5 @@ void setArmor(Player& player, ArmorSlot slot, ItemStack const& item) {
     player.refreshInventory();
 }
 
-void refreshInventory(Player& player) { player.refreshInventory(); }
 
 } // namespace xbf

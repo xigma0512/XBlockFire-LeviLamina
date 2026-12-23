@@ -28,6 +28,9 @@ void leaveRoom(PlayerId id, std::string const& playerName);
 
 bool includePlayer(Player const& player);
 
+// A living member of one of the two teams.
+bool isFighting(Player const& player);
+
 // All online players filtered by team / alive state. Pointers are valid for the current tick only.
 std::vector<Player*> getPlayers(PlayerOptions const& options = {});
 

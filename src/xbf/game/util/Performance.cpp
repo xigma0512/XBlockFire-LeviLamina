@@ -1,5 +1,6 @@
 #include "xbf/game/util/Performance.h"
 
+#include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
 
 #include "ll/api/memory/Hook.h"
@@ -7,7 +8,6 @@
 
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <numeric>
 
 namespace xbf::game::Performance {
@@ -35,22 +35,18 @@ RollingAverage gInterval; // ms from one tick to the next
 RollingAverage gDuration; // ms spent in the level tick
 TaskId         gTask   = kNoTask;
 double         gLastMs = 0;
-
-double nowMs() {
-    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
 } // namespace
 
 LL_AUTO_TYPE_INSTANCE_HOOK(XbfLevelTickHook, HookPriority::Highest, Level, &Level::$tick, void) {
-    double start = nowMs();
+    double start = preciseClock::steadyMs();
     origin();
-    gDuration.add(nowMs() - start);
+    gDuration.add(preciseClock::steadyMs() - start);
 }
 
 void init() {
-    gLastMs = nowMs();
+    gLastMs = preciseClock::steadyMs();
     gTask   = scheduler().runInterval([] {
-        double now = nowMs();
+        double now = preciseClock::steadyMs();
         gInterval.add(now - gLastMs);
         gLastMs = now;
     });

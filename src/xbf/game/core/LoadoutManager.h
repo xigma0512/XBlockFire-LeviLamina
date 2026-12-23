@@ -1,13 +1,12 @@
 #pragma once
 
+#include "xbf/api/Items.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 
 #include <map>
 #include <optional>
 #include <string>
-#include <utility>
-#include <vector>
 
 namespace xbf::game {
 
@@ -15,44 +14,29 @@ namespace xbf::game {
 // L::translate(*error).
 using LoadoutError = std::optional<std::string>;
 
-// Insertion-ordered Map<productId, amount> (keeps the first insertion position on overwrite and moves
-// a key to the end after delete + set).
-class ThrowableMap {
-public:
-    [[nodiscard]] int get(std::string const& productId) const; // 0 when absent
-    void              set(std::string const& productId, int amount);
-    void              erase(std::string const& productId);
-    void              clear() { mEntries.clear(); }
-
-    [[nodiscard]] std::vector<std::pair<std::string, int>> const& entries() const { return mEntries; }
-    [[nodiscard]] bool                                            empty() const { return mEntries.empty(); }
-
-private:
-    std::vector<std::pair<std::string, int>> mEntries;
-};
+// Free, always there: what a refunded or too expensive pistol falls back to.
+inline constexpr char const* DEFAULT_SECONDARY = "glock17";
 
 struct PlayerLoadout {
     std::optional<std::string> primary;
-    std::string                secondary = "glock17";
+    std::string                secondary = DEFAULT_SECONDARY;
     ArmorTier                  armorTier = ArmorTier::None;
-    ThrowableMap               throwables;
+    std::map<std::string, int> throwables; // product id -> amount, never 0
 };
 
 // Keyed by PlayerId. The entry is dropped on playerLeave: a rejoining player gets a fresh loadout.
 namespace LoadoutManager {
 
-// Subscribes playerLeave and installs combatHooks().applyArmorReduction.
 void init();
 void shutdown();
 
+// Back to the default loadout.
 void initialize(Player& player);
-void remove(PlayerId id);
 
-// Lazily creates the default loadout. The reference stays valid until the entry is removed.
+// Lazily creates the default loadout. The reference stays valid until the player leaves.
 PlayerLoadout& getLoadout(Player& player);
 
-double getArmorReduction(Player& player);
-int    applyArmorReduction(Player& player, int damage);
+int applyArmorReduction(Player& player, int damage);
 
 int  getThrowableAmount(Player& player, std::string const& productId);
 int  getThrowableTotal(Player& player);

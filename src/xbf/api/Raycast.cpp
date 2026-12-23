@@ -1,11 +1,8 @@
 #include "xbf/api/Raycast.h"
 
-#include "xbf/api/Actors.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Server.h"
 
-#include "mc/world/actor/Actor.h"
-#include "mc/world/actor/player/Player.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/ShapeType.h"
 #include "mc/world/level/block/Block.h"
@@ -14,58 +11,29 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 
 namespace xbf {
 
-std::optional<BlockHit> getBlockFromRay(int dimId, Vec3 const& origin, Vec3 const& direction, BlockRayOptions const& options) {
+std::optional<BlockHit> getBlockFromRay(int dimId, Vec3 const& origin, Vec3 const& direction, float maxDistance) {
     auto* bs = blockSource(dimId);
     if (!bs) return std::nullopt;
     Vec3 dir = math::normalize(direction);
     if (math::length(dir) <= 0) return std::nullopt;
-    Vec3 end = math::add(origin, math::scale(dir, options.maxDistance));
 
     HitResult hit = bs->clip(
         origin,
-        end,
-        options.includeLiquidBlocks,
+        math::add(origin, math::scale(dir, maxDistance)),
+        false, // no liquids
         ShapeType::Collision,
-        (int)std::ceil(options.maxDistance) + 1,
+        (int)std::ceil(maxDistance) + 1,
         false,
         false,
         nullptr,
         [](BlockSource const&, Block const&, bool) { return true; },
-        options.includeLiquidBlocks
+        false
     );
-
-    BlockPos   pos;
-    Vec3       at;
-    uchar      facing = 1;
-    if (hit.mType == HitResultType::Tile) {
-        pos    = hit.mBlock;
-        at     = hit.mPos;
-        facing = hit.mFacing;
-        if (options.includeLiquidBlocks && hit.mIsHitLiquid && math::distance(origin, hit.mLiquidPos) < math::distance(origin, at)) {
-            pos    = hit.mLiquid;
-            at     = hit.mLiquidPos;
-            facing = hit.mLiquidFacing;
-        }
-    } else if (options.includeLiquidBlocks && hit.mIsHitLiquid) {
-        pos    = hit.mLiquid;
-        at     = hit.mLiquidPos;
-        facing = hit.mLiquidFacing;
-    } else {
-        return std::nullopt;
-    }
-    if (math::distance(origin, at) > options.maxDistance + 1e-3) return std::nullopt;
-
-    BlockHit out;
-    out.block        = pos;
-    out.face         = static_cast<BlockFace>(std::min<int>(facing, 5));
-    out.hitPos       = at;
-    out.faceLocation = math::v3(at.x - pos.x, at.y - pos.y, at.z - pos.z);
-    out.typeId       = bs->getBlock(pos).getTypeName();
-    return out;
+    if (hit.mType != HitResultType::Tile || math::distance(origin, hit.mPos) > maxDistance + 1e-3) return std::nullopt;
+    return BlockHit{hit.mBlock, static_cast<BlockFace>(std::min<int>(hit.mFacing, 5)), hit.mPos};
 }
 
 std::optional<double> rayBox(Vec3 const& o, Vec3 const& d, AABB const& box, double maxDistance) {
@@ -89,7 +57,7 @@ std::optional<double> rayBox(Vec3 const& o, Vec3 const& d, AABB const& box, doub
 bool isLineBlocked(int dimId, Vec3 const& a, Vec3 const& b) {
     float dist = (float)math::distance(a, b);
     if (dist <= 1e-4f) return false;
-    return getBlockFromRay(dimId, a, math::sub(b, a), BlockRayOptions{.maxDistance = dist}).has_value();
+    return getBlockFromRay(dimId, a, math::sub(b, a), dist).has_value();
 }
 
 } // namespace xbf

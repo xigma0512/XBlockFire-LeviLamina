@@ -1,12 +1,10 @@
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
 
-#include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
-#include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/c4/C4Manager.h"
@@ -29,13 +27,16 @@ namespace xbf::game {
 
 namespace {
 
-void resetC4State() { resetC4ToIdle(); }
-
 void initializePlayers() {
+    int pointLimit = EquipmentPointManager::getPointLimit(
+        (int)variableNumber("attacker_score", 0),
+        (int)variableNumber("defender_score", 0)
+    );
     for (auto* player : MemberManager::getPlayers()) {
         auto team = MemberManager::getPlayerTeam(*player);
         if (team == TeamEnum::Spectator) {
             xbf::setGameMode(*player, xbf::GameMode::Spectator);
+            prop::setAlive(*player, false); // moved here by an admin during the match
             continue;
         }
 
@@ -52,10 +53,6 @@ void initializePlayers() {
         xbf::removeTag(*player, "defender");
         xbf::addTag(*player, team == TeamEnum::Attacker ? "attacker" : "defender");
 
-        int pointLimit = EquipmentPointManager::getPointLimit(
-            (int)variableNumber("attacker_score", 0),
-            (int)variableNumber("defender_score", 0)
-        );
         bool reset = EconomyManager::sanitizeForCurrentRound(*player, pointLimit);
         if (reset) xbf::sendMessage(*player, L::translate("shop.loadout.reset"));
     }
@@ -116,8 +113,8 @@ void resetPlayerInventory() {
 
 void PreRoundStartPhase::on_entry() {
     MatchStats::startRound();
-    DroppedWeapons::clearAll();
-    resetC4State();
+    PhaseHelpers::clearBattlefield();
+    resetC4ToIdle();
     teleportPlayers();
     resetPlayerInventory();
     initializePlayers();

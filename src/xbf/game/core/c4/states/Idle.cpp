@@ -16,6 +16,7 @@
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/player/Player.h"
+#include "mc/world/item/ItemStack.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/block/Block.h"
 
@@ -84,7 +85,14 @@ void C4IdleState::on_entry() {
         ev.cancel = !canPlantC4(source);
         if (!ev.cancel) {
             PlayerId id = idOf(source);
-            scheduler().run([id] { C4Manager::updateState(std::make_unique<C4PlantingState>(id)); });
+            scheduler().run([id] {
+                // Released, killed or reset in the meantime: a planting state nobody ends would skip the checks above.
+                auto* p = findPlayer(id);
+                if (!p || C4Manager::getHandler().stateTag() != C4StateEnum::Idle
+                    || typeOf(*p->mItemInUse->mItem) != C4_ITEM_ID)
+                    return;
+                C4Manager::updateState(std::make_unique<C4PlantingState>(id));
+            });
         }
     });
 

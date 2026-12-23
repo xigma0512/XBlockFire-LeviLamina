@@ -31,6 +31,8 @@ struct SoundOptions {
 // player.playSound(id, options)
 void playSound(Player& player, std::string const& id, SoundOptions const& options = {});
 // dimension.playSound(id, location, {volume, pitch}) -> every player in that dimension
+// The same sound for every player of the list (encoded once).
+void playSoundFor(std::vector<Player*> const& players, std::string const& id, Vec3 const& location, float volume = 1.0f, float pitch = 1.0f);
 void playSoundAt(int dimId, std::string const& id, Vec3 const& location, float volume = 1.0f, float pitch = 1.0f);
 // player.stopSound(id)
 void stopSound(Player& player, std::string const& id);

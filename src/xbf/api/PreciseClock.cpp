@@ -78,6 +78,8 @@ void onLevelTick() {
     countRound(Clock::now());
 }
 
+double steadyMs() { return std::chrono::duration<double, std::milli>(Clock::now().time_since_epoch()).count(); }
+
 double rate() { return gRate; }
 
 } // namespace xbf::preciseClock

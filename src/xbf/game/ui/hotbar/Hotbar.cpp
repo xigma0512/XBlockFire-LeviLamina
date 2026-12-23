@@ -1,7 +1,5 @@
 #include "xbf/game/ui/hotbar/Hotbar.h"
 
-#include "xbf/game/util/ItemStackFactory.h"
-
 namespace xbf::game {
 
 HotbarWeaponHooks& hotbarWeaponHooks() {
@@ -38,14 +36,14 @@ IHotbar& resetItems(IHotbar& hotbar) {
             }
         }
 
-        ItemStackInfo info;
+        ItemSpec info;
         info.type        = typeOf(item);
         info.amount      = amountOf(item);
         info.nameTag     = nameTagOf(item);
         info.lore        = loreOf(item);
         info.keepOnDeath = keepOnDeathOf(item);
         info.lockMode    = lockModeOf(item);
-        hotbar.items[index] = ItemStackFactory::create(info);
+        hotbar.items[index] = makeItem(info);
     }
     return hotbar;
 }
@@ -58,7 +56,7 @@ IHotbar initSpawn() {
     IHotbar hotbar;
 
     if (auto const& make = hotbarWeaponHooks().createSpawnSidearm) hotbar.items[1] = make();
-    hotbar.items[2] = ItemStackFactory::create(ItemStackInfo{.type = "xblockfire:knife", .lockMode = ItemLockMode::LockInSlot});
+    hotbar.items[2] = makeItem(ItemSpec{.type = "xblockfire:knife", .lockMode = ItemLockMode::LockInSlot});
 
     return hotbar;
 }

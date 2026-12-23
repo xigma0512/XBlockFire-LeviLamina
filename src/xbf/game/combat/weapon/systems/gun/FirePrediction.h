@@ -8,7 +8,7 @@ namespace xbf::game::FirePrediction {
 //
 // The resource pack plays the fire sound and a weapon kick on the shooter's own client the moment the trigger is
 // pressed (player.entity.json, controller.animation.xbf.predicted_fire), instead of waiting for the server round
-// trip and tick. Only the first shot of a press (or the AWP release) is predicted: a client-timed full-auto loop
+// trip and tick. Only the first shot of a press is predicted, and only for guns held down to fire: a client-timed full-auto loop
 // drifts from the server's tick-exact interval, so later full-auto shots keep the server sound.
 //
 // The client cannot know server-side gun state, so every tick the server publishes the client-synced enum property

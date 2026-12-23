@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 
 namespace xbf {
 
@@ -31,9 +32,9 @@ public:
 
 private:
     struct Task {
-        std::function<void()> fn;
-        std::uint64_t         nextTick;
-        int                   period; // 0 = one shot
+        std::shared_ptr<std::function<void()>> fn;
+        std::uint64_t                          nextTick;
+        int                                    period; // 0 = one shot
     };
     std::uint64_t          mTick   = 0;
     TaskId                 mNextId = 0;

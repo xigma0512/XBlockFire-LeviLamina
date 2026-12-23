@@ -1,5 +1,6 @@
 #include "xbf/game/command/handlers/Rooms.h"
 
+#include "xbf/api/Actors.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
@@ -22,31 +23,30 @@
 
 namespace xbf::game::RoomCommand {
 
-std::optional<CommandResult> settingGamemode(std::string const& gamemode) {
+CommandResult settingGamemode(std::string const& gamemode) {
     auto mode = parseGameMode(gamemode);
-    if (!mode) return CommandResult{cat(FC::Gray, ">> ", FC::Red, "未知的遊戲模式"), 1};
+    if (!mode) return CommandResult::fail("未知的遊戲模式");
+    if (!PhaseManager::inLobby() || PhaseManager::isPhaseTransitioning())
+        return CommandResult::fail("比賽進行中不能切換遊戲模式，請等比賽結束");
 
-    int mapId = gameroom().gameMapId();
-    GameRoomFactory::createRoom(*mode, mapId);
+    GameRoomFactory::createRoom(*mode, gameroom().gameMapId());
     HudDriver::chat(cat(FC::Yellow, "遊戲模式 - ", FC::Green, gamemode));
-    return CommandResult{cat(FC::Gray, ">> ", FC::Yellow, "設定遊戲模式為 ", FC::Green, gamemode), 0};
+    return CommandResult::ok(cat("設定遊戲模式為 ", FC::Green, gamemode));
 }
 
-std::optional<CommandResult> settingMap(int mapId) {
-    if (!MapRegister::hasMap(mapId)) return CommandResult{cat(FC::Gray, ">> ", FC::Red, "未知的地圖編號"), 1};
+CommandResult settingMap(int mapId) {
+    if (!MapRegister::hasMap(mapId)) return CommandResult::fail("未知的地圖編號");
 
-    auto const  map     = MapRegister::getMap(mapId); // copy: createRoom may invalidate nothing, but be safe
-    auto const  modeNow = gameroom().gameMode();
-    GameRoomFactory::createRoom(modeNow, mapId);
-    // Original quirk kept: the chat text starts with a stray '$' (template literal `$${...}`).
+    auto const& map = MapRegister::getMap(mapId);
+    GameRoomFactory::createRoom(gameroom().gameMode(), mapId);
     HudDriver::chat(cat("$", FC::Yellow, "遊戲地圖 - ", FC::Green, map.name));
-    return CommandResult{cat(FC::Gray, ">> ", FC::Yellow, "設定遊戲地圖為 ", FC::Green, map.name), 0};
+    return CommandResult::ok(cat("設定遊戲地圖為 ", FC::Green, map.name));
 }
 
-std::optional<CommandResult> forcestart() {
+CommandResult forcestart() {
     PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
     HudDriver::chat(cat(FC::LightPurple, "遊戲已強制開始"));
-    return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, "強制開始"), 0};
+    return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, "強制開始")};
 }
 
 namespace {
@@ -56,7 +56,7 @@ void applyTeam(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
     if (team) MemberManager::chooseTeam(player, *team);
     else MemberManager::clearChosenTeam(player);
 
-    bool inLobby = PhaseManager::inLobby();
+    bool inLobby = PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); // not once the teams are drawn
     bool canJoin = team && (byAdmin || MemberManager::getPlayerTeam(player) == TeamEnum::Spectator);
     if (!inLobby && !canJoin) {
         sendMessage(player, cat(FC::Yellow, L::translate("command.team_next_match")));
@@ -68,10 +68,10 @@ void applyTeam(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
 } // namespace
 
 std::optional<CommandResult> selectTeam(Player* executor, std::string const& team) {
-    if (!executor) return CommandResult{cat(FC::Gray, ">> ", FC::Red, "請用玩家身分執行指令"), 1};
+    if (!executor) return CommandResult::fail("請用玩家身分執行指令");
 
     auto parsed = parseTeam(team);
-    if (!parsed && team != AUTO_TEAM) return CommandResult{cat(FC::Gray, ">> ", FC::Red, "未知的隊伍名稱"), 1};
+    if (!parsed && team != AUTO_TEAM) return CommandResult::fail("未知的隊伍名稱");
 
     applyTeam(*executor, parsed, false);
     return std::nullopt;
@@ -79,7 +79,7 @@ std::optional<CommandResult> selectTeam(Player* executor, std::string const& tea
 
 std::optional<CommandResult> adminSelectTeam(std::vector<Player*> const& players, std::string const& team) {
     auto parsed = parseTeam(team);
-    if (!parsed && team != AUTO_TEAM) return CommandResult{cat(FC::Gray, ">> ", FC::Red, "未知的隊伍名稱"), 1};
+    if (!parsed && team != AUTO_TEAM) return CommandResult::fail("未知的隊伍名稱");
 
     for (auto* p : players) applyTeam(*p, parsed, true);
     return std::nullopt;
@@ -132,12 +132,6 @@ std::string toTeamString(TeamParam t) {
     return "Spectator";
 }
 
-void report(CommandOutput& output, std::optional<CommandResult> const& result) {
-    if (!result) return;
-    if (result->status == 0) output.success(result->message);
-    else output.error(result->message);
-}
-
 } // namespace
 
 void registerCommands() {
@@ -183,9 +177,7 @@ void registerCommands() {
         );
         cmd.overload<SelectTeamParam>().required("team").execute(
             [](CommandOrigin const& origin, CommandOutput& output, SelectTeamParam const& p) {
-                Actor* entity = origin.getEntity();
-                Player* executor = (entity && entity->isPlayer()) ? static_cast<Player*>(entity) : nullptr;
-                report(output, selectTeam(executor, toTeamString(p.team)));
+                report(output, selectTeam(asPlayer(origin.getEntity()), toTeamString(p.team)));
             }
         );
     }

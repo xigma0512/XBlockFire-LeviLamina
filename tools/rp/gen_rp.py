@@ -5,7 +5,6 @@ Inputs: tools/rp/base/vp2660.json (vanilla 26.60 player.entity.json), tools/rp/b
 hud_screen.json merged with the pack's original customisations). Requires Pillow.
 """
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -265,7 +264,7 @@ bind(MINIMAP, visible=all_of(IS_BAR, f"(not {char_is(MINIMAP_START, 'S')})"))
 
 # Scope of the SSG 08 (ScopeSystem.cpp): shown while the subtitle holds the marker, which HudDriver::setScoped adds. The
 # picture is four times as wide as high and black outside the lens, so one image covers every aspect ratio. The panel it is
-# in (hud_title_text) sits 19 units above the screen's centre in the vanilla layout, which the offset undoes.
+# in (xbf_title_text) sits 19 units above the screen's centre like the vanilla one, which the offset undoes.
 SCOPE_MARKER = "§s§c§o§p§e§r"
 SCOPE_SIZE = 512
 
@@ -387,6 +386,12 @@ hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:
   "xbf_scope": ''' + hud_control(SCOPE) + ''',
 
 ''' + anchor)
+# A name of our own: a control with a vanilla name is merged with the vanilla one, whose "orientation" does not suit a panel.
+# The offset was the only other thing that came from there.
+hud = hud.replace(anchor, '''  "xbf_title_text": {
+    "offset": [ 0, -19 ],''')
+assert hud.count('"hud_title_text@hud.hud_title_text"') == 1
+hud = hud.replace('"hud_title_text@hud.hud_title_text"', '"hud_title_text@hud.xbf_title_text"')
 
 # d) kill feed: the boss bar's name, one line per kill, at the top right without the bar
 #    (the game shows no real boss bar; text from KillFeed.cpp). Not the smooth font: it sets Chinese characters on the
@@ -430,13 +435,12 @@ def feed_own_marker(index):
 
 
 def feed_alpha(alpha, level):
-    alpha = round(alpha * (1 - level / FEED_LEVELS), 3)
-    return {"alpha": alpha, "locked_alpha": alpha}
+    return round(alpha * (1 - level / FEED_LEVELS), 3)
 
 
 def feed_label(text, alpha, **more):
     return {"type": "label", "anchor_from": "top_right", "anchor_to": "top_right", "text": text, "color": [1, 1, 1],
-            "font_type": "default", "shadow": True, "localize": False, "text_alignment": "right", "layer": 3, **alpha, **more}
+            "font_type": "default", "shadow": True, "localize": False, "text_alignment": "right", "layer": 3, "alpha": alpha, "locked_alpha": alpha, **more}
 
 
 def feed_row(index, level):
@@ -445,7 +449,7 @@ def feed_row(index, level):
 
     def box(texture, alpha, layer, **more):
         return {"type": "image", "texture": texture, "keep_ratio": False, "size": ["100%", "100%"], "layer": layer,
-                **feed_alpha(alpha, level), **more}
+                "alpha": feed_alpha(alpha, level), **more}
 
     text = feed_label("#bossName", feed_alpha(1, level), offset=[-4, f"-{index * 200}%" if index else 0], bindings=[FEED_NAME])
     return {"type": "panel", "size": ["100%", "100%"], "clips_children": True, "bindings": feed_if(feed_level_marker(index, level)),
@@ -454,7 +458,7 @@ def feed_row(index, level):
                 {"own": box(WHITE_TEX, FEED_OWN, 2, color=FEED_OWN_COLOR, bindings=feed_if(feed_own_marker(index)))},
                 {"content": {"type": "panel", "size": ["100%", "100%"], "offset": [0, 2], "controls": [
                     # not seen: makes its neighbour as high as one line of text, which the offset of the text counts in
-                    {"ruler": feed_label("0", {"alpha": 0.0})},
+                    {"ruler": feed_label("0", 0.0)},
                     {"line": {"type": "panel", "size": ["100%", "100%sm"], "anchor_from": "top_right", "anchor_to": "top_right",
                               "controls": [{"text": text}]}},
                 ]}},
@@ -488,7 +492,7 @@ new_boss = '''    "size": [ 240, 44 ],
             },
             {
               // not seen, only measured: the rows are as wide as the longest line
-              "size": ''' + json.dumps(feed_label("#bossName", {"alpha": 0.0}, bindings=[FEED_NAME]), ensure_ascii=False) + '''
+              "size": ''' + json.dumps(feed_label("#bossName", 0.0, bindings=[FEED_NAME]), ensure_ascii=False) + '''
             }
           ]
         }
@@ -660,7 +664,7 @@ for i in range(1, FLASH_LEVELS + 1):
 third_person = "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator"
 desc["render_controllers"].append({"controller.render.player.xbf_xray": f"{third_person} && query.mark_variant == 1"})
 desc["render_controllers"].append({"controller.render.player.xbf_outline": f"{third_person} && query.mark_variant == 2"})
-desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{third_person} && query.property('player:flash_glow') > 0"})
+desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{third_person} && variable.xbf_in_world && query.property('player:flash_glow') > 0"})
 
 # Client-predicted gun fire (see src/xbf/game/combat/weapon/systems/gun/FirePrediction.h): the shooter's own client
 # plays the fire sound for the first shot the moment the trigger is pressed. player:predict_gun (server-synced enum)
@@ -682,7 +686,7 @@ def holding(*guns):
 
 
 desc.setdefault("sound_effects", {})
-for g in GUNS:
+for g in (g for g, (mode, _) in GUNS.items() if mode in ("auto", "semi")):  # the predicted ones
     desc["sound_effects"][f"xbf_fire_{g}"] = f"xblockfire.fire.{g}"
 desc["animations"]["xbf_predicted_fire"] = "controller.animation.xbf.predicted_fire"
 # The same player is also rendered as the HUD paper doll (shown while sneaking / sprinting), the inventory model and
@@ -690,7 +694,7 @@ desc["animations"]["xbf_predicted_fire"] = "controller.animation.xbf.predicted_f
 # predicted shot is heard twice. variable.is_paperdoll did not exclude the paper doll in game; query.is_in_ui does
 # (MCPE-186553: 1.0 for the paper doll and the inventory).
 desc["scripts"]["animate"].append(
-    {"xbf_predicted_fire": "query.is_local_player && !query.is_in_ui && !variable.map_face_icon"})
+    {"xbf_predicted_fire": "variable.xbf_in_world && query.is_local_player"})
 # Knife swing (src/xbf/game/combat/weapon/systems/knife/KnifeSystem.h): right click attacks; the arm swings on every
 # client that sees the knife in use (query.is_using_item is synced for other players too), so no server round trip.
 # The server's hit / miss sound follows. Two alternating states: a state cannot transition to itself.
@@ -705,6 +709,12 @@ desc["animations"]["xbf_gun_hold"] = "animation.xbf.gun_hold"
 desc["scripts"]["animate"].append(
     {"xbf_gun_hold_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"})
 desc["animations"]["xbf_gun_lowered"] = "animation.xbf.gun_lowered"
+# Third person: pulling the pin and throwing a grenade, also last. First person: gen_gun_anim.py.
+desc["animations"]["xbf_grenade_controller"] = "controller.animation.xbf.grenade_arms"
+for name in ("free_arms", "grenade_pull", "grenade_pull_low", "grenade_throw", "grenade_throw_low"):
+    desc["animations"][f"xbf_{name}"] = f"animation.xbf.{name}"
+desc["scripts"]["animate"].append(
+    {"xbf_grenade_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"})
 # Every shot (player:shot_seq, GunAnimations.cpp) kicks the muzzle up by variable.xbf_kick degrees: up in 0.03 s, then back,
 # slower for the guns that kick more. The sizes are close to the first-person ones (FIRE in gen_gun_anim.py).
 KICKS = {13: ("awp", "ssg08", "sg200", "sawed_off"), 8: ("glock17", "deagle", "usp_s", "skorpion")}  # all others: 5
@@ -713,6 +723,7 @@ for size, guns in KICKS.items():
     kick_size = holding(*guns) + f" ? {size}.0 : ({kick_size})"
 desc["scripts"]["initialize"] += ["variable.xbf_shot_seen = -1.0;", "variable.xbf_shot_time = -10.0;", "variable.xbf_kick = 0.0;"]
 desc["scripts"]["pre_animation"] += [
+    "variable.xbf_in_world ? {",
     "variable.xbf_shot_time = (variable.xbf_shot_seen >= 0.0 && query.property('player:shot_seq') != variable.xbf_shot_seen) "
     "? query.life_time : variable.xbf_shot_time;",
     "variable.xbf_shot_seen = query.property('player:shot_seq');",
@@ -720,11 +731,22 @@ desc["scripts"]["pre_animation"] += [
     f"variable.xbf_kick_size = {kick_size};",
     "variable.xbf_kick = variable.xbf_kick_size * (variable.xbf_shot_age < 0.03 ? math.max(variable.xbf_shot_age, 0.0) / 0.03 "
     ": math.pow(math.clamp(1.0 - (variable.xbf_shot_age - 0.03) / (0.06 + 0.018 * variable.xbf_kick_size), 0.0, 1.0), 2.0));",
+    "};",
 ]
-# Left click with the knife: no vanilla arm swing. variable.attack_time (written by the engine each frame) drives every
-# vanilla swing animation and the values derived from it below, so it is zeroed first while the knife is held.
-desc["scripts"]["pre_animation"].insert(0, "variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, "
-                                           "'xblockfire:knife') ? 0.0 : variable.attack_time;")
+# No vanilla arm swing: the client swings on every click, use and drop (Q), whatever is held. variable.attack_time (written by
+# the engine each frame) drives all of these animations and the values derived from it below, so it is zeroed first. The
+# knife has its own swing (see above).
+desc["scripts"]["pre_animation"].insert(0, "variable.attack_time = 0.0;")
+# Not the paper doll, the inventory or the map: some of those have no player behind them, and the queries about items and
+# properties are errors there.
+desc["scripts"]["pre_animation"].insert(0, "variable.xbf_in_world = !(variable.is_paperdoll ?? 0.0) && "
+                                           "!(variable.map_face_icon ?? 0.0) && !query.is_in_ui;")
+# Asked for by the vanilla animations, which vp2660.json is older than. There are no spears in this game.
+desc["scripts"]["initialize"] += ["variable.xbf_in_world = 0.0;", "variable.melee_spear_equipped = 0.0;"]
+desc["scripts"]["pre_animation"] += [
+    "variable.melee_spear_equipped = 0.0;",
+    "variable.first_person_item_rotation_factor = variable.first_person_rotation_factor;",
+]
 dump(RP / "entity" / "player.entity.json", player)
 
 
@@ -784,6 +806,61 @@ dump(RP / "animations" / "xbf_knife_swing.animation.json", {
             "bones": {"rightArm": {"rotation": {
                 "0.0": [0, 0, 0], "0.05": [-40, 10, 15], "0.14": [25, -10, -15], "0.25": [0, 0, 0]}}},
         },
+    },
+})
+
+# Everybody sees the use of the item: held = pin out and arm back, released = the arm swings (the grenade itself appears about
+# 0.2 s later). Sneaking throws low.
+grenade_held = "query.is_item_name_any('slot.weapon.mainhand', 0, " + ", ".join(
+    f"'xblockfire:{g}_item'" for g in ("flashbang", "smoke_grenade", "fragmentation", "incendiary_grenade")) + ")"
+grenade_ready = f"{grenade_held} && query.property('player:can_use_item') && query.property('player:item_raised')"
+# Letting go is a throw, also if the grenade has already left the hand; having something else in the hand is not.
+pull_exits = [{"default": f"query.is_item_equipped('main_hand') && !({grenade_ready})"}, {"throw_low": "!query.is_using_item && query.is_sneaking"},
+              {"throw": "!query.is_using_item"}]
+dump(RP / "animation_controllers" / "xbf_grenade_arms.animation_controllers.json", {
+    "format_version": "1.10.0",
+    "animation_controllers": {
+        "controller.animation.xbf.grenade_arms": {"initial_state": "default", "states": {
+            "default": {"blend_transition": 0.15, "transitions": [
+                {"pull_low": f"query.is_using_item && query.is_sneaking && {grenade_ready}"},
+                {"pull": f"query.is_using_item && {grenade_ready}"}]},
+            "pull": {"animations": ["xbf_free_arms", "xbf_grenade_pull"], "blend_transition": 0.05, "transitions": pull_exits},
+            "pull_low": {"animations": ["xbf_free_arms", "xbf_grenade_pull_low"], "blend_transition": 0.05,
+                         "transitions": pull_exits},
+            **{throw: {"animations": ["xbf_free_arms", f"xbf_grenade_{throw}"], "blend_transition": 0.15,
+                       "transitions": [{"default": "query.state_time >= 0.4"}]} for throw in ("throw", "throw_low")},
+        }},
+    },
+})
+# [x, y, z] of an arm: x -90 = straight ahead, -180 = up, above 0 = back; y turns it inwards (right arm: below 0, left arm: above 0).
+MEET = {"rightArm": [-68, -28, 0], "leftArm": [-68, 38, 0]}    # both hands in front of the chest
+TUG = {"rightArm": [-74, -24, 0], "leftArm": [-48, -22, 0]}    # the left hand takes the pin away
+BACK = {"rightArm": [-196, 0, 12], "leftArm": [-72, 8, 0]}     # the left arm aims
+BACK_LOW = {"rightArm": [42, 0, 8], "leftArm": [-40, 8, 0]}
+
+
+def arm_keys(length, *keys):
+    """keys: (seconds, pose)"""
+    return {"loop": "hold_on_last_frame", "animation_length": length,
+            "bones": {arm: {"rotation": {f"{t:.2f}": pose[arm] for t, pose in keys}} for arm in ("rightArm", "leftArm")}}
+
+
+dump(RP / "animations" / "xbf_grenade_arms.animation.json", {
+    "format_version": "1.8.0",
+    "animations": {
+        # as for the guns: takes back what walking, breathing and swinging did; sneaking leans the body forward
+        "animation.xbf.free_arms": {"loop": True, "bones": {
+            arm: {"rotation": ["-query.is_sneaking * 28.0 - this", "-this", "-this"]} for arm in ("rightArm", "leftArm")}},
+        "animation.xbf.grenade_pull": arm_keys(0.45, (0, MEET), (0.19, MEET), (0.28, TUG), (0.45, BACK)),
+        "animation.xbf.grenade_pull_low": arm_keys(0.45, (0, MEET), (0.19, MEET), (0.28, TUG), (0.45, BACK_LOW)),
+        "animation.xbf.grenade_throw": arm_keys(
+            0.4, (0, BACK), (0.05, {"rightArm": [-208, 0, 14], "leftArm": [-78, 8, 0]}),
+            (0.18, {"rightArm": [-75, -8, 0], "leftArm": [-20, 0, 0]}), (0.28, {"rightArm": [-20, -18, 0], "leftArm": [15, 0, 0]}),
+            (0.4, {"rightArm": [0, 0, 0], "leftArm": [0, 0, 0]})),
+        "animation.xbf.grenade_throw_low": arm_keys(
+            0.4, (0, BACK_LOW), (0.05, {"rightArm": [50, 0, 8], "leftArm": [-40, 8, 0]}),
+            (0.18, {"rightArm": [-60, -4, 0], "leftArm": [-5, 0, 0]}), (0.28, {"rightArm": [-95, -8, 0], "leftArm": [10, 0, 0]}),
+            (0.4, {"rightArm": [0, 0, 0], "leftArm": [0, 0, 0]})),
     },
 })
 

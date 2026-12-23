@@ -3,12 +3,12 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Math.h"
+#include "xbf/api/PreciseClock.h"
 #include "xbf/game/util/Lifetime.h"
 
 #include "mc/world/actor/player/Player.h"
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <numbers>
 #include <optional>
@@ -46,10 +46,6 @@ struct State {
 Subs                                gSubs;
 std::unordered_map<PlayerId, State> gStates;
 
-double nowMs() {
-    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
-
 Vec3 directionOf(Vec2 const& rot) {
     double pitch = rot.x * std::numbers::pi / 180, yaw = rot.y * std::numbers::pi / 180;
     return math::v3(-std::sin(yaw) * std::cos(pitch), -std::sin(pitch), std::cos(yaw) * std::cos(pitch));
@@ -66,7 +62,7 @@ Vec2 between(Input const& a, Input const& b, double time) {
 void release(Player& player, State& state, Input const& next) {
     auto before  = state.previous.value_or(next);
     auto pending = std::exchange(state.pending, {}); // a shot may end the match: nothing of `state` is used after this
-    double now   = nowMs();
+    double now   = preciseClock::steadyMs();
     for (auto& shot : pending) {
         Vec2 rot = shot.trigger ? next.rot : between(before, next, shot.time);
         shot.shot(player, directionOf(rot), now - shot.time);
@@ -76,12 +72,12 @@ void release(Player& player, State& state, Input const& next) {
 void onInput(Player& player, Vec2 const& rot) {
     auto& state    = gStates[idOf(player)];
     state.previous = state.latest;
-    state.latest   = Input{nowMs(), rot};
+    state.latest   = Input{preciseClock::steadyMs(), rot};
     if (!state.pending.empty()) release(player, state, Input(*state.latest));
 }
 
 void onTick() {
-    double                now = nowMs();
+    double                now = preciseClock::steadyMs();
     std::vector<PlayerId> late;
     for (auto& [id, state] : gStates)
         if (!state.pending.empty() && now - state.pending.front().time > MAX_WAIT_MS) late.push_back(id);
@@ -106,7 +102,7 @@ void shutdown() {
 
 void aim(Player& shooter, bool trigger, Shot shot) {
     auto   it  = gStates.find(idOf(shooter));
-    double now = nowMs();
+    double now = preciseClock::steadyMs();
     // Bots send no input.
     if (it == gStates.end() || !it->second.latest || now - it->second.latest->time > MAX_GAP_MS) {
         shot(shooter, viewDirection(shooter), 0);

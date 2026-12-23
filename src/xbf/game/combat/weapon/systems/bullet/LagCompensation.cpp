@@ -2,13 +2,13 @@
 
 #include "xbf/api/Events.h"
 #include "xbf/api/Math.h"
+#include "xbf/api/PreciseClock.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/util/Lifetime.h"
 
 #include "mc/world/actor/player/Player.h"
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <deque>
 #include <unordered_map>
@@ -16,6 +16,8 @@
 namespace xbf::game::LagCompensation {
 
 namespace {
+constexpr int HISTORY_MS = 600; // how far back boxAt() knows the hitboxes
+
 struct Sample {
     double time; // ms
     AABB   box;
@@ -24,17 +26,13 @@ struct Sample {
 Subs                                             gSubs;
 std::unordered_map<PlayerId, std::deque<Sample>> gHistory; // oldest first, one sample per tick
 
-double nowMs() {
-    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
-
 // Between two ticks nobody walks this far or falls this deep: a teleport (new round, respawn).
 bool isJump(AABB const& a, AABB const& b) {
     return std::hypot(a.min.x - b.min.x, a.min.z - b.min.z) > 2 || std::abs(a.min.y - b.min.y) > 5;
 }
 
 void record() {
-    double now = nowMs();
+    double now = preciseClock::steadyMs();
     for (auto* player : allPlayers()) {
         auto&       samples = gHistory[idOf(*player)];
         AABB const& box     = player->getAABB();
@@ -70,7 +68,7 @@ double rewindMs(Player const& shooter) {
 }
 
 AABB boxAt(Player const& player, double msAgo) {
-    Sample later{nowMs(), player.getAABB()};
+    Sample later{preciseClock::steadyMs(), player.getAABB()};
     double time = later.time - msAgo;
     auto   it   = gHistory.find(idOf(player));
     if (msAgo <= 0 || it == gHistory.end() || it->second.empty() || isJump(it->second.back().box, later.box)) return later.box;

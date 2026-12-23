@@ -9,15 +9,9 @@
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/c4/C4Manager.h"
-#include "xbf/game/core/c4/C4PhaseHooks.h"
 #include "xbf/game/core/c4/states/Dropped.h"
-#include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
-#include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/core/phase/bombplant/C4Planted.h"
 #include "xbf/game/core/phase/bombplant/Idle.h"
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
-#include "xbf/game/core/phase/bombplant/RoundEnd.h"
-#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/shop/BombPlantShop.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -38,10 +32,6 @@ void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/) {
     xbf::setGameMode(deadPlayer, xbf::GameMode::Spectator);
 }
 
-std::optional<int> BombPlantMode::getShopPointLimit(int attackerScore, int defenderScore) {
-    return EquipmentPointManager::getPointLimit(attackerScore, defenderScore);
-}
-
 void BombPlantMode::openShop(Player& player) {
     PlayerId id = xbf::idOf(player);
     if (!Shop::canBuy(player)) {
@@ -58,12 +48,6 @@ void BombPlantMode::openShop(Player& player) {
 
 void BombPlantMode::applyLoadout(Player& player) { LoadoutManager::applyCurrentHotbar(player); }
 
-void registerBombPlantMode() {
-    GameModeRegistry::registerMode(std::make_shared<BombPlantMode>());
-
-    // C4 state machine -> bomb-plant phases.
-    c4PhaseHooks().createC4PlantedPhase = [] { return std::unique_ptr<IPhaseHandler>(std::make_unique<C4PlantedPhase>()); };
-    c4PhaseHooks().createRoundEndPhase  = [] { return std::unique_ptr<IPhaseHandler>(std::make_unique<RoundEndPhase>()); };
-}
+void registerBombPlantMode() { GameModeRegistry::registerMode(std::make_shared<BombPlantMode>()); }
 
 } // namespace xbf::game

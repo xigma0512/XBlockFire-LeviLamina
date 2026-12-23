@@ -4,9 +4,8 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
-#include "xbf/game/combat/CombatHooks.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
-#include "xbf/game/combat/weapon/components/gun/GunDamageComponent.h"
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
@@ -42,17 +41,14 @@ BulletHitPartType getHitPart(double hitHeight, double targetFeetHeight) {
 }
 } // namespace
 
-void applyBulletDamage(Player& attacker, Player& target, ItemActor const& gunActor, Vec3 const& hitLocation, double targetFeetHeight) {
+void applyBulletDamage(Player& attacker, Player& target, GunActor const& gunActor, Vec3 const& hitLocation, double targetFeetHeight) {
     if (isTeamDamage(attacker, target)) return;
-
-    auto* damageComp = gunActor.getComponent<GunDamageComponent>();
-    if (!damageComp) return;
 
     DamageDistanceType distance  = getDistance(attacker, target);
     BulletHitPartType  hitPart   = getHitPart(hitLocation.y, targetFeetHeight);
     bool               headshot  = hitPart == BulletHitPartType::Head;
     playHitEffect(target, hitLocation, headshot);
-    applyPlayerDamage(attacker, target, damageComp->at(distance).at(hitPart), gunActor.typeId, headshot);
+    applyPlayerDamage(attacker, target, gunActor.config.damage.at(distance).at(hitPart), gunActor.config.id, headshot);
 }
 
 void playHitEffect(Player& target, Vec3 const& at, bool headshot) {
@@ -69,7 +65,7 @@ void applyPlayerDamage(
 ) {
     if (isTeamDamage(attacker, target)) return;
 
-    int damage = applyArmorReduction(target, rawDamage);
+    int damage = LoadoutManager::applyArmorReduction(target, rawDamage);
 
     MatchStats::addDamage(attacker, target, damage);
     float current = currentHealth(target);
@@ -79,9 +75,9 @@ void applyPlayerDamage(
         gameEvents::playerDied().emit(PlayerDiedEvent{idOf(target), actorIdOf(attacker), headshot, weapon});
     }
 
-    addEffect(target, "slowness", 5, 0, false);
+    addSlowness(target, 5);
     Sound::playTo(PLAYER_HURT_SOUND_ID, target);
-    xbf::applyDamage(target, 0.001f, DamageCause::Override);
+    xbf::applyDamage(target, 0.001f);
     Sound::playTo(PLAYER_HIT_SOUND_ID, attacker, SoundOptions{.pitch = 2.5f});
 }
 

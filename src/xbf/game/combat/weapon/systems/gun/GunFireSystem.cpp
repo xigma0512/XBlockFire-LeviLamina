@@ -1,11 +1,8 @@
-#include "mc/world/actor/player/Player.h"
 #include "xbf/game/combat/weapon/systems/gun/GunFireSystem.h"
 
 #include "xbf/api/Events.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
-#include "xbf/game/combat/weapon/components/gun/GunFireComponent.h"
-#include "xbf/game/combat/weapon/components/gun/GunMagazineComponent.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/bullet/AimSync.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletSystem.h"
@@ -18,6 +15,8 @@
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
+#include "mc/world/actor/player/Player.h"
+
 #include <memory>
 
 namespace xbf::game::GunFireSystem {
@@ -25,98 +24,98 @@ namespace xbf::game::GunFireSystem {
 namespace {
 Subs gSubs;
 
-void emitGunFired(Player& player, FireModeEnum fireMode, int fireRate) {
-    gameEvents::gunFired().emit(GunFiredEvent{idOf(player), fireMode, (double)fireRate});
+void emitGunFired(Player& player, GunActor const& gun) {
+    gameEvents::gunFired().emit(GunFiredEvent{idOf(player), gun.config.fire.mode, (double)gun.config.fire.rate});
 }
 
-bool holdsGun(Player& player, ItemActor const& gun) {
+bool holdsGun(Player& player, GunActor const& gun) {
     auto const* handItem = getPlayerHandItem(player);
-    auto        actor    = handItem ? ActorManager::getActor(*handItem) : nullptr;
-    return actor && actor->uuid == gun.uuid;
+    return handItem && ActorManager::getActor(*handItem).get() == &gun;
 }
 
-void workBoltLater(PlayerId id, std::shared_ptr<ItemActor> const& actor) {
+bool isReloading(Player& player) { return prop::nativeString(player, prop::kStateReload) == GunReloadState::Reloading; }
+
+void workBoltLater(PlayerId id, std::shared_ptr<GunActor> const& actor) {
     preciseClock::scheduler().runTimeout(
         [id, actor] {
             auto* player = findPlayer(id);
             if (!player || !player->isAlive() || !holdsGun(*player, *actor) || !GunRaiseSystem::isRaised(*player)) return;
-            if (prop::nativeString(*player, prop::kStateReload) == GunReloadState::Reloading) return;
+            if (isReloading(*player)) return;
             GunAnimations::playGunBoltAnimation(*player, *actor);
         },
         preciseClock::steps(GunAnimations::BOLT_DELAY_MS)
     );
 }
 
-bool fire(Player& player, std::shared_ptr<ItemActor> const& gunActor, bool firstOfPress) {
-    auto* magazineComp = gunActor->getComponent<GunMagazineComponent>();
-    if (!magazineComp) return false;
-
-    if (magazineComp->ammo <= 0) {
+bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstOfPress) {
+    if (gunActor->ammo <= 0) {
         Sound::playTo("xblockfire.empty_gun", player);
         return false;
     }
 
-    magazineComp->ammo--;
-    auto* gunFireComp = gunActor->getComponent<GunFireComponent>();
+    gunActor->ammo--;
     AimSync::aim(player, firstOfPress, [gunActor, shot = BulletSystem::prepare(player, *gunActor)](Player& shooter, Vec3 const& view, double waitedMs) mutable {
         shot.view     = view;
         shot.waitedMs = waitedMs;
-        for (int i = 0; i < gunActor->getComponent<GunFireComponent>()->bullet_spread; ++i) BulletSystem::shoot(shooter, gunActor, shot);
+        for (int i = 0; i < gunActor->config.fire.bulletSpread; ++i) BulletSystem::shoot(shooter, *gunActor, shot);
     });
 
     GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress);
-    if (gunFireComp->worked_by_hand) workBoltLater(idOf(player), gunActor);
+    if (gunActor->config.fire.workedByHand) workBoltLater(idOf(player), gunActor);
     return true;
 }
 
 void startFireCooldownFor(PlayerId id, int fireRate) {
-    TaskId cooldownTaskId = preciseClock::scheduler().runTimeout(
-        [id] { gunRuntimeState().clearFireCooldown(id); }, preciseClock::steps(fireRate)
-    );
-    gunRuntimeState().startFireCooldown(id, cooldownTaskId);
+    gunRuntimeState().startFireCooldown(id, preciseClock::steps(fireRate));
 }
 
-void fullAutoFire(Player& player, std::shared_ptr<ItemActor> const& actor) {
-    PlayerId id = idOf(player);
-    if (!GunRaiseSystem::isRaised(player)) return;
-    if (gunRuntimeState().hasFullAutoTask(id)) return;
-    if (gunRuntimeState().isFireCoolingDown(id)) return;
+bool canFire(Player& player) { return GunRaiseSystem::isRaised(player) && !gunRuntimeState().isFireCoolingDown(idOf(player)); }
 
-    auto* gunFireComp = actor->getComponent<GunFireComponent>();
-    int   fireRate    = gunFireComp->fire_rate;
+void fullAutoFire(Player& player, std::shared_ptr<GunActor> const& actor) {
+    PlayerId id       = idOf(player);
+    int      fireRate = actor->config.fire.rate;
+    if (!GunRaiseSystem::isRaised(player) || gunRuntimeState().hasFullAutoTask(id)) return;
 
-    fire(player, actor, true);
-    auto  taskIdHolder = std::make_shared<TaskId>(kNoTask);
-    *taskIdHolder      = preciseClock::scheduler().runInterval(
-        [id, actor, taskIdHolder] {
-            if (!gunRuntimeState().isFullAutoTask(id, *taskIdHolder)) return;
-            auto* p = findPlayer(id);
-            // The slot change event comes with the next level tick: do not fire the old gun until then.
-            if (!p || !holdsGun(*p, *actor)) {
-                gunRuntimeState().stopFiring(id);
-                return;
-            }
-            fire(*p, actor, false);
-        },
-        preciseClock::steps(fireRate)
-    );
+    auto shoot = [id, actor, fireRate] {
+        auto* p = findPlayer(id);
+        // The slot change event comes with the next level tick: do not fire the old gun until then.
+        if (!p || !holdsGun(*p, *actor)) {
+            gunRuntimeState().stopFiring(id);
+            return false;
+        }
+        startFireCooldownFor(id, fireRate); // each shot: a new press must not come sooner either
+        fire(*p, actor, false);
+        return true;
+    };
+    auto keepFiring = [id, shoot, fireRate] {
+        gunRuntimeState().setFullAutoTask(
+            id,
+            preciseClock::scheduler().runInterval([shoot] { shoot(); }, preciseClock::steps(fireRate))
+        );
+    };
 
+    // Pressed again right after a shot: the trigger is held, so fire as soon as the gun is ready.
+    if (int left = gunRuntimeState().fireCooldownLeft(id); left > 0) {
+        gunRuntimeState().setFullAutoTask(id, preciseClock::scheduler().runTimeout([shoot, keepFiring] {
+            if (shoot()) keepFiring();
+        }, left));
+        return;
+    }
     startFireCooldownFor(id, fireRate);
-    gunRuntimeState().setFullAutoTask(id, *taskIdHolder);
+    fire(player, actor, true);
+    keepFiring();
 }
 
-void burstFire(Player& player, std::shared_ptr<ItemActor> const& actor) {
-    PlayerId id = idOf(player);
-    if (!GunRaiseSystem::isRaised(player)) return;
-    if (gunRuntimeState().hasFullAutoTask(id)) return;
-    if (gunRuntimeState().isFireCoolingDown(id)) return;
+void burstFire(Player& player, std::shared_ptr<GunActor> const& actor) {
+    PlayerId    id     = idOf(player);
+    auto const& config = actor->config.fire;
+    if (!canFire(player) || gunRuntimeState().hasFullAutoTask(id)) return;
 
-    auto* gunFireComp = actor->getComponent<GunFireComponent>();
-    startFireCooldownFor(id, gunFireComp->fire_rate);
+    startFireCooldownFor(id, config.rate);
     if (!fire(player, actor, true)) return;
-    emitGunFired(player, gunFireComp->fire_mode, gunFireComp->fire_rate);
+    emitGunFired(player, *actor);
 
-    auto left = std::make_shared<int>(gunFireComp->burst_count - 1);
+    auto left = std::make_shared<int>(config.burstCount - 1);
     if (*left <= 0) return;
     TaskId taskId = preciseClock::scheduler().runInterval(
         [id, actor, left] {
@@ -125,71 +124,55 @@ void burstFire(Player& player, std::shared_ptr<ItemActor> const& actor) {
                     && fire(*p, actor, false);
             if (!go || --*left <= 0) gunRuntimeState().stopFiring(id);
         },
-        preciseClock::steps(gunFireComp->burst_interval)
+        preciseClock::steps(config.burstInterval)
     );
     gunRuntimeState().setFullAutoTask(id, taskId, true);
 }
 
-void semiAutoFire(Player& player, std::shared_ptr<ItemActor> const& actor) {
-    PlayerId id          = idOf(player);
-    auto*    gunFireComp = actor->getComponent<GunFireComponent>();
-    int      fireRate    = gunFireComp->fire_rate;
+void singleFire(Player& player, std::shared_ptr<GunActor> const& actor) {
+    if (!canFire(player)) return;
+    if (fire(player, actor, true)) emitGunFired(player, *actor);
+    startFireCooldownFor(idOf(player), actor->config.fire.rate);
+}
 
-    if (gunFireComp->release_to_fire) {
-        gunRuntimeState().setPendingReleaseFire(id, PendingReleaseFire{actor, gunFireComp->fire_mode, fireRate});
-        return;
+void pullTrigger(Player& player, std::shared_ptr<GunActor> const& actor) {
+    switch (actor->config.fire.mode) {
+    case FireModeEnum::FullyAuto: fullAutoFire(player, actor); break;
+    case FireModeEnum::Burst: burstFire(player, actor); break;
+    case FireModeEnum::SemiAuto:
+        if (actor->config.fire.releaseToFire) gunRuntimeState().setPendingReleaseFire(idOf(player), actor);
+        else singleFire(player, actor);
+        break;
     }
-
-    if (!GunRaiseSystem::isRaised(player)) return;
-    if (gunRuntimeState().isFireCoolingDown(id)) return;
-
-    if (fire(player, actor, true)) emitGunFired(player, gunFireComp->fire_mode, fireRate);
-    startFireCooldownFor(id, fireRate);
 }
 } // namespace
 
 void init() {
-    // fullAutoFireTrigger: world.beforeEvents.itemUse
     gSubs.add(events::itemUse(), [](events::ItemUse& ev) {
         Player& player = ev.player;
         if (!prop::nativeBool(player, prop::kCanUseItem).value_or(false)) return;
 
         auto const* handItem = getPlayerHandItem(player);
-        if (!handItem) return;
-        auto actor = ActorManager::getActor(*handItem);
+        auto        actor    = handItem ? ActorManager::getActor(*handItem) : nullptr;
         if (!actor) return;
-        if (!actor->hasComponent(ComponentId::Gun)) return;
+        if (isReloading(player) && !actor->config.fire.releaseToFire) return;
 
-        auto* gunFireComp = actor->getComponent<GunFireComponent>();
-        bool  isReloading = prop::nativeString(player, prop::kStateReload) == GunReloadState::Reloading;
-        bool  releaseToFire = gunFireComp->release_to_fire;
-        if (isReloading && !releaseToFire) return;
-
-        startFiring(player, actor);
+        pullTrigger(player, actor);
     });
 
-    // semiAutoFireTrigger: world.afterEvents.itemReleaseUse (emitted before itemStopUse)
+    // emitted before itemStopUse
     gSubs.add(events::itemReleaseUse(), [](Player& player, ItemStack const&, int) {
-        PlayerId id      = idOf(player);
-        auto     pending = gunRuntimeState().consumePendingReleaseFire(id);
-        if (!pending) return;
-        if (prop::nativeString(player, prop::kStateReload) == GunReloadState::Reloading) return;
-        if (!GunRaiseSystem::isRaised(player)) return;
-        if (gunRuntimeState().isFireCoolingDown(id)) return;
-
-        if (fireFromRelease(player, pending->actor)) emitGunFiredFromRelease(player, pending->fireMode, pending->fireRate);
-
-        startFireCooldownFor(id, pending->fireRate);
+        auto actor = gunRuntimeState().consumePendingReleaseFire(idOf(player));
+        if (!actor || !holdsGun(player, *actor)) return; // killed or re-equipped with the scope open
+        if (!isReloading(player)) singleFire(player, actor);
     });
 
-    // stopFireTrigger: world.afterEvents.itemStopUse
     gSubs.add(events::itemStopUse(), [](Player& player, ItemStack const&, int) {
         PlayerId id = idOf(player);
         gunRuntimeState().clearPendingReleaseFire(id);
         gunRuntimeState().releaseTrigger(id);
     });
 
-    // cleanupTrigger: world.afterEvents.playerLeave (only the id is used)
     gSubs.add(events::playerLeave(), [](Player& player) {
         PlayerId id = idOf(player);
         preciseClock::scheduler().run([id] { gunRuntimeState().cleanupPlayer(id); });
@@ -200,20 +183,5 @@ void shutdown() {
     gSubs.clear();
     gunRuntimeState().clear();
 }
-
-void startFiring(Player& player, std::shared_ptr<ItemActor> const& gunActor) {
-    auto* gunFireComp = gunActor->getComponent<GunFireComponent>();
-    if (!gunFireComp) return;
-
-    switch (gunFireComp->fire_mode) {
-    case FireModeEnum::FullyAuto: fullAutoFire(player, gunActor); break;
-    case FireModeEnum::SemiAuto: semiAutoFire(player, gunActor); break;
-    case FireModeEnum::Burst: burstFire(player, gunActor); break;
-    }
-}
-
-bool fireFromRelease(Player& player, std::shared_ptr<ItemActor> const& actor) { return fire(player, actor, true); }
-
-void emitGunFiredFromRelease(Player& player, FireModeEnum fireMode, int fireRate) { emitGunFired(player, fireMode, fireRate); }
 
 } // namespace xbf::game::GunFireSystem

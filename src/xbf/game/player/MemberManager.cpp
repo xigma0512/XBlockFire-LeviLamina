@@ -66,6 +66,12 @@ void leaveRoom(PlayerId id, std::string const& playerName) {
 
 bool includePlayer(Player const& player) { return playerTeam.contains(idOf(player)); }
 
+bool isFighting(Player const& player) {
+    if (!prop::isAlive(player).value_or(false)) return false;
+    auto it = playerTeam.find(idOf(player));
+    return it != playerTeam.end() && it->second != TeamEnum::Spectator;
+}
+
 std::vector<Player*> getPlayers(PlayerOptions const& options) {
     auto players = allPlayers();
 

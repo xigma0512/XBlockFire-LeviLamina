@@ -1,7 +1,5 @@
 #pragma once
 
-#include "xbf/api/Server.h"
-
 namespace xbf::game {
 
 // Movement speed = weight of the item in hand, updated on hotbar slot change and whenever
@@ -9,7 +7,6 @@ namespace xbf::game {
 namespace GunWeight {
 void init();
 void shutdown();
-void refresh(Player& player);
 } // namespace GunWeight
 
 } // namespace xbf::game

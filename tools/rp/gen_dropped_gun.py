@@ -2,9 +2,9 @@
 # the gun is rolled onto its side about its barrel axis, centred on the entity origin and resting on y=0, under two
 # wrapper bones (xbf_spin: kept as the root; xbf_tilt: the roll). Centres measured from the vertices.
 # The guns of gen_guns.py get theirs from that script. Also writes the texture / geometry / scale lists of the entity.
-# Usage (from the repository root): python tools/rp/gen_dropped_gun.py packs/resource_pack
+# Usage (from the repository root): python tools/rp/gen_dropped_gun.py [resource_pack_dir]
 import json, os, sys
-RP = sys.argv[1]
+RP = sys.argv[1] if len(sys.argv) > 1 else 'packs/resource_pack'
 SRC = os.path.join(RP, 'models/entity/gun'); DST = os.path.join(RP, 'models/entity/dropped_gun')
 # name: (roll, cx, cy, cz, half thickness when lying)
 G = {'ak47': ([90, 0, 0], 0.0, 1.56, 0.02, 0.44),
@@ -41,7 +41,7 @@ for g, (roll, cx, cy, cz, hw) in G.items():
     geo['description'].update(identifier=f'geometry.dropped_{g}', visible_bounds_width=3,
                               visible_bounds_height=2, visible_bounds_offset=[0, 0.5, 0])
     with open(f'{DST}/{g}.geo.json', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(d, f, indent=2)
+        json.dump(d, f, separators=(',', ':'))
 INDEX = "q.property('xblockfire:gun_index')"
 path = os.path.join(RP, 'entity/weapons/dropped_gun.entity.json')
 doc = json.load(open(path, encoding='utf-8'))

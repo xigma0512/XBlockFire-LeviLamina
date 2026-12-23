@@ -16,7 +16,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
 
         {"game.assigned.attacker", "你已被分配到 §6進攻方 (Attacker)"},
         {"game.assigned.defender", "你已被分配到 §b防守方 (Defender)"},
-        {"game.wait_players", "玩家人數不足，正在等待更多玩家..."},
         {"game.wait_teams", "兩隊都需要有人才能開始"},
         {"game.switch_side.title", "攻守互換"},
         {"game.decider.switch", "決勝局：抽籤結果攻守互換"},
@@ -51,10 +50,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"member.leave", "%1 離開了房間。"},
         {"command.join_team", "%1 加入了 [%2]"},
         {"command.team_next_match", "已記住你的選擇，下一場比賽生效"},
-
-        {"prestart.suggest_settings", "* 建議設定"},
-        {"prestart.camera_shake", "* 設定->視訊->相機晃動%1(開啟)"},
-        {"prestart.fov_adjust", "* 設定->視訊->視野可透過遊戲控制調整%1(關閉)"},
 
         {"shop.title", "商店"},
         {"shop.points", "§7剩餘點數 §e%1§7 / %2"},
@@ -148,8 +143,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"bot.cleared", "已移除 %1 個機器人"},
         {"bot.list_empty", "目前沒有機器人"},
         {"bot.list_header", "機器人（%1 個）："},
-
-        // Lag measurement
     };
     return dict;
 }

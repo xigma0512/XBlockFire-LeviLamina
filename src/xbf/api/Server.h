@@ -36,7 +36,7 @@ Player* findPlayer(PlayerId id);
 Player* findPlayerByName(std::string const& name);
 Actor*  findActor(ActorId id);
 
-// All online, fully joined (non-simulated included) players.
+// All online, fully joined players, simulated ones included.
 std::vector<Player*> allPlayers();
 
 // Players in the given dimension id (0 = overworld).

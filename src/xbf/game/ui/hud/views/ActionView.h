@@ -1,18 +1,8 @@
 #pragma once
 
-#include "xbf/game/ui/InGameHud.h"
+namespace xbf::game::ActionView {
 
-namespace xbf::game {
+// BombPlant action / buying / round-end HUD. Once per phase tick.
+void update();
 
-// BombPlant action / buying / round-end HUD
-class ActionView : public InGameHud {
-public:
-    void update() override;
-
-private:
-    void updateTitle();
-    void updateSubtitle();
-    void updateSidebar();
-};
-
-} // namespace xbf::game
+} // namespace xbf::game::ActionView

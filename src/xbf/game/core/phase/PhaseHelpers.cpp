@@ -2,11 +2,14 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Output.h"
+#include "xbf/game/combat/area_effect/AreaEffectSystem.h"
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
+#include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
 #include "xbf/game/ui/media/Sound.h"
-#include "xbf/game/util/ItemStackFactory.h"
 #include "xbf/game/util/Property.h"
 
 #include "mc/world/actor/player/Player.h"
@@ -19,8 +22,6 @@ constexpr const char* WAITING_COUNTDOWN_CANCEL_SOUND_ID = "block.false_permissio
 constexpr const char* START_ROUND_SOUND_ID              = "mob.villager.idle";
 constexpr const char* FREEZE_COUNTDOWN_SOUND_ID         = "random.click";
 constexpr const char* ACTION_START_SOUND_ID             = "mob.blaze.shoot";
-constexpr const char* ROUND_WIN_SOUND_ID                = "random.levelup";
-constexpr const char* ROUND_LOSE_SOUND_ID               = "respawn_anchor.deplete";
 
 void playToAll(const char* soundId, float pitch) {
     Sound::playTo(soundId, MemberManager::getPlayers(), SoundOptions{.volume = 1.0f, .pitch = pitch});
@@ -45,32 +46,34 @@ void playFreezeCountdown(int currentTick) {
 
 void playActionStartSound() { playToAll(ACTION_START_SOUND_ID, 1.2f); }
 
-void playRoundResultSounds(TeamEnum winner) {
-    if (winner != TeamEnum::Attacker && winner != TeamEnum::Defender) return;
+void playResultSound(TeamEnum winner, bool matchOver) {
+    if (winner == TeamEnum::Spectator) return;
     TeamEnum loser = winner == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
-    Sound::playTo(
-        ROUND_WIN_SOUND_ID,
-        MemberManager::getPlayers({.team = winner}),
-        SoundOptions{.volume = 1.0f, .pitch = 1.2f}
-    );
-    Sound::playTo(
-        ROUND_LOSE_SOUND_ID,
-        MemberManager::getPlayers({.team = loser}),
-        SoundOptions{.volume = 1.0f, .pitch = 0.8f}
-    );
+    for (auto* player : MemberManager::getPlayers()) {
+        bool lost = MemberManager::getPlayerTeam(*player) == loser; // spectators hear the winner's
+        if (matchOver) Sound::playTo(lost ? "xblockfire.match_lose" : "xblockfire.match_win", *player);
+        else Sound::playTo(lost ? "xblockfire.round_lose" : "xblockfire.round_win", *player);
+    }
 }
 
 void giveDefusers() {
     for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Defender})) {
         auto hotbar     = HotbarManager::getPlayerHotbar(*player);
-        hotbar.items[3] = ItemStackFactory::create(
-            ItemStackInfo{.type = "xblockfire:defuser", .lockMode = ItemLockMode::LockInSlot}
+        hotbar.items[3] = makeItem(
+            ItemSpec{.type = "xblockfire:defuser", .lockMode = ItemLockMode::LockInSlot}
         );
         HotbarManager::sendHotbar(*player, hotbar);
     }
 }
 
+void clearBattlefield() {
+    DroppedWeapons::clearAll();
+    GrenadeSystem::clearAll();
+    AreaEffectSystem::clearAll();
+}
+
 void returnPlayersToLobby() {
+    clearBattlefield();
     for (auto* player : MemberManager::getPlayers()) {
         xbf::setGameMode(*player, xbf::GameMode::Adventure);
         xbf::teleport(*player, xbf::defaultSpawnLocation());
@@ -78,6 +81,7 @@ void returnPlayersToLobby() {
         prop::setAlive(*player, false);
         prop::setNative(*player, prop::kCanUseItem, false);
     }
+    ActorManager::clear(); // nobody holds a gun of the match any more
 }
 
 } // namespace xbf::game::PhaseHelpers

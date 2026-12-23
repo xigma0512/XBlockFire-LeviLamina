@@ -42,9 +42,4 @@ void init(
 );
 void shutdown();
 
-Config const& config();
-
-// Clears every marker this viewer currently sees and forgets the state (e.g. on leave).
-void resetViewer(Player& viewer);
-
 } // namespace xbf::xray

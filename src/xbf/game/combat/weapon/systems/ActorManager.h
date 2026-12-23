@@ -1,28 +1,21 @@
 #pragma once
 
-#include "xbf/game/combat/weapon/actors/Actor.h"
+#include "xbf/game/combat/weapon/GunActor.h"
 
 #include <memory>
 #include <string>
 
 namespace xbf::game {
 
-// Registry of entity actors (by entity id) and item actors (by `item:uuid`).
+// Every gun there is, by the `item:uuid` of its item.
 namespace ActorManager {
 
-// Subscribes actorRemoved (drops an entity actor 2 ticks after its entity disappeared).
-void init();
-void shutdown();
+void setActor(std::shared_ptr<GunActor> actor);
+void removeActor(std::string const& uuid);
+// Forgets every gun: the items must be gone too.
+void clear();
 
-void setActor(ActorId entityId, std::shared_ptr<EntityActor> actor);
-// Registers the item actor under its uuid (the actor's ItemStack already carries the `item:uuid` tag).
-void setActor(std::shared_ptr<ItemActor> actor);
-
-// Removes the actor with this uuid from both registries.
-bool removeActor(std::string const& uuid);
-
-std::shared_ptr<ItemActor>   getActor(ItemStack const& item); // nullptr when not an actor item
-std::shared_ptr<EntityActor> getActor(ActorId entityId);
+std::shared_ptr<GunActor> getActor(ItemStack const& item); // nullptr when the item is not a gun
 
 } // namespace ActorManager
 

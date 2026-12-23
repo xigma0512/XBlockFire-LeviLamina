@@ -20,7 +20,6 @@
 #include "mc/world/level/GameType.h"
 #include "mc/world/level/Level.h"
 #include "mc/world/level/Spawner.h"
-#include "mc/world/phys/AABB.h"
 
 #include <format>
 #include <unordered_map>
@@ -28,7 +27,6 @@
 namespace xbf {
 
 std::string typeIdOf(Actor const& actor) { return actor.getTypeName(); }
-bool        isPlayer(Actor const& actor) { return actor.isPlayer(); }
 Player*     asPlayer(Actor* actor) { return (actor && actor->isPlayer()) ? static_cast<Player*>(actor) : nullptr; }
 bool        isValid(Actor const* actor) { return actor && !static_cast<bool>(actor->mRemoved) && actor->isInWorld(); }
 int         dimensionOf(Actor const& actor) { return (int)actor.getDimensionId(); }
@@ -37,7 +35,8 @@ Vec3        headLocation(Actor const& actor) { return actor.getHeadPos(); }
 Vec3        viewDirection(Actor const& actor) { return actor.getViewVector(1.0f); }
 Vec2        rotation(Actor const& actor) { return actor.getRotation(); }
 void        setRotation(Actor& actor, Vec2 const& rot) { const_cast<Vec2&>(actor.getRotation()) = rot; }
-Vec3        velocity(Actor const& actor) { return actor.getPosDelta(); }
+
+Vec3 velocity(Actor const& actor) { return actor.getPosDelta(); }
 
 void setVelocity(Actor& actor, Vec3 const& v) {
     const_cast<Vec3&>(actor.getPosDelta()) = v;
@@ -45,17 +44,14 @@ void setVelocity(Actor& actor, Vec3 const& v) {
 }
 
 bool isSneaking(Actor const& actor) { return actor.isSneaking(); }
-bool isOnGround(Actor const& actor) { return actor.isOnGround(); }
 
 void teleport(Actor& actor, Vec3 const& pos) { actor.teleport(pos, actor.getDimensionId()); }
-void teleport(Actor& actor, Vec3 const& pos, Vec2 const& rot) { actor.teleport(pos, actor.getDimensionId(), rot); }
 
 std::string nameTagOf(Actor const& actor) { return actor.getNameTag(); }
 void        setNameTag(Actor& actor, std::string const& name) { actor.setNameTag(name); }
 
 bool addTag(Actor& actor, std::string const& tag) { return actor.addTag(tag); }
 bool removeTag(Actor& actor, std::string const& tag) { return actor.removeTag(tag); }
-bool hasTag(Actor const& actor, std::string const& tag) { return actor.hasTag(tag); }
 
 ItemStack const* droppedItemOf(Actor const& actor) {
     if (!actor.isType(ActorType::ItemEntity)) return nullptr;
@@ -112,7 +108,7 @@ PropertyComponent* propsOf(Actor const& actor) {
 }
 } // namespace
 
-std::optional<PropertyValue> getProperty(Actor const& actor, std::string const& name) {
+std::optional<PropertyValue> getProperty(Actor const& actor, std::string_view name) {
     auto* props = propsOf(actor);
     if (!props) return std::nullopt;
     auto v = props->mPropertyContainer->getValueVariant(HashedString::computeHash(name));
@@ -120,13 +116,13 @@ std::optional<PropertyValue> getProperty(Actor const& actor, std::string const& 
     return std::visit([](auto&& x) -> PropertyValue { return x; }, *v);
 }
 
-std::optional<std::string> getPropertyString(Actor const& actor, std::string const& name) {
+std::optional<std::string> getPropertyString(Actor const& actor, std::string_view name) {
     auto v = getProperty(actor, name);
     if (!v || !std::holds_alternative<std::string>(*v)) return std::nullopt;
     return std::get<std::string>(*v);
 }
 
-std::optional<int> getPropertyInt(Actor const& actor, std::string const& name) {
+std::optional<int> getPropertyInt(Actor const& actor, std::string_view name) {
     auto v = getProperty(actor, name);
     if (!v) return std::nullopt;
     if (auto* i = std::get_if<int>(&*v)) return *i;
@@ -134,14 +130,14 @@ std::optional<int> getPropertyInt(Actor const& actor, std::string const& name) {
     return std::nullopt;
 }
 
-std::optional<bool> getPropertyBool(Actor const& actor, std::string const& name) {
+std::optional<bool> getPropertyBool(Actor const& actor, std::string_view name) {
     auto v = getProperty(actor, name);
     if (!v) return std::nullopt;
     if (auto* b = std::get_if<bool>(&*v)) return *b;
     return std::nullopt;
 }
 
-bool setProperty(Actor& actor, std::string const& name, PropertyValue const& value) {
+bool setProperty(Actor& actor, std::string_view name, PropertyValue const& value) {
     auto* props = propsOf(actor);
     if (!props) return false;
     // BDS 26.60 no longer exports tryQueueVariantValue; dispatch to the typed setters.
@@ -158,30 +154,19 @@ bool setProperty(Actor& actor, std::string const& name, PropertyValue const& val
     );
 }
 
-// ---- dynamic ------------------------------------------------------------------
+// ---- alive --------------------------------------------------------------------
 namespace {
-std::unordered_map<ActorId, std::unordered_map<std::string, DynamicValue>>& dynStore() {
-    static std::unordered_map<ActorId, std::unordered_map<std::string, DynamicValue>> store;
-    return store;
-}
+std::unordered_map<PlayerId, bool> gAlive;
 } // namespace
 
-void setDynamic(ActorId id, std::string const& key, std::optional<DynamicValue> value) {
-    auto& s = dynStore();
-    if (value) s[id][key] = *value;
-    else if (auto it = s.find(id); it != s.end()) it->second.erase(key);
+void setAliveFlag(PlayerId id, bool alive) { gAlive[id] = alive; }
+
+std::optional<bool> aliveFlag(PlayerId id) {
+    auto it = gAlive.find(id);
+    return it == gAlive.end() ? std::nullopt : std::optional(it->second);
 }
 
-std::optional<DynamicValue> getDynamic(ActorId id, std::string const& key) {
-    auto& s  = dynStore();
-    auto  it = s.find(id);
-    if (it == s.end()) return std::nullopt;
-    auto jt = it->second.find(key);
-    if (jt == it->second.end()) return std::nullopt;
-    return jt->second;
-}
-
-void clearDynamic(ActorId id) { dynStore().erase(id); }
+void clearAliveFlag(PlayerId id) { gAlive.erase(id); }
 
 // ---- health -------------------------------------------------------------------
 namespace {
@@ -207,21 +192,9 @@ void setHealth(Actor& actor, float value) { (void)attrMap(actor).setCurrentValue
 
 void resetHealthToMax(Actor& actor) { setHealth(actor, maxHealth(actor)); }
 
-bool applyDamage(Actor& target, float amount, DamageCause cause, Actor* attacker) {
-    using SharedTypes::Legacy::ActorDamageCause;
-    ActorDamageCause c = ActorDamageCause::Override;
-    switch (cause) {
-    case DamageCause::Override: c = ActorDamageCause::Override; break;
-    case DamageCause::EntityAttack: c = ActorDamageCause::EntityAttack; break;
-    case DamageCause::Projectile: c = ActorDamageCause::Projectile; break;
-    case DamageCause::EntityExplosion: c = ActorDamageCause::EntityExplosion; break;
-    case DamageCause::Fire: c = ActorDamageCause::Fire; break;
-    }
-    if (attacker) return target.hurtByCause(amount, c, *attacker);
-    return target.hurtByCause(amount, c);
+bool applyDamage(Actor& target, float amount) {
+    return target.hurtByCause(amount, SharedTypes::Legacy::ActorDamageCause::Override);
 }
-
-void kill(Actor& actor) { actor.kill(); }
 
 float defaultMovementSpeed(Actor const& actor) {
     auto* a = attr(actor, SharedAttributes::MOVEMENT_SPEED());
@@ -233,45 +206,20 @@ void setMovementSpeed(Actor& actor, float value) {
 }
 
 // ---- effects ------------------------------------------------------------------
-namespace {
-int effectId(std::string name) {
-    if (name.starts_with("minecraft:")) name = name.substr(10);
-    static const std::unordered_map<std::string, int> ids{
-        {"speed", 1},          {"slowness", 2},         {"haste", 3},          {"mining_fatigue", 4},
-        {"strength", 5},       {"instant_health", 6},   {"instant_damage", 7}, {"jump_boost", 8},
-        {"nausea", 9},         {"regeneration", 10},    {"resistance", 11},    {"fire_resistance", 12},
-        {"water_breathing", 13}, {"invisibility", 14},  {"blindness", 15},     {"night_vision", 16},
-        {"hunger", 17},        {"weakness", 18},        {"poison", 19},        {"wither", 20},
-        {"health_boost", 21},  {"absorption", 22},      {"saturation", 23},    {"levitation", 24},
-        {"fatal_poison", 25},  {"conduit_power", 26},   {"slow_falling", 27},  {"bad_omen", 28},
-        {"village_hero", 29},  {"darkness", 30},
-    };
-    auto it = ids.find(name);
-    return it == ids.end() ? -1 : it->second;
-}
-} // namespace
-
-void addEffect(Actor& actor, std::string const& name, int durationTicks, int amplifier, bool showParticles) {
-    int id = effectId(name);
-    if (id < 0) return;
+void addSlowness(Actor& actor, int durationTicks) {
+    constexpr uint kSlowness = 2; // effect id
     EffectDuration d{};
     d.mValue = durationTicks;
-    MobEffectInstance inst((uint)id, d);
-    inst.mAmplifier     = amplifier;
-    inst.mEffectVisible = showParticles;
+    MobEffectInstance inst(kSlowness, d);
+    inst.mAmplifier     = 0;
+    inst.mEffectVisible = false;
     actor.addEffect(inst);
-}
-
-void removeEffect(Actor& actor, std::string const& name) {
-    int id = effectId(name);
-    if (id >= 0) actor.removeEffect(id);
 }
 
 // ---- player ---------------------------------------------------------------------
 void setGameMode(Player& player, GameMode mode) { player.setPlayerGameType(static_cast<GameType>((int)mode)); }
 
 void resetLevel(Player& player) { player.resetPlayerLevel(); }
-void addLevels(Player& player, int levels) { player.addLevels(levels); }
 void addExperience(Player& player, int xp) { player.addExperience(xp); }
 
 int levelOf(Player const& player) {

@@ -4,10 +4,8 @@
 #include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchConfig.h"
-#include "xbf/game/core/mode/deathmatch/DeathmatchThrowableRestock.h"
 #include "xbf/game/ui/hotbar/Hotbar.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
-#include "xbf/game/util/ItemStackFactory.h"
 
 namespace xbf::game::DeathmatchLoadout {
 
@@ -21,56 +19,42 @@ void clearObjectiveItems(Player& player) {
     }
 }
 
+// One of each throwable, where the slot does not hold exactly that. Returns whether anything changed.
+bool restock(xbf::Hotbar& items) {
+    bool changed = false;
+    for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable)) {
+        auto& item = items[product->slot];
+        if (typeOf(item) == product->itemStackTypeId && amountOf(item) == 1) continue;
+        item    = makeItem(ItemSpec{.type = product->itemStackTypeId, .lockMode = ItemLockMode::LockInSlot});
+        changed = true;
+    }
+    return changed;
+}
+
 } // namespace
 
 void apply(Player& player) {
     clearObjectiveItems(player);
     LoadoutManager::setArmorFree(player, DeathmatchConfig::ARMOR_TIER);
-    LoadoutManager::clearThrowables(player);
-    LoadoutManager::applyCurrentHotbar(player);
-    applyMeleeItem(player);
-    restockThrowables(player);
-    applyShopItem(player);
+    LoadoutManager::clearThrowables(player); // hands out the guns
+
+    auto hotbar     = HotbarManager::getPlayerHotbar(player);
+    hotbar.items[2] = makeItem(ItemSpec{.type = DeathmatchConfig::MELEE_ITEM_ID, .lockMode = ItemLockMode::LockInSlot});
+    hotbar.items[8] = makeItem(ItemSpec{.type = SHOP_ITEM_ID, .lockMode = ItemLockMode::LockInSlot});
+    restock(hotbar.items);
+    HotbarManager::sendHotbar(player, hotbar);
+
     TeamArmor::equip(player);
 }
 
-void applyMeleeItem(Player& player) {
-    auto hotbar     = HotbarManager::getPlayerHotbar(player);
-    hotbar.items[2] = ItemStackFactory::create(
-        ItemStackInfo{.type = DeathmatchConfig::MELEE_ITEM_ID, .lockMode = ItemLockMode::LockInSlot}
-    );
-    HotbarManager::sendHotbar(player, hotbar);
-}
-
 void restockThrowables(Player& player) {
-    auto hotbar            = HotbarManager::getPlayerHotbar(player);
-    auto throwableProducts = ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable);
-    auto restocks          = getDeathmatchThrowableRestocks(throwableProducts, hotbar.items);
-
-    if (restocks.empty()) return;
-
-    for (auto const* product : restocks) {
-        if (product->itemStackTypeId.empty()) continue;
-
-        hotbar.items[product->slot] = ItemStackFactory::create(
-            ItemStackInfo{.type = product->itemStackTypeId, .amount = 1, .lockMode = ItemLockMode::LockInSlot}
-        );
-    }
-
-    HotbarManager::sendHotbar(player, hotbar);
-}
-
-void applyShopItem(Player& player) {
-    auto hotbar     = HotbarManager::getPlayerHotbar(player);
-    hotbar.items[8] = ItemStackFactory::create(
-        ItemStackInfo{.type = DeathmatchConfig::SHOP_ITEM_ID, .lockMode = ItemLockMode::LockInSlot}
-    );
-    HotbarManager::sendHotbar(player, hotbar);
+    auto hotbar = HotbarManager::getPlayerHotbar(player);
+    if (restock(hotbar.items)) HotbarManager::sendHotbar(player, hotbar);
 }
 
 void clearShopItem(Player& player) {
     auto hotbar = HotbarManager::getPlayerHotbar(player);
-    if (typeOf(hotbar.items[8]) == DeathmatchConfig::SHOP_ITEM_ID) {
+    if (typeOf(hotbar.items[8]) == SHOP_ITEM_ID) {
         hotbar.items[8] = ItemStack{};
         HotbarManager::sendHotbar(player, hotbar);
     }

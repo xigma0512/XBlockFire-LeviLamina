@@ -17,7 +17,7 @@
 
 #include "mc/world/actor/player/Player.h"
 
-#include <string_view>
+#include <vector>
 
 namespace xbf::game {
 
@@ -50,7 +50,7 @@ void C4PlantingState::on_entry() {
         if (phaseId != BombPlantPhaseEnum::Action && phaseId != BombPlantPhaseEnum::RoundEnd) return;
 
         if (phaseId == BombPlantPhaseEnum::Action) MatchStats::addPlant(source);
-        clearItemType(source, C4_ITEM_ID); // clear @s xblockfire:c4
+        clearItemType(source, C4_ITEM_ID);
         Sound::playTo(C4_PLANTED_SOUND_ID, MemberManager::getPlayers());
 
         int  dimension = dimensionOf(source);

@@ -1,6 +1,5 @@
-* text=auto
+* text=auto eol=lf
 
-*.sh  text eol=lf
 *.cpp text diff=cpp
 *.h   text diff=cpp
 *.md  text diff=markdown

@@ -2,6 +2,12 @@
 
 namespace xbf::game {
 
+enum class FireModeEnum {
+    FullyAuto,
+    SemiAuto,
+    Burst, // a fixed number of shots per press
+};
+
 // Values of the native player enum property `player:state.reload`.
 namespace GunReloadState {
 inline constexpr const char* Idle      = "idle";

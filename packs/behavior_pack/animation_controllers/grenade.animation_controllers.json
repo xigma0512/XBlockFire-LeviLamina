@@ -12,6 +12,7 @@
                     ]
                 },
                 "pull": {
+                    "on_entry": ["/playsound xblockfire.grenade_pin @a[r=32] ~ ~1 ~ 3"],
                     "transitions": [
                         {
                             "idle": "!q.property('player:can_use_item')||!q.property('player:item_raised')"
@@ -45,6 +46,7 @@
                     ]
                 },
                 "pull": {
+                    "on_entry": ["/playsound xblockfire.grenade_pin @a[r=32] ~ ~1 ~ 3"],
                     "transitions": [
                         {
                             "idle": "!q.property('player:can_use_item')||!q.property('player:item_raised')"
@@ -78,6 +80,7 @@
                     ]
                 },
                 "pull": {
+                    "on_entry": ["/playsound xblockfire.grenade_pin @a[r=32] ~ ~1 ~ 3"],
                     "transitions": [
                         {
                             "idle": "!q.property('player:can_use_item')||!q.property('player:item_raised')"
@@ -111,6 +114,7 @@
                     ]
                 },
                 "pull": {
+                    "on_entry": ["/playsound xblockfire.grenade_pin @a[r=32] ~ ~1 ~ 3"],
                     "transitions": [
                         {
                             "idle": "!q.property('player:can_use_item')||!q.property('player:item_raised')"

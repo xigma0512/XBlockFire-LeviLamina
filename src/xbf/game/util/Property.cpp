@@ -4,14 +4,9 @@
 
 namespace xbf::game::prop {
 
-std::optional<bool> isAlive(Player const& player) {
-    auto v = getDynamic(idOf(player), kIsAlive);
-    if (!v) return std::nullopt;
-    if (auto* b = std::get_if<bool>(&*v)) return *b;
-    return std::nullopt;
-}
+std::optional<bool> isAlive(Player const& player) { return aliveFlag(idOf(player)); }
 
-void setAlive(Player const& player, bool alive) { setDynamic(idOf(player), kIsAlive, DynamicValue{alive}); }
+void setAlive(Player const& player, bool alive) { setAliveFlag(idOf(player), alive); }
 
 std::optional<std::string> itemUuid(ItemStack const& item) { return getItemData(item, kItemUuid); }
 

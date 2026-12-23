@@ -7,6 +7,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
+#include "xbf/game/ui/form/shop/ShopTypes.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
@@ -20,8 +21,6 @@
 namespace xbf::game::LateShop {
 
 namespace {
-constexpr const char* SHOP_ITEM_ID = "minecraft:feather";
-
 struct Entry {
     Vec3          start;
     std::uint64_t endTick;

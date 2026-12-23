@@ -1,7 +1,6 @@
 #include "xbf/game/ui/hud/components/TopBar.h"
 
 #include <algorithm>
-#include <cmath>
 #include <format>
 
 namespace xbf::game::TopBar {

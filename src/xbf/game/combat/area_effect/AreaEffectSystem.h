@@ -22,6 +22,8 @@ struct FireAreaOptions {
 
 namespace AreaEffectSystem {
 void createFireArea(FireAreaOptions const& options);
+void createSmoke(int dimension, Vec3 const& origin, int duration); // ticks
+void clearAll();
 } // namespace AreaEffectSystem
 
 } // namespace xbf::game

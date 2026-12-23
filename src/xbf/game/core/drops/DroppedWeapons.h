@@ -7,7 +7,7 @@ namespace xbf::game::DroppedWeapons {
 // Weapons left on the ground by dead players (bomb plant only; nothing is dropped in deathmatch).
 //
 // - Guns: one per death (the primary, else the secondary, else none), shown by the entity xblockfire:dropped_gun
-//   (int property xblockfire:gun_index selects the model). The gun's ItemStack is kept as is, so its ItemActor
+//   (int property xblockfire:gun_index selects the model). The gun's ItemStack is kept as is, so its GunActor
 //   (magazine / reserve ammo) comes back on pickup. Picked up like the C4: attack it. Any team member may take it;
 //   a gun already in that slot is swapped onto the ground. A picked-up gun lives in the hotbar only (not the
 //   loadout), so it lasts until the next loadout re-application (next round / respawn / shop).

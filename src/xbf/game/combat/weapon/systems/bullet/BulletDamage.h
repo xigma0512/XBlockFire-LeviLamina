@@ -1,7 +1,7 @@
 #pragma once
 
 #include "xbf/api/Server.h"
-#include "xbf/game/combat/weapon/actors/Actor.h"
+#include "xbf/game/combat/weapon/GunActor.h"
 
 #include "mc/deps/core/math/Vec3.h"
 
@@ -10,7 +10,7 @@
 namespace xbf::game {
 
 namespace DamageSystem {
-void applyBulletDamage(Player& attacker, Player& target, ItemActor const& gunActor, Vec3 const& hitLocation, double targetFeetHeight);
+void applyBulletDamage(Player& attacker, Player& target, GunActor const& gunActor, Vec3 const& hitLocation, double targetFeetHeight);
 // Armor, health / death event, hit feedback. No damage between teammates.
 // weapon: id for the kill feed (see PlayerDiedEvent).
 void applyPlayerDamage(

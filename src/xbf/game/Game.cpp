@@ -3,7 +3,6 @@
 #include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/xray/TeamXray.h"
 #include "xbf/api/Actors.h"
-#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/util/Property.h"
 #include "mc/world/actor/player/Player.h"
@@ -51,7 +50,7 @@ void init() {
 
     // ---- core ----
     // Must run before the first gameroom() call
-    // (first PhaseManager tick). BombPlant also wires the C4 -> bomb-plant phase hooks.
+    // (first PhaseManager tick).
     registerBombPlantMode();
     registerDeathmatchMode();
     LoadoutManager::init();
@@ -86,13 +85,10 @@ void init() {
         [](Player& p) { return prop::isAlive(p).value_or(false); },
         // Attackers see the planted / dropped C4 through walls.
         [](Player& viewer) {
-            std::vector<Actor*> c4;
-            if (!MemberManager::includePlayer(viewer) || MemberManager::getPlayerTeam(viewer) != TeamEnum::Attacker)
-                return c4;
-            int dim = dimensionOf(viewer);
-            for (auto* a : actorsOfType(dim, "xblockfire:planted_c4")) c4.push_back(a);
-            for (auto* a : actorsOfType(dim, "xblockfire:dropped_c4")) c4.push_back(a);
-            return c4;
+            auto* c4   = C4Manager::entity();
+            bool  sees = c4 && MemberManager::includePlayer(viewer) && MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker
+                     && dimensionOf(*c4) == dimensionOf(viewer);
+            return sees ? std::vector<Actor*>{c4} : std::vector<Actor*>{};
         }
     );
 }
@@ -114,7 +110,7 @@ void shutdown() {
     Ui::shutdown();
     CommandRegistry::shutdown();
     GunFireCooldownView::shutdown();
-    DroppedWeapons::shutdown(); // before Combat: removes the dropped guns' ItemActors
+    DroppedWeapons::shutdown(); // before Combat: removes the dropped guns' actors
     Combat::shutdown();
     InvincibilitySystem::shutdown();
     Performance::shutdown();

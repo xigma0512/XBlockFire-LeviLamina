@@ -3,7 +3,6 @@
 #include "xbf/game/core/phase/IPhaseHandler.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
-#include "xbf/game/ui/hud/views/WaitingView.h"
 
 namespace xbf::game {
 
@@ -19,8 +18,7 @@ public:
 private:
     void transitions();
 
-    WaitingView mHud;
-    int         mCurrentTick = BombPlantConfig::IDLE_TIME;
+    int mCurrentTick = BombPlantConfig::IDLE_TIME;
 };
 
 } // namespace xbf::game

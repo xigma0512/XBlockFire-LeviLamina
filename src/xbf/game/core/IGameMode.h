@@ -5,7 +5,6 @@
 #include "xbf/game/core/phase/IPhaseHandler.h"
 
 #include <memory>
-#include <optional>
 
 namespace xbf::game {
 
@@ -23,8 +22,6 @@ public:
 
     // `attacker` is null for suicide / environment / non-player killers.
     virtual void onPlayerDeath(Player& /*deadPlayer*/, Player* /*attacker*/) {}
-    // nullopt => caller falls back to its default.
-    virtual std::optional<int> getShopPointLimit(int /*attackerScore*/, int /*defenderScore*/) { return std::nullopt; }
     virtual void openShop(Player& /*player*/) {}
     virtual void applyLoadout(Player& /*player*/) {}
 };

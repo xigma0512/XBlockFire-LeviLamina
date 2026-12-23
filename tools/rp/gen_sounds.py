@@ -22,7 +22,10 @@ NOISE = np.random.default_rng(1)
 # The gun recordings are finished sounds: they are only cut, sped up or slowed down, layered,
 # slightly equalized (tone_shape) and set to a loudness.
 N = "snake/"
-DEEP = 0.88  # speed of every sound compared with its recording: about two semitones lower
+DEEP = 0.88  # speed of the other sounds compared with its recording: about two semitones lower
+GUN_DEEP = 0.78  # the guns: about four semitones
+C4_DEEP = {"c4/c4_planted": 0.82, "c4/c4_defused": 0.82, "c4/defusing": 0.74, "c4/c4_explosion": 0.78}  # voices stay clear
+TONE_DEEP = 0.66  # the beeps of the C4
 VARIANTS = (1.0, 1.025)  # speed of each file of a gun; the client picks one at random, so automatic fire is less uniform
 # gun: ([(recording, speed (1.1 = higher and shorter), level)], length, loudness in dB, (Hz, level) of a low thump, which
 #       the recordings hardly have)
@@ -91,7 +94,7 @@ PARTS = {
     "cover_shut": [("Bipod Impact One Leg", 0.01, 0, 0.50, 1, 1)],
     "cloth": [("noise/cloth", 0, 0, 0.22, 1, 0.22)],
 }
-OUT_, IN_, BACK, HOME = 0.24, 0.59, 0.78, 0.86  # moments of the reload animation (gen_gun_anim.py magazine_reload)
+OUT_, IN_, HOME = 0.24, 0.59, 0.86  # moments of the reload animation (gen_gun_anim.py magazine_reload)
 RELOAD = {  # gun: (reload time in ms as in GunConfigs.cpp, [(moment 0..1, part)], pitch)
     "glock17": (1250, [(OUT_, "pistol_out"), (IN_, "pistol_in"), (HOME, "slide_release")], 1.0),
     "usp_s": (1400, [(OUT_, "pistol_out"), (IN_, "pistol_in"), (HOME, "slide_rack")], 0.94),
@@ -131,6 +134,10 @@ BANDS = (30, 80, 160, 400, 1000, 2500, 6000, 12000, 20000)
 SHARP = (-9.5, -7.5, -9, -9.5, -8, -7, -8, -14)
 BLAST = (-7, -5.5, -7, -9, -9, -9, -11.5, -19)
 BIG_BLAST = (-5, -4.5, -7, -10, -11, -12, -15, -23)
+# Handling a grenade: spread like the sounds of CS:GO, with a little less above 2.5 kHz.
+RUSTLE = (-26, -17, -9, -5, -5, -9, -14, -22)
+CLICK = (-26, -18, -13, -8, -4, -6, -12, -20)
+HIT = (-24, -14, -9, -6, -5, -8, -14, -22)
 
 _cache = {}
 
@@ -266,9 +273,16 @@ def tone_shape(x):
     return np.fft.irfft(np.fft.rfft(x, 2 * len(x)) * 10 ** (gain / 20))[:len(x)]
 
 
-def lower(x):
+def duller(x, down=6, above=2200):
+    """Takes `down` dB off everything above that pitch, at the loudness it had."""
+    f = np.log2(np.maximum(np.fft.rfftfreq(2 * len(x), 1 / RATE), 1))
+    y = np.fft.irfft(np.fft.rfft(x, 2 * len(x)) * 10 ** (-down / (1 + np.exp(-3 * (f - np.log2(above)))) / 20))[:len(x)]
+    return y * min(10 ** ((loudness(x) - loudness(y)) / 20), 0.75 / np.abs(y).max())
+
+
+def lower(x, speed=DEEP):
     """Plays a finished sound slower and brings out its low half, at the loudness it had."""
-    y = np.interp(np.arange(int(len(x) / DEEP)) * DEEP, np.arange(len(x)), x)
+    y = np.interp(np.arange(int(len(x) / speed)) * speed, np.arange(len(x)), x)
     f = np.log2(np.maximum(np.fft.rfftfreq(2 * len(y), 1 / RATE), 1))
     gain = 3 / (1 + np.exp(4 * (f - np.log2(220))))
     y = np.fft.irfft(np.fft.rfft(y, 2 * len(y)) * 10 ** (gain / 20))[:len(y)]
@@ -279,7 +293,7 @@ def shot(gun, variant):
     layers, length, loud, (low, low_level) = FIRE[gun]
     x = np.zeros(int(length * RATE))
     for name, speed, level in layers:
-        x += level * unit(take(N + name, onset(N + name), length, speed * variant * DEEP))
+        x += level * unit(take(N + name, onset(N + name), length, speed * variant * GUN_DEEP))
     return finish(unit(tame(tone_shape(x))) + low_level * thump(length, low, 0.05), loud, 0.8)
 
 
@@ -289,7 +303,7 @@ SILENCED = ((1.0, 2600, 0.055, 0.042, 0.9), (1.05, 3000, 0.040, 0.052, 0.6), (0.
 
 def silenced(speed, cutoff, gas, slide_at, slide_level):
     """The silencer keeps the crack in: a dull blast, gas rushing out, the slide, which is no longer drowned, and the echo."""
-    length, speed = 0.62, speed * DEEP
+    length, speed = 0.62, speed * GUN_DEEP
     t = np.arange(int(length * RATE)) / RATE
     blast = take(N + "9mm Single", onset(N + "9mm Single"), length, speed)
     close = take(N + "22LR Single WAV", onset(N + "22LR Single WAV"), length, 0.85 * speed) * np.exp(-t / 0.03)
@@ -304,7 +318,7 @@ def assemble(length, parts, pitch, loud, fade=0.12):
     x = np.zeros(int(length * RATE))
     for at, part in parts:
         for name, moment, start, end, speed, level in PARTS[part]:
-            speed *= pitch * DEEP
+            speed *= pitch * GUN_DEEP
             piece = take(name if "/" in name else N + name, start, (end - start) / speed, speed)
             piece = unit(piece) if "/" not in name else piece / 0.25
             n = len(piece) // 3
@@ -372,28 +386,36 @@ def smoke_explode():
     return finish(x, -18, 0.35)
 
 
-def bounce(kind, pitch, times=(0, 0.17, 0.28, 0.35), length=0.6, body="impact_metal_heavy_002"):
-    x = np.zeros(int(length * RATE))
-    for i, at in enumerate(times):
-        add(x, at, unit(take(f"kenney/{kind}_00{i % 5}", 0, 0.4, pitch)), 0.45 ** i)
-        add(x, at, unit(take("kenney/" + body, 0, 0.1, pitch)), 0.5 * 0.45 ** i)
-    return finish(x, -15, 0.3)
+def bounce(number, speed):
+    """One hit without a ring. The game plays it at every bounce."""
+    x = take(f"kenney/impact_plate_light_00{number}", 0, 0.30, speed)
+    x *= np.exp(-np.arange(len(x)) / RATE / 0.07)
+    return finish(match(x, HIT), -16, 0.4)
 
 
-def throw(pitch, clink):
-    x = np.zeros(int(0.75 * RATE))
-    add(x, 0, air(unit(take("sse/g-hammer", 20.395, 0.10, 1.1)), 0.1), 0.6)  # the pin
-    add(x, 0.03, unit(take("sse/chain", clink, 0.20, 1.1)), 0.22)
-    t = np.arange(int(0.34 * RATE)) / 0.34 / RATE
-    swish = NOISE.standard_normal(len(t))
-    swish = band(swish, 500 * pitch, 1800 * pitch) * (1 - t) + band(swish, 1200 * pitch, 5000 * pitch) * t
-    add(x, 0.32, unit(swish * np.sin(np.pi * t) ** 3), 0.7)
-    return finish(x, -17, 0.15)
+def pin(speed):
+    """The pin is pulled: played when the throw is held. Two clicks close together over a little cloth."""
+    x = np.zeros(int(0.30 * RATE))
+    add(x, 0, unit(take("rpg/cloth4", 0.02, 0.30, speed)), 0.12)
+    for at, name, start, level in ((0.03, "metalLatch", 0.030, 0.8), (0.075, "metalClick", 0.085, 1.0)):
+        click = unit(take("rpg/" + name, start, 0.10, 0.8 * speed))
+        add(x, at, click * np.exp(-np.arange(len(click)) / RATE / 0.03), level)
+    return finish(match(x, CLICK), -18, 0.4)
+
+
+def throw(speed):
+    """The arm swings: played when the grenade leaves the hand. The sleeve and the webbing, and the hand letting go."""
+    x = np.zeros(int(0.46 * RATE))
+    add(x, 0, unit(take("rpg/cloth2", 0.08, 0.40, 0.9 * speed)), 0.8)
+    add(x, 0.02, unit(take("rpg/clothBelt2", 0.05, 0.44, 0.9 * speed)) * np.exp(-np.arange(int(0.44 * RATE)) / RATE / 0.16), 0.5)
+    x = match(x, RUSTLE)
+    add(x, 0.07, unit(take("kenney/impact_generic_light_000", 0, 0.10, 1.2)), 0.45 * np.abs(x).max())
+    return finish(x, -18, 0.5)
 
 
 def tone(length, *partials):
     t = np.arange(int(length * RATE)) / RATE
-    x = sum(level * np.sin(2 * np.pi * f * DEEP * t) for f, level in partials)
+    x = sum(level * np.sin(2 * np.pi * f * TONE_DEEP * t) for f, level in partials)
     return x * np.minimum(t / 0.002, 1) * np.minimum((length - t) / 0.012, 1)
 
 
@@ -438,21 +460,73 @@ def announce(name):
 
 
 def kill(headshot):
-    """Confirms a kill to the shooter only: a dry, low knock; for a headshot the ring of struck metal is on top of it. Made
+    """Confirms a kill to the shooter only: a dry, low knock; for a headshot something breaks on top of it. Made
     without recordings, so any source directory will do."""
-    x = np.zeros(int((0.42 if headshot else 0.26) * RATE))
+    x = np.zeros(int((0.30 if headshot else 0.26) * RATE))
     t = np.arange(len(x)) / RATE
     click = band(NOISE.standard_normal(len(x)), 1200, 5000) * np.exp(-t / 0.006)
     x += 0.8 * thump(len(x) / RATE, 150, 0.045) + 0.35 * unit(click)
     x += 0.5 * np.sin(2 * np.pi * 430 * t) * np.minimum(t / 0.001, 1) * np.exp(-t / 0.028)  # what small speakers play of it
     if headshot:
-        for pitch, level, fall in ((2140, 0.55, 0.085), (3390, 0.40, 0.060), (5120, 0.25, 0.040), (7230, 0.12, 0.025)):
-            x += level * np.sin(2 * np.pi * pitch * t) * np.minimum(t / 0.0005, 1) * np.exp(-t / fall)
+        # Only noise: tones that ring on sound like a bell.
+        for at, low, high, level, fall in ((0, 1500, 8000, 3.4, 0.011), (0.022, 900, 4500, 2.4, 0.013), (0.047, 1300, 6000, 1.6, 0.016),
+                                           (0.075, 800, 3500, 0.9, 0.022)):
+            n = int(0.15 * RATE)
+            add(x, at, unit(band(NOISE.standard_normal(n), low, high)) * np.exp(-np.arange(n) / RATE / fall), level)
     return finish(x, -14, 0.4)
 
 
+def stabs(length, notes, bright, hits, hall):
+    """The result of a round or match, made without recordings: (moment, seconds, MIDI notes) played hard by overdriven saw
+    waves, and (moment, level) drum hits. `bright`: how many overtones there are; `hall`: level of the echo."""
+    x = np.zeros(int(length * RATE))
+    for at, hold, chord in notes:
+        t = np.arange(int(min(length - at, hold + 0.3) * RATE)) / RATE
+        level = np.minimum(t / 0.003, 1) * (0.5 + 0.5 * np.exp(-t / 0.09)) * np.exp(-np.maximum(t - hold, 0) / 0.05)
+        piece = np.zeros(len(t))
+        for note in chord:
+            pitch = 440 * 2 ** ((note - 69) / 12)
+            for detune in (0.995, 1.0, 1.005):
+                for k in range(1, int(min(40, 9000 / pitch)) + 1):
+                    piece += np.sin(2 * np.pi * pitch * detune * k * t) / k ** 0.45 * np.exp(-k * (1 / bright + t / 9))
+        add(x, at, np.tanh(2.2 * unit(piece)) * level)
+    dry = 0.62 * unit(x)
+    for at, level in hits:
+        t = np.arange(int(0.8 * RATE)) / RATE
+        hit = 0.5 * thump(0.8, 88, 0.07) + 0.9 * unit(band(NOISE.standard_normal(len(t)), 700, 6500)) * np.exp(-t / 0.028)
+        add(dry, at, hit, level)
+    t = np.arange(int(2.0 * RATE)) / RATE
+    echo = band(NOISE.standard_normal(len(t)), 250, 6000) * np.exp(-t / (0.12 + 1.2 * hall))
+    n = len(dry) + len(echo)
+    return unit(dry) + hall * unit(np.fft.irfft(np.fft.rfft(dry, n) * np.fft.rfft(echo, n), n)[:len(dry)])
+
+
+def result(match, won):
+    """A round: two quick stabs, up when won, down and duller when lost. The match: a whole phrase over drums."""
+    if not match and won:
+        x = stabs(0.85, [(0, 0.09, (45, 57, 64)), (0.14, 0.26, (50, 57, 62, 66, 69))], 16, [(0, 0.5), (0.14, 1.0)], 0.10)
+    elif not match:
+        x = stabs(0.85, [(0, 0.10, (50, 57, 62)), (0.17, 0.30, (39, 46, 51))], 8, [(0, 0.5), (0.17, 1.1)], 0.10)
+    elif won:
+        x = stabs(6.6, [(0, 0.12, (46, 53, 58)), (0.20, 0.12, (46, 53, 58)), (0.40, 0.34, (46, 58, 62, 65)),
+                        (0.80, 0.12, (48, 55, 60)), (1.00, 0.12, (48, 55, 60)), (1.20, 0.34, (48, 60, 64, 67)),
+                        (1.60, 0.12, (50, 57, 62)), (1.80, 0.12, (50, 57, 62)), (2.00, 2.9, (38, 50, 57, 62, 66, 69, 74))], 14,
+                  [(0, 0.8), (0.40, 0.6), (0.80, 0.8), (1.20, 0.6), (1.60, 0.6), (1.70, 0.4), (1.80, 0.6),
+                   (1.90, 0.5), (2.00, 1.2), (2.80, 0.6), (3.60, 0.8)], 0.28)
+    else:
+        x = stabs(6.6, [(0, 0.55, (50, 57, 62, 65)), (0.80, 0.55, (46, 53, 58, 62)), (1.60, 0.55, (43, 50, 55, 58)),
+                        (2.40, 2.4, (38, 45, 50, 53))], 7,
+                  [(0, 0.9), (0.80, 0.9), (1.60, 0.9), (2.20, 0.5), (2.40, 1.2), (3.60, 0.7)], 0.28)
+    # Bite: the range every speaker plays, up by `edge` dB, instead of bass.
+    f = np.log2(np.maximum(np.fft.rfftfreq(2 * len(x), 1 / RATE), 1))
+    edge = 11 if won else 9
+    gain = edge / (1 + np.exp(-3 * (f - np.log2(1100)))) - 7 / (1 + np.exp(4 * (f - np.log2(140))))
+    x = np.fft.irfft(np.fft.rfft(x, 2 * len(x)) * 10 ** (gain / 20))[:len(x)]
+    return finish(x, -14.5, 0.35)
+
+
 def empty():
-    return finish(take(N + "9mm Pistol Dry Fire", 0, 0.28, DEEP), -17, 0.4)
+    return finish(take(N + "9mm Pistol Dry Fire", 0, 0.28, GUN_DEEP), -17, 0.4)
 
 
 SOUNDS = {
@@ -461,23 +535,31 @@ SOUNDS = {
     "grenade/flash_explode": flash_explode,
     "grenade/inc_explode": fire_explode,
     "grenade/smoke_explode": smoke_explode,
-    "grenade/frag_bounce": lambda: bounce("impact_metal_medium", 0.9),
-    "grenade/flash_bounce": lambda: bounce("impact_metal_light", 1.0),
-    "grenade/smoke_bounce": lambda: bounce("impact_tin_medium", 1.25),
-    "grenade/inc_bounce": lambda: bounce("impact_glass_light", 0.9, (0, 0.19), 0.5, "impact_generic_light_001"),
-    "grenade/throwing_frag": lambda: throw(0.9, 5.145),
-    "grenade/throwing_flash": lambda: throw(1.1, 14.025),
-    "grenade/throwing_smoke": lambda: throw(1.0, 18.425),
-    "grenade/throwing_inc": lambda: throw(0.95, 24.0),
+    "grenade/frag_bounce": lambda: bounce(0, 0.95),
+    "grenade/flash_bounce": lambda: bounce(1, 1.15),
+    "grenade/smoke_bounce": lambda: bounce(2, 0.85),
+    "grenade/inc_bounce": lambda: bounce(3, 1.05),
+    "grenade/throwing_frag": lambda: throw(0.95),
+    "grenade/throwing_flash": lambda: throw(1.06),
+    "grenade/throwing_smoke": lambda: throw(0.98),
+    "grenade/throwing_inc": lambda: throw(1.02),
+    "grenade/pin_1": lambda: pin(0.94),
+    "grenade/pin_2": lambda: pin(0.98),
+    "grenade/pin_3": lambda: pin(1.02),
+    "grenade/pin_4": lambda: pin(1.06),
     "c4/c4_beep": beep,
     "c4/planting": planting,
     "c4/defusing": defusing,
-    "c4/c4_explosion": lambda: explosion(6.0, ("N_30P", 1.690, 0.40), ("exp-violent", 0.590, 0.8), 38, 1.8, BIG_BLAST, -8.5, ("exp-debris", 4.0, 0.22)),
+    "c4/c4_explosion": lambda: explosion(6.0, ("N_30P", 1.690, 0.40), ("exp-violent", 0.590, 0.8), 38, 1.8, BIG_BLAST, -12, ("exp-debris", 4.0, 0.22)),
     "c4/c4_planted": lambda: announce("planted"),
     "c4/c4_defused": lambda: announce("defused"),
     "game/30_sec_left": lambda: announce("thirty"),
     "game/kill": lambda: kill(False),
     "game/kill_headshot": lambda: kill(True),
+    "game/round_win": lambda: result(False, True),
+    "game/round_lose": lambda: result(False, False),
+    "game/match_win": lambda: result(True, True),
+    "game/match_lose": lambda: result(True, False),
 }
 for _gun in FIRE:
     for _i, _speed in enumerate(VARIANTS):
@@ -493,10 +575,18 @@ for _gun, (_parts, _pitch, _length) in RAISE.items():
     SOUNDS[f"gun/raise/{_gun}"] = lambda a=(_length, _parts, _pitch, -19): assemble(*a)
 
 if __name__ == "__main__":
+    if not any(name.startswith(ONLY) for name in SOUNDS):
+        sys.exit("no sound has this name")
     for name, make in SOUNDS.items():
         if name.startswith(ONLY):
             NOISE = np.random.default_rng(sum(name.encode()))  # each sound on its own gives the same file as all of them
             x = make()
-            if not name.startswith("gun/") and name not in ("c4/c4_beep", "c4/planting"):  # those lower themselves
+            if name.startswith("gun/"):  # slower already
+                x = duller(x, 3 if "/fire/" in name else 6)  # a shot keeps its crack
+            elif name in C4_DEEP:
+                x = duller(lower(x, C4_DEEP[name]), 4)
+            elif name in ("c4/c4_beep", "c4/planting"):
+                x = duller(x)
+            elif not (name.startswith(("grenade/throwing", "grenade/pin")) or "bounce" in name):  # those have their pitch
                 x = lower(x)
             save(name, x)

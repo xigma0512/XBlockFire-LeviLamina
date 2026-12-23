@@ -14,15 +14,9 @@ GameRoom::GameRoom(GameModeEnum gameMode, int gameMapId)
   mGameMapId(gameMapId),
   mActiveMode(GameModeRegistry::getMode(gameMode)) {}
 
-void GameRoom::close() {
-    if (mIsClosed) return;
-    DroppedWeapons::clearAll();
-    mIsClosed = true;
-}
-
 namespace GameRoomFactory {
 void createRoom(GameModeEnum mode, int gameMapId) {
-    if (current) current->close();
+    DroppedWeapons::clearAll();
     current = std::make_unique<GameRoom>(mode, gameMapId);
 }
 } // namespace GameRoomFactory
@@ -33,7 +27,7 @@ GameRoom& gameroom() {
 }
 
 void resetGameRoom() {
-    if (current) current->close();
+    DroppedWeapons::clearAll();
     current.reset();
 }
 

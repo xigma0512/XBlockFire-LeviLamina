@@ -14,8 +14,6 @@
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/player/Player.h"
 
-#include <cmath>
-
 namespace xbf::game {
 
 namespace {

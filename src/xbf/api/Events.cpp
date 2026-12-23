@@ -33,7 +33,6 @@
 #include "mc/world/actor/ActorDamageSource.h"
 #include "mc/world/actor/ActorHurtResult.h"
 #include "mc/world/actor/HurtParameters.h"
-#include "mc/world/actor/Mob.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/player/PlayerItemInUse.h"
 #include "mc/world/Minecraft.h"
@@ -45,10 +44,8 @@
 #include <condition_variable>
 #include <mutex>
 #include <optional>
-#include <set>
 #include <thread>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 
 namespace xbf::events {
@@ -62,6 +59,7 @@ namespace xbf::events {
 XBF_SIGNAL(itemUse, ItemUse&)
 XBF_SIGNAL(playerChat, PlayerChat&)
 XBF_SIGNAL(authInput, Player&, Vec2 const&)
+XBF_SIGNAL(playerJump, Player&)
 XBF_SIGNAL(itemReleaseUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(itemStopUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(itemCompleteUse, Player&, ItemStack const&, int)
@@ -90,7 +88,12 @@ std::vector<std::function<void()>> gAfterPacket;
 std::vector<ll::event::ListenerPtr> gListeners;
 
 // ---- polling state ----------------------------------------------------------
-std::unordered_map<ActorId, std::string>                                       gKnownActors; // id -> type
+struct KnownActor {
+    std::string   type;
+    std::uint64_t seen; // the last poll that found it
+};
+std::unordered_map<ActorId, KnownActor> gKnownActors;
+std::uint64_t                           gPoll = 0;
 bool                                                                           gActorsPrimed = false;
 std::unordered_map<PlayerId, int>                                              gSlots;
 std::vector<std::string>                                                       gWatchedProps;
@@ -136,21 +139,22 @@ ItemStack const* itemInUse(Player& player) {
 void pollActors() {
     auto* lv = level();
     if (!lv) return;
-    std::unordered_set<ActorId> present;
+    ++gPoll;
     std::vector<Actor*>         spawned;
     for (auto* a : lv->getRuntimeActorList()) {
         if (!a || a->isPlayer()) continue;
         ActorId id = actorIdOf(*a);
-        present.insert(id);
-        if (!gKnownActors.contains(id)) {
-            gKnownActors.emplace(id, a->getTypeName());
+        auto [it, isNew] = gKnownActors.try_emplace(id);
+        it->second.seen  = gPoll;
+        if (isNew) {
+            it->second.type = a->getTypeName();
             if (gActorsPrimed && !static_cast<bool>(a->mRemoved)) spawned.push_back(a);
         }
     }
     std::vector<std::pair<ActorId, std::string>> removed;
     for (auto it = gKnownActors.begin(); it != gKnownActors.end();) {
-        if (!present.contains(it->first)) {
-            removed.emplace_back(it->first, it->second);
+        if (it->second.seen != gPoll) {
+            removed.emplace_back(it->first, std::move(it->second.type));
             it = gKnownActors.erase(it);
         } else {
             ++it;
@@ -158,7 +162,6 @@ void pollActors() {
     }
     gActorsPrimed = true;
     for (auto& [id, type] : removed) {
-        clearDynamic(id);
         actorRemoved().emit(id, type);
     }
     for (auto* a : spawned) {
@@ -317,11 +320,15 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     PlayerAuthInputPacket const& packet
 ) {
     using namespace xbf;
-    Vec2 rot = *packet.mRot;
+    Vec2 rot  = *packet.mRot;
+    bool jump = packet.mInputData->contains(PlayerAuthInputPacket::InputData::StartJumping);
     origin(source, packet);
     events::flushAfterPacket();
     if (!events::gInstalled) return;
-    if (auto* player = events::playerOf(source)) events::authInput().emit(*player, rot);
+    auto* player = events::playerOf(source);
+    if (!player) return;
+    events::authInput().emit(*player, rot);
+    if (jump) events::playerJump().emit(*player);
 }
 
 // The server's own log only says that a player is gone, not why.
@@ -420,11 +427,10 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     using namespace xbf;
     if (hit.mType == HitResultType::Tile && events::gProjectileHandler) {
         BlockHit bh;
-        bh.block        = hit.mBlock;
-        bh.face         = static_cast<BlockFace>(std::min<int>(hit.mFacing, 5));
-        bh.hitPos       = hit.mPos;
-        bh.faceLocation = Vec3{hit.mPos.x - (float)hit.mBlock.x, hit.mPos.y - (float)hit.mBlock.y, hit.mPos.z - (float)hit.mBlock.z};
-        Vec3 hitVector  = owner.getPosDelta();
+        bh.block  = hit.mBlock;
+        bh.face   = static_cast<BlockFace>(std::min<int>(hit.mFacing, 5));
+        bh.hitPos = hit.mPos;
+        Vec3 hitVector = owner.getPosDelta();
         // A projectile can hit a block on its first tick, before the end-of-tick spawn poll has
         // emitted actorSpawn for it (Script fires entitySpawn on creation). Poll now so spawn
         // subscribers (e.g. grenade handlers) exist before the hit is handled.
@@ -477,7 +483,7 @@ void install() {
         playerLeave().emit(p);
         gSlots.erase(id);
         gPropValues.erase(id);
-        clearDynamic(id);
+        clearAliveFlag(id);
     }));
 
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerDieEvent>([](ll::event::PlayerDieEvent& ev) {

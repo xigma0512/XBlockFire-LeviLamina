@@ -12,7 +12,6 @@
 
 namespace xbf::game::PhaseHelpers {
 
-// `[...players].sort(() => 0.5 - Math.random())`: any uniform shuffle is fine (Fisher-Yates).
 inline void shufflePlayers(std::vector<Player*>& players) {
     for (size_t i = players.size(); i > 1; --i) {
         size_t j = (size_t)(xbf::math::random() * (double)i);
@@ -21,7 +20,7 @@ inline void shufflePlayers(std::vector<Player*>& players) {
     }
 }
 
-// `variable(key) as TeamEnum` compared against Attacker/Defender: nullopt for anything else / unset.
+// A playing team kept in the variable store; nullopt for anything else / unset.
 inline std::optional<TeamEnum> variableTeam(std::string const& key) {
     auto s = variableString(key);
     if (s == "Attacker") return TeamEnum::Attacker;
@@ -37,13 +36,15 @@ void playRoundStartSound();
 void playFreezeCountdown(int currentTick);
 void playActionStartSound();
 
-// Win / lose sound for the two teams. Any other winner is silent.
-void playRoundResultSounds(TeamEnum winner);
+// The result of a round or of the match: one sound for the losing team, one for everybody else. No winner is silent.
+void playResultSound(TeamEnum winner, bool matchOver);
 
 // Bomb plant: every defender carries a defuse kit in slot 3.
 void giveDefusers();
 
 // After a match: everybody back at the lobby spawn; not "alive", so nobody can be hit there.
 void returnPlayersToLobby();
+// Removes dropped guns, grenades in flight, fire and smoke.
+void clearBattlefield();
 
 } // namespace xbf::game::PhaseHelpers

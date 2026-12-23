@@ -162,7 +162,6 @@
     "size": [ "100%", "100%c" ],
     "focus_container": true,
     "use_last_focus": true,
-    "focus_nagivation_mode_right": "contained",
     "controls": [
       {
         "vertical_padding_0@pause.vertical_padding": {

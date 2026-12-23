@@ -13,7 +13,6 @@
 
 namespace xbf::game {
 
-//
 // The resource pack's server_form.json recognises two string markers: the form title starts with TITLE_MARKER and
 // every tab-switch button starts with CATEGORY_MARKER (followed by one space and the tab label). They must stay
 // byte-exact (the "custom" / "category" words are spelled out in colour codes).
@@ -47,16 +46,11 @@ public:
         mTitle = std::move(title);
         return *this;
     }
-    TabbedActionForm& body(std::string body) {
-        mBody = std::move(body);
-        return *this;
-    }
-    // `body` (optional) replaces the form body while this tab is selected.
+    // `body` (optional) is shown while this tab is selected.
     TabbedActionForm& tab(std::string const& id, std::string const& label, std::string body = {}) {
         if (!findTab(id)) mTabs.push_back(Tab{id, label, std::move(body), {}});
         return *this;
     }
-    
     TabbedActionForm& button(std::string const& tabId, TabbedButton<TAction> button) {
         if (auto* t = findTab(tabId)) t->buttons.push_back(std::move(button));
         return *this;
@@ -104,10 +98,7 @@ private:
         }
         Tab const& tab = self->mTabs[tabIdx];
 
-        ll::form::SimpleForm form{
-            std::string(TABBED_FORM_TITLE_MARKER) + self->mTitle,
-            tab.body.empty() ? self->mBody : tab.body
-        };
+        ll::form::SimpleForm form{std::string(TABBED_FORM_TITLE_MARKER) + self->mTitle, tab.body};
         for (auto const& b : tab.buttons) {
             if (b.iconPath.empty()) form.appendButton(b.text);
             else form.appendButton(b.text, b.iconPath, "path");
@@ -150,7 +141,6 @@ private:
 
     std::vector<Tab> mTabs;
     std::string      mTitle;
-    std::string      mBody;
 };
 
 } // namespace xbf::game

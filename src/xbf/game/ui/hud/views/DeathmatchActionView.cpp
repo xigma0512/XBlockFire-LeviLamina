@@ -1,30 +1,18 @@
 #include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 
-#include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hud/components/DebugInfo.h"
 #include "xbf/game/ui/hud/components/TopBar.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
-#include "xbf/game/ui/hud/components/PlayerList.h"
-#include "xbf/game/ui/hud/components/RoomInfo.h"
+#include "xbf/game/ui/hud/components/Sidebar.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
-#include "xbf/game/world/MapRegister.h"
 
-#include <algorithm>
-#include <cmath>
-#include <cstdio>
+namespace xbf::game::DeathmatchActionView {
 
-namespace xbf::game {
-
-void DeathmatchActionView::update() {
-    updateTitle();
-    updateSidebar();
-}
-
-void DeathmatchActionView::updateTitle() {
+namespace {
+void updateTitle() {
     auto& phase      = PhaseManager::getPhase();
     int   totalTicks = phase.currentTick();
     bool  lastSecs   = totalTicks < 15 * 20;
@@ -51,15 +39,11 @@ void DeathmatchActionView::updateTitle() {
         HudDriver::pushTitle(*player, TopBar::format(bar), 2, "game_status");
     }
 }
+} // namespace
 
-void DeathmatchActionView::updateSidebar() {
-    auto& room = gameroom();
-    auto const& map = MapRegister::getMap(room.gameMapId());
-
-    std::vector<std::string> lines = RoomInfo::format(map.name, toString(room.gameMode()));
-    for (auto& l : PlayerList::format(true)) lines.push_back(std::move(l));
-    for (auto& l : DebugInfo::format()) lines.push_back(std::move(l));
-    HudDriver::setSidebar(lines);
+void update() {
+    updateTitle();
+    Sidebar::update(true);
 }
 
-} // namespace xbf::game
+} // namespace xbf::game::DeathmatchActionView

@@ -4,6 +4,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
@@ -127,7 +128,9 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
         setVariable(attackerName + ".kills", variableNumber(attackerName + ".kills", 0) + 1);
     }
 
-    gameroom().activeMode().onPlayerDeath(*deadPlayer, attacker);
+    // In the lobby, or on the way there after a match, nothing would bring a spectator without a menu back.
+    bool toLobby = PhaseManager::isPhaseTransitioning() && PhaseManager::getPhase().phaseId().ends_with(".gameover");
+    if (!PhaseManager::inLobby() && !toLobby) gameroom().activeMode().onPlayerDeath(*deadPlayer, attacker);
 }
 
 } // namespace

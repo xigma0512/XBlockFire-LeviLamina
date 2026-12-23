@@ -1,6 +1,9 @@
 #include "xbf/game/ui/form/shop/ShopForm.h"
 
+#include "xbf/api/Output.h"
+#include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
+#include "xbf/game/util/Lang.h"
 
 #include "ll/api/form/SimpleForm.h"
 #include "mc/world/actor/player/Player.h"
@@ -49,24 +52,29 @@ std::string cardText(ShopCard const& card) {
 
 } // namespace
 
+void playOpenSound(Player& player) { Sound::playTo("ui.chest_open", player); }
+
+void reportResult(Player& player, std::optional<std::string> const& error) {
+    if (error) sendMessage(player, cat(FC::Red, L::translate(*error)));
+    Sound::playTo(error ? "mob.villager.no" : "mob.villager.yes", player);
+}
+
 void show(
     Player&                                            player,
     ShopLayout                                         layout,
-    std::string const&                                 title,
     std::string const&                                 header,
-    std::vector<ShopCard> const&                       cards,
-    std::function<void(Player&, ShopCard const* card)> onSelect
+    std::vector<ShopCard>                              cards,
+    std::function<void(Player&, ShopCard const& card)> onSelect
 ) {
-    ll::form::SimpleForm form{
-        std::string(layout == ShopLayout::Full ? TITLE_MARKER_FULL : TITLE_MARKER_GUNS) + title,
-        header
-    };
+    char const* marker = layout == ShopLayout::Full ? TITLE_MARKER_FULL : TITLE_MARKER_GUNS;
+
+    ll::form::SimpleForm form{marker + L::translate("shop.title"), header};
     for (auto const& card : cards) form.appendButton(cardText(card), card.product->iconPath, "path");
     form.sendTo(
         player,
-        [cards, onSelect = std::move(onSelect)](Player& p, int selection, ll::form::FormCancelReason) {
-            bool valid = selection >= 0 && (std::size_t)selection < cards.size();
-            onSelect(p, valid ? &cards[(std::size_t)selection] : nullptr);
+        [cards = std::move(cards), onSelect = std::move(onSelect)](Player& p, int selection, ll::form::FormCancelReason) {
+            if (selection >= 0 && (std::size_t)selection < cards.size()) onSelect(p, cards[(std::size_t)selection]);
+            else Sound::playTo("ui.chest_close", p);
         }
     );
 }
