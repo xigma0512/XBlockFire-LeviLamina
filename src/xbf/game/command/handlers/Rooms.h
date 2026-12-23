@@ -21,7 +21,7 @@ std::optional<CommandResult> selectTeam(Player* executor, std::string const& tea
 // The answer says for each player when it takes effect.
 CommandResult adminSelectTeam(std::vector<Player*> const& players, std::string const& team);
 
-// register(): registers the xblockfire:* custom commands (idempotent).
+// Registers the xblockfire:* custom commands.
 void registerCommands();
 
 } // namespace xbf::game::RoomCommand

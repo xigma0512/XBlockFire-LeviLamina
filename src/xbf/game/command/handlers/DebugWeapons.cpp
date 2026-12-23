@@ -164,10 +164,6 @@ void execute(CommandOutput& output, std::vector<Player*> const& players, DebugWe
 } // namespace
 
 void registerCommands() {
-    static bool registered = false;
-    if (registered) return;
-    registered = true;
-
     auto& cmd = ll::command::CommandRegistrar::getInstance(false).getOrCreateCommand(
         "xblockfire:debug.weapon",
         "[管理員] 在比賽外取得測試武器",

@@ -199,10 +199,6 @@ std::string toTeamString(TeamParam t) {
 } // namespace
 
 void registerCommands() {
-    static bool registered = false;
-    if (registered) return;
-    registered = true;
-
     auto& registrar = ll::command::CommandRegistrar::getInstance(false);
 
     {
