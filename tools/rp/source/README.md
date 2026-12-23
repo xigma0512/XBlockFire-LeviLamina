@@ -23,7 +23,7 @@ M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與�
 
 ## 音效（`gen_sounds.py`）
 
-資源包的所有音效都由這個腳本從下列免費素材剪輯、混合或直接合成（C4 的嗶聲、擊殺與勝負音效、火焰、布料與揮動聲）。素材沒有放進儲存庫，重新產生時請依下列檔名放在同一個資料夾：
+資源包的所有音效都由這個腳本從下列免費素材剪輯、混合或直接合成（C4 的嗶聲、擊殺與勝負音效、火焰、掏槍的布料聲）。素材沒有放進儲存庫，重新產生時請依下列檔名放在同一個資料夾：
 
 ```
 <資料夾>/snake/      槍聲與換彈      <資料夾>/kenney/  金屬與按鍵聲
@@ -61,7 +61,7 @@ M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與�
 ### `sse/`：爆炸、煙霧、拆除 C4
 
 - 名稱：SSE Library（電影音效錄音帶的數位化，錄音來自 Sunset Editorial／USC，由 Craig Smith 提供）
-- 來源：`https://archive.org/details/SSE_Library_<分類>`，例如 https://archive.org/details/SSE_Library_GUNS（上傳者 Jason Scott）
+- 來源：`https://archive.org/details/SSE_Library_<分類>`，例如 https://archive.org/details/SSE_Library_EXPLOSIONS（上傳者 Jason Scott）
 - 授權：各頁面標示 CC0 1.0（公眾領域）。這是上傳者的標示，不是原錄音者本人上傳。
 
 | 檔名（`.wav`） | 分類 | 原始檔案 |
