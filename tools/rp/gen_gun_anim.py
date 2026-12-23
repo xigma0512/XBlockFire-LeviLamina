@@ -149,7 +149,7 @@ def break_reload():
 
 RELOAD = {
     "pistol": magazine_reload(1.3), "machine_pistol": magazine_reload(1.3), "rifle": magazine_reload(1.7),
-    "sniper": magazine_reload(2.2), "shotgun": shell_reload(4), "double": break_reload(),
+    "sniper": magazine_reload(2.2), "shotgun": shell_reload(6), "double": break_reload(),
 }
 # Fire: (length in seconds, keys)
 FIRE = {
