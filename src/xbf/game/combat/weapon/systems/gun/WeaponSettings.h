@@ -25,7 +25,7 @@ struct Config {
     // Fire rate, raise, reload and knife in steps of 10 ms (PreciseClock.h); false = whole server ticks (50 ms).
     bool  preciseTiming = true;
     // Multiplies the movement speed with anything in the hand, also with nothing.
-    double moveSpeedScale = 0.85;
+    double moveSpeedScale = 0.92;
     LagCompensation lagCompensation{};
     Knife knife{};
 };
