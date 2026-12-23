@@ -68,6 +68,9 @@
           },
           {
             "xbf_gun_hold_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"
+          },
+          {
+            "xbf_grenade_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"
           }
         ],
         "variables": {
@@ -158,7 +161,13 @@
         "xbf_knife_swing": "animation.xbf.knife_swing",
         "xbf_gun_hold_controller": "controller.animation.xbf.gun_hold",
         "xbf_gun_hold": "animation.xbf.gun_hold",
-        "xbf_gun_lowered": "animation.xbf.gun_lowered"
+        "xbf_gun_lowered": "animation.xbf.gun_lowered",
+        "xbf_grenade_controller": "controller.animation.xbf.grenade_arms",
+        "xbf_free_arms": "animation.xbf.free_arms",
+        "xbf_grenade_pull": "animation.xbf.grenade_pull",
+        "xbf_grenade_pull_low": "animation.xbf.grenade_pull_low",
+        "xbf_grenade_throw": "animation.xbf.grenade_throw",
+        "xbf_grenade_throw_low": "animation.xbf.grenade_throw_low"
       },
       "render_controllers": [
         {

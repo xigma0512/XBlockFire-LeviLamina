@@ -61,6 +61,7 @@ class Model:
 
     def __init__(self, seed):
         self.cubes, self.texels = [], []
+        self.pin = None  # index of the first cube of the safety pin; its cubes come last
         self.image = Image.new("RGBA", (TEX, TEX), (0, 0, 0, 0))
         self.rng = random.Random(seed)
         self.x = self.y = self.row = 0
@@ -125,6 +126,7 @@ def fragmentation():
     m.cube([-2.5, 17, -2.5], [5, 3, 5], "steel")
     m.cube([2.5, 18, -1.5], [4, 1, 3], "steel", (2.5, 19), -25)
     m.cube([5.6, 7, -1.5], [1, 10.4, 3], "steel", (6.1, 17.4), 6)
+    m.pin = len(m.cubes)
     m.cube([-0.5, 17.5, -4.5], [1, 1, 2], "ring")                                         # pin and its ring
     for origin, size in (([-2.5, 17.5, -5.5], [5, 1, 1]), ([-2.5, 13.5, -5.5], [5, 1, 1]),
                          ([-2.5, 14.5, -5.5], [1, 3, 1]), ([1.5, 14.5, -5.5], [1, 3, 1])):
@@ -184,12 +186,15 @@ def geometry(identifier, model, held):
         if "pivot" in cube:
             cube["pivot"] = [cube["pivot"][0], round(cube["pivot"][1] + dy, 3), 0]
         cubes.append(cube)
-    bone = {"name": "body", "pivot": [5, 20, 1] if held else [0, 0, 0], "cubes": cubes}
+    bone = {"name": "body", "pivot": [5, 20, 1] if held else [0, 0, 0], "cubes": cubes[:model.pin]}
+    bones = [bone]
     if held:
         bone["binding"] = "q.item_slot_to_bone_name(c.item_slot)"
+        if model.pin is not None:  # a bone of its own, to pull it out; a thrown grenade has none
+            bones.append({"name": "pin", "parent": "body", "pivot": [0, round(17 + dy, 3), -5], "cubes": cubes[model.pin:]})
     return {"description": {"identifier": identifier, "texture_width": TEX, "texture_height": TEX,
                             "visible_bounds_width": 3, "visible_bounds_height": 3.5, "visible_bounds_offset": [0, 1.25, 0]},
-            "bones": [bone]}
+            "bones": bones}
 
 
 def icon(model, path, size=400, scale=2, yaw=38, pitch=20, distance=75):

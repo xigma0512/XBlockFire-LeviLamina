@@ -1,0 +1,73 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.xbf.grenade_fpp": {
+      "initial_state": "draw",
+      "states": {
+        "draw": {
+          "animations": [
+            "xbf_draw"
+          ],
+          "blend_transition": 0.05,
+          "transitions": [
+            {
+              "pull": "v.xbf_using && v.xbf_ready"
+            },
+            {
+              "hold": "q.all_animations_finished"
+            }
+          ]
+        },
+        "hold": {
+          "transitions": [
+            {
+              "draw": "v.xbf_gap > 0.4"
+            },
+            {
+              "pull": "v.xbf_using && v.xbf_ready"
+            }
+          ]
+        },
+        "pull": {
+          "animations": [
+            "xbf_pull"
+          ],
+          "blend_transition": 0.05,
+          "transitions": [
+            {
+              "draw": "v.xbf_gap > 0.4 || !v.xbf_ready"
+            },
+            {
+              "throw_low": "!v.xbf_using && v.xbf_low"
+            },
+            {
+              "throw": "!v.xbf_using"
+            }
+          ]
+        },
+        "throw": {
+          "animations": [
+            "xbf_throw"
+          ],
+          "blend_transition": 0.05,
+          "transitions": [
+            {
+              "draw": "v.xbf_gap > 0.4 || q.all_animations_finished"
+            }
+          ]
+        },
+        "throw_low": {
+          "animations": [
+            "xbf_throw_low"
+          ],
+          "blend_transition": 0.05,
+          "transitions": [
+            {
+              "draw": "v.xbf_gap > 0.4 || q.all_animations_finished"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

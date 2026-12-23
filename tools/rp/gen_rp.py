@@ -704,6 +704,12 @@ desc["animations"]["xbf_gun_hold"] = "animation.xbf.gun_hold"
 desc["scripts"]["animate"].append(
     {"xbf_gun_hold_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"})
 desc["animations"]["xbf_gun_lowered"] = "animation.xbf.gun_lowered"
+# Third person: pulling the pin and throwing a grenade, also last. First person: gen_gun_anim.py.
+desc["animations"]["xbf_grenade_controller"] = "controller.animation.xbf.grenade_arms"
+for name in ("free_arms", "grenade_pull", "grenade_pull_low", "grenade_throw", "grenade_throw_low"):
+    desc["animations"][f"xbf_{name}"] = f"animation.xbf.{name}"
+desc["scripts"]["animate"].append(
+    {"xbf_grenade_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"})
 # Every shot (player:shot_seq, GunAnimations.cpp) kicks the muzzle up by variable.xbf_kick degrees: up in 0.03 s, then back,
 # slower for the guns that kick more. The sizes are close to the first-person ones (FIRE in gen_gun_anim.py).
 KICKS = {13: ("awp", "ssg08", "sg200", "sawed_off"), 8: ("glock17", "deagle", "usp_s", "skorpion")}  # all others: 5
@@ -783,6 +789,61 @@ dump(RP / "animations" / "xbf_knife_swing.animation.json", {
             "bones": {"rightArm": {"rotation": {
                 "0.0": [0, 0, 0], "0.05": [-40, 10, 15], "0.14": [25, -10, -15], "0.25": [0, 0, 0]}}},
         },
+    },
+})
+
+# Everybody sees the use of the item: held = pin out and arm back, released = the arm swings (the grenade itself appears about
+# 0.2 s later). Sneaking throws low.
+grenade_held = "query.is_item_name_any('slot.weapon.mainhand', 0, " + ", ".join(
+    f"'xblockfire:{g}_item'" for g in ("flashbang", "smoke_grenade", "fragmentation", "incendiary_grenade")) + ")"
+grenade_ready = f"{grenade_held} && query.property('player:can_use_item') && query.property('player:item_raised')"
+# Letting go is a throw, also if the grenade has already left the hand; having something else in the hand is not.
+pull_exits = [{"default": f"query.is_item_equipped('main_hand') && !({grenade_ready})"}, {"throw_low": "!query.is_using_item && query.is_sneaking"},
+              {"throw": "!query.is_using_item"}]
+dump(RP / "animation_controllers" / "xbf_grenade_arms.animation_controllers.json", {
+    "format_version": "1.10.0",
+    "animation_controllers": {
+        "controller.animation.xbf.grenade_arms": {"initial_state": "default", "states": {
+            "default": {"blend_transition": 0.15, "transitions": [
+                {"pull_low": f"query.is_using_item && query.is_sneaking && {grenade_ready}"},
+                {"pull": f"query.is_using_item && {grenade_ready}"}]},
+            "pull": {"animations": ["xbf_free_arms", "xbf_grenade_pull"], "blend_transition": 0.05, "transitions": pull_exits},
+            "pull_low": {"animations": ["xbf_free_arms", "xbf_grenade_pull_low"], "blend_transition": 0.05,
+                         "transitions": pull_exits},
+            **{throw: {"animations": ["xbf_free_arms", f"xbf_grenade_{throw}"], "blend_transition": 0.15,
+                       "transitions": [{"default": "query.state_time >= 0.4"}]} for throw in ("throw", "throw_low")},
+        }},
+    },
+})
+# [x, y, z] of an arm: x -90 = straight ahead, -180 = up, above 0 = back; y turns it inwards (right arm: below 0, left arm: above 0).
+MEET = {"rightArm": [-68, -28, 0], "leftArm": [-68, 38, 0]}    # both hands in front of the chest
+TUG = {"rightArm": [-74, -24, 0], "leftArm": [-48, -22, 0]}    # the left hand takes the pin away
+BACK = {"rightArm": [-196, 0, 12], "leftArm": [-72, 8, 0]}     # the left arm aims
+BACK_LOW = {"rightArm": [42, 0, 8], "leftArm": [-40, 8, 0]}
+
+
+def arm_keys(length, *keys):
+    """keys: (seconds, pose)"""
+    return {"loop": "hold_on_last_frame", "animation_length": length,
+            "bones": {arm: {"rotation": {f"{t:.2f}": pose[arm] for t, pose in keys}} for arm in ("rightArm", "leftArm")}}
+
+
+dump(RP / "animations" / "xbf_grenade_arms.animation.json", {
+    "format_version": "1.8.0",
+    "animations": {
+        # as for the guns: takes back what walking, breathing and swinging did; sneaking leans the body forward
+        "animation.xbf.free_arms": {"loop": True, "bones": {
+            arm: {"rotation": ["-query.is_sneaking * 28.0 - this", "-this", "-this"]} for arm in ("rightArm", "leftArm")}},
+        "animation.xbf.grenade_pull": arm_keys(0.45, (0, MEET), (0.19, MEET), (0.28, TUG), (0.45, BACK)),
+        "animation.xbf.grenade_pull_low": arm_keys(0.45, (0, MEET), (0.19, MEET), (0.28, TUG), (0.45, BACK_LOW)),
+        "animation.xbf.grenade_throw": arm_keys(
+            0.4, (0, BACK), (0.05, {"rightArm": [-208, 0, 14], "leftArm": [-78, 8, 0]}),
+            (0.18, {"rightArm": [-75, -8, 0], "leftArm": [-20, 0, 0]}), (0.28, {"rightArm": [-20, -18, 0], "leftArm": [15, 0, 0]}),
+            (0.4, {"rightArm": [0, 0, 0], "leftArm": [0, 0, 0]})),
+        "animation.xbf.grenade_throw_low": arm_keys(
+            0.4, (0, BACK_LOW), (0.05, {"rightArm": [50, 0, 8], "leftArm": [-40, 8, 0]}),
+            (0.18, {"rightArm": [-60, -4, 0], "leftArm": [-5, 0, 0]}), (0.28, {"rightArm": [-95, -8, 0], "leftArm": [10, 0, 0]}),
+            (0.4, {"rightArm": [0, 0, 0], "leftArm": [0, 0, 0]})),
     },
 })
 
