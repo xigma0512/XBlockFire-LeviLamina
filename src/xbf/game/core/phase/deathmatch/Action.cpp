@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Events.h"
+#include "xbf/api/Output.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
@@ -56,6 +57,7 @@ void DeathmatchActionPhase::on_entry() {
 
 void DeathmatchActionPhase::on_running() {
     if (!DeathmatchState::isSuddenDeath()) mCurrentTick--;
+    respawnNewMembers();
     DeathmatchActionView::update();
     transitions();
 }
@@ -86,10 +88,19 @@ void DeathmatchActionPhase::scheduleClearShopItem(PlayerId playerId) {
     task = scheduler().runTimeout(
         [playerId] {
             Player* p = xbf::findPlayer(playerId);
-            if (p && xbf::isValid(p)) DeathmatchLoadout::clearShopItem(*p);
+            if (!p || !xbf::isValid(p)) return;
+            DeathmatchLoadout::clearShopItem(*p);
+            xbf::closeAllForms(*p);
         },
         DeathmatchConfig::SHOP_TIME
     );
+}
+
+void DeathmatchActionPhase::respawnNewMembers() {
+    for (auto* player : MemberManager::getPlayers()) {
+        if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) continue;
+        if (!prop::isAlive(*player).value_or(false)) queueRespawn(*player); // does nothing when already queued
+    }
 }
 
 void DeathmatchActionPhase::queueRespawn(Player& player) {

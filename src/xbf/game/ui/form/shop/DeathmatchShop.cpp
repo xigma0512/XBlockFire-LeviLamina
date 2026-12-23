@@ -24,8 +24,8 @@ LoadoutError handleProduct(Player& player, ShopProduct const& product) {
 
 } // namespace
 
-void open(Player& player, bool playOpenSound, bool (*canOpen)()) {
-    if (!canOpen()) return;
+void open(Player& player, bool playOpenSound, bool (*canOpen)(Player&)) {
+    if (!canOpen(player)) return;
 
     if (playOpenSound) ShopForm::playOpenSound(player);
 
@@ -49,7 +49,7 @@ void open(Player& player, bool playOpenSound, bool (*canOpen)()) {
         L::translate("shop.deathmatch.header"),
         std::move(cards),
         [canOpen](Player& p, ShopCard const& card) {
-            if (!canOpen()) return; // the shop time ran out while the form was open
+            if (!canOpen(p)) return; // the shop time ran out while the form was open
 
             ShopForm::reportResult(p, handleProduct(p, *card.product));
 

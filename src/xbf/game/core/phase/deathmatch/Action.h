@@ -38,6 +38,8 @@ private:
     void clearRespawnTask(RespawnTask const& task);
     void showRespawnCountdown(Player& player, int remainingTicks);
     void respawn(PlayerId playerId);
+    // Players who got into a team after the start.
+    void respawnNewMembers();
     void scheduleClearShopItem(PlayerId playerId);
     void transitions();
     void finish(TeamEnum winner);

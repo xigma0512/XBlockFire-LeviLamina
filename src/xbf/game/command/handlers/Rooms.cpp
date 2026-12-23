@@ -26,6 +26,8 @@ namespace xbf::game::RoomCommand {
 CommandResult settingGamemode(std::string const& gamemode) {
     auto mode = parseGameMode(gamemode);
     if (!mode) return CommandResult::fail("未知的遊戲模式");
+    if (!PhaseManager::inLobby() || PhaseManager::isPhaseTransitioning())
+        return CommandResult::fail("比賽進行中不能切換遊戲模式，請等比賽結束");
 
     GameRoomFactory::createRoom(*mode, gameroom().gameMapId());
     HudDriver::chat(cat(FC::Yellow, "遊戲模式 - ", FC::Green, gamemode));
