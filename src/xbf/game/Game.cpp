@@ -14,17 +14,19 @@
 #include "xbf/game/command/CommandRegistry.h"
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/MatchCombatRules.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/mode/bombplant/BombPlantMode.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchMode.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/player/BotManager.h"
-#include "xbf/game/player/ContainerLock.h"
+#include "xbf/game/core/players/BotManager.h"
+#include "xbf/game/core/players/ContainerLock.h"
 #include "xbf/game/player/PlayerChat.h"
-#include "xbf/game/player/PlayerDeathHandler.h"
-#include "xbf/game/player/SprintLock.h"
+#include "xbf/game/core/players/PlayerDeathHandler.h"
+#include "xbf/game/core/players/PlayerEntry.h"
+#include "xbf/game/core/players/SprintLock.h"
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/ui/hud/components/KillFeed.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
@@ -45,7 +47,7 @@ void init() {
 
     // ---- combat ----
     InvincibilitySystem::init();
-    Combat::init();
+    Combat::init(matchCombatRules());
     GunFireCooldownView::init();
     DroppedWeapons::init();
 
@@ -62,7 +64,7 @@ void init() {
     // ---- player ----
     PlayerDeathHandler::init();
     PlayerChat::init();
-    MemberManager::init();
+    PlayerEntry::init();
     BotManager::init(); // test bots (SimulatedPlayers)
     SprintLock::init();
     ContainerLock::init();
@@ -101,7 +103,7 @@ void shutdown() {
     WorldSetup::shutdown();
     ContainerLock::shutdown();
     SprintLock::shutdown();
-    MemberManager::shutdown();
+    PlayerEntry::shutdown();
     PlayerChat::shutdown();
     PlayerDeathHandler::shutdown();
     PhaseManager::shutdown();

@@ -1,32 +1,22 @@
 #include "xbf/game/player/MemberManager.h"
 
 #include "xbf/api/Actors.h"
-#include "xbf/api/Events.h"
-#include "xbf/api/Scheduler.h"
+#include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/SimulatedPlayers.h"
-#include "xbf/game/core/GameRoom.h"
-#include "xbf/game/core/phase/PhaseHelpers.h"
-#include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/media/Chat.h"
-#include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/settings/Config.h"
-#include "xbf/game/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
-#include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
 #include "mc/world/actor/player/Player.h"
 
 #include <unordered_map>
+#include <utility>
 
 namespace xbf::game::MemberManager {
 
 namespace {
-constexpr const char* MEMBER_JOIN_SOUND_ID  = "random.pop";
-constexpr const char* MEMBER_LEAVE_SOUND_ID = "random.pop2";
-
 // All there is to know about one player's team.
 struct Member {
     std::string             identity;                   // see identityOf()
@@ -39,61 +29,12 @@ struct Member {
 std::unordered_map<PlayerId, Member>    members; // online
 std::unordered_map<std::string, Member> absent;  // played in the running match and left it, by identity
 bool                                    teamsDrawn = false; // a match is on
-Subs                                    gSubs;
 
 // Of the person, not of the connection. Empty for test bots: a new one of the same name is not the old one.
 std::string identityOf(Player const& player) {
     if (isSimulated(player)) return {};
     auto xuid = xuidOf(player);
     return xuid.empty() ? "name:" + nameOf(player) : "xuid:" + xuid;
-}
-
-void joinRoom(Player& player) {
-    auto  identity  = identityOf(player);
-    auto  left      = absent.extract(identity);
-    auto& member    = members[idOf(player)];
-    member          = left.empty() ? Member{} : std::move(left.mapped());
-    member.identity = std::move(identity);
-
-    auto text = cat(FC::Green, L::translate("member.join", nameOf(player)));
-    Chat::announce(text, getPlayers());
-    Sound::playTo(MEMBER_JOIN_SOUND_ID, getPlayers(), SoundOptions{.volume = 0.8f, .pitch = 1.4f});
-}
-
-// The leaver is already gone (one tick after playerLeave).
-void leaveRoom(PlayerId id, std::string const& playerName) {
-    auto member = members.extract(id);
-    if (teamsDrawn && !member.empty() && member.mapped().played && !member.mapped().identity.empty())
-        absent.insert_or_assign(member.mapped().identity, member.mapped());
-
-    auto text = cat(FC::Red, L::translate("member.leave", playerName));
-    Chat::announce(text, getPlayers());
-    Sound::playTo(MEMBER_LEAVE_SOUND_ID, getPlayers(), SoundOptions{.volume = 0.8f, .pitch = 0.8f});
-}
-
-// What somebody who has just joined a running match is told.
-std::string joinHint(Player& player) {
-    if (PhaseManager::getPhase().phaseId().ends_with(".gameover")) return L::translate("member.watching");
-    auto const& member = members[idOf(player)];
-    auto        team   = member.pending.value_or(member.team);
-    if (team == TeamEnum::Spectator) return L::translate(member.played ? "member.watching" : "member.spectating");
-    bool rounds = gameroom().gameMode() == GameModeEnum::BombPlant;
-    return L::translate(rounds ? "member.back.next_round" : "member.back.respawn", L::translate(cat("team.", toString(team))));
-}
-
-void enter(Player& player) {
-    joinRoom(player);
-    if (PhaseManager::matchRunning()) {
-        // With a team the next round, or the deathmatch's respawn, brings the player into the fight.
-        PhaseHelpers::disarm(player);
-        setupLobbyPlayer(player);
-        PhaseHelpers::spectate(player);
-        sendMessage(player, cat(FC::Yellow, joinHint(player)));
-    } else if (isSimulated(player)) {
-        PhaseHelpers::resetForLobby(player); // a bot stays where it was put
-    } else {
-        PhaseHelpers::returnToLobby(player); // may have left in the middle of a match
-    }
 }
 
 bool applyPending(Member& member) {
@@ -108,6 +49,14 @@ void switchSide(Member& member) {
     else if (member.team == TeamEnum::Defender) member.team = TeamEnum::Attacker;
 }
 
+void shufflePlayers(std::vector<Player*>& players) {
+    for (size_t i = players.size(); i > 1; --i) {
+        size_t j = (size_t)(math::random() * (double)i);
+        if (j >= i) j = i - 1;
+        std::swap(players[i - 1], players[j]);
+    }
+}
+
 // Nothing is left of the last match but the choices.
 void forgetMatch() {
     absent.clear();
@@ -118,20 +67,21 @@ void forgetMatch() {
 }
 } // namespace
 
-void init() {
-    gSubs.add(events::worldLoad(), [] {
-        for (auto* player : allPlayers()) enter(*player);
-    });
-
-    gSubs.add(events::playerJoin(), enter);
-
-    gSubs.add(events::playerLeave(), [](Player& player) {
-        scheduler().run([id = idOf(player), name = nameOf(player)] { leaveRoom(id, name); });
-    });
+void add(Player const& player) {
+    auto  identity  = identityOf(player);
+    auto  left      = absent.extract(identity);
+    auto& member    = members[idOf(player)];
+    member          = left.empty() ? Member{} : std::move(left.mapped());
+    member.identity = std::move(identity);
 }
 
-void shutdown() {
-    gSubs.clear();
+void remove(PlayerId id) {
+    auto member = members.extract(id);
+    if (teamsDrawn && !member.empty() && member.mapped().played && !member.mapped().identity.empty())
+        absent.insert_or_assign(member.mapped().identity, member.mapped());
+}
+
+void clear() {
     members.clear();
     absent.clear();
     teamsDrawn = false;
@@ -177,6 +127,8 @@ void setPendingTeam(Player const& player, std::optional<TeamEnum> team) { member
 
 bool applyPendingTeam(Player const& player) { return applyPending(members[idOf(player)]); }
 
+std::optional<TeamEnum> pendingTeam(Player const& player) { return members[idOf(player)].pending; }
+
 std::vector<Player*> applyPendingTeams() {
     for (auto& [identity, member] : absent) applyPending(member);
     std::vector<Player*> moved;
@@ -218,7 +170,7 @@ void assignTeams() {
         if (*team == TeamEnum::Defender) ++defenders;
     }
 
-    PhaseHelpers::shufflePlayers(undecided);
+    shufflePlayers(undecided);
     for (auto* player : undecided) {
         bool attacker = attackers <= defenders;
         ++(attacker ? attackers : defenders);

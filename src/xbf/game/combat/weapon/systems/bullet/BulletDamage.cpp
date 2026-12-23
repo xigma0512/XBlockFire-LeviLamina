@@ -4,9 +4,9 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
+#include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
-#include "xbf/game/core/LoadoutManager.h"
-#include "xbf/game/core/stats/MatchStats.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/media/Sound.h"
@@ -67,7 +67,7 @@ void applyPlayerDamage(
 ) {
     if (isTeamDamage(attacker, target)) return;
 
-    int damage = LoadoutManager::applyArmorReduction(target, rawDamage);
+    int damage = combatRules().applyArmor(target, rawDamage);
 
     MatchStats::addDamage(attacker, target, damage);
     float current = currentHealth(target);

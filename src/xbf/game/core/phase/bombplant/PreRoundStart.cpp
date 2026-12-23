@@ -16,7 +16,7 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Buying.h"
-#include "xbf/game/core/stats/MatchStats.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/settings/Ids.h"

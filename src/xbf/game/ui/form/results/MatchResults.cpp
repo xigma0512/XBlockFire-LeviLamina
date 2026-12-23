@@ -3,7 +3,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/core/stats/MatchStats.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"

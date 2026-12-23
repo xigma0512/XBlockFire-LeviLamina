@@ -18,9 +18,10 @@ struct PlayerOptions {
 
 namespace MemberManager {
 
-// Subscribes worldLoad / playerJoin / playerLeave.
-void init();
-void shutdown();
+// Who is in the room and in which team. Only that: core/players/PlayerEntry adds and removes them and does the rest.
+void add(Player const& player);
+void remove(PlayerId id);
+void clear();
 
 bool includePlayer(Player const& player);
 
@@ -42,6 +43,7 @@ bool hasPlayed(Player const& player);
 
 // A fighting player goes on for now and changes to `team` with the next life (nullopt: stays after all).
 void setPendingTeam(Player const& player, std::optional<TeamEnum> team);
+std::optional<TeamEnum> pendingTeam(Player const& player);
 // The next life begins: carries out the pending move, if any. True = the team was set.
 bool applyPendingTeam(Player const& player);
 // The same for everybody, also those who are away. Returns the online players who were moved.

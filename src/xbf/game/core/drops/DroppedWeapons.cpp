@@ -79,19 +79,13 @@ bool dropGun(ItemStack const& gunItem, Vec3 const& pos, float yaw) {
     return true;
 }
 
-ShopProduct const* throwableProduct(std::string const& type) {
-    for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable))
-        if (product->itemStackTypeId == type) return product;
-    return nullptr;
-}
-
 // How many more of this throwable the player may carry.
 int throwableRoom(Player& player, ShopProduct const& product) {
     auto hotbar = HotbarManager::getPlayerHotbar(player);
     int  have   = typeOf(hotbar.items[product.slot]) == product.itemStackTypeId ? amountOf(hotbar.items[product.slot]) : 0;
     int total = 0;
     for (int s = kThrowStart; s <= kThrowEnd; ++s)
-        if (throwableProduct(typeOf(hotbar.items[s]))) total += amountOf(hotbar.items[s]);
+        if (ShopCatalogLookup::getThrowable(typeOf(hotbar.items[s]))) total += amountOf(hotbar.items[s]);
     return std::max(0, std::min(product.maxAmount - have, THROWABLE_TOTAL_LIMIT - total));
 }
 
@@ -127,7 +121,7 @@ void tryPickupGun(Player& player, ActorId entityId) {
 bool onPickUp(Player& player, Actor& entity) {
     auto const* stack = droppedItemOf(entity);
     if (!stack) return false;
-    auto const* product = throwableProduct(typeOf(*stack));
+    auto const* product = ShopCatalogLookup::getThrowable(typeOf(*stack));
     if (!product) return false; // not a throwable: vanilla behaviour
     if (!MemberManager::isFighting(player)) return true;
 
@@ -179,7 +173,7 @@ void dropOnDeath(Player& deadPlayer) {
 
     for (int slot = kThrowStart; slot <= kThrowEnd; ++slot) {
         auto const& item = hotbar.items[slot];
-        if (isEmpty(item) || !throwableProduct(typeOf(item))) continue;
+        if (isEmpty(item) || !ShopCatalogLookup::getThrowable(typeOf(item))) continue;
         ItemStack copy = item;
         setLockMode(copy, ItemLockMode::None);
         if (Actor* entity = spawnItem(0, copy, pos, 10)) gGround[actorIdOf(*entity)] = Ground{};

@@ -1,4 +1,4 @@
-#include "xbf/game/core/stats/MatchStats.h"
+#include "xbf/game/player/MatchStats.h"
 
 #include "xbf/api/Actors.h"
 #include "xbf/game/player/MemberManager.h"

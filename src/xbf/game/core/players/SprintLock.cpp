@@ -1,4 +1,4 @@
-#include "xbf/game/player/SprintLock.h"
+#include "xbf/game/core/players/SprintLock.h"
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Scheduler.h"

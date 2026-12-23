@@ -11,7 +11,7 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
-#include "xbf/game/core/stats/MatchStats.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"

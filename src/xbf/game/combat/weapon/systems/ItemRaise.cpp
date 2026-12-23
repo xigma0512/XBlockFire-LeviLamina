@@ -4,8 +4,8 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/PreciseClock.h"
+#include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
-#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
 #include "xbf/game/media/Sound.h"
@@ -30,12 +30,6 @@ struct State {
 Subs                                gSubs;
 std::unordered_map<PlayerId, State> gStates;
 
-bool isGrenade(ItemStack const& item) {
-    for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable))
-        if (product->itemStackTypeId == typeOf(item)) return true;
-    return false;
-}
-
 void setRaised(Player& player, bool raised) {
     if (prop::nativeBool(player, prop::kItemRaised) != raised) prop::setNative(player, prop::kItemRaised, raised);
 }
@@ -47,7 +41,7 @@ void onSlotChange(Player& player, int newSlot) {
     state = State{};
 
     auto const& item    = getSlot(player, newSlot);
-    bool        grenade = !isEmpty(item) && isGrenade(item);
+    bool        grenade = !isEmpty(item) && combatRules().isThrowable(typeOf(item));
     bool        raise   = grenade || (!isEmpty(item) && (KnifeSystem::isKnife(item) || typeOf(item) == ItemIds::C4));
     setRaised(player, !raise);
     if (!raise) return;

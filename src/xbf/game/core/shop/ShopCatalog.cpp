@@ -1,6 +1,5 @@
 #include "xbf/game/core/shop/ShopCatalog.h"
 
-
 namespace xbf::game {
 
 namespace {
@@ -122,6 +121,13 @@ namespace ShopCatalogLookup {
 ShopProduct const* getProduct(std::string const& productId) {
     for (auto const& product : shopCatalog()) {
         if (product.productId == productId) return &product;
+    }
+    return nullptr;
+}
+
+ShopProduct const* getThrowable(std::string const& itemTypeId) {
+    for (auto const& product : shopCatalog()) {
+        if (product.category == ShopCategoryId::Throwable && product.itemStackTypeId == itemTypeId) return &product;
     }
     return nullptr;
 }

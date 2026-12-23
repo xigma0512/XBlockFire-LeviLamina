@@ -1,11 +1,11 @@
-#include "xbf/game/player/PlayerDeathHandler.h"
+#include "xbf/game/core/players/PlayerDeathHandler.h"
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/core/stats/MatchStats.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"

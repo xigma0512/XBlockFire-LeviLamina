@@ -1,4 +1,4 @@
-#include "xbf/game/player/ContainerLock.h"
+#include "xbf/game/core/players/ContainerLock.h"
 
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"

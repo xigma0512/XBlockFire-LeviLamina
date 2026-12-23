@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/PreciseClock.h"
+#include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/bullet/AimSync.h"
@@ -10,7 +11,6 @@
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/media/Sound.h"
@@ -39,7 +39,7 @@ bool holdsGun(Player& player, GunActor const& gun) {
 bool isReloading(Player& player) { return gunRuntimeState().isReloading(idOf(player)); }
 
 // During a match only its living players; in the lobby everybody who was given a gun to test.
-bool mayShoot(Player& player) { return PhaseManager::inLobby() || MemberManager::isFighting(player); }
+bool mayShoot(Player& player) { return combatRules().inLobby() || MemberManager::isFighting(player); }
 
 // A gun that fires on by itself goes on firing. The slot change event comes with the next level tick: until then isRaised()
 // is what stops the old gun.

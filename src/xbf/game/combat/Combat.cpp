@@ -19,7 +19,8 @@
 
 namespace xbf::game::Combat {
 
-void init() {
+void init(CombatRules const& rules) {
+    setCombatRules(rules);
     WeaponSettings::load();
 
     GrenadeBounce::init();

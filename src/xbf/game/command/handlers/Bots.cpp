@@ -1,7 +1,7 @@
 #include "xbf/game/command/handlers/Bots.h"
 
 #include "xbf/api/Actors.h"
-#include "xbf/game/player/BotManager.h"
+#include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"

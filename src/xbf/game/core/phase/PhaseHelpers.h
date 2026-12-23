@@ -1,24 +1,13 @@
 #pragma once
 
-#include "xbf/api/Math.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/util/Variable.h"
 
 #include <optional>
 #include <string>
-#include <utility>
-#include <vector>
 
 namespace xbf::game::PhaseHelpers {
-
-inline void shufflePlayers(std::vector<Player*>& players) {
-    for (size_t i = players.size(); i > 1; --i) {
-        size_t j = (size_t)(xbf::math::random() * (double)i);
-        if (j >= i) j = i - 1;
-        std::swap(players[i - 1], players[j]);
-    }
-}
 
 // A playing team kept in the variable store; nullopt for anything else / unset.
 inline std::optional<TeamEnum> variableTeam(std::string const& key) {

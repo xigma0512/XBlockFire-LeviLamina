@@ -9,7 +9,7 @@
 #include "xbf/game/core/c4/states/Planted.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
-#include "xbf/game/core/stats/MatchStats.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"

@@ -8,7 +8,7 @@
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/player/BotManager.h"
+#include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/ui/form/common/CardText.h"

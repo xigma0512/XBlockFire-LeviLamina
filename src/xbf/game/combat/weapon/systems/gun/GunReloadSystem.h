@@ -12,9 +12,6 @@ void shutdown();
 
 // Ends the reload that is running; false when there is none.
 bool cancel(Player& player);
-
-// Reloading does not use up spare ammo: deathmatch, and outside a match (debug weapons).
-bool hasInfiniteSpareAmmo();
 } // namespace GunReloadSystem
 
 } // namespace xbf::game

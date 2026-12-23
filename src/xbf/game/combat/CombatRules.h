@@ -1,0 +1,27 @@
+#pragma once
+
+#include <optional>
+#include <string>
+
+class Player;
+
+namespace xbf::game {
+
+// What the weapons have to know about the match. combat does not depend on core: core/MatchCombatRules.cpp fills this in,
+// Combat::init() takes it.
+struct CombatRules {
+    // No match running: everybody may shoot the guns they were given to test.
+    bool (*inLobby)();
+    // Reloading does not use up spare ammo.
+    bool (*infiniteSpareAmmo)();
+    // The damage that is left after the player's armor.
+    int (*applyArmor)(Player& player, int damage);
+    // The hotbar slot a gun belongs in; nullopt when it has none.
+    std::optional<int> (*homeSlot)(std::string const& gunId);
+    bool (*isThrowable)(std::string const& itemTypeId);
+};
+
+CombatRules const& combatRules();
+void               setCombatRules(CombatRules const& rules);
+
+} // namespace xbf::game

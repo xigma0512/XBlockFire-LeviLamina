@@ -1,11 +1,12 @@
+#include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
+#include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
-#include "xbf/game/core/shop/ShopCatalog.h"
 
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/ItemStack.h"
@@ -36,9 +37,7 @@ std::optional<int> homeSlot(ItemStack const& item) {
     if (isEmpty(item)) return std::nullopt;
     auto actor = ActorManager::getActor(item);
     if (!actor) return std::nullopt;
-    auto const* product = ShopCatalogLookup::getProduct(actor->config.id);
-    if (!product) return std::nullopt;
-    return product->slot;
+    return combatRules().homeSlot(actor->config.id);
 }
 
 void init() {

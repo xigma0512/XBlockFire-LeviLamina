@@ -7,6 +7,7 @@
 #include "xbf/api/Output.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
@@ -14,9 +15,6 @@
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
-#include "xbf/game/core/GameModeEnum.h"
-#include "xbf/game/core/GameRoom.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/Format.h"
 #include "xbf/game/util/Lifetime.h"
@@ -35,14 +33,14 @@ void setReloadState(Player& player, char const* state) { prop::setNative(player,
 bool canReload(Player& player, GunActor const& actor) {
     if (!GunRaiseSystem::isRaised(player)) return false;
     if (gunRuntimeState().isReloading(idOf(player))) return false;
-    return actor.ammo < actor.config.magazine.ammo && (hasInfiniteSpareAmmo() || actor.storageAmmo > 0);
+    return actor.ammo < actor.config.magazine.ammo && (combatRules().infiniteSpareAmmo() || actor.storageAmmo > 0);
 }
 
 void finishReload(PlayerId id, GunActor& actor) {
     if (!gunRuntimeState().completeReload(id)) return;
 
     int needed = actor.config.magazine.ammo - actor.ammo;
-    if (!hasInfiniteSpareAmmo()) {
+    if (!combatRules().infiniteSpareAmmo()) {
         needed = std::min(needed, actor.storageAmmo);
         actor.storageAmmo -= needed;
     }
@@ -142,10 +140,6 @@ bool cancel(Player& player) {
     stopSound(player, session->reloadSound);
     setReloadState(player, GunReloadState::Fail);
     return true;
-}
-
-bool hasInfiniteSpareAmmo() {
-    return gameroom().gameMode() == GameModeEnum::Deathmatch || PhaseManager::inLobby();
 }
 
 } // namespace xbf::game::GunReloadSystem

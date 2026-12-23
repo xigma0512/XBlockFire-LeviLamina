@@ -2,10 +2,10 @@
 
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
-#include "xbf/game/combat/weapon/systems/gun/GunReloadSystem.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/FormatCode.h"
@@ -27,7 +27,7 @@ void update() {
         auto gun = ActorManager::getActor(*item);
         if (!gun) continue;
 
-        std::string spare = GunReloadSystem::hasInfiniteSpareAmmo() ? "∞" : std::to_string(gun->storageAmmo);
+        std::string spare = combatRules().infiniteSpareAmmo() ? "∞" : std::to_string(gun->storageAmmo);
         std::string text  = std::to_string(gun->ammo) + "/" + spare;
         if (auto invincibility = InvincibilitySystem::getInvincibilityText(*player)) text = *invincibility + "\n" + text;
 
