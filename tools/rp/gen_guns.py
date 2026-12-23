@@ -6,20 +6,21 @@ Then run gen_gun_anim.py, which adds the draw / fire / reload animations (the gu
   - Sources: tools/rp/source/ (see the README there for authors and licences) and the parts modelled below: the whole
     light machine gun and the suppressor of the USP-S.
   - Source space: x = towards the muzzle, y = up, z = right. ANCHOR is the top of the trigger; it is put where the
-    trigger of the reference gun is in first person, so a new gun reuses the hold animations of that gun. The Deagle is
-    its own reference: its old model is gone, its hold animations and bone stay.
+    trigger of the reference gun is in first person, so a new gun reuses the hold animations of that gun. The Deagle and
+    the P90 are their own references: their old models are gone, their hold animations and bones stay.
   - The texture is painted here: every material has a 64 x 32 tile onto which the gun is projected from the side.
 """
 import json
 import math
 import random
+import struct
 import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-SOURCE = Path(__file__).parent / "source" / "quaternius"
+SOURCE = Path(__file__).parent / "source"
 RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
 TEX, TILE_W, TILE_H = 128, 64, 32
 
@@ -32,14 +33,14 @@ RIGHT = -np.cross(FORWARD, UP)  # geometry files are mirrored
 CAMERA = np.stack([FORWARD, UP, RIGHT])
 
 # reference gun: position of the top of its trigger along FORWARD / UP / RIGHT in the fpp_hold pose
-REFERENCE = {"ak47": (-28.6, -8.4, -15.4), "deagle": (-26.8, -8.9, -14.4)}
+REFERENCE = {"ak47": (-28.6, -8.4, -15.4), "deagle": (-26.8, -8.9, -14.4), "p90": (-22.1, -10.7, -12.65)}
 
 METAL = {"Metal", "DarkMetal", "LightMetal"}
 COLOURS = {  # base colours; a gun may override them
     "Black": (46, 47, 50), "Grey": (60, 62, 66), "Metal": (84, 86, 90), "DarkMetal": (66, 67, 70),
     "LightMetal": (150, 153, 158), "Wood": (122, 78, 50), "DarkWood": (96, 60, 40), "Glass": (44, 74, 104),
     "Main": (58, 61, 66), "MainDark": (42, 44, 49), "MainLight": (76, 80, 86), "Olive": (86, 92, 60),
-    "Brass": (196, 152, 62),
+    "Brass": (196, 152, 62), "Magazine": (106, 74, 56),
 }
 
 
@@ -92,7 +93,7 @@ class Mesh:
 
 def load(name):
     mesh, material = Mesh(), None
-    for line in (SOURCE / f"{name}.obj").read_text(encoding="utf-8").splitlines():
+    for line in (SOURCE / "quaternius" / f"{name}.obj").read_text(encoding="utf-8").splitlines():
         a = line.split()
         if not a:
             continue
@@ -103,6 +104,73 @@ def load(name):
         elif a[0] == "f":
             mesh.f.append(([int(c.split("/")[0]) - 1 for c in a[1:]], material))
     return mesh
+
+
+def load_gltf(folder, materials):
+    """scene.gltf + scene.bin; `materials` maps the names of the file to the ones of COLOURS."""
+    doc = json.loads((SOURCE / folder / "scene.gltf").read_text(encoding="utf-8"))
+    data = (SOURCE / folder / "scene.bin").read_bytes()
+    formats = {5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
+
+    def values(accessor):
+        a = doc["accessors"][accessor]
+        view = doc["bufferViews"][a["bufferView"]]
+        width = {"SCALAR": 1, "VEC3": 3}[a["type"]]
+        letter, size = formats[a["componentType"]]
+        start, stride = view.get("byteOffset", 0) + a.get("byteOffset", 0), view.get("byteStride", width * size)
+        return [struct.unpack_from(f"<{width}{letter}", data, start + i * stride) for i in range(a["count"])]
+
+    mesh = Mesh()
+    def visit(node, parent):
+        node = doc["nodes"][node]
+        matrix = parent @ np.array(node.get("matrix", np.eye(4).ravel())).reshape(4, 4).T  # stored by columns
+        for part in doc["meshes"][node["mesh"]]["primitives"] if "mesh" in node else ():
+            points = np.array(values(part["attributes"]["POSITION"])) @ matrix[:3, :3].T + matrix[:3, 3]
+            corners = [i for i, in values(part["indices"])]
+            material = materials[doc["materials"][part["material"]]["name"]]
+            join_triangles(mesh, points, [corners[i:i + 3] for i in range(0, len(corners), 3)], material)
+        for child in node.get("children", ()):
+            visit(child, matrix)
+    for root in doc["scenes"][doc.get("scene", 0)]["nodes"]:
+        visit(root, np.eye(4))
+    return mesh
+
+
+def join_triangles(mesh, points, triangles, material):
+    """Adds the triangles; two that form a flat convex quad become one face (half the polygons, the same shape)."""
+    size = np.ptp(points, axis=0).max()
+    ids = {}
+    weld = [ids.setdefault(tuple(np.round(p / size, 5)), len(ids)) for p in points]  # split at hard edges in the file
+    where = {w: p for w, p in zip(weld, points)}
+    faces = [t for t in ([weld[i] for i in t] for t in triangles) if len(set(t)) == 3]
+    def normal(t):
+        n = np.cross(where[t[1]] - where[t[0]], where[t[2]] - where[t[0]])
+        return n / (np.linalg.norm(n) or 1)
+    normals = [normal(t) for t in faces]
+    edges = {}
+    for i, t in enumerate(faces):
+        for k in range(3):
+            edges[t[k], t[(k + 1) % 3]] = i
+    def quad(i, k):  # joined across edge k of triangle i
+        a, b, c = faces[i][k], faces[i][(k + 1) % 3], faces[i][(k + 2) % 3]
+        j = edges.get((b, a))
+        if j is None or j == i or normals[i].dot(normals[j]) < 0.99995:
+            return None
+        d = next(v for v in faces[j] if v not in (a, b))
+        ring = [where[v] for v in (a, d, b, c)]
+        turns = [np.cross(ring[m] - ring[m - 1], ring[(m + 1) % 4] - ring[m]).dot(normals[i]) for m in range(4)]
+        return (j, ring, np.linalg.norm(where[a] - where[b])) if min(turns) > 1e-6 * size * size else None
+    options = {i: {q[0]: q for q in (quad(i, k) for k in range(3)) if q} for i in range(len(faces))}
+    left = set(options)
+    while left:  # the triangle with the fewest partners first
+        i = min(left, key=lambda i: (len(options[i].keys() & left) or 9, i))
+        left.discard(i)
+        partners = sorted(options[i].keys() & left, key=lambda j: (len(options[j].keys() & left), options[i][j][2], j))
+        if partners:
+            left.discard(partners[0])
+            mesh.face(options[i][partners[0]][1], material)
+        else:
+            mesh.face([where[v] for v in faces[i]], material)
 
 
 def suppressed_pistol():
@@ -169,6 +237,9 @@ GUNS = {
     "sawed_off": (load("Shotgun_SawedOff"), (0.47, 0.05), "ak47", 3.3, {}),
     "deagle": (load("Revolver_1"), (0.42, 0.08), "deagle", 3.9, {"Metal": (128, 131, 137), "LightMetal": (176, 179, 184)}),
     "usp_s": (suppressed_pistol(), (0.43, 0.27), "deagle", 3.9, {"LightMetal": (104, 106, 110)}),
+    "p90": (load_gltf("puresaltt", {"Plastic_.0250": "Main", "Plastic_.0125": "Black", "Metal_.0375": "DarkMetal",
+                                    "Metal_.0500": "Metal", "Metal_.1000": "LightMetal", "Clear_Orange_.0875": "Magazine"}),
+            (-0.14, -0.0175), "p90", 27.6, {"Main": (54, 56, 59), "Black": (40, 41, 43)}),
 }
 
 
