@@ -6,7 +6,9 @@ Minecraft Bedrock 的 CS 類 FPS：LeviLamina C++20 插件（`src/`）加行為�
 ## 指令
 
 ```bash
-export PATH="<LLVM 22>/bin:$PATH"; xmake -y   # 看到 build ok 才算成功，輸出在 bin/xblockfire/
+export PATH="<LLVM 22>/bin:$PATH"
+xmake f -y -p windows -a x64 -m release       # 新的 clone 要先執行一次，否則 Git Bash 會被當成 mingw
+xmake -y                                      # 看到 build ok 才算成功，輸出在 bin/xblockfire/
 python tools/rp/gen_rp.py                     # 重新產生 HUD、player.entity.json 等
 scripts/deploy.sh <伺服器目錄>                # 省略目錄會部署到預設的正式伺服器；要先關閉伺服器
 ```

@@ -16,25 +16,35 @@
 
 ```bash
 export PATH="<LLVM 22 安裝目錄>/bin:$PATH"
+xmake f -y -p windows -a x64 -m release   # 新的 clone 要先執行一次
 xmake -y
 ```
 
-xmake 選項 `target_type` 使用預設的 `server` 即可。看到 `build ok` 即完成，輸出在 `bin/xblockfire/`（`xblockfire.dll`、除錯用的 `xblockfire.pdb` 與 `manifest.json`）。
+第一行 `xmake f` 不能省略：xmake 在 Git Bash 中會把平台判斷成 `mingw`，直接執行 `xmake -y` 會失敗。設定會記在 `.xmake/`，之後只要執行 `xmake -y`。
+
+選項 `target_type` 使用預設的 `server` 即可。看到 `build ok` 即完成，輸出在 `bin/xblockfire/`（`xblockfire.dll`、除錯用的 `xblockfire.pdb` 與 `manifest.json`）。
 
 ## 部署
 
+先建置並關閉伺服器，再執行：
+
 ```bash
+# 第一次：伺服器還沒有世界
 WORLD_SRC=<Release 的 zip 解壓後的 worlds/xblockfire> scripts/deploy.sh <伺服器目錄>
+# 之後：只更新插件與包，不動地圖
+scripts/deploy.sh <伺服器目錄>
+# 換成新版的地圖
+WORLD_SRC=<新版的 worlds/xblockfire> scripts/deploy.sh --update-world <伺服器目錄>
 ```
 
-省略 `<伺服器目錄>` 時使用腳本內的預設路徑。腳本會做以下事情：
+省略 `<伺服器目錄>` 時使用腳本內的預設路徑。地圖不在儲存庫中，請從 [Releases](https://github.com/xigma0512/XBlockFire-LeviLamina/releases) 的 zip 取得。腳本會更新：
 
-1. 世界不存在時，把 `WORLD_SRC` 複製到 `worlds/xblockfire`（已存在就不動，只有第一次需要 `WORLD_SRC`）。地圖不在儲存庫中，請從 [Releases](https://github.com/xigma0512/XBlockFire-LeviLamina/releases) 的 zip 取得。
-2. 把 `bin/xblockfire/` 複製到 `mods/xblockfire`（舊版 LeviLamina 為 `plugins/xblockfire`）。
-3. 把 `packs/behavior_pack`、`packs/resource_pack` 安裝到世界內，並覆寫 `world_behavior_packs.json`／`world_resource_packs.json`（世界原本啟用的其他包會被取代）。版本號從各包的 `manifest.json` 讀取。
-4. 修改 `server.properties`：`level-name=xblockfire`、`texturepack-required=true`、`view-distance=12`、`content-log-console-output-enabled=true`。
+- **世界**：不存在時由 `WORLD_SRC` 複製。已存在時預設不動；加上 `--update-world` 才會換掉，舊世界改名為 `worlds/xblockfire.backup-<時間>` 保留。
+- **插件**：把 `bin/xblockfire/` 的檔案複製到 `mods/xblockfire`（舊版 LeviLamina 為 `plugins/xblockfire`），`config/` 不受影響。
+- **行為包與資源包**：安裝到世界內，並覆寫 `world_behavior_packs.json`／`world_resource_packs.json`（世界原本啟用的其他包會被取代）。版本號從各包的 `manifest.json` 讀取。
+- **`server.properties`**：設定 `level-name=xblockfire`、`texturepack-required=true`、`transport=nethernet`、`view-distance=12`、`content-log-console-output-enabled=true`，沒有的欄位會加上。
 
-> 伺服器執行中時 DLL 被鎖住，複製會失敗（`Device or resource busy`），腳本在第 2 步停止，不會改到其他東西。請先關閉伺服器。
+腳本先檢查建置產物、兩個 `manifest.json`、世界與伺服器是否已關閉，任何一項不符就停止，不改任何東西。接著把新檔案以 `*.deploy-new` 複製到目標旁邊，全部完成才替換；中途失敗或按 Ctrl+C 會還原成原本的樣子。
 
 ### 更新行為包或資源包時
 
