@@ -39,9 +39,10 @@ std::string identityOf(Player const& player) {
 
 bool applyPending(Member& member) {
     if (!member.pending) return false;
+    bool moved  = member.team != *member.pending;
     member.team = *member.pending;
     member.pending.reset();
-    return true;
+    return moved;
 }
 
 void switchSide(Member& member) {
@@ -71,7 +72,8 @@ void add(Player const& player) {
     auto  identity  = identityOf(player);
     auto  left      = absent.extract(identity);
     auto& member    = members[idOf(player)];
-    member          = left.empty() ? Member{} : std::move(left.mapped());
+    if (!left.empty()) member = std::move(left.mapped());
+    else if (!teamsDrawn || !member.played) member = Member{}; // else drawn into a team while still loading
     member.identity = std::move(identity);
 }
 
@@ -123,7 +125,7 @@ TeamEnum getPlayerTeam(Player const& player) { return members[idOf(player)].team
 
 bool hasPlayed(Player const& player) { return members[idOf(player)].played; }
 
-void setPendingTeam(Player const& player, std::optional<TeamEnum> team) { members[idOf(player)].pending = team; }
+void setPendingTeam(Player const& player, TeamEnum team) { members[idOf(player)].pending = team; }
 
 bool applyPendingTeam(Player const& player) { return applyPending(members[idOf(player)]); }
 

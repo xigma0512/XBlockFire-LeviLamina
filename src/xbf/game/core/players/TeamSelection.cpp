@@ -31,14 +31,15 @@ std::string changeKey(TeamChange change) {
 
 // Changing sides during a match would show a player both teams' positions: the choice then counts from the next match.
 // Players who have not been in a team yet (watched from the start, joined late) can still get into one, and admins can
-// move everybody: whoever is fighting changes sides with the next life, and stops at once to watch.
+// move everybody: whoever is fighting changes sides with the next life, and stops at once to watch. The team is the one of
+// the next life: when the sides are switched before it, the player does not switch along.
 TeamChange apply(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
     if (team) MemberManager::chooseTeam(player, *team);
     else MemberManager::clearChosenTeam(player);
 
     bool inLobby = PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); // not once the teams are drawn
     bool over    = PhaseManager::getPhase().phaseId().ends_with(".gameover");
-    bool canJoin = team && !over && (byAdmin || !MemberManager::hasPlayed(player));
+    bool canJoin = team && (byAdmin ? !over || *team == TeamEnum::Spectator : !over && !MemberManager::hasPlayed(player));
     if (!inLobby && !canJoin) {
         sendMessage(player, cat(FC::Yellow, L::translate("command.team_next_match")));
         return TeamChange::NextMatch;
@@ -50,12 +51,13 @@ TeamChange apply(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
         } else {
             bool stays  = *team == MemberManager::getPlayerTeam(player);
             auto change = stays ? TeamChange::Stays : TeamChange::NextLife;
-            MemberManager::setPendingTeam(player, stays ? std::nullopt : team);
+            MemberManager::setPendingTeam(player, *team);
             sendMessage(player, cat(FC::Yellow, L::translate("command.moved." + changeKey(change), teamName(*team))));
             return change;
         }
     }
     MemberManager::setPlayerTeam(player, team.value_or(TeamEnum::Spectator));
+    if (!inLobby) MemberManager::setPendingTeam(player, *team);
     if (team) Chat::announce(cat(FC::Yellow, L::translate("command.join_team", nameOf(player), teamName(*team))));
     return TeamChange::Now;
 }

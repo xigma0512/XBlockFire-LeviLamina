@@ -19,6 +19,7 @@ struct PlayerOptions {
 namespace MemberManager {
 
 // Who is in the room and in which team. Only that: core/players/PlayerEntry adds and removes them and does the rest.
+// Also who is in it already: keeps the team of the running match.
 void add(Player const& player);
 void remove(PlayerId id);
 void clear();
@@ -41,10 +42,10 @@ TeamEnum getPlayerTeam(Player const& player);
 // Has been in one of the two teams of this match, so knows where that team is: may no longer choose a side for it.
 bool hasPlayed(Player const& player);
 
-// A fighting player goes on for now and changes to `team` with the next life (nullopt: stays after all).
-void setPendingTeam(Player const& player, std::optional<TeamEnum> team);
+// `team` is the one of the next life, also when the sides are switched until then. A fighting player goes on for now.
+void setPendingTeam(Player const& player, TeamEnum team);
 std::optional<TeamEnum> pendingTeam(Player const& player);
-// The next life begins: carries out the pending move, if any. True = the team was set.
+// The next life begins: carries out the pending move, if any. True = it is another team.
 bool applyPendingTeam(Player const& player);
 // The same for everybody, also those who are away. Returns the online players who were moved.
 std::vector<Player*> applyPendingTeams();
