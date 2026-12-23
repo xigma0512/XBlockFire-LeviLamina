@@ -19,7 +19,7 @@ struct Scores {
 void reset(std::vector<Player*> const& players);
 
 Scores getScores();
-void   addTeamScore(TeamEnum team);
+void   addTeamScore(TeamEnum team); // nothing once the winner is set
 void   setWinner(TeamEnum team); // Attacker | Defender
 TeamEnum getWinner();
 

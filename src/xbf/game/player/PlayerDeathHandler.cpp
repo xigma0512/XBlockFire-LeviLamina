@@ -14,7 +14,6 @@
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
-#include "xbf/game/util/Variable.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -109,8 +108,6 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     lastDamageByPlayer.erase(ev.deadPlayer);
 
     prop::setAlive(*deadPlayer, false);
-    auto deadName = nameOf(*deadPlayer);
-    setVariable(deadName + ".deaths", variableNumber(deadName + ".deaths", 0) + 1);
 
     // Grenade fire / explosions hit everyone (bullets skip the shooter and teammates), so the credited thrower can
     // be the dead player or a teammate: listed in the feed like any other, but without the kill and death sounds,
@@ -122,11 +119,7 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     MatchStats::onDeath(*deadPlayer, enemyKill ? attacker : nullptr, ev.headshot);
     if (friendly || enemyKill) pushKillFeed(*deadPlayer, *attacker, ev);
     else if (ev.weapon == "c4") pushC4Death(*deadPlayer);
-    if (enemyKill) {
-        playKillSounds(*deadPlayer, *attacker, ev.headshot);
-        auto attackerName = nameOf(*attacker);
-        setVariable(attackerName + ".kills", variableNumber(attackerName + ".kills", 0) + 1);
-    }
+    if (enemyKill) playKillSounds(*deadPlayer, *attacker, ev.headshot);
 
     // In the lobby, or on the way there after a match, nothing would bring a spectator without a menu back.
     if (PhaseManager::matchRunning()) gameroom().activeMode().onPlayerDeath(*deadPlayer, attacker);

@@ -12,6 +12,7 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
+#include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
@@ -224,7 +225,9 @@ void DeathmatchActionPhase::transitions() {
 }
 
 void DeathmatchActionPhase::finish(TeamEnum winner) {
+    // Everybody can go on shooting, but the result stands from now on.
     DeathmatchState::setWinner(winner);
+    MatchStats::freeze();
     PhaseManager::updatePhase(std::make_unique<DeathmatchGameOverPhase>());
 }
 

@@ -16,16 +16,23 @@ constexpr double kAssistShare = 0.4; // of the victim's full health
 
 std::map<std::string, Record>                        gRecords;
 std::map<std::string, std::map<std::string, double>> gDamageTaken; // victim -> enemy -> damage in this life
+bool                                                 gFrozen = false;
+
+void increment(std::string const& variable) { setVariable(variable, variableNumber(variable, 0) + 1); }
 } // namespace
 
 void reset() {
     gRecords.clear();
     gDamageTaken.clear();
+    gFrozen = false;
 }
+
+void freeze() { gFrozen = true; }
 
 void startRound() { gDamageTaken.clear(); }
 
 void addDamage(Player& attacker, Player& victim, double damage) {
+    if (gFrozen) return;
     if (MemberManager::getPlayerTeam(attacker) == MemberManager::getPlayerTeam(victim)) return;
     double taken = std::min(damage, (double)currentHealth(victim));
     if (taken <= 0) return;
@@ -34,10 +41,13 @@ void addDamage(Player& attacker, Player& victim, double damage) {
 }
 
 void onDeath(Player& dead, Player* killer, bool headshot) {
+    if (gFrozen) return;
     auto taken = gDamageTaken.extract(nameOf(dead));
+    increment(nameOf(dead) + ".deaths");
     if (!killer) return;
 
     std::string killerName = nameOf(*killer);
+    increment(killerName + ".kills");
     if (headshot) gRecords[killerName].headshots++;
     if (taken.empty()) return;
     for (auto const& [name, damage] : taken.mapped()) {
