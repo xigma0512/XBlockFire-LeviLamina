@@ -391,22 +391,26 @@ def bounce(kind, pitch, times=(0, 0.17, 0.28, 0.35), length=0.6, body="impact_me
     return finish(x, -15, 0.3)
 
 
-def pin(clink):
-    """The pin is pulled: played when the throw is held."""
-    x = np.zeros(int(0.24 * RATE))
-    add(x, 0, unit(take("sse/g-hammer", 20.395, 0.10, 1.1)), 0.6)
-    add(x, 0.03, unit(take("sse/chain", clink, 0.20, 1.1)), 0.22)
-    return finish(band(x, 150, 1900), -17, 0.3)  # recorded close up, it is mostly a sharp hiss
+def pin(speed):
+    """The pin is pulled: played when the throw is held. Two dull clicks; a chain or ring would sound like a bell."""
+    x = np.zeros(int(0.17 * RATE))
+    for at, faster, level in ((0, 1.0, 0.6), (0.05, 0.85, 1.0)):
+        click = unit(take("sse/g-hammer", 20.395, 0.09, 0.75 * speed * faster))
+        add(x, at, click * np.exp(-np.arange(len(click)) / RATE / 0.018), level)
+    x = unit(band(x, 250, 1000))  # recorded close up, it is mostly a sharp hiss
+    add(x, 0.05, thump(0.1, 260, 0.015), 0.2)
+    return finish(x, -18, 0.3)
 
 
 def throw(pitch):
-    """The arm swings: played when the grenade leaves the hand."""
-    x = np.zeros(int(0.24 * RATE))
-    t = np.arange(int(0.22 * RATE)) / 0.22 / RATE
-    swish = NOISE.standard_normal(len(t))
-    swish = band(swish, 400 * pitch, 1300 * pitch) * (1 - t) + band(swish, 700 * pitch, 2400 * pitch) * t
-    add(x, 0, unit(swish * np.sin(np.pi * t ** 0.7) ** 2))
-    return finish(x, -17, 0.15)
+    """The arm swings: played when the grenade leaves the hand. One soft gust that rises and falls, not broad noise."""
+    n = int(0.22 * RATE)
+    t = np.arange(n) / n
+    gust = band(NOISE.standard_normal(n), 0, 260) + 1j * band(NOISE.standard_normal(n), 0, 260)
+    gust /= np.abs(gust) ** 0.5  # evens out its crackle
+    hz = pitch * (330 + 330 * np.sin(np.pi * t ** 0.8))
+    x = np.real(gust * np.exp(2j * np.pi * np.cumsum(hz) / RATE)) * np.sin(np.pi * t ** 0.7) ** 2
+    return finish(unit(band(x, 100, 1100)), -20, 0.15)
 
 
 def tone(length, *partials):
@@ -539,10 +543,10 @@ SOUNDS = {
     "grenade/throwing_flash": lambda: throw(1.1),
     "grenade/throwing_smoke": lambda: throw(1.0),
     "grenade/throwing_inc": lambda: throw(0.95),
-    "grenade/pin_1": lambda: pin(5.145),
-    "grenade/pin_2": lambda: pin(14.025),
-    "grenade/pin_3": lambda: pin(18.425),
-    "grenade/pin_4": lambda: pin(24.0),
+    "grenade/pin_1": lambda: pin(0.94),
+    "grenade/pin_2": lambda: pin(0.98),
+    "grenade/pin_3": lambda: pin(1.02),
+    "grenade/pin_4": lambda: pin(1.06),
     "c4/c4_beep": beep,
     "c4/planting": planting,
     "c4/defusing": defusing,
