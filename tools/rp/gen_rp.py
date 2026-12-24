@@ -687,7 +687,7 @@ GUNS = {  # id: (mode, fire rate in 50 ms)   mode: auto | semi | release
     "glock17": ("server", 3), "deagle": ("server", 10), "ak47": ("auto", 3), "m4a4": ("auto", 2.4),
     "awp": ("release", 20), "p90": ("auto", 1.6), "sg200": ("semi", 16),
     "ump45": ("auto", 2.8), "skorpion": ("auto", 2.6), "m249": ("auto", 2.2),
-    "usp_s": ("server", 3.2), "mdr": ("server", 7), "sawed_off": ("server", 8), "ssg08": ("release", 18),
+    "usp_s": ("server", 3.2), "mdr": ("server", 7), "sawed_off": ("server", 6), "ssg08": ("release", 18),
 }
 
 

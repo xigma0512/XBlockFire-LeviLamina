@@ -187,10 +187,12 @@ void cameraFade(Player& player, float fadeIn, float hold, float fadeOut, float r
 }
 
 void cameraFov(Player& player, float degrees, float easeTime) {
-    runCommand(std::format("camera {} fov_set {} {} linear", target(player), degrees, easeTime));
+    runCommand(std::format("camera {} fov_set {} {} out_quad", target(player), degrees, easeTime));
 }
 
-void clearCameraFov(Player& player) { runCommand(std::format("camera {} fov_clear", target(player))); }
+void clearCameraFov(Player& player, float easeTime) {
+    runCommand(std::format("camera {} fov_clear {} out_quad", target(player), easeTime));
+}
 
 void setCameraPreset(Player& player, std::string const& preset) {
     runCommand(std::format("camera {} set {}", target(player), preset));
