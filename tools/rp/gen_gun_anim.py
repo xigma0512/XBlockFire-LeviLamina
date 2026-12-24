@@ -11,7 +11,7 @@ How it works
   - The controller (controller.animation.xbf.gun_fpp) lives on the attachable and reads the owner's synced properties:
     player:state.reload, player:shot_seq (+1 per shot, GunAnimations.cpp) and player:predict_gun (first shot of a
     press, played without waiting for the server; the server's shot_seq for that shot is swallowed when it arrives).
-  - The muzzle flash (muzzle_flash.py) is one more bone of the gun, shown in first and third person.
+  - The muzzle flash (muzzle_flash.py) adds bones to the gun, shown in first and third person.
   - Grenades work the same way (controller.animation.xbf.grenade_fpp), driven by the use of the item: held = the pin is out,
     released = thrown. The third-person arms are in gen_rp.py.
 The script is idempotent. Run it again after gen_item_models.py. Run gen_dropped_gun.py afterwards.
