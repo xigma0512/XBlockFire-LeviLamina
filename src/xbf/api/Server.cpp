@@ -20,6 +20,8 @@
 #include "mc/world/level/block/Block.h"
 #include "mc/world/level/dimension/Dimension.h"
 
+#include <format>
+
 namespace xbf {
 
 ll::io::Logger& logger() { return self().getLogger(); }
@@ -39,7 +41,17 @@ std::optional<int> pingOf(Player const& player) {
     if (player.isSimulatedPlayer()) return std::nullopt;
     auto status = player.getNetworkStatus();
     if (!status) return std::nullopt;
-    return (int)status->mAveragePing->count();
+    // Over NetherNet the average can stay 0; the current one is measured in both transports.
+    auto average = status->mAveragePing->count();
+    return (int)(average > 0 ? average : status->mCurrentPing->count());
+}
+
+std::string connectionInfo(Player const& player) {
+    auto status = player.getNetworkStatus();
+    if (!status) return "no connection";
+    return std::format(
+        "ping {} ms, average {} ms{}", status->mCurrentPing->count(), status->mAveragePing->count(), status->mUsingRelays ? ", relayed" : ""
+    );
 }
 
 Player* findPlayer(PlayerId id) {
