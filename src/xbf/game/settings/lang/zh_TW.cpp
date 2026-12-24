@@ -123,7 +123,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"menu.next", "下一頁"},
         {"menu.no_permission", "你沒有權限執行這個操作"},
         // the players' page; %1 = map, with its author
-        {"menu.info", "§f%1\n§7%2\n\n§6進攻方 %3 人\n§b防守方 %4 人\n§7觀戰 %5 人\n§f未選擇 %6 人\n§7開始時會平均分配到兩隊"},
+        {"menu.info", "§f%1\n§7%2\n\n§f未選擇 %3 人\n§7開始時會平均分配到兩隊"},
         // the admins' page
         {"menu.teams", "§6進攻方 %1  §b防守方 %2  §7觀戰 %3  §f未選擇 %4"},
         {"menu.force_start", "強制開始"},

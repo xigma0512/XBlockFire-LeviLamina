@@ -350,9 +350,8 @@ void openForPlayer(Player& player) {
         map              = type.name;
         if (!type.author.empty()) map += cat("\n", FC::Gray, mapAuthor(type));
     }
-    auto info = L::translate(
-        "menu.info", map, modeName(gameroom().gameMode()), counts.attackers, counts.defenders, counts.spectators, counts.undecided
-    );
+    // six lines at most: the panel has no room for more (gen_shop_form.py team_panel). The cards show the other counts.
+    auto info = L::translate("menu.info", map, modeName(gameroom().gameMode()), counts.undecided);
     show(player, TITLE_MARKER_TEAM + L::translate("menu.title"), info, ownTeamCards(player, counts));
 }
 
