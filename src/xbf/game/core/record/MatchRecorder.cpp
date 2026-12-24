@@ -150,8 +150,12 @@ void onRoundStarted() {
 
     auto round       = line("round");
     round["players"] = Json::array();
-    for (auto* player : MemberManager::getPlayers())
-        if (MemberManager::getPlayerTeam(*player) != TeamEnum::Spectator) round["players"].push_back(describe(*player));
+    // Who got a team after the players were placed watches this round, but comes into a deathmatch soon.
+    bool deathmatch = gameroom().gameMode() == GameModeEnum::Deathmatch;
+    for (auto* player : MemberManager::getPlayers()) {
+        bool plays = deathmatch ? MemberManager::getPlayerTeam(*player) != TeamEnum::Spectator : MemberManager::isFighting(*player);
+        if (plays) round["players"].push_back(describe(*player));
+    }
     write(round);
 }
 

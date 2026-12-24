@@ -146,6 +146,20 @@ TEST("record: a round of bomb plant with kills") {
     CHECK_EQ(fake::logged("E "), 0);
 }
 
+TEST("record: who gets a team while the others are buying is not in the round yet") {
+    Game game;
+    game.attacker("Ann");
+    game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.buying", 20));
+    BotManager::add(TeamEnum::Defender);
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK_EQ(only("round")["players"].size(), 2u);
+    CHECK(runUntil("bombplant.roundend", 125 * SECOND));
+    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK_EQ(lines("round").back()["players"].size(), 3u);
+}
+
 TEST("record: planting, and the explosion") {
     Game  game;
     auto& ann = game.attacker("Ann");

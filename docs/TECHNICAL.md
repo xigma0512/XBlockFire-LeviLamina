@@ -296,7 +296,7 @@ Bedrock 不會把 R 鍵等任意按鍵傳給伺服器，所以改用丟棄鍵 Q�
 | `type` | 時機 | 欄位 |
 |---|---|---|
 | `match` | 第一行 | `format`（欄位意義改變時提高）、`version`、`time`、`mode`、`map` |
-| `round` | 戰鬥開始；死鬥整場一次 | `players`：`id`、`team`、`bot` |
+| `round` | 戰鬥開始；死鬥整場一次 | `players`：上場的人，各有 `id`、`team`、`bot` |
 | `kill` | 每次死亡 | `weapon`、`headshot`、`distance`（格；沒有攻擊者時是 `null`）、`killer`（可能是 `null`、隊友或自己）、`victim`（多一個 `item`：手上的物品） |
 | `plant`、`defuse` | 安裝、拆除完成 | `player` |
 | `round_end` | 分出勝負；死鬥沒有 | `winner`、`reason`：`eliminated`、`time`、`exploded`、`defused`、`left` |

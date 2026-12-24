@@ -305,6 +305,9 @@ def smoke_test(directory, deploy):
         if subprocess.run(script).returncode != 0:
             raise NotStarted("部署失敗")
 
+    # 測試用預設的設定，不用來源伺服器的；插件會重新產生
+    (directory / "mods/xblockfire/config/match.json").unlink(missing_ok=True)
+
     log = directory / "smoke_test.log"
     records = directory / "mods/xblockfire/data/matches"
     old = set(records.glob("*.jsonl"))
