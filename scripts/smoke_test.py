@@ -202,10 +202,11 @@ def check_version(server, what, pattern, expected):
     print(f"  {what} {version}")
 
 
-def start_match(server):
+def start_match(server, fight=True):
     server.command_when_ready("xblockfire:forcestart", "強制開始|重新開始比賽")
     server.expect(r"Map loaded by (\d+) of \1 players", 70, "載入地圖")
-    server.watch(COUNTDOWN + 1)  # 進入戰鬥階段
+    if fight:
+        server.watch(COUNTDOWN + 1)  # 進入戰鬥階段
 
 
 def play(server, mode, name):
@@ -223,7 +224,7 @@ def play(server, mode, name):
         server.command("testfor @a[name=Bot1,m=adventure]", "Found Bot1")
     # 只有爆破模式會留下死者的槍
     server.command(guns, "Found " if bomb_plant else "No targets matched selector")
-    start_match(server)
+    start_match(server, fight=False)
     server.command(guns, "No targets matched selector")
     server.command_when_ready("xblockfire:forcestop", "強制停止")
     print(f"  {name}")
@@ -237,13 +238,22 @@ def run(server):
 
     # 啟用後的第一個 tick 之前還沒有大廳
     server.command_when_ready("xblockfire:setting.gamemode bombplant", "設定遊戲模式為")
+    server.command("xblockfire:setting.gamemap 0", "設定.*地圖")  # 上次測試留下的可能是別張
     server.command("xblockfire:bot.add attacker 2", "已新增 2 個")
     server.command("xblockfire:bot.add defender 2", "已新增 2 個")
     play(server, "bombplant", "爆破模式")
     play(server, "deathmatch", "團隊死鬥")
 
-    # 在比賽中關閉，機器人還在
+    # 一隊全部離開，比賽就結束
     server.command_when_ready("xblockfire:setting.gamemode bombplant", "設定遊戲模式為")
+    start_match(server)
+    server.command("xblockfire:bot.remove Bot3", "已移除")
+    server.command("xblockfire:bot.remove Bot4", "已移除")
+    server.expect("Map rotation: 0 -> 2", 15, "比賽結束後換地圖")
+    print("  地圖輪替")
+
+    # 在比賽中關閉，機器人還在
+    server.command("xblockfire:bot.add defender 2", "已新增 2 個")
     start_match(server)
     server.command("stop", "Quit correctly", 30)
     try:

@@ -145,6 +145,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
 
         // Start of a match
         {"match.map", "§e本場地圖 §a%1"},
+        {"match.next_map", "§e下一張地圖 §a%1"},
         {"match.loading", "等待玩家載入地圖 %1/%2"},
         {"match.map.author", "  §7作者 §f%1"},
 

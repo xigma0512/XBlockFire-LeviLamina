@@ -6,6 +6,7 @@
 
 #include "mc/world/actor/player/Player.h"
 
+#include <any>
 #include <array>
 #include <functional>
 #include <map>
@@ -76,6 +77,7 @@ struct World {
     std::map<std::array<int, 3>, std::string>           blocks; // for blockTypeAt(); no shape
     Vec3                                                spawn{0, 86, 0};
     std::map<std::string, std::function<void(void*)>>   configs; // file name -> changes the config
+    std::map<std::string, std::any>                     data;    // file name -> what was saved
     std::vector<std::string>                            sidebar;
     std::vector<std::string>                            log; // "E ...", "W ...", "I ..."
 };
