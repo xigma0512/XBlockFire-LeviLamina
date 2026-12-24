@@ -31,6 +31,10 @@ PROPERTIES = {
 }
 NOT_COPIED = shutil.ignore_patterns("*.bak", "logs", "worlds", "scratchpad", "*.log", "allowlist.json", "permissions.json")
 
+# 秒。購買與倒數從所有人載入地圖後開始（BUYING_TIME、PRE_START_TIME），結束時記錄裡沒有訊息
+COUNTDOWN = 10
+DEATHMATCH_RESPAWN = 5
+
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 ERROR = re.compile(r"^\S+ (ERR|ERROR|FTL|FATAL) ")
 # 指令的回答也會寫成 ERR，由送出指令的地方判斷
@@ -128,6 +132,15 @@ class Server:
                     return None
                 self.changed.wait(left)
 
+    def watch(self, seconds):
+        """讓比賽進行一段時間；這段時間內出現錯誤或伺服器結束就不通過。"""
+        with self.changed:
+            self.changed.wait_for(lambda: self.closed or self.errors(), seconds)
+        if self.errors():
+            raise Failed("伺服器記錄出現錯誤")
+        if self.closed:
+            raise Failed("伺服器自行結束")
+
     def errors(self):
         return [line for line in self.lines if ERROR.search(line) and not ANSWER.search(line)]
 
@@ -192,6 +205,7 @@ def check_version(server, what, pattern, expected):
 def start_match(server):
     server.command_when_ready("xblockfire:forcestart", "強制開始|重新開始比賽")
     server.expect(r"Map loaded by (\d+) of \1 players", 70, "載入地圖")
+    server.watch(COUNTDOWN + 1)  # 進入戰鬥階段
 
 
 def play(server, mode, name):
@@ -203,6 +217,10 @@ def play(server, mode, name):
     start_match(server)
     server.command("kill Bot1", "Killed Bot1")
     server.expect("Bot Bot1 respawned", 5, "機器人重生")
+    server.command("testfor @a[name=Bot1,m=spectator]", "Found Bot1")
+    if not bomb_plant:
+        server.watch(DEATHMATCH_RESPAWN)
+        server.command("testfor @a[name=Bot1,m=adventure]", "Found Bot1")
     # 只有爆破模式會留下死者的槍
     server.command(guns, "Found " if bomb_plant else "No targets matched selector")
     start_match(server)
@@ -228,7 +246,10 @@ def run(server):
     server.command_when_ready("xblockfire:setting.gamemode bombplant", "設定遊戲模式為")
     start_match(server)
     server.command("stop", "Quit correctly", 30)
-    code = server.process.wait(30)
+    try:
+        code = server.process.wait(30)
+    except subprocess.TimeoutExpired:
+        raise Failed("顯示 Quit correctly 之後，30 秒內沒有結束") from None
     if code != 0:
         raise Failed(f"伺服器的結束碼是 {code}")
     print("  比賽中關閉伺服器")
