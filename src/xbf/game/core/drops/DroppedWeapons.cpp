@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
+#include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
@@ -12,6 +13,7 @@
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
 #include "xbf/game/core/Hotbar.h"
+#include "xbf/game/core/drops/DropScatter.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
 
@@ -61,7 +63,7 @@ void despawn(ActorId id, bool removeActor) {
 }
 
 // false when nothing could be put on the ground
-bool dropGun(ItemStack const& gunItem, Vec3 const& pos, float yaw) {
+bool dropGun(ItemStack const& gunItem, Vec3 const& pos, float yaw, std::optional<Vec3> const& spot = std::nullopt) {
     auto actor = ActorManager::getActor(gunItem);
     if (!actor) return false;
     int index = 0;
@@ -77,6 +79,7 @@ bool dropGun(ItemStack const& gunItem, Vec3 const& pos, float yaw) {
     setRotation(*entity, Vec2{0.0f, yaw}); // lies still on the ground, pointing where it fell
     setProperty(*entity, kGunIndex, index);
     gGround[actorIdOf(*entity)] = Ground{gunItem};
+    if (spot) DropScatter::toss(*entity, *spot);
     return true;
 }
 
@@ -160,7 +163,7 @@ void shutdown() {
     events::setPlayerPickUpHandler({});
 }
 
-void dropOnDeath(Player& deadPlayer) {
+void dropOnDeath(Player& deadPlayer, std::optional<Vec3> const& gunSpot) {
     auto hotbar = HotbarManager::getPlayerHotbar(deadPlayer);
     Vec3 pos    = location(deadPlayer);
 
@@ -168,7 +171,7 @@ void dropOnDeath(Player& deadPlayer) {
     for (int slot : {0, 1}) {
         if (GunSlotGuard::homeSlot(hotbar.items[slot])) {
             // it lies on the ground now, and is not lost with the inventory
-            if (dropGun(hotbar.items[slot], pos, rotation(deadPlayer).y)) clearSlot(deadPlayer, slot);
+            if (dropGun(hotbar.items[slot], pos, (float)(math::random() * 360 - 180), gunSpot)) clearSlot(deadPlayer, slot);
             break;
         }
     }

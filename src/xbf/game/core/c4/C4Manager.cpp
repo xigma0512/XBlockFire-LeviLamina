@@ -117,10 +117,10 @@ void updateState(std::unique_ptr<IC4StateHandler> newState) {
     startRunning();
 }
 
-void dropFrom(Player& player) {
+void dropFrom(Player& player, std::optional<Vec3> const& spot) {
     if (!findItem(player, ItemIds::C4)) return;
     clearItemType(player, ItemIds::C4);
-    updateState(std::make_unique<C4DroppedState>(location(player)));
+    updateState(std::make_unique<C4DroppedState>(location(player), spot));
 }
 
 IC4StateHandler& getHandler() {
