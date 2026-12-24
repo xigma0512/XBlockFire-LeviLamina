@@ -29,6 +29,7 @@
 #include "xbf/game/core/players/SprintLock.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/PlayerChat.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/ui/Ui.h"
 #include "xbf/game/ui/hud/Hud.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
@@ -42,6 +43,7 @@ void init() {
     // ---- base services ----
     Hud::init();
     Performance::init();
+    MatchSettings::load();
 
     // ---- combat ----
     InvincibilitySystem::init();

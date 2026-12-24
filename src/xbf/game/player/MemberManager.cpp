@@ -4,7 +4,7 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/SimulatedPlayers.h"
-#include "xbf/game/settings/Config.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
@@ -188,17 +188,24 @@ void restoreChosenTeams() {
     for (auto* player : getPlayers()) setPlayerTeam(*player, chosenTeam(*player).value_or(TeamEnum::Spectator));
 }
 
-StartState startState() {
-    int attackers = 0, defenders = 0, undecided = 0;
+StartCheck checkStart() {
+    int  attackers = 0, defenders = 0, undecided = 0;
+    bool human = false;
     for (auto* player : getPlayers()) {
         auto team = chosenTeam(*player);
         if (!team) ++undecided;
         else if (*team == TeamEnum::Attacker) ++attackers;
         else if (*team == TeamEnum::Defender) ++defenders;
+        if (team != TeamEnum::Spectator && !isSimulated(*player)) human = true;
     }
-    if (attackers + defenders + undecided < Config::game::AUTO_START_MIN_PLAYER) return StartState::NeedPlayers;
     int emptyTeams = (attackers == 0) + (defenders == 0);
-    return undecided < emptyTeams ? StartState::NeedBothTeams : StartState::Ready;
+
+    using enum StartCheck::State;
+    StartCheck check{.state = Ready, .players = attackers + defenders + undecided, .needed = MatchSettings::get().autoStartPlayers};
+    if (check.players < check.needed) check.state = NeedPlayers;
+    else if (!human) check.state = NeedHuman;
+    else if (undecided < emptyTeams) check.state = NeedBothTeams;
+    return check;
 }
 
 } // namespace xbf::game::MemberManager

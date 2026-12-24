@@ -40,7 +40,7 @@ void playToAll(const char* soundId, float pitch) {
 } // namespace
 
 void tickWaitingCountdown(int& currentTick, int fullTime) {
-    if (MemberManager::startState() == MemberManager::StartState::Ready) {
+    if (MemberManager::checkStart().state == MemberManager::StartCheck::State::Ready) {
         if (currentTick == fullTime) playToAll(WAITING_COUNTDOWN_START_SOUND_ID, 1.2f);
         currentTick--;
     } else if (currentTick != fullTime) {
