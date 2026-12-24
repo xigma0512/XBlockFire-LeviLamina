@@ -64,7 +64,7 @@ namespace xbf::events {
     }
 
 XBF_SIGNAL(itemUse, ItemUse&)
-XBF_SIGNAL(containerUse, ContainerUse&)
+XBF_SIGNAL(blockUse, BlockUse&)
 XBF_SIGNAL(playerChat, PlayerChat&)
 XBF_SIGNAL(authInput, Player&, Vec2 const&)
 XBF_SIGNAL(playerJump, Player&)
@@ -525,10 +525,12 @@ void install() {
     }));
 
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerInteractBlockEvent>([](ll::event::PlayerInteractBlockEvent& ev) {
-        auto const* block = ev.self().getDimensionBlockSource().getBlockEntity(ev.blockPos());
-        if (!block || !storesItems(block->getType())) return;
-        ContainerUse e{ev.self()};
-        containerUse().emit(e);
+        // Not for the others: a click on a wall comes with every shot, and cancelling it could send the item again.
+        auto&       region = ev.self().getDimensionBlockSource();
+        auto const* stored = region.getBlockEntity(ev.blockPos());
+        if (!region.getBlock(ev.blockPos()).getBlockType().isInteractiveBlock() && !(stored && storesItems(stored->getType()))) return;
+        BlockUse e{ev.self()};
+        blockUse().emit(e);
         if (e.cancel) ev.cancel();
     }));
 

@@ -23,7 +23,7 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchMode.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/players/BotManager.h"
-#include "xbf/game/core/players/ContainerLock.h"
+#include "xbf/game/core/players/BlockLock.h"
 #include "xbf/game/core/players/PlayerDeathHandler.h"
 #include "xbf/game/core/players/PlayerEntry.h"
 #include "xbf/game/core/players/SprintLock.h"
@@ -65,7 +65,7 @@ void init() {
     PlayerEntry::init();
     BotManager::init(); // test bots (SimulatedPlayers)
     SprintLock::init();
-    ContainerLock::init();
+    BlockLock::init();
 
     // ---- world ----
     WorldSetup::init();
@@ -99,7 +99,7 @@ void shutdown() {
     BotManager::shutdown(); // first: bots leave through the normal leave handlers while they still exist
     xray::shutdown();
     WorldSetup::shutdown();
-    ContainerLock::shutdown();
+    BlockLock::shutdown();
     SprintLock::shutdown();
     PlayerEntry::shutdown();
     PlayerChat::shutdown();

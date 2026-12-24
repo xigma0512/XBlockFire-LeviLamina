@@ -94,6 +94,8 @@ void addSlowness(Actor& actor, int durationTicks); // level 1, without particles
 enum class GameMode { Survival = 0, Creative = 1, Adventure = 2, Spectator = 6 };
 [[nodiscard]] GameMode gameModeOf(Player const& player);
 void                   setGameMode(Player& player, GameMode mode);
+// Doors, switches and containers, already refused by the client. Other blocks: events::blockUse().
+void                   allowBlockUse(Player& player, bool allowed);
 // XP
 void              resetLevel(Player& player);
 void              addExperience(Player& player, int xp);
