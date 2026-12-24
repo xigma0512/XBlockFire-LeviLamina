@@ -8,11 +8,12 @@
 
 namespace xbf {
 
-// Reads config/<name> into `config`, which holds the defaults. Missing fields get their default and are written back,
-// like after a new `version`. A file with a mistake is left alone: the defaults apply and the reason is logged.
+// Reads config/<name>. Missing fields get their default and are written back, like after a new `version`. A file with a
+// mistake is left alone: the defaults apply and the reason is logged.
 template <ll::config::IsConfig T>
 void loadConfigFile(T& config, char const* name) {
     using Json = nlohmann::ordered_json;
+    config     = T{}; // not what was read before the plugin was disabled
     auto& mod  = self();
     auto  path = mod.getConfigDir() / name;
     auto  text = ll::file_utils::readFile(path);

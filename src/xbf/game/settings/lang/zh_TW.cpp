@@ -18,6 +18,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"game.assigned.attacker", "你已被分配到 §6進攻方 (Attacker)"},
         {"game.assigned.defender", "你已被分配到 §b防守方 (Defender)"},
         {"game.wait_teams", "兩隊都需要有人才能開始"},
+        {"game.wait_human", "只有機器人，需要真人加入才能開始"},
         {"game.switch_side.title", "攻守互換"},
         {"game.decider.switch", "決勝局：抽籤結果攻守互換"},
         {"game.decider.keep", "決勝局：抽籤結果攻守不變"},
@@ -40,7 +41,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"game.over.loss", "遊戲失敗"},
         {"game.over.spectator", "遊戲結束"},
 
-        {"hud.waiting", "等待更多玩家加入遊戲"},
+        {"hud.waiting", "等待更多玩家加入遊戲 (%1/%2)"},
         {"hud.start_in", "遊戲將在 %1 秒後開始。"},
         {"hud.buying.subtitle", "<手持羽毛右鍵來打開商店>"},
         {"hud.sidebar.map", "地圖: %1"},

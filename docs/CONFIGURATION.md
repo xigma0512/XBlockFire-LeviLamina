@@ -11,6 +11,14 @@ XBlockFire 的設定分成兩種：
 
 設定檔在第一次啟動時自動產生。缺少的欄位會補上預設值並寫回檔案。檔案內容有錯（例如 JSON 格式不對）時，檔案保持原樣，這次啟動改用預設值，並在主控台顯示錯誤。
 
+### `match.json`：比賽
+
+| 欄位 | 預設 | 說明 |
+|---|---|---|
+| `autoStartPlayers` | `10` | 大廳裡有幾個人就自動開始倒數（20 秒）。可設定 2–20，不要大於伺服器的 `max-players` |
+
+選擇觀戰的人不算，機器人算，但至少要有一位真人，而且兩隊都要有人。設得很低時，比賽結束後只會在大廳停留 20 秒就開始下一場。管理員強制開始不受這個設定限制。
+
 ### `xray.json`：隊伍透視
 
 | 欄位 | 預設 | 說明 |
@@ -57,7 +65,7 @@ XBlockFire 的設定分成兩種：
 
 | 檔案 | 內容 |
 |---|---|
-| `src/xbf/game/settings/Config.h` | 自動開始的最少人數（`AUTO_START_MIN_PLAYER`，10）、除錯模式（`DEBUG`，預設關閉；開啟後在側邊欄顯示 TPS、MSPT 與槍械時鐘的 Hz，正常為 100） |
+| `src/xbf/game/settings/Config.h` | 除錯模式（`DEBUG`，預設關閉；開啟後在側邊欄顯示 TPS、MSPT 與槍械時鐘的 Hz，正常為 100） |
 | `src/xbf/game/combat/TeamArmor.cpp` | 兩隊皮革裝甲的染色（進攻方 `#FBAC2D`、防守方 `#3AB3DA`） |
 | `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（大廳等待 20 秒、購買 10 秒、之後商店再開放 20 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 6 秒）、勝利回合數（5）與換邊回合（第 4 回合後） |
 | `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 10、20、33、40；4:4 決勝局為 40（見下方說明） |

@@ -63,9 +63,15 @@ void assignTeams();
 // Back in the lobby: everybody has the chosen team again, the others none (Spectator).
 void restoreChosenTeams();
 
-enum class StartState { NeedPlayers, NeedBothTeams, Ready };
-// Whether the match may start by itself. Players who chose to spectate do not count.
-StartState startState();
+struct StartCheck {
+    // what is missing, the first of these
+    enum class State { NeedPlayers, NeedHuman, NeedBothTeams, Ready };
+    State state;
+    int   players; // who would play: test bots too, but nobody who chose to spectate
+    int   needed;
+};
+// Whether the match may start by itself.
+StartCheck checkStart();
 
 } // namespace MemberManager
 

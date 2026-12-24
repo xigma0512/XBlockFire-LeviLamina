@@ -8,10 +8,10 @@
 
 namespace xbf {
 
-// Like the real one, `config` keeps what it holds where the test sets nothing, and always without a file: whoever loads a
-// config again has to put the defaults back first.
+// The defaults, and what the test changes about them.
 template <class T>
 void loadConfigFile(T& config, char const* name) {
+    config = T{};
     if (auto it = fake::world().configs.find(name); it != fake::world().configs.end()) it->second(&config);
 }
 
