@@ -1,6 +1,7 @@
 #include "xbf/game/core/phase/bombplant/Gameover.h"
 
 #include "mc/world/actor/player/Player.h"
+#include "xbf/game/core/MapRotation.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
@@ -39,6 +40,7 @@ void GameOverPhase::on_running() {
 void GameOverPhase::on_exit() {
     resetC4ToIdle();
     PhaseHelpers::returnPlayersToLobby();
+    MapRotation::advance();
 }
 
 void GameOverPhase::transitions() {

@@ -15,4 +15,15 @@ void loadConfigFile(T& config, char const* name) {
     if (auto it = fake::world().configs.find(name); it != fake::world().configs.end()) it->second(&config);
 }
 
+template <class T>
+void loadDataFile(T& data, char const* name) {
+    auto it = fake::world().data.find(name);
+    data    = it == fake::world().data.end() ? T{} : std::any_cast<T>(it->second);
+}
+
+template <class T>
+void saveDataFile(T const& data, char const* name) {
+    fake::world().data[name] = data;
+}
+
 } // namespace xbf

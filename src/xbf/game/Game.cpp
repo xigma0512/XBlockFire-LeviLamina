@@ -56,6 +56,7 @@ void init() {
     // (first PhaseManager tick).
     registerBombPlantMode();
     registerDeathmatchMode();
+    GameRoomFactory::createFirstRoom();
     LoadoutManager::init();
     C4Manager::init();
     LateShop::init();

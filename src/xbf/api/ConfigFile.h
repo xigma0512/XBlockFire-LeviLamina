@@ -8,14 +8,15 @@
 
 namespace xbf {
 
-// Reads config/<name>. Missing fields get their default and are written back, like after a new `version`. A file with a
+namespace detail {
+// Missing fields get their default and are written back, like after a new `version`. A file with a
 // mistake is left alone: the defaults apply and the reason is logged.
 template <ll::config::IsConfig T>
-void loadConfigFile(T& config, char const* name) {
+void loadJson(T& config, std::filesystem::path const& path) {
     using Json = nlohmann::ordered_json;
     config     = T{}; // not what was read before the plugin was disabled
     auto& mod  = self();
-    auto  path = mod.getConfigDir() / name;
+    auto  name = path.filename().string();
     auto  text = ll::file_utils::readFile(path);
     if (!text || text->empty()) {
         ll::config::saveConfig(config, path);
@@ -37,6 +38,27 @@ void loadConfigFile(T& config, char const* name) {
     }
     config = loaded;
     if (nlohmann::json(merged) != nlohmann::json(data)) ll::config::saveConfig(config, path);
+}
+} // namespace detail
+
+// config/<name>: what the owner of the server sets. Written with the defaults when there is none.
+template <ll::config::IsConfig T>
+void loadConfigFile(T& config, char const* name) {
+    detail::loadJson(config, self().getConfigDir() / name);
+}
+
+// data/<name>: what the plugin remembers. Nothing is written when there is none.
+template <ll::config::IsConfig T>
+void loadDataFile(T& data, char const* name) {
+    auto            path = self().getDataDir() / name;
+    std::error_code ignored;
+    if (std::filesystem::exists(path, ignored)) detail::loadJson(data, path);
+    else data = T{};
+}
+
+template <ll::config::IsConfig T>
+void saveDataFile(T const& data, char const* name) {
+    if (!ll::config::saveConfig(data, self().getDataDir() / name)) self().getLogger().warn("{} could not be written", name);
 }
 
 } // namespace xbf

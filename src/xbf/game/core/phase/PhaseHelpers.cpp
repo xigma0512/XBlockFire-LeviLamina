@@ -37,6 +37,12 @@ constexpr const char* ACTION_START_SOUND_ID             = "mob.blaze.shoot";
 void playToAll(const char* soundId, float pitch) {
     Sound::playTo(soundId, MemberManager::getPlayers(), SoundOptions{.volume = 1.0f, .pitch = pitch});
 }
+
+std::string mapTitle(char const* key, GameMapType const& map) {
+    auto text = L::translate(key, map.name);
+    if (!map.author.empty()) text += L::translate("match.map.author", map.author);
+    return text;
+}
 } // namespace
 
 void tickWaitingCountdown(int& currentTick, int fullTime) {
@@ -54,11 +60,12 @@ void announceMap() {
     if (!MapRegister::hasMap(mapId)) return;
 
     auto const& map  = MapRegister::getMap(mapId);
-    auto        text = L::translate("match.map", map.name);
-    if (!map.author.empty()) text += L::translate("match.map.author", map.author);
+    auto        text = mapTitle("match.map", map);
     if (!map.description.empty()) text += "\n" + cat(FC::Gray, map.description);
     Chat::announce(text);
 }
+
+void announceNextMap() { Chat::announce(mapTitle("match.next_map", MapRegister::getMap(gameroom().gameMapId()))); }
 
 void playRoundStartSound() { playToAll(START_ROUND_SOUND_ID, 1.0f); }
 

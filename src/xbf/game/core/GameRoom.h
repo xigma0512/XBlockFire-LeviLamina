@@ -24,9 +24,11 @@ private:
 namespace GameRoomFactory {
 // Replaces the current room and removes what lies on its ground. Do not keep references returned by gameroom() across this call.
 void createRoom(GameModeEnum mode, int gameMapId);
+// The plugin starts: bomb plant on the map of the last time (data/room.json), else on the first one of the rotation.
+void createFirstRoom();
 } // namespace GameRoomFactory
 
-// Current room; lazily created as (BombPlant, map 0).
+// Current room; without createFirstRoom() bomb plant on map 0.
 GameRoom& gameroom();
 
 // Drops the room (shutdown).

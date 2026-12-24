@@ -22,6 +22,8 @@ void tickWaitingCountdown(int& currentTick, int fullTime);
 
 // The match starts: name, author and description of the map in the chat.
 void announceMap();
+// The match is over: name and author of the map that follows.
+void announceNextMap();
 
 // Start of a round: the freeze time's opening sound, its last five seconds, and the moment everybody may move.
 void playRoundStartSound();
