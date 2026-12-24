@@ -13,6 +13,7 @@
 #include "mc/world/actor/state/ActorPropertyUtils.h"
 #include "mc/world/actor/state/PropertyComponent.h"
 #include "mc/world/attribute/AttributeInstance.h"
+#include "mc/world/attribute/AttributeModifier.h"
 #include "mc/world/attribute/AttributeInstanceConstRef.h"
 #include "mc/world/attribute/BaseAttributeMap.h"
 #include "mc/world/attribute/SharedAttributes.h"
@@ -23,6 +24,7 @@
 #include "mc/world/level/Level.h"
 #include "mc/world/level/Spawner.h"
 
+#include <cmath>
 #include <format>
 #include <unordered_map>
 
@@ -207,13 +209,15 @@ bool applyDamage(Actor& target, float amount) {
     return target.hurtByCause(amount, SharedTypes::Legacy::ActorDamageCause::Override);
 }
 
-float defaultMovementSpeed(Actor const& actor) {
-    auto* a = attr(actor, SharedAttributes::MOVEMENT_SPEED());
-    return a ? a->mDefaultValue : 0.1f;
-}
-
 void setMovementSpeed(Actor& actor, float value) {
-    (void)attrMap(actor).setCurrentValue(SharedAttributes::MOVEMENT_SPEED(), value);
+    auto const& speed = SharedAttributes::MOVEMENT_SPEED();
+    auto*       a     = attr(actor, speed);
+    if (!a) return;
+    auto differs = [value](float now) { return std::abs(now - value) > 1e-5f; };
+    if (!differs(a->mDefaultValue) && (!a->mModifierList->empty() || !differs(a->mCurrentValue))) return;
+    // The engine calculates the current value from the default one whenever an effect starts or ends.
+    (void)attrMap(actor).setDefaultValue(speed, value);
+    (void)attrMap(actor).setCurrentValue(speed, value);
 }
 
 // ---- effects ------------------------------------------------------------------

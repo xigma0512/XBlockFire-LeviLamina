@@ -4,6 +4,7 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
+#include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
@@ -14,10 +15,22 @@ namespace xbf::game::GunWeight {
 namespace {
 Subs gSubs;
 
-void apply(Player& player, int slot) {
-    float weight = defaultMovementSpeed(player);
+constexpr float kUnarmed = 0.13f; // "minecraft:movement" in the behavior pack's player.json
+} // namespace
 
-    auto const& item = getSlot(player, slot);
+void init() {
+    // Every tick instead of on each slot change: whatever else changes the speed or the item is put right at once.
+    gSubs.add(events::tick(), [] {
+        for (auto* player : allPlayers()) update(*player);
+    });
+}
+
+void shutdown() { gSubs.clear(); }
+
+void update(Player& player) {
+    float weight = kUnarmed;
+
+    auto const& item = getSlot(player, selectedSlot(player));
     if (!isEmpty(item)) {
         if (KnifeSystem::isKnife(item)) {
             weight = (float)WeaponSettings::get().knife.moveSpeed;
@@ -27,14 +40,5 @@ void apply(Player& player, int slot) {
     }
     setMovementSpeed(player, weight * (float)WeaponSettings::get().moveSpeedScale);
 }
-} // namespace
-
-void init() {
-    gSubs.add(events::hotbarSlotChange(), [](Player& player, int, int newSlot) { apply(player, newSlot); });
-}
-
-void shutdown() { gSubs.clear(); }
-
-void update(Player& player) { apply(player, selectedSlot(player)); }
 
 } // namespace xbf::game::GunWeight

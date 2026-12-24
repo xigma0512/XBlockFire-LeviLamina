@@ -4,11 +4,11 @@ class Player;
 
 namespace xbf::game {
 
-// Movement speed = weight of the item in hand, updated on hotbar slot change.
+// Movement speed = weight of the item in hand, checked every tick.
 namespace GunWeight {
 void init();
 void shutdown();
-// The hotbar has been replaced (HotbarManager::sendHotbar).
+// At once, after the hotbar has been replaced (HotbarManager::sendHotbar).
 void update(Player& player);
 } // namespace GunWeight
 
