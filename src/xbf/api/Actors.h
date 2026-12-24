@@ -94,9 +94,7 @@ void addSlowness(Actor& actor, int durationTicks); // level 1, without particles
 enum class GameMode { Survival = 0, Creative = 1, Adventure = 2, Spectator = 6 };
 [[nodiscard]] GameMode gameModeOf(Player const& player);
 void                   setGameMode(Player& player, GameMode mode);
-// Doors, switches and containers, already refused by the client. Other blocks: events::blockUse().
-// What the player was allowed before is kept in tags, saved with the player, and restored from there.
-void                   lockBlockUse(Player& player);
+// Gives back the abilities a development version of 1.0.3 took away during a match (tags, saved with the player).
 void                   restoreBlockUse(Player& player);
 // XP
 void              resetLevel(Player& player);

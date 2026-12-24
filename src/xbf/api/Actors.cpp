@@ -10,9 +10,6 @@
 #include "mc/world/actor/ActorDefinitionIdentifier.h"
 #include "mc/world/actor/item/ItemActor.h"
 #include "mc/world/actor/player/AbilitiesIndex.h"
-#include "mc/world/actor/player/AbilitiesLayer.h"
-#include "mc/world/actor/player/Ability.h"
-#include "mc/world/actor/player/LayeredAbilities.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/state/ActorPropertyUtils.h"
 #include "mc/world/actor/state/PropertyComponent.h"
@@ -238,29 +235,9 @@ void addSlowness(Actor& actor, int durationTicks) {
 // ---- player ---------------------------------------------------------------------
 GameMode gameModeOf(Player const& player) { return static_cast<GameMode>((int)player.getPlayerGameType()); }
 
-namespace {
-struct BlockAbility {
-    AbilitiesIndex index;
-    std::string    tag; // on a player who had it before the lock
-};
-BlockAbility const kBlockAbilities[] = {
-    {AbilitiesIndex::DoorsAndSwitches, "xblockfire:doors"     },
-    {AbilitiesIndex::OpenContainers,   "xblockfire:containers"},
-};
-} // namespace
-
-void lockBlockUse(Player& player) {
-    for (auto const& [index, tag] : kBlockAbilities) {
-        Ability const& now = player.getAbilities().getAbility(AbilitiesLayer::Base, index);
-        if (now.mType != Ability::Type::Bool || !now.mValue->mBoolVal) continue;
-        player.addTag(tag);
-        player.setAbility(index, false);
-    }
-}
-
 void restoreBlockUse(Player& player) {
-    for (auto const& [index, tag] : kBlockAbilities)
-        if (player.removeTag(tag)) player.setAbility(index, true);
+    if (player.removeTag("xblockfire:doors")) player.setAbility(AbilitiesIndex::DoorsAndSwitches, true);
+    if (player.removeTag("xblockfire:containers")) player.setAbility(AbilitiesIndex::OpenContainers, true);
 }
 
 void setGameMode(Player& player, GameMode mode) { player.setPlayerGameType(static_cast<GameType>((int)mode)); }
