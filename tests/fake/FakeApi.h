@@ -38,6 +38,7 @@ struct Actor {
 
     Vec3               pos{0, 0, 0}, velocity{0, 0, 0};
     Vec2               rot{0, 0}; // pitch, yaw
+    std::optional<Vec2> nextRot;  // sent by the client, applied by the next tick
     float              health = 20, maxHealth = 20, speed = 0.1f;
     std::set<std::string>                     tags;
     std::map<std::string, xbf::PropertyValue> props;
@@ -107,7 +108,7 @@ void   attack(Actor& player, ::Actor& target);
 void   pickUp(Actor& player, ::Actor& itemEntity);
 bool   chat(Actor& player, std::string const& text); // false = cancelled
 void   respawn(Actor& player);
-// Looks at this point.
+// The client looks at this point: authInput now, viewDirection() from the next tick on, as in the level.
 void aimAt(Actor& player, Vec3 const& target);
 
 // ---- the world ----

@@ -103,6 +103,8 @@ void applyWaitingPermissions() {
 }
 
 void tick() {
+    for (auto const& actor : fake::world().actors)
+        if (actor->nextRot) actor->rot = *std::exchange(actor->nextRot, std::nullopt);
     if (gInstalled) {
         applyWaitingPermissions();
         // the order of onTick() in Events.cpp
@@ -284,15 +286,17 @@ void respawn(Actor& player) {
 void aimAt(Actor& player, Vec3 const& target) {
     constexpr double DEGREES   = 180 / std::numbers::pi;
     Vec3             direction = xbf::math::normalize(xbf::math::sub(target, xbf::headLocation(player)));
-    player.rot = Vec2{(float)(-std::asin(direction.y) * DEGREES), (float)(-std::atan2(direction.x, direction.z) * DEGREES)};
-    xbf::events::authInput().emit(player, player.rot);
+    Vec2             rot{(float)(-std::asin(direction.y) * DEGREES), (float)(-std::atan2(direction.x, direction.z) * DEGREES)};
+    player.nextRot = rot;
+    xbf::events::authInput().emit(player, rot);
 }
 
 void hurt(Actor& victim, ::Actor* attacker, float amount) { damage(victim, attacker, amount); }
 
 bool hitBlock(::Actor& projectile, xbf::BlockHit const& hit) {
+    Vec3 hitVector = of(projectile).velocity; // before the poll, whose listeners may change it
     pollActors();
-    return gProjectileHandler && gProjectileHandler(projectile, hit, of(projectile).velocity);
+    return gProjectileHandler && gProjectileHandler(projectile, hit, hitVector);
 }
 
 std::vector<Actor*> ofType(std::string const& type) {
@@ -467,7 +471,9 @@ int      levelOf(Player const&) { return 0; }
 int      totalXp(Player& player) { return of(player).xp; }
 void     setFood(Player&, float, float) {}
 void     setInputPermission(Player& player, std::string const& permission, bool enabled) {
-    if (of(player).deathScreen) gWaitingPermissions[{idOf(player), permission}] = enabled;
+    std::pair key{idOf(player), permission};
+    // also just after the respawn, while an older value is still waiting: the last one counts
+    if (of(player).deathScreen || gWaitingPermissions.contains(key)) gWaitingPermissions[key] = enabled;
     else of(player).permissions[permission] = enabled;
 }
 void forgetWaitingPermissions() { gWaitingPermissions.clear(); }
