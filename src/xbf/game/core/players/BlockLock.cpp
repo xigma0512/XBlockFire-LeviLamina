@@ -17,28 +17,19 @@ bool locked() { return !PhaseManager::inLobby() || PhaseManager::isPhaseTransiti
 } // namespace
 
 void init() {
+    // Not by taking the abilities away: without "open containers" the client does not send the drop key either, which
+    // reloads and throws the C4.
     gSubs.add(events::blockUse(), [](events::BlockUse& ev) {
         if (locked()) ev.cancel = true;
     });
     gSubs.add(events::tick(), [] {
-        bool lock = locked();
-        for (auto* player : allPlayers()) {
-            if (!lock) {
-                restoreBlockUse(*player);
-                continue;
-            }
-            lockBlockUse(*player);
-            // What is still open from before the start, and what is not a block (a cart with a chest, ...).
-            closeContainer(*player);
-        }
+        if (!locked()) return;
+        // What is still open from before the start, and what is not a block (a cart with a chest, ...).
+        for (auto* player : allPlayers()) closeContainer(*player);
     });
-    gSubs.add(events::playerLeave(), restoreBlockUse);
+    gSubs.add(events::playerJoin(), restoreBlockUse);
 }
 
-void shutdown() {
-    gSubs.clear();
-    // Saved with the player: must not stay behind without the plugin.
-    for (auto* player : allPlayers()) restoreBlockUse(*player);
-}
+void shutdown() { gSubs.clear(); }
 
 } // namespace xbf::game::BlockLock
