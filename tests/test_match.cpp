@@ -6,7 +6,10 @@
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
 
+#include "xbf/api/Events.h"
 #include "xbf/api/Math.h"
+
+#include <algorithm>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -189,6 +192,7 @@ TEST("both modes: restart, stop, and disabling the plugin during a match") {
         CHECK(cid.mode == xbf::GameMode::Adventure);
         CHECK_EQ(fake::countItems(ann, ItemIds::LobbyMenu), 1);
         CHECK_EQ(fake::countItems(ann, ItemIds::Knife), 0);
+        for (auto* player : {&ann, &cid}) CHECK(std::ranges::all_of(player->armor, isEmpty)); // in the color of the team
 
         game.start();
         CHECK(runUntil(prefix + ".action", 15 * SECOND));
@@ -203,6 +207,28 @@ TEST("both modes: restart, stop, and disabling the plugin during a match") {
         CHECK_EQ(fake::countItems(ann, ItemIds::Knife), 0);
         CHECK_EQ(fake::logged("E "), 0);
     }
+}
+
+TEST("doors and chests are locked from the start of a match to its end") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    game.defender("Cid");
+    auto isLocked = [&] {
+        events::BlockUse use{ann};
+        events::blockUse().emit(use);
+        return use.cancel;
+    };
+    CHECK(!isLocked());
+    game.start();
+    CHECK_EQ(phase(), "bombplant.idle"); // the equipment is already handed out
+    CHECK(isLocked());
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(isLocked());
+    CHECK(runUntil("bombplant.roundend", 125 * SECOND));
+    CHECK(isLocked());
+    game.stop(false);
+    CHECK(runUntil("bombplant.idle", 20));
+    CHECK(!isLocked());
 }
 
 TEST("leaving during a match and coming back: the same team, from the next round") {

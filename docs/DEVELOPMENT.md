@@ -9,7 +9,7 @@
 | [xmake](https://xmake.io/) | 建置系統，會自動下載 LeviLamina 26.60.14 開發套件 |
 | clang-cl（LLVM 22） | 與 LeviLamina 官方 CI 相同；舊版 clang 編不過 LeviLamina 本身 |
 | MSVC（Visual Studio Build Tools） | 提供 Windows SDK 與標準函式庫 |
-| Python 3 + Pillow、numpy | 只有執行[資源包產生工具](#資源包產生工具)時需要 |
+| Python 3 | 執行 `scripts/` 的檢查與測試；[資源包產生工具](#資源包產生工具)與完整的檢查另需 Pillow、numpy |
 | Git Bash | 執行 `scripts/deploy.sh` |
 
 ## 建置
@@ -76,6 +76,7 @@ packs/resource_pack/        資源包
 tools/rp/                   資源包產生工具
 tests/                      自動化測試（fake/：假的 xbf/api）
 scripts/deploy.sh           部署到本機 BDS
+scripts/check.py            檢查分層、兩邊重複的數值、包的版本與產生的檔案
 scripts/smoke_test.py       伺服器煙霧測試
 scripts/match_summary.py    比賽紀錄的摘要
 scripts/include_graph.py    量測資料夾之間的引用與循環
@@ -162,6 +163,14 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
 
 ## 測試
 
+三種檢查，由快到慢：
+
+| 指令 | 檢查什麼 | 需要 |
+|---|---|---|
+| `python scripts/check.py` | 不用建置就看得出來的錯誤，見[一致性檢查](#一致性檢查) | Python；完整檢查另需 Pillow 與 numpy |
+| `xmake test` | 遊戲規則，見[自動化測試](#自動化測試) | 建置環境 |
+| `python scripts/smoke_test.py <測試目錄>` | 插件在真正的伺服器上能不能運作，見[伺服器煙霧測試](#伺服器煙霧測試) | 測試用的伺服器副本 |
+
 ### 自動化測試
 
 ```bash
@@ -183,9 +192,30 @@ TEST("deathmatch: a kill counts and the dead come back") {
 }
 ```
 
+| 檔案 | 內容 |
+|---|---|
+| `test_match`、`test_bombplant`、`test_deathmatch` | 比賽流程、分隊與重連、換邊、勝負條件、重生、助攻與擊殺歸屬 |
+| `test_weapons`、`test_damage`、`test_space` | 舉槍、換彈、射速、部位與護甲傷害、延遲補償、牆壁、掉落物的位置 |
+| `test_c4`、`test_shop`、`test_chat`、`test_hud` | 安裝與拆除、購買規則、聊天過濾、計分列與擊殺訊息 |
+| `test_lobby`、`test_maps`、`test_records`、`test_pure` | 自動開始、地圖輪替、比賽紀錄、不需要世界的計算 |
+
+新增測試：在對應的檔案加一個 `TEST("...")`，`GameTest.h` 有推進到某個階段、擊殺等共用工具；`tests/` 的新檔案會自動編譯。修正錯誤時先讓測試失敗，再修正。
+
 - 假的世界只有地面與測試放進去的方塊，沒有重力、原版行為與行為包，完整的差異寫在 `tests/fake/FakeApi.h` 開頭。
 - `xbf/api` 新增函式時，`tests/fake/FakeApi.cpp` 也要加上，否則連結失敗。`game/` 直接呼叫引擎的函式也會連結失敗：請移到 `xbf/api`。
 - 指令、表單與隊友透視不在測試範圍內。
+
+### 一致性檢查
+
+```bash
+python scripts/check.py      # 約 10 秒，不會改到儲存庫
+```
+
+- 分層、地上槍枝的順序、行為包與資源包的版本（包含「改了內容卻沒有提高版本」）。
+- 插件與包兩邊都有的舉槍、換彈、射速與 C4 時間，見[要一起修改的地方](CONFIGURATION.md#要一起修改的地方)。
+- `tools/rp/` 產生的檔案是最新的：在暫存目錄重新產生後比對。
+
+最後一行會列出沒檢查的項目。小地圖需要世界存檔、音效需要錄音，所以固定不檢查；沒有 numpy 時還會略過 `gen_guns` 與 `gen_grenade_particles`。
 
 ### 測試機器人
 
@@ -255,7 +285,7 @@ git branch -d feat/<名稱>
 
 版本號採用[語意化版本](https://semver.org/lang/zh-TW/)，寫在 `xmake.lua` 的 `modVersion`，建立 `dev/<版本>` 時就改成那個版本，才分得出開發中的建置；行為包與資源包有各自的版本號（見[更新行為包或資源包時](#更新行為包或資源包時)）。發布步驟：
 
-1. 在 `dev/<版本>` 確認 `modVersion` 正確，把變更寫進 [`CHANGELOG.md`](../CHANGELOG.md)，建置並跑過煙霧測試後提交。
+1. 在 `dev/<版本>` 確認 `modVersion` 正確，把變更寫進 [`CHANGELOG.md`](../CHANGELOG.md)，建置並通過[三種檢查](#測試)後提交。
 2. 合併到 `main` 並加上標籤，再建立下一版的分支：
 
     ```bash

@@ -174,6 +174,7 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     InvincibilitySystem::setInvincible(*player, 100);
 
     xbf::resetHealthToMax(*player);
+    MatchStats::startLife(*player);
 
     gameroom().activeMode().applyLoadout(*player);
 

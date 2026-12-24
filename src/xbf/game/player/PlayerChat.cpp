@@ -26,6 +26,11 @@ size_t characterSize(std::string const& text, size_t at) {
     for (size_t i = 1; i < size; ++i) {
         if (((unsigned char)text[at + i] & 0xC0) != 0x80) return 0;
     }
+    if (size > 2) { // written with too many bytes, half a surrogate pair, beyond U+10FFFF
+        auto second = (unsigned char)text[at + 1];
+        if ((lead == 0xE0 && second < 0xA0) || (lead == 0xED && second > 0x9F)) return 0;
+        if ((lead == 0xF0 && second < 0x90) || (lead == 0xF4 && second > 0x8F)) return 0;
+    }
     return size;
 }
 

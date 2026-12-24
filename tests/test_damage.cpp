@@ -241,7 +241,7 @@ TEST("the explosion of the C4 kills both teams within 20 blocks, through walls a
     fake::release(planter);
 
     for (auto* player : {&planter, &cid}) LoadoutManager::setArmorFree(*player, ArmorTier::Heavy);
-    planter.pos = at(0, 19.5f);
+    planter.pos = at(0, 19.9f); // where heavy armor would save the player
     mate.pos    = at(0, -20.5f);
     cid.pos     = at(5);
     dee.pos     = at(-20.5f);

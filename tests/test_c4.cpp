@@ -125,6 +125,45 @@ TEST("c4: planting takes 3.5 seconds without a break, and may begin by walking i
     CHECK_EQ(fake::logged("E "), 0);
 }
 
+TEST("c4: who has begun may slide a little: with a high ping the player stops late") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    Vec3 site = ann.pos;
+    for (int x = -2; x <= 2; ++x) makeBombSite(math::add(site, Vec3{(float)x, 0, 0}));
+
+    // Not before the C4 is raised
+    fake::select(ann, findItem(ann, ItemIds::C4).value_or(3));
+    fake::ticks();
+    fake::use(ann);
+    fake::ticks();
+    CHECK(canWalk(ann));
+    fake::ticks(1 * SECOND);
+    CHECK(!canWalk(ann));
+    ann.pos = math::add(site, Vec3{3, 0, 0});
+    fake::ticks(2);
+    CHECK(canWalk(ann)); // too far
+    fake::release(ann);
+    ann.pos = site;
+    fake::ticks(5);
+
+    fake::use(ann);
+    fake::ticks(1 * SECOND);
+    ann.pos = math::add(site, Vec3{2, 0, 0});
+    CHECK(runUntil("bombplant.c4planted", 3 * SECOND));
+    fake::release(ann);
+
+    Vec3 c4 = only(EntityIds::PlantedC4).pos;
+    cid.pos = math::add(c4, Vec3{1, 0, 0});
+    hold(cid, ItemIds::Defuser);
+    fake::ticks(10);
+    cid.pos = math::add(c4, Vec3{2.5f, 0, 0});
+    CHECK(runUntil("bombplant.roundend", 6 * SECOND));
+    CHECK_EQ(MatchStats::get("Cid").defuses, 1);
+}
+
 TEST("c4: defusing takes 6 seconds beside it, for a living defender, also when all attackers are dead") {
     Game  game;
     auto& ann = game.attacker("Ann");

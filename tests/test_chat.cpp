@@ -77,4 +77,6 @@ TEST("chat: at most 256 characters, and never a part of one") {
     std::string const cut = std::string("中").substr(0, 2);
     CHECK_EQ(room.read("好" + cut), "好");
     CHECK_EQ(room.read(cut + "好\xFF\x80的\xC0\x8A"), "好的");
+    // a line break and a section sign written with too many bytes, half a surrogate pair, beyond the last character
+    CHECK_EQ(room.read("a\xE0\x80\x8A" "b\xE0\x82\xA7" "c\xF0\x80\x80\x8A" "d\xED\xA0\x80" "e\xF4\x90\x80\x80"), "abcde");
 }

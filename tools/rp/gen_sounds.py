@@ -373,7 +373,7 @@ def fire_explode():
 
 
 def smoke_explode():
-    length = 14.0 * DEEP  # 14 s, the time the smoke stays, once lowered
+    length = 14.0 * DEEP  # 14 s once lowered: it fades out just before the smoke is gone (15 s, SmokeGrenade.cpp)
     n = int(length * RATE)
     x, piece, step = np.zeros(n), band(even(take("sse/co2-long", 1.6, 3.6), 0.15), 350, 12000), int(2.6 * RATE)
     window = np.sqrt(np.minimum(1, np.minimum(np.arange(len(piece)), np.arange(len(piece))[::-1]) / RATE))

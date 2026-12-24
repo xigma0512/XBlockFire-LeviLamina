@@ -21,6 +21,7 @@ struct Record {
 void reset();      // a new match starts
 void freeze();     // the match is decided: nothing counts any more until reset()
 void startRound(); // everybody is healed: earlier damage no longer earns an assist
+void startLife(Player& player); // the same for one player
 
 // Call before the victim's health changes: the damage counted never exceeds the health left. Enemies only.
 void addDamage(Player& attacker, Player& victim, double damage);

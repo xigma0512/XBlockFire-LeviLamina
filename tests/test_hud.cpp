@@ -504,6 +504,10 @@ TEST("kill messages: six lines, ten seconds each") {
 
     // nothing stays when the plugin is disabled
     events::tick().unsubscribe(count);
+    CHECK(moss.title.starts_with("xbfhud:"));
+    CHECK(!fake::world().sidebar.empty());
     fake::disable();
     CHECK_EQ(moss.bossBar, "");
+    CHECK_EQ(moss.title, " ");
+    CHECK(fake::world().sidebar.empty());
 }

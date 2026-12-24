@@ -141,6 +141,11 @@ void shutdown() {
     if (gTask != kNoTask) scheduler().clearRun(gTask);
     gTask = kNoTask;
     gSubs.clear();
+    // The titles are sent to stay: nothing else would take them off the screens.
+    for (auto* player : allPlayers()) {
+        if (!lastTitleText[idOf(*player)].empty() || !lastSubtitleText[idOf(*player)].empty()) setTitle(*player, " ", " ", 0, 20, 0);
+    }
+    clearSidebar();
     titleQueue.clear();
     subtitleQueue.clear();
     actionbarQueue.clear();
