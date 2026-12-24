@@ -649,22 +649,6 @@ std::optional<BlockHit> getBlockFromRay(int, Vec3 const& origin, Vec3 const& dir
     };
 }
 
-std::optional<double> rayBox(Vec3 const& origin, Vec3 const& direction, AABB const& box, double maxDistance) {
-    double       enter = 0, leave = maxDistance;
-    double const from[] = {origin.x, origin.y, origin.z}, along[] = {direction.x, direction.y, direction.z};
-    double const low[] = {box.min.x, box.min.y, box.min.z}, high[] = {box.max.x, box.max.y, box.max.z};
-    for (int axis = 0; axis < 3; ++axis) {
-        if (std::abs(along[axis]) < 1e-9) {
-            if (from[axis] < low[axis] || from[axis] > high[axis]) return std::nullopt;
-            continue;
-        }
-        double a = (low[axis] - from[axis]) / along[axis], b = (high[axis] - from[axis]) / along[axis];
-        enter = std::max(enter, std::min(a, b));
-        leave = std::min(leave, std::max(a, b));
-    }
-    return enter <= leave ? std::optional(enter) : std::nullopt;
-}
-
 bool isLineBlocked(int dimId, Vec3 const& a, Vec3 const& b) {
     double distance = math::distance(a, b) - 0.1;
     return distance > 0 && getBlockFromRay(dimId, a, math::sub(b, a), (float)distance).has_value();

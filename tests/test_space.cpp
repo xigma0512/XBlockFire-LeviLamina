@@ -1,0 +1,329 @@
+// Where things are: walls, floors, and where a player was a moment ago.
+
+#include "GameTest.h"
+
+#include "xbf/api/Raycast.h"
+#include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
+#include "xbf/game/core/drops/DropScatter.h"
+#include "xbf/game/settings/Ids.h"
+#include "xbf/game/util/Property.h"
+
+#include <numbers>
+
+using namespace xbf;
+using namespace xbf::game;
+using namespace check;
+
+namespace {
+
+// All places are relative to this one on the ground, away from the spawn points.
+Vec3 at(double x, double y, double z) { return math::v3(200 + x, 86 + y, z); }
+AABB box(Vec3 const& min, Vec3 const& max) { return AABB{min, max}; }
+
+struct Match {
+    Game         game;
+    fake::Actor& ann = game.attacker("Ann");
+    fake::Actor& bob = game.attacker("Bob");
+    fake::Actor& cid = game.defender("Cid");
+
+    Match() {
+        game.start();
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK_EQ(fake::world().ground, 86.0);
+        for (auto* player : {&ann, &bob, &cid}) player->pos = at(0, 0, 50); // out of the way
+    }
+};
+
+void raisePistol(fake::Actor& shooter) {
+    shooter.sneaking = true; // no random spread
+    fake::select(shooter, 1);
+    fake::ticks(1 * SECOND);
+}
+
+// One shot through this point. There must have been time for the cooldown.
+bool hits(fake::Actor& shooter, fake::Actor& victim, Vec3 const& through) {
+    victim.health = victim.maxHealth;
+    fake::aimAt(shooter, math::sub(through, Vec3{0, 0.1f, 0})); // the bullet starts at the camera, 0.1 above headLocation()
+    fake::click(shooter);
+    return victim.health < victim.maxHealth;
+}
+
+// Rounded: every hit also takes 0.001 for the red flash.
+int damageOf(fake::Actor const& victim) { return (int)std::lround(victim.maxHealth - victim.health); }
+
+} // namespace
+
+TEST("rayBox: the distance to a box") {
+    AABB const cube = box(Vec3{2, 0, 0}, Vec3{3, 1, 1});
+    auto       ray  = [&](Vec3 const& from, Vec3 const& direction, double max) {
+        return rayBox(from, math::normalize(direction), cube, max).value_or(-1);
+    };
+    CHECK_EQ(ray({0, 0.5f, 0.5f}, {1, 0, 0}, 10), 2.0);
+    CHECK_EQ(ray({5, 0.5f, 0.5f}, {-1, 0, 0}, 10), 2.0);
+    CHECK_EQ(ray({2.5f, 0.5f, 0.5f}, {0, 1, 0}, 10), 0.0);
+    CHECK_EQ(ray({0, 0.5f, 0.5f}, {1, 0, 0}, 1.9), -1.0);   // too far
+    CHECK_EQ(ray({0, 0.5f, 0.5f}, {-1, 0, 0}, 10), -1.0);   // behind
+    CHECK_EQ(ray({0, 1.5f, 0.5f}, {1, 0, 0}, 10), -1.0);    // beside, in parallel
+    CHECK(std::abs(ray({0, -1.5f, 0.5f}, {1, 1, 0}, 10) - 2 * std::numbers::sqrt2) < 1e-5);
+    CHECK_EQ(ray({0, 0.5f, 0.5f}, {1, 1, 0}, 10), -1.0);    // above it by the time it gets there
+}
+
+TEST("lag compensation: a bullet hits where the shooter saw the target, up to the limit") {
+    struct Case {
+        std::optional<int> ping;
+        bool               enabled;
+        int                maxRewindMs;
+        double             rewindMs; // docs/CONFIGURATION.md: ping + 140, at most maxRewindMs, which is at most 500
+    };
+    for (auto const& [ping, enabled, maxRewindMs, rewindMs] : {
+             Case{30,           true,  250,   170},
+             Case{85,           true,  250,   225},
+             Case{std::nullopt, true,  250,   140},
+             Case{900,          true,  250,   250},
+             Case{900,          true,  10000, 500},
+             Case{30,           false, 250,   0  },
+    }) {
+        Match match;
+        auto& [game, ann, bob, cid] = match;
+        fake::setConfig<WeaponSettings::Config>("weapon.json", [=](auto& config) {
+            config.lagCompensation.enabled     = enabled;
+            config.lagCompensation.maxRewindMs = maxRewindMs;
+        });
+        WeaponSettings::load();
+        ann.ping = ping;
+        ann.pos  = at(0, 0, 0);
+        raisePistol(ann);
+
+        constexpr double SPEED = 1.5, HALF_WIDTH = 0.3; // so fast that the ticks before and after are both a miss
+        for (double offset : {-0.25, 0.25, -0.35, 0.35}) {
+            // Cid runs along x. Now he is so far on that Ann still sees him right in front of her.
+            for (int ticksAgo = 20; ticksAgo >= 0; --ticksAgo) {
+                cid.pos = at((rewindMs / 50 - ticksAgo) * SPEED, 0, 8);
+                fake::ticks();
+            }
+            CHECK_EQ(hits(ann, cid, at(offset, 1, 8 - HALF_WIDTH)), std::abs(offset) < HALF_WIDTH);
+        }
+    }
+}
+
+TEST("lag compensation: nobody is hit where they were before a teleport") {
+    Match match;
+    auto& [game, ann, bob, cid] = match;
+    ann.pos  = at(0, 0, 0);
+    ann.ping = 30;
+    raisePistol(ann);
+
+    Vec3 const from = at(0, 6, 8), front{0, 1, -0.3f};
+    auto       hitsAfter = [&](Vec3 const& move, int ticks, bool oldPlace) {
+        cid.pos = from;
+        fake::ticks(1 * SECOND);
+        cid.pos = math::add(from, move);
+        fake::ticks(ticks);
+        return hits(ann, cid, math::add(oldPlace ? from : cid.pos, front));
+    };
+    struct Case {
+        Vec3 move;
+        bool isTeleport; // docs/TECHNICAL.md: more than 2 blocks to the side or 5 up or down
+    };
+    for (auto const& [move, isTeleport] : {
+             Case{{1.9f, 0, 0}, false}, Case{{0, -4.9f, 0}, false}, Case{{2.1f, 0, 0}, true}, Case{{0, -5.1f, 0}, true}
+    }) {
+        CHECK_EQ(hitsAfter(move, 1, true), !isTeleport);
+        CHECK_EQ(hitsAfter(move, 1, false), isTeleport);
+    }
+    CHECK(hitsAfter({0, -6, 0}, 0, false)); // in the tick of the teleport
+}
+
+TEST("walls stop bullets and the knife, also for who stands right behind") {
+    Match match;
+    auto& [game, ann, bob, cid] = match;
+    auto& walls = fake::world().walls;
+    ann.pos     = at(0.7, 0, 9);
+    cid.pos     = at(0.7, 0, 3.68);
+    raisePistol(ann);
+    Vec3 const head = at(0.7, 1.7, 3.98);
+
+    walls = {box(at(-5, 0, 4), at(5, 3, 5))};
+    CHECK(!hits(ann, cid, head));
+    fake::ticks(5);
+    ann.pos = at(-4, 0, 9); // at an angle
+    fake::ticks(5);
+    CHECK(!hits(ann, cid, head));
+    fake::ticks(5);
+    walls = {box(at(-5, 0, 4), at(5, 1.3, 5))}; // looks over it
+    CHECK(hits(ann, cid, head));
+
+    auto stab = [&] {
+        cid.health = cid.maxHealth;
+        fake::aimAt(ann, at(0.7, 1.2, 3.98));
+        fake::ticks(1 * SECOND);
+        fake::click(ann);
+        return cid.health < cid.maxHealth;
+    };
+    fake::select(ann, 2);
+    ann.pos = at(0.7, 0, 5.3);
+    walls   = {box(at(-5, 0, 4), at(5, 3, 5))};
+    CHECK(!stab());
+    walls.clear();
+    CHECK(stab());
+}
+
+TEST("fragmentation and flashbang: a wall or a floor protects, the edge of a stair does not") {
+    struct Case {
+        std::vector<AABB> walls;
+        Vec3              grenade, player;
+        int               damage; // docs/CONFIGURATION.md: 30 in the middle to 5 at 5.5 blocks
+        bool              flashed;
+    };
+    std::vector<AABB> stairs;
+    for (double i = 0; i < 6; ++i) stairs.push_back(box(at(i / 2, i / 2, 0), at(4, i / 2 + 0.5, 1)));
+
+    Match match;
+    auto& cid = match.cid;
+    for (auto const& [walls, grenade, player, damage, flashed] : {
+             Case{{}, at(0, 0, 0), at(2.2, 0, 0), 20, true},
+             Case{{}, at(0, 0, 0), at(5.6, 0, 0), 0, true}, // a flash has no range
+             Case{{box(at(1, 0, -3), at(2, 3, 3))}, at(0, 0, 0), at(2.4, 0, 0), 0, false},
+             Case{{box(at(-3, 3, -3), at(3, 3.5, 3))}, at(0, 3.5, 0), at(0, 0, 0), 0, false}, // upstairs
+             Case{{box(at(-3, 3, -3), at(3, 3.5, 3))}, at(0, 0, 0), at(0, 3.5, 0), 0, false}, // downstairs
+             Case{{box(at(-3, 3, -3), at(3, 3.1875, 3))}, at(0, 2.95, 0), at(1, 3.1875, 0), 0, false}, // in the air, just under a trapdoor
+             // on the lowest step, close to the next one, which is between the grenade and the player further up
+             Case{stairs, at(0.35, 0.5, 0.5), at(1.7, 2, 0.5), 21, true},
+         }) {
+        fake::ticks(8 * SECOND); // the last flash is over
+        CHECK_EQ(prop::nativeInt(cid, prop::kFlashGlow).value_or(0), 0);
+        fake::world().walls = walls;
+        cid.pos             = player;
+        cid.health          = cid.maxHealth;
+        for (auto type : {"xblockfire:fragmentation", "xblockfire:flashbang"}) CHECK(spawnEntity(0, type, grenade) != nullptr);
+        fake::ticks(2 * SECOND + 5);
+        CHECK_EQ(damageOf(cid), damage);
+        CHECK_EQ(prop::nativeInt(cid, prop::kFlashGlow).value_or(0) > 0, flashed);
+    }
+}
+
+TEST("incendiary: fire spreads over the ground, not through walls or to another floor") {
+    struct Case {
+        char const*       what;
+        std::vector<AABB> walls;
+        Vec3              landed, burning, safe; // two players
+        bool              inAir = false;         // both
+    };
+    AABB const upperFloor = box(at(-6, 3, -6), at(7, 3.5, 7));
+    Vec3 const middle     = at(0.5, 0, 0.5);
+
+    Match match;
+    auto& [game, ann, bob, cid] = match;
+    for (auto const& [what, walls, landed, burning, safe, inAir] : {
+             Case{"at most 3 blocks", {}, middle, at(3.5, 0, 0.5), at(4.5, 0, 0.5)},
+             Case{"in a circle", {}, middle, at(2.5, 0, 2.5), at(3.5, 0, 3.5)},
+             Case{"a jump", {}, middle, at(1.5, 1.2, 0.5), at(1.5, 1.6, 0.5), true},
+             Case{"wall", {box(at(2, 0, -6), at(3, 3, 7))}, middle, at(1.5, 0, 0.5), at(3.5, 0, 0.5)},
+             Case{"door", {box(at(2, 0, -6), at(2.1875, 2, 7))}, middle, at(1.5, 0, 0.5), at(3.5, 0, 0.5)},
+             Case{"fence", {box(at(2.4, 0, -6), at(2.6, 1.5, 7))}, middle, at(1.5, 0, 0.5), at(3.5, 0, 0.5)},
+             Case{"around a pillar, not onto it", {box(at(1, 0, 0), at(2, 2, 1))}, middle, at(2.5, 0, 0.5), at(1.5, 2, 0.5)},
+             Case{"up a step of 1, not of 1.5", {box(at(2, 0, -6), at(7, 1, 7)), box(at(-6, 0, -6), at(-1, 1.5, 7))}, middle,
+                  at(2.5, 1, 0.5), at(-1.5, 1.5, 0.5)},
+             Case{"upstairs", {upperFloor}, at(0.5, 3.5, 0.5), at(1.5, 3.5, 0.5), at(1.5, 0, 0.5)},
+             Case{"downstairs", {upperFloor}, middle, at(1.5, 0, 0.5), at(1.5, 3.5, 0.5)},
+             Case{"off a ledge of 1, not of 2", {box(at(-1, 0, -6), at(2, 2, 7)), box(at(-7, 0, -6), at(-1, 1, 7))}, at(0.5, 2, 0.5),
+                  at(-1.5, 1, 0.5), at(2.9, 0, 0.5)},
+         }) {
+        fake::world().walls = walls;
+        ann.pos             = burning;
+        cid.pos             = safe;
+        ann.onGround = cid.onGround = !inAir;
+        auto* grenade = spawnEntity(0, "xblockfire:incendiary_grenade", landed);
+        fake::hitBlock(*grenade, BlockHit{BlockPos{}, BlockFace::Up, landed});
+        int burnt = 0, spared = 0;
+        for (int tick = 0; tick < 8 * SECOND; ++tick) {
+            for (auto* player : {&ann, &cid}) player->health = player->maxHealth;
+            fake::ticks();
+            burnt  += damageOf(ann);
+            spared += damageOf(cid);
+        }
+        if (burnt != 70 || spared != 0) std::cout << "    " << what << "\n";
+        CHECK_EQ(burnt, 70); // docs/CONFIGURATION.md: 5 every half second for 7 seconds
+        CHECK_EQ(spared, 0);
+    }
+}
+
+TEST("drops: places on the floor, apart, that can be reached from the body") {
+    struct Room {
+        char const*       what;
+        std::vector<AABB> walls;
+        Vec3              feet;
+        AABB              area; // the things lie on its bottom, their middle inside
+        int               all;  // of two things; -1: some, there is not much room
+        bool              pond = false;
+    };
+    constexpr double GUN  = 0.4; // half of its width
+    auto             tile = [](double x, double z, double x2, double z2, double y) { return box(at(x, y - 0.5, z), at(x2, y, z2)); };
+    for (auto const& [what, walls, feet, area, all, pond] : {
+             Room{"open ground", {}, at(0, 0, 0), box(at(-3, 0, -3), at(3, 1, 3)), 2},
+             Room{"killed in a jump", {}, at(0, 1.2, 0), box(at(-3, 0, -3), at(3, 1, 3)), 2},
+             Room{"between thin walls", {box(at(-9, 0, 1), at(9, 3, 1.1)), box(at(-9, 0, -1.1), at(9, 3, -1))}, at(0, 0, 0),
+                  box(at(-3, 0, -1 + GUN), at(3, 1, 1 - GUN)), -1},
+             Room{"low ceiling", {box(at(0.5, 0.7, -9), at(9, 3, 9))}, at(0, 0, 0), box(at(-3, 0, -3), at(0.5 - GUN, 1, 3)), -1},
+             Room{"a step up", {box(at(0.5, 0, -9), at(9, 0.5, 9))}, at(0, 0, 0), box(at(-3, 0, -3), at(0.5 - GUN, 1, 3)), -1},
+             Room{"on a small roof", {tile(-1.5, -1.5, 1.5, 1.5, 3)}, at(0, 3, 0), box(at(-1.5, 3, -1.5), at(1.5, 4, 1.5)), -1},
+             Room{"with only the heels on the roof", {tile(-3, -3, 0, 3, 3)}, at(0.2, 3, 0), box(at(-3, 3, -3), at(0, 4, 3)), -1},
+             Room{"beside a pond", {}, at(0.5, 0, 0), box(at(0, 0, -3), at(3, 1, 3)), -1, true},
+             Room{"in a shaft", {box(at(-2, 0, -2), at(-0.5, 3, 2)), box(at(0.5, 0, -2), at(2, 3, 2)), box(at(-2, 0, -2), at(2, 3, -0.5)),
+                  box(at(-2, 0, 0.5), at(2, 3, 2))}, at(0, 0, 0), {}, 0},
+         }) {
+        fake::reset();
+        fake::world().walls = walls;
+        for (int x = -4; x < 0 && pond; ++x)
+            for (int z = -4; z < 4; ++z) fake::world().blocks[{200 + x, 86, z}] = "minecraft:water";
+        int found = 0, bad = 0, close = 0, few = 0;
+        for (int i = 0; i < 200; ++i) { // the directions are drawn at random
+            auto spots = DropScatter::findSpots(feet, 2);
+            int  count = 0;
+            for (auto const& spot : spots) {
+                if (!spot) continue;
+                ++count;
+                bool inside = spot->x >= area.min.x - 1e-3 && spot->x <= area.max.x + 1e-3 && spot->z >= area.min.z - 1e-3
+                           && spot->z <= area.max.z + 1e-3 && std::abs(spot->y - area.min.y) < 1e-3;
+                bad += !inside;
+            }
+            if (count == 2) close += std::hypot(spots[0]->x - spots[1]->x, spots[0]->z - spots[1]->z) < 2 * GUN;
+            if (all >= 0) few += count != all;
+            found += count;
+        }
+        if (bad || close || few || (all && found < 100)) std::cout << "    " << what << ": " << found << " places\n";
+        CHECK_EQ(bad, 0);
+        CHECK_EQ(close, 0);
+        CHECK_EQ(few, 0);
+        CHECK(!all || found >= 100);
+    }
+    fake::reset();
+}
+
+TEST("drops: the gun and the C4 of a dead player stay in the room and do not lie on each other") {
+    Match match;
+    auto& carrier = fake::countItems(match.ann, ItemIds::C4) > 0 ? match.ann : match.bob;
+    carrier.pos   = at(0, 0, 0);
+    fake::world().walls = {
+        box(at(-3, 0, -3), at(-2.5, 3, 3)), box(at(2.5, 0, -3), at(3, 3, 3)),
+        box(at(-3, 0, -3), at(3, 3, -2.5)), box(at(-3, 0, 2.5), at(3, 3, 3)),
+    };
+    fake::hurt(carrier, nullptr, 1000);
+    fake::ticks(6);
+    auto guns = fake::ofType("xblockfire:dropped_gun"), bombs = fake::ofType(EntityIds::DroppedC4);
+    CHECK_EQ(guns.size(), 1u);
+    CHECK_EQ(bombs.size(), 1u);
+    if (guns.empty() || bombs.empty()) return;
+    auto &gun = *guns[0], &bomb = *bombs[0];
+    CHECK(gun.velocity.y > 0 && bomb.velocity.y > 0); // thrown
+    fake::ticks(5);
+    gun.pos  = at(5, 0, 0); // through the wall
+    bomb.pos = at(0, -20, 0); // and out of the world
+    fake::ticks(2 * SECOND);
+    for (auto* thing : {&gun, &bomb}) {
+        CHECK_EQ(thing->pos.y, at(0, 0, 0).y);
+        CHECK(std::abs(thing->pos.x - 200) <= 2.1f && std::abs(thing->pos.z) <= 2.1f);
+    }
+    CHECK(math::distance(gun.pos, bomb.pos) >= 0.8);
+    CHECK_EQ(fake::logged("E "), 0);
+}
