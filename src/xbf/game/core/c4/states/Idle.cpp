@@ -3,9 +3,10 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
-#include "xbf/api/Scheduler.h"
+#include "xbf/api/Math.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/HoldToUse.h"
 #include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/c4/states/Planting.h"
 #include "xbf/game/event/GameEvents.h"
@@ -19,46 +20,14 @@
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/ItemStack.h"
 
-#include <cmath>
-
 namespace xbf::game {
 
 namespace {
 
-// All failures are shown as an actionbar message and return false.
-bool canPlantC4(Player& source) {
-    if (!MemberManager::isFighting(source) || MemberManager::getPlayerTeam(source) != TeamEnum::Attacker) {
-        gameEvents::playerHint().emit({source, cat(FC::Red, L::translate("c4.planting.not_attacker")), 40});
-        return false;
-    }
-
-    int  dim = dimensionOf(source);
-    Vec3 loc = location(source);
-
-    bool isAtTarget = false;
-
-    int x = (int)std::floor(loc.x);
-    int z = (int)std::floor(loc.z);
-
-    // Scans straight down the column from the player's feet (float start, y-- each step) to y = 0.
-    for (double y = loc.y; y >= 0; y--) {
-        if (blockTypeAt(dim, BlockPos{x, (int)std::floor(y), z}) == "minecraft:redstone_block") {
-            isAtTarget = true;
-            break;
-        }
-    }
-
-    if (!isAtTarget) {
-        gameEvents::playerHint().emit({source, cat(FC::Red, L::translate("c4.planting.outside_range")), 40});
-        return false;
-    }
-
-    if (!ItemRaise::isRaised(source)) {
-        gameEvents::playerHint().emit({source, cat(FC::Red, L::translate("c4.planting.not_raised")), 40});
-        return false;
-    }
-
-    return true;
+// Why the C4 cannot be planted by this player here; nullptr when it can.
+char const* refusal(Player& player) {
+    if (!MemberManager::isFighting(player) || MemberManager::getPlayerTeam(player) != TeamEnum::Attacker) return "c4.planting.not_attacker";
+    return isOverBombSite(player) ? nullptr : "c4.planting.outside_range";
 }
 
 } // namespace
@@ -69,23 +38,11 @@ void C4IdleState::on_entry() {
         for (auto* c4 : actorsOfType(0, type)) removeEntity(*c4);
     }
 
+    // Only the message: the use itself is never cancelled (HoldToUse.h).
     mItemUseSub = events::itemUse().subscribe([](events::ItemUse& ev) {
-        if (typeOf(ev.item) != ItemIds::C4) return;
-
-        auto& source = ev.player;
-        if (!MemberManager::includePlayer(source)) return;
-
-        ev.cancel = !canPlantC4(source);
-        if (!ev.cancel) {
-            PlayerId id = idOf(source);
-            scheduler().run([id] {
-                // Released, killed or reset in the meantime: a planting state nobody ends would skip the checks above.
-                auto* p = findPlayer(id);
-                auto const* used = p ? itemInUse(*p) : nullptr;
-                if (!used || typeOf(*used) != ItemIds::C4 || C4Manager::getHandler().stateTag() != C4StateEnum::Idle) return;
-                C4Manager::updateState(std::make_unique<C4PlantingState>(id));
-            });
-        }
+        if (typeOf(ev.item) != ItemIds::C4 || !MemberManager::includePlayer(ev.player)) return;
+        if (auto const* reason = refusal(ev.player))
+            gameEvents::playerHint().emit({ev.player, cat(FC::Red, L::translate(reason)), 40});
     });
 
     mActorSpawnSub = events::actorSpawn().subscribe([](Actor& entity) {
@@ -94,30 +51,31 @@ void C4IdleState::on_entry() {
         auto const* item = droppedItemOf(entity);
         if (!item || typeOf(*item) != ItemIds::C4) return;
 
-        Vec3 loc    = location(entity);
-        Player* player = nullptr;
-        for (auto* candidate : actorsNear(dimensionOf(entity), loc, 2, "minecraft:player")) {
-            auto* p = asPlayer(candidate);
-            if (p && MemberManager::includePlayer(*p)) {
-                player = p;
-                break;
-            }
+        Vec3    loc     = location(entity);
+        Player* thrower = nullptr; // the nearest: it has just left their hand
+        for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Attacker})) {
+            if (!MemberManager::isFighting(*player) || dimensionOf(*player) != dimensionOf(entity)) continue;
+            if (!thrower || xbf::math::distance(headLocation(*player), loc) < xbf::math::distance(headLocation(*thrower), loc))
+                thrower = player;
         }
-
-        if (!player) {
+        if (!thrower || xbf::math::distance(headLocation(*thrower), loc) > 2) {
             removeEntity(entity);
-            xbf::logger().error(
-                "C4 item entity spawned at {{{}, {}, {}}} but no owning player found in room ",
-                loc.x,
-                loc.y,
-                loc.z
-            );
+            xbf::logger().error("C4 item at {{{}, {}, {}}}, but nobody who could have thrown it", loc.x, loc.y, loc.z);
             return;
         }
 
-        C4Manager::updateState(std::make_unique<C4DroppedState>(loc));
+        C4Manager::updateState(C4DroppedState::thrownBy(*thrower));
         if (isValid(&entity)) removeEntity(entity);
     });
+}
+
+void C4IdleState::on_running() {
+    if (!C4PlantingState::isPhaseForPlanting()) return;
+    for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Attacker})) {
+        if (!HoldToUse::isHolding(*player, ItemIds::C4) || !ItemRaise::isRaised(*player) || refusal(*player)) continue;
+        C4Manager::updateState(std::make_unique<C4PlantingState>(idOf(*player)));
+        return;
+    }
 }
 
 void C4IdleState::on_exit() {

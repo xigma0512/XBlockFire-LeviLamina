@@ -17,8 +17,8 @@ bool locked() { return !PhaseManager::inLobby() || PhaseManager::isPhaseTransiti
 } // namespace
 
 void init() {
-    // Not by taking the abilities away: without "open containers" the client does not send the drop key either, which
-    // reloads and throws the C4.
+    // Not by taking the abilities away: without "doors and switches" nothing can be dropped either, and the drop
+    // key reloads and throws the C4.
     gSubs.add(events::blockUse(), [](events::BlockUse& ev) {
         if (locked()) ev.cancel = true;
     });

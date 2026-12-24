@@ -10,7 +10,7 @@ public:
     [[nodiscard]] C4StateEnum stateTag() const override { return C4StateEnum::Idle; }
 
     void on_entry() override;
-    void on_running() override {}
+    void on_running() override;
     void on_exit() override;
 
 private:

@@ -19,12 +19,26 @@
 
 namespace xbf::game {
 
+std::unique_ptr<C4DroppedState> C4DroppedState::thrownBy(Player& player) {
+    constexpr float SPEED = 0.35f, UP = 0.15f; // blocks per tick: lands about two blocks ahead when looking level
+
+    // In the middle of the player, where there is room for it also beside a wall.
+    Vec3 from = location(player);
+    from.y    = headLocation(player).y - 0.4f;
+
+    auto state       = std::make_unique<C4DroppedState>(from);
+    Vec3 view        = viewDirection(player);
+    state->mVelocity = Vec3{view.x * SPEED, view.y * SPEED + UP, view.z * SPEED};
+    return state;
+}
+
 void C4DroppedState::on_entry() {
     // Always the overworld, regardless of where the C4 item was dropped.
     Actor* entity = spawnEntity(0, EntityIds::DroppedC4, mLocation);
     if (entity) {
         mEntity = actorIdOf(*entity);
         if (mSpot) DropScatter::toss(*entity, *mSpot);
+        else if (mVelocity) setVelocity(*entity, *mVelocity);
     } else xbf::logger().error("C4: failed to spawn {}", EntityIds::DroppedC4);
 
     mAttackSub = events::playerAttack().subscribe([this](Player& player, Actor& hit) {

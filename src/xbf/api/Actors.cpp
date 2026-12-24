@@ -1,6 +1,7 @@
 #include "xbf/api/Actors.h"
 
 #include "xbf/api/Items.h"
+#include "xbf/api/Scheduler.h"
 
 #include "mc/deps/core/string/HashedString.h"
 #include "mc/deps/ecs/gamerefs_entity/EntityContext.h"
@@ -27,6 +28,7 @@
 
 #include <cmath>
 #include <format>
+#include <map>
 #include <unordered_map>
 
 namespace xbf {
@@ -265,8 +267,27 @@ void setFood(Player& player, float hunger, float saturation) {
     set(Player::EXHAUSTION(), 0.0f);
 }
 
+namespace {
+std::map<std::pair<PlayerId, std::string>, bool> gWaitingPermissions; // of dead players
+
+void applyInputPermission(PlayerId id, std::string const& permission) {
+    auto  it     = gWaitingPermissions.find({id, permission});
+    auto* player = findPlayer(id);
+    if (it == gWaitingPermissions.end()) return;
+    if (player && !player->isAlive()) {
+        scheduler().runTimeout([id, permission] { applyInputPermission(id, permission); }, 1);
+        return;
+    }
+    if (player) runCommand(std::format("inputpermission set {} {} {}", target(*player), permission, it->second ? "enabled" : "disabled"));
+    gWaitingPermissions.erase(it); // also when the player has left: everything is allowed again after a new join
+}
+} // namespace
+
+void forgetWaitingPermissions() { gWaitingPermissions.clear(); }
+
 void setInputPermission(Player& player, std::string const& permission, bool enabled) {
-    runCommand(std::format("inputpermission set {} {} {}", target(player), permission, enabled ? "enabled" : "disabled"));
+    PlayerId id = idOf(player);
+    if (gWaitingPermissions.insert_or_assign({id, permission}, enabled).second) applyInputPermission(id, permission);
 }
 
 } // namespace xbf

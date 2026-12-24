@@ -585,6 +585,7 @@ void stopTicking() {
     gAfterPacket.clear();
     gDeferredStopItem.reset();
     clearAliveFlags();
+    forgetWaitingPermissions();
     ChunkLoading::forgetAll();
 }
 
