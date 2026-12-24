@@ -202,23 +202,35 @@ cd <伺服器目錄>
 
 ## 分支與發布
 
-| 分支 | 用途 |
-|---|---|
-| `main` | 只放最新的正式版，不直接在上面開發 |
-| `develop` | 日常開發；從這裡建置與測試 |
+| 分支 | 用途 | 從哪裡建立 | 合併到 |
+|---|---|---|---|
+| `main` | 只放最新的正式版，不直接在上面開發 | | |
+| `dev/<版本>` | 下一個版本的內容，例如 `dev/1.0.3`；從這裡建置與測試 | `main` | `main`（發布時） |
+| `feat/<名稱>`、`fix/<名稱>` 等 | 一個新功能或一項修正，例如 `feat/spectator-camera` | 目標版本的 `dev/<版本>` | 同一個 `dev/<版本>` |
+
+名稱開頭與 commit 的 `type` 相同，後面用英文小寫與連字號。開發一項功能：
+
+```bash
+git switch dev/1.0.3 && git switch -c feat/<名稱>
+# 開發、建置、測試、提交
+git switch dev/1.0.3 && git merge --no-ff feat/<名稱> -m "merge: <功能說明>"
+git branch -d feat/<名稱>
+```
+
+來不及放進這一版的功能不要合併，等下一個 `dev/<版本>` 建立後，把那個版本合併進功能分支再繼續。
 
 版本號採用[語意化版本](https://semver.org/lang/zh-TW/)，寫在 `xmake.lua` 的 `modVersion`；行為包與資源包有各自的版本號（見[更新行為包或資源包時](#更新行為包或資源包時)）。發布步驟：
 
-1. 在 `develop` 提高 `modVersion`，把變更寫進 [`CHANGELOG.md`](../CHANGELOG.md)，建置並跑過煙霧測試後提交。
-2. 合併到 `main` 並加上標籤，再讓 `develop` 跟上：
+1. 在 `dev/<版本>` 提高 `modVersion`，把變更寫進 [`CHANGELOG.md`](../CHANGELOG.md)，建置並跑過煙霧測試後提交。
+2. 合併到 `main` 並加上標籤，再建立下一版的分支：
 
     ```bash
-    git switch main && git merge --no-ff develop -m "chore(release): v<版本>"
+    git switch main && git merge --no-ff dev/<版本> -m "chore(release): v<版本>"
     git tag -a v<版本> -m "XBlockFire v<版本>"
-    git switch develop && git merge --ff-only main
+    git branch -d dev/<版本> && git switch -c dev/<下一版>
     ```
 
-3. 推送 `main`、`develop` 與標籤。
+3. 推送 `main`、`dev/<下一版>` 與標籤，並刪除遠端的 `dev/<版本>`。
 
 ## Commit 格式
 
