@@ -16,7 +16,22 @@
           "*": true
         },
         {
-          "xbf_muzzle": false
+          "xbf_muzzle_0": false
+        },
+        {
+          "xbf_muzzle_1": false
+        },
+        {
+          "xbf_muzzle_2": false
+        },
+        {
+          "xbf_muzzle_3": false
+        },
+        {
+          "xbf_muzzle_4": false
+        },
+        {
+          "xbf_muzzle_5": false
         }
       ]
     },
@@ -35,7 +50,22 @@
           "*": false
         },
         {
-          "xbf_muzzle": true
+          "xbf_muzzle_0": "v.xbf_flash_kind == 0"
+        },
+        {
+          "xbf_muzzle_1": "v.xbf_flash_kind == 1"
+        },
+        {
+          "xbf_muzzle_2": "v.xbf_flash_kind == 2"
+        },
+        {
+          "xbf_muzzle_3": "v.xbf_flash_kind == 3"
+        },
+        {
+          "xbf_muzzle_4": "v.xbf_flash_kind == 4"
+        },
+        {
+          "xbf_muzzle_5": "v.xbf_flash_kind == 5"
         }
       ],
       "ignore_lighting": true

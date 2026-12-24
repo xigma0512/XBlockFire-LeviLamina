@@ -1,40 +1,6 @@
 {
   "format_version": "1.8.0",
   "animations": {
-    "animation.xbf.glock17.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            0,
-            0,
-            "v.xbf_flash_roll ?? 0.0"
-          ],
-          "scale": [
-            "11.5 * (v.xbf_flash_size ?? 1.0)",
-            "11.5 * (v.xbf_flash_size ?? 1.0)",
-            "11.5 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.glock17.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            0,
-            0,
-            "v.xbf_flash_roll ?? 0.0"
-          ],
-          "scale": [
-            "20.0 * (v.xbf_flash_size ?? 1.0)",
-            "20.0 * (v.xbf_flash_size ?? 1.0)",
-            "20.0 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
     "animation.xbf.glock17.draw": {
       "animation_length": 0.35,
       "bones": {
@@ -163,40 +129,6 @@
             "0.112": [-0.179, 0.108, -0.024],
             "0.150": [0.0, 0.0, 0.0]
           }
-        }
-      }
-    },
-    "animation.xbf.deagle.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "3.8 * (v.xbf_flash_size ?? 1.0)",
-            "3.8 * (v.xbf_flash_size ?? 1.0)",
-            "3.8 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.deagle.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "7.0 * (v.xbf_flash_size ?? 1.0)",
-            "7.0 * (v.xbf_flash_size ?? 1.0)",
-            "7.0 * (v.xbf_flash_size ?? 1.0)"
-          ]
         }
       }
     },
@@ -372,40 +304,6 @@
             "0.112": [-0.179, 0.108, -0.024],
             "0.150": [0.0, 0.0, 0.0]
           }
-        }
-      }
-    },
-    "animation.xbf.ak47.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "3.75 * (v.xbf_flash_size ?? 1.0)",
-            "3.75 * (v.xbf_flash_size ?? 1.0)",
-            "3.75 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.ak47.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "5.833 * (v.xbf_flash_size ?? 1.0)",
-            "5.833 * (v.xbf_flash_size ?? 1.0)",
-            "5.833 * (v.xbf_flash_size ?? 1.0)"
-          ]
         }
       }
     },
@@ -604,40 +502,6 @@
         }
       }
     },
-    "animation.xbf.m4a4.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            0,
-            0,
-            "v.xbf_flash_roll ?? 0.0"
-          ],
-          "scale": [
-            "8.0 * (v.xbf_flash_size ?? 1.0)",
-            "8.0 * (v.xbf_flash_size ?? 1.0)",
-            "8.0 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.m4a4.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            0,
-            0,
-            "v.xbf_flash_roll ?? 0.0"
-          ],
-          "scale": [
-            "8.571 * (v.xbf_flash_size ?? 1.0)",
-            "8.571 * (v.xbf_flash_size ?? 1.0)",
-            "8.571 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
     "animation.xbf.m4a4.draw": {
       "animation_length": 0.75,
       "bones": {
@@ -820,40 +684,6 @@
             "0.075": [-0.313, 0.264, -0.013],
             "0.100": [0.0, 0.0, 0.0]
           }
-        }
-      }
-    },
-    "animation.xbf.p90.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            0,
-            0,
-            "v.xbf_flash_roll ?? 0.0"
-          ],
-          "scale": [
-            "3.8 * (v.xbf_flash_size ?? 1.0)",
-            "3.8 * (v.xbf_flash_size ?? 1.0)",
-            "3.8 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.p90.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            0,
-            0,
-            "v.xbf_flash_roll ?? 0.0"
-          ],
-          "scale": [
-            "5.0 * (v.xbf_flash_size ?? 1.0)",
-            "5.0 * (v.xbf_flash_size ?? 1.0)",
-            "5.0 * (v.xbf_flash_size ?? 1.0)"
-          ]
         }
       }
     },
@@ -1043,40 +873,6 @@
             "0.060": [-0.313, 0.264, -0.013],
             "0.080": [0.0, 0.0, 0.0]
           }
-        }
-      }
-    },
-    "animation.xbf.awp.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            0,
-            0,
-            "v.xbf_flash_roll ?? 0.0"
-          ],
-          "scale": [
-            "12.0 * (v.xbf_flash_size ?? 1.0)",
-            "12.0 * (v.xbf_flash_size ?? 1.0)",
-            "12.0 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.awp.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            0,
-            0,
-            "v.xbf_flash_roll ?? 0.0"
-          ],
-          "scale": [
-            "13.75 * (v.xbf_flash_size ?? 1.0)",
-            "13.75 * (v.xbf_flash_size ?? 1.0)",
-            "13.75 * (v.xbf_flash_size ?? 1.0)"
-          ]
         }
       }
     },
@@ -1349,40 +1145,6 @@
         }
       }
     },
-    "animation.xbf.sg200.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            0,
-            0,
-            "v.xbf_flash_roll ?? 0.0"
-          ],
-          "scale": [
-            "4.5 * (v.xbf_flash_size ?? 1.0)",
-            "4.5 * (v.xbf_flash_size ?? 1.0)",
-            "4.5 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.sg200.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            0,
-            0,
-            "v.xbf_flash_roll ?? 0.0"
-          ],
-          "scale": [
-            "6.429 * (v.xbf_flash_size ?? 1.0)",
-            "6.429 * (v.xbf_flash_size ?? 1.0)",
-            "6.429 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
     "animation.xbf.sg200.draw": {
       "animation_length": 1.0,
       "bones": {
@@ -1630,40 +1392,6 @@
         }
       }
     },
-    "animation.xbf.ump45.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "2.25 * (v.xbf_flash_size ?? 1.0)",
-            "2.25 * (v.xbf_flash_size ?? 1.0)",
-            "2.25 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.ump45.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "4.167 * (v.xbf_flash_size ?? 1.0)",
-            "4.167 * (v.xbf_flash_size ?? 1.0)",
-            "4.167 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
     "animation.xbf.ump45.draw": {
       "animation_length": 0.6,
       "bones": {
@@ -1855,40 +1583,6 @@
         }
       }
     },
-    "animation.xbf.skorpion.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "3.2 * (v.xbf_flash_size ?? 1.0)",
-            "3.2 * (v.xbf_flash_size ?? 1.0)",
-            "3.2 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.skorpion.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "5.0 * (v.xbf_flash_size ?? 1.0)",
-            "5.0 * (v.xbf_flash_size ?? 1.0)",
-            "5.0 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
     "animation.xbf.skorpion.draw": {
       "animation_length": 0.4,
       "bones": {
@@ -2043,40 +1737,6 @@
             "0.075": [-0.237, 0.174, -0.02],
             "0.100": [0.0, 0.0, 0.0]
           }
-        }
-      }
-    },
-    "animation.xbf.mdr.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "3.333 * (v.xbf_flash_size ?? 1.0)",
-            "3.333 * (v.xbf_flash_size ?? 1.0)",
-            "3.333 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.mdr.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "5.0 * (v.xbf_flash_size ?? 1.0)",
-            "5.0 * (v.xbf_flash_size ?? 1.0)",
-            "5.0 * (v.xbf_flash_size ?? 1.0)"
-          ]
         }
       }
     },
@@ -2272,40 +1932,6 @@
             "0.045": [-0.313, 0.264, -0.013],
             "0.060": [0.0, 0.0, 0.0]
           }
-        }
-      }
-    },
-    "animation.xbf.m249.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "4.75 * (v.xbf_flash_size ?? 1.0)",
-            "4.75 * (v.xbf_flash_size ?? 1.0)",
-            "4.75 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.m249.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "6.667 * (v.xbf_flash_size ?? 1.0)",
-            "6.667 * (v.xbf_flash_size ?? 1.0)",
-            "6.667 * (v.xbf_flash_size ?? 1.0)"
-          ]
         }
       }
     },
@@ -2614,40 +2240,6 @@
         }
       }
     },
-    "animation.xbf.ssg08.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "6.5 * (v.xbf_flash_size ?? 1.0)",
-            "6.5 * (v.xbf_flash_size ?? 1.0)",
-            "6.5 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.ssg08.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "7.5 * (v.xbf_flash_size ?? 1.0)",
-            "7.5 * (v.xbf_flash_size ?? 1.0)",
-            "7.5 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
     "animation.xbf.ssg08.draw": {
       "animation_length": 0.8,
       "bones": {
@@ -2876,40 +2468,6 @@
             "0.750": [0.07, 0.034, -0.023],
             "0.800": [0.0, 0.0, 0.0]
           }
-        }
-      }
-    },
-    "animation.xbf.sawed_off.flash_fpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "4.75 * (v.xbf_flash_size ?? 1.0)",
-            "4.75 * (v.xbf_flash_size ?? 1.0)",
-            "4.75 * (v.xbf_flash_size ?? 1.0)"
-          ]
-        }
-      }
-    },
-    "animation.xbf.sawed_off.flash_tpp": {
-      "loop": true,
-      "bones": {
-        "xbf_muzzle": {
-          "rotation": [
-            "v.xbf_flash_roll ?? 0.0",
-            0,
-            0
-          ],
-          "scale": [
-            "8.333 * (v.xbf_flash_size ?? 1.0)",
-            "8.333 * (v.xbf_flash_size ?? 1.0)",
-            "8.333 * (v.xbf_flash_size ?? 1.0)"
-          ]
         }
       }
     },

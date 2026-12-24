@@ -239,7 +239,7 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
     path = RP / "models" / "entity" / "gun" / f"{gun}.geo.json"
     doc = load(path)
     geo = doc["minecraft:geometry"][0]
-    bones = [b for b in geo["bones"] if b["name"] not in (*WRAPPERS, flash.BONE)]
+    bones = [b for b in geo["bones"] if b["name"] not in WRAPPERS and not b["name"].startswith(flash.PREFIX)]
     for b in bones:
         if b.get("parent") in WRAPPERS:
             del b["parent"]
@@ -252,12 +252,13 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
                     {"name": "xbf_anim", "parent": "xbf_root", "pivot": pivot}] + bones
     if gun in flash.SIZES:
         held = next(b for b in bones if b["name"] == bone_name)
-        poses = [load(hold_file(gun))["animations"][f"animation.{gun}.{view}_hold"]["bones"][bone_name] for view in ("fpp", "tpp")]
+        poses = [load(hold_file(gun))["animations"][f"animation.{gun}.{view}_hold"]["bones"][bone_name] for view in flash.VIEWS]
         hold = rotation([a + b for a, b in zip(held.get("rotation", [0, 0, 0]), poses[0]["rotation"])])
-        parent, point, direction = flash.muzzle(gun, held, [dot(column, FORWARD) for column in zip(*hold)])
-        geo["bones"].append(flash.flash_bone(parent, point, direction))
-        for view, size, hold in zip(("fpp", "tpp"), flash.SIZES[gun], poses):
-            animations[f"animation.xbf.{gun}.flash_{view}"] = flash.animation(size / hold.get("scale", 1), direction)
+        name, point, direction = flash.muzzle(gun, held, [dot(column, FORWARD) for column in zip(*hold)])
+        parent = next(b for b in bones if b["name"] == name)
+        sizes = [size / pose.get("scale", 1) for size, pose in zip(flash.SIZES[gun], poses)]
+        geo["bones"] += (flash.flash_bones(parent, point, direction, sizes) if "poly_mesh" in held
+                         else flash.flash_cubes(parent, point, direction, sizes, geo["description"]["texture_width"]))
     dump(path, doc)
 
     # 2. animations
@@ -307,8 +308,6 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
     }
     lit = gun in flash.SIZES
     if lit:
-        desc["animations"].update({f"xbf_flash_{view}": f"animation.xbf.{gun}.flash_{view}" for view in ("fpp", "tpp")})
-        desc["scripts"]["animate"] += [{"xbf_flash_fpp": "c.is_first_person"}, {"xbf_flash_tpp": "!c.is_first_person"}]
         desc["materials"]["flash"] = "xbf_flash"  # from gen_rp.py
         desc["textures"]["flash"] = "textures/models/gun/xbf_muzzle_flash"
     else:  # the attachable may come from a gun with a flash (gen_guns.py)
@@ -334,7 +333,7 @@ DONE = "q.all_animations_finished"
 REDRAW = "v.xbf_gap > 0.4"
 RELOADING = "v.xbf_reloading"
 # the same assignments, only when there is a shot
-ON_SHOT_TPP = [re.sub(r"^(\S+) = (.*);$", r"\1 = v.xbf_shot ? (\2) : (\1 ?? 0.0);", line) for line in flash.ON_SHOT]
+ON_SHOT_TPP = [re.sub(r"^(\S+) = (.*);$", r"\1 = v.xbf_shot ? (\2) : (\1 ?? 0.0);", line) for line in flash.on_shot("tpp")]
 dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
     "format_version": "1.10.0",
     "animation_controllers": {
@@ -347,12 +346,12 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
                          "transitions": [{"hold": f"{DONE} || v.xbf_third"}]},
                 "hold": {"transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT}]},
                 # first shot of a press, predicted
-                "press": {"on_entry": [*flash.ON_SHOT, "v.xbf_armed = 0.0;", "v.xbf_owed = v.xbf_owed + 1.0;",
+                "press": {"on_entry": [*flash.on_shot("fpp"), "v.xbf_armed = 0.0;", "v.xbf_owed = v.xbf_owed + 1.0;",
                                        "v.xbf_owed_until = q.life_time + 0.6;"],
                           "animations": ["xbf_fire"],
                           "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"shot_a": SHOT}, {"hold": DONE}]},
                 # server-confirmed shots; two states because a state cannot restart itself (full auto)
-                **{cur: {"on_entry": [SEEN, *flash.ON_SHOT], "animations": ["xbf_fire"],
+                **{cur: {"on_entry": [SEEN, *flash.on_shot("fpp")], "animations": ["xbf_fire"],
                          "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {nxt: SHOT},
                                          {"hold": DONE}]}
                    for cur, nxt in (("shot_a", "shot_b"), ("shot_b", "shot_a"))},
