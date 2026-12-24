@@ -126,14 +126,14 @@ TEST("bots wait for the map to be loaded") {
 
     Match match;
     auto& ann = match.attacker("Ann");
-    match.bot(TeamEnum::Defender);
+    auto& bot = match.bot(TeamEnum::Defender);
     BotBrain::setActive(true);
     fake::world().loaded = false;
     match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
     fake::ticks(10 * SECOND);
     CHECK_EQ(ann.health, ann.maxHealth);
     fake::world().loaded = true;
-    CHECK(match.within(60 * SECOND, [&] { return ann.health < ann.maxHealth; }));
+    CHECK(match.within(60 * SECOND, [&] { return MatchStats::get(bot.name).kills > 0; })); // the health is full again at once
 }
 
 TEST("bots stand still until they are told to play") {
