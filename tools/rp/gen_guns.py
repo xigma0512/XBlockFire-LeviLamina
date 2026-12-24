@@ -10,6 +10,7 @@ Then run gen_gun_anim.py, which adds the draw / fire / reload animations (the gu
     the P90 are their own references: their old models are gone, their hold animations and bones stay.
   - The texture is painted here: every material has a 64 x 32 tile onto which the gun is projected from the side.
 """
+import functools
 import json
 import math
 import random
@@ -262,6 +263,7 @@ def write(path, obj, compact=False):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=None if compact else 4) + "\n", encoding="utf-8", newline="\n")
 
 
+@functools.cache  # asked for with every polygon; build() keeps the hold of a reference gun as it is
 def reference_hold(gun):
     bones = read(RP / "models" / "entity" / "gun" / f"{gun}.geo.json")["minecraft:geometry"][0]["bones"]
     bone = next(b for b in bones if b["name"] == "bone")
