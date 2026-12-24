@@ -10,12 +10,13 @@ export PATH="<LLVM 22>/bin:$PATH"
 xmake f -y -p windows -a x64 -m release       # 新的 clone 要先執行一次，否則 Git Bash 會被當成 mingw
 xmake -y                                      # 看到 build ok 才算成功，輸出在 bin/xblockfire/
 xmake test                                    # 自動化測試（tests/），不需要伺服器
+python scripts/check.py                       # 分層、兩邊重複的數值、包的版本、產生的檔案是不是最新的
 python scripts/smoke_test.py <測試目錄>       # 在測試用的伺服器副本上實際跑一遍；第一次先用 --prepare 建立
 python tools/rp/gen_rp.py                     # 重新產生 HUD、player.entity.json 等
 scripts/deploy.sh <伺服器目錄>                # 省略目錄會部署到預設的正式伺服器；要先關閉伺服器
 ```
 
-改完至少要建置、通過 `xmake test`，並跑 DEVELOPMENT.md 的「伺服器煙霧測試」；修正 `game/` 的錯誤時，先寫出會失敗的測試。畫面、手感、音效只能進遊戲確認。
+改完至少要建置、通過 `xmake test` 與 `scripts/check.py`，並跑 DEVELOPMENT.md 的「伺服器煙霧測試」；修正 `game/` 的錯誤時，先寫出會失敗的測試。畫面、手感、音效只能進遊戲確認。
 
 ## 規則
 

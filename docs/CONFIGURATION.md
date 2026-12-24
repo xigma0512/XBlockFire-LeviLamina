@@ -90,6 +90,7 @@ XBlockFire 的設定分成兩種：
 | 槍的射速、射擊模式（`GunConfigs.cpp`） | `gen_gun_anim.py` 的 `GUNS`、`gen_rp.py` 的 `GUNS` |
 | 安裝 C4 的時間（`c4/states/Planting.h`） | `gen_sounds.py` 的 `planting()`（安裝者聽到的聲音） |
 | 投擲物的舉起時間（`ItemRaise.cpp`） | `gen_gun_anim.py` 投擲物的 `draw` 長度 |
+| 煙霧的持續時間（`SmokeGrenade.cpp`） | `gen_sounds.py` 的 `smoke_explode()`（長度，淡出到煙霧消失前） |
 | 刀的攻擊頻率（`weapon.json`） | 揮刀動畫固定每 0.5 秒一次（`gen_rp.py` 的 `KNIFE_PERIOD`） |
 
 `tools/rp/` 的腳本改完要[重新產生](DEVELOPMENT.md#資源包產生工具)，行為包與資源包有改動要[提高版本](DEVELOPMENT.md#更新行為包或資源包時)。
