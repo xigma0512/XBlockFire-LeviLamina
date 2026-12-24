@@ -84,8 +84,8 @@ void                resetHealthToMax(Actor& actor); // health component resetToM
 bool                applyDamage(Actor& target, float amount);
 
 // ---- movement speed attribute (Script getComponent('movement')) --------------
-[[nodiscard]] float defaultMovementSpeed(Actor const& actor);
-void                setMovementSpeed(Actor& actor, float value);
+// The speed effects like slowness are applied to, and which returns when they end. Does nothing when it is set already.
+void setMovementSpeed(Actor& actor, float value);
 
 // ---- effects ----------------------------------------------------------------
 void addSlowness(Actor& actor, int durationTicks); // level 1, without particles
