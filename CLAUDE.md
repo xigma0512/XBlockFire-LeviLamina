@@ -20,6 +20,7 @@ scripts/deploy.sh <伺服器目錄>                # 省略目錄會部署到預
 - 在 `develop` 開發；`main` 只放正式版，使用者要求發布時才動。
 - commit 格式：`type(scope): 中文描述`。玩家感受得到的改動要寫進 `CHANGELOG.md` 的「未發布」。
 - 遊戲邏輯（`src/xbf/game/`）透過 `src/xbf/api/` 存取遊戲世界；表單與指令可直接用 LeviLamina。
+- `game/` 的引用只能由上往下：ui → command → core → combat → event → player → media → util → settings → api。core、combat、player 不引用 `ui`，要通知畫面就用 `event/GameEvents.h`；改完引用後執行 `python scripts/include_graph.py`。
 - 不使用 C++ 例外。跨 tick 保存 `PlayerId`／`ActorId`，不要保存 `Player*`／`Actor*`。
 
 ## 容易踩到的地方
