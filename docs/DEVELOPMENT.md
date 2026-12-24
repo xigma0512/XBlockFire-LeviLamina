@@ -76,6 +76,7 @@ packs/resource_pack/        資源包
 tools/rp/                   資源包產生工具
 tests/                      自動化測試（fake/：假的 xbf/api）
 scripts/deploy.sh           部署到本機 BDS
+scripts/smoke_test.py       伺服器煙霧測試
 scripts/include_graph.py    量測資料夾之間的引用與循環
 docs/                       文件
 ```
@@ -202,21 +203,16 @@ TEST("deathmatch: a kill counts and the dead come back") {
 
 ### 伺服器煙霧測試
 
-不進遊戲也能確認插件載入、模式能開始。把指令依序送進伺服器主控台：
+不進遊戲也能確認插件在真正的伺服器上能載入、比賽能進行：
 
 ```bash
-cd <伺服器目錄>
-(sleep 25; echo "xblockfire:bot.add attacker"; sleep 2; echo "xblockfire:bot.add defender"; sleep 2;
- echo "xblockfire:forcestart"; sleep 20; echo "kill Bot1"; sleep 3;
- echo "testfor @e[type=xblockfire:dropped_gun]"; sleep 2; echo stop) | timeout 100 ./bedrock_server_mod.exe > test.log
+python scripts/smoke_test.py --prepare <來源伺服器> build/smoke-server   # 第一次：建立測試用的副本（約 450 MB）
+python scripts/smoke_test.py build/smoke-server                          # 部署 bin/ 與 packs/ 後測試，約半分鐘
 ```
 
-在記錄中確認：
+腳本檢查插件與行為包的版本，用機器人把兩種模式各跑一遍（陣亡、掉槍、重新開始、強制停止），最後在比賽中關閉伺服器；記錄出現任何錯誤也算沒通過。結束碼 0 是通過，1 是沒通過，2 是沒有開始。完整輸出在測試目錄的 `smoke_test.log`。
 
-- 行為包版本（`Pack Stack`）是剛提高的版本。
-- `[xblockfire] Weapon: ...` 等設定載入訊息出現，且沒有錯誤。
-- `Found ...` 代表 `testfor` 找到目標（例如機器人死亡後地上有槍）。
-- 最後出現 `Quit correctly`。
+副本使用別的埠，也不會出現在區域網路上。腳本只接受 `--prepare` 建立的目錄，不會碰到正式伺服器。
 
 玩家斷線時，記錄會寫出 `Disconnect: reason <代碼>, stage ...`，代碼對應 LeviLamina 的 `Connection::DisconnectFailReason`，回報斷線問題時請附上這一行。
 
