@@ -7,23 +7,13 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/util/Lifetime.h"
 
-#include <unordered_map>
-
 namespace xbf::game::BlockLock {
 
 namespace {
-Subs                               gSubs;
-std::unordered_map<PlayerId, bool> gAllowed; // what the client was told last
+Subs gSubs;
 
 // While a transition runs the old (idle) phase is still current, but the match is already handing out its equipment.
 bool locked() { return !PhaseManager::inLobby() || PhaseManager::isPhaseTransitioning(); }
-
-void tell(Player& player, bool allowed) {
-    auto [it, isNew] = gAllowed.try_emplace(idOf(player), allowed);
-    if (!isNew && it->second == allowed) return;
-    it->second = allowed;
-    allowBlockUse(player, allowed);
-}
 } // namespace
 
 void init() {
@@ -33,19 +23,22 @@ void init() {
     gSubs.add(events::tick(), [] {
         bool lock = locked();
         for (auto* player : allPlayers()) {
-            tell(*player, !lock);
+            if (!lock) {
+                restoreBlockUse(*player);
+                continue;
+            }
+            lockBlockUse(*player);
             // What is still open from before the start, and what is not a block (a cart with a chest, ...).
-            if (lock) closeContainer(*player);
+            closeContainer(*player);
         }
     });
-    gSubs.add(events::playerLeave(), [](Player& player) { gAllowed.erase(idOf(player)); });
+    gSubs.add(events::playerLeave(), restoreBlockUse);
 }
 
 void shutdown() {
     gSubs.clear();
     // Saved with the player: must not stay behind without the plugin.
-    for (auto* player : allPlayers()) tell(*player, true);
-    gAllowed.clear();
+    for (auto* player : allPlayers()) restoreBlockUse(*player);
 }
 
 } // namespace xbf::game::BlockLock

@@ -27,7 +27,7 @@ struct Config {
     // Multiplies the movement speed with anything in the hand, also with nothing.
     double moveSpeedScale = 0.92;
     // Swift Sneak on the team leggings (TeamArmor.h): sneaking at 0.3 (0), 0.45 (1), 0.6 (2) or 0.75 (3) of the walking speed.
-    int swiftSneakLevel = 2;
+    int swiftSneakLevel = 1;
     LagCompensation lagCompensation{};
     Knife knife{};
 };

@@ -164,6 +164,13 @@ bool storesItems(BlockActorType type) {
     }
 }
 
+bool reactsToUse(Block const& block) {
+    if (block.getBlockType().isInteractiveBlock()) return true;
+    std::string const& name = block.getTypeName(); // the engine does not count these
+    return name == "minecraft:crafting_table" || name == "minecraft:cake" || name == "minecraft:dragon_egg"
+        || name.ends_with("_with_berries"); // cave vines
+}
+
 void pollActors() {
     auto* lv = level();
     if (!lv) return;
@@ -528,7 +535,7 @@ void install() {
         // Not for the others: a click on a wall comes with every shot, and cancelling it could send the item again.
         auto&       region = ev.self().getDimensionBlockSource();
         auto const* stored = region.getBlockEntity(ev.blockPos());
-        if (!region.getBlock(ev.blockPos()).getBlockType().isInteractiveBlock() && !(stored && storesItems(stored->getType()))) return;
+        if (!reactsToUse(region.getBlock(ev.blockPos())) && !(stored && storesItems(stored->getType()))) return;
         BlockUse e{ev.self()};
         blockUse().emit(e);
         if (e.cancel) ev.cancel();
