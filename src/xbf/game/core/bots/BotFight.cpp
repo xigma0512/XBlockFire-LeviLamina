@@ -32,7 +32,8 @@ constexpr double MISS_FIRST     = 0.07; // blocks per block of distance, right a
 constexpr double MISS_LATER     = 0.022;
 constexpr int    AIM_TIME       = 40;   // ticks between the two
 constexpr int    AIM_INTERVAL   = 7;    // it aims anew
-constexpr double AT_HEAD        = 0.2;  // how often
+constexpr double AT_HEAD        = 0.2;  // how often, when it sees the chest too
+constexpr double CHEST          = 0.7;  // between the feet and the head
 constexpr int    SUSPECTS       = 60;   // ticks
 
 constexpr int PRIMARY = 0, SECONDARY = 1; // slots
@@ -105,18 +106,18 @@ bool BotFight::update(Player& bot) {
 }
 
 void BotFight::aim(Player& bot, Player& enemy) {
-    auto seen = (int)(now() - mSince);
+    auto seen  = (int)(now() - mSince);
+    Vec3 feet  = location(enemy);
+    Vec3 head  = headLocation(enemy);
+    Vec3 chest = math::lerp(feet, head, CHEST);
     if (seen % AIM_INTERVAL == 0) {
         mMiss   = math::normalize(math::v3(math::random() - 0.5, (math::random() - 0.5) * 0.6, math::random() - 0.5));
         mMiss   = math::scale(mMiss, math::random());
-        mAtHead = math::random() < AT_HEAD;
+        mAtHead = math::random() < AT_HEAD || isLineBlocked(dimensionOf(bot), headLocation(bot), chest);
     }
-    Vec3   feet     = location(enemy);
-    Vec3   head     = headLocation(enemy);
     double distance = math::distance(location(bot), feet);
     double miss     = MISS_FIRST + (MISS_LATER - MISS_FIRST) * std::min(1.0, (double)seen / AIM_TIME);
-    Vec3   target   = math::lerp(feet, head, mAtHead ? 1 : 0.7);
-    simulated::lookAt(bot, math::add(target, math::scale(mMiss, miss * distance)));
+    simulated::lookAt(bot, math::add(mAtHead ? head : chest, math::scale(mMiss, miss * distance)));
 }
 
 void BotFight::shoot(Player& bot, Player const& enemy) {
