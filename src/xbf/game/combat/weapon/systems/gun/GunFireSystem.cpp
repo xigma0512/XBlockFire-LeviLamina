@@ -120,8 +120,8 @@ void burstFire(Player& player, std::shared_ptr<GunActor> const& actor) {
     auto const& config = actor->config.fire;
     if (!canFire(player, *actor) || gunRuntimeState().hasFullAutoTask(id)) return;
 
-    actor->startFireCooldown();
     if (!fire(player, actor, true)) return;
+    actor->startFireCooldown();
     emitCooldown(player, *actor);
 
     auto left = std::make_shared<int>(config.burstCount - 1);
@@ -140,8 +140,9 @@ void burstFire(Player& player, std::shared_ptr<GunActor> const& actor) {
 
 void singleFire(Player& player, std::shared_ptr<GunActor> const& actor) {
     if (!canFire(player, *actor)) return;
-    if (fire(player, actor, true)) emitCooldown(player, *actor);
+    if (!fire(player, actor, true)) return; // empty: a reload need not wait
     actor->startFireCooldown();
+    emitCooldown(player, *actor);
 }
 
 void pullTrigger(Player& player, std::shared_ptr<GunActor> const& actor) {

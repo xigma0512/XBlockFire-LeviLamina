@@ -66,11 +66,19 @@ void startReload(Player& player, std::shared_ptr<GunActor> const& actor) {
     GunAnimations::playGunReloadAnimation(player, *actor);
 }
 
-// Drop key: start a reload when possible, otherwise do nothing (no "fail" feedback for a plain key press).
-void requestReload(Player& player) {
+// Drop key: start a reload when possible, otherwise do nothing (no "fail" feedback for a plain key press). Right after a
+// shot it starts once the gun could fire again: the bolt has to be worked first.
+void requestReload(Player& player, GunActor const* onlyFor = nullptr) {
     auto const* handItem = getPlayerHandItem(player);
     auto        actor    = handItem ? ActorManager::getActor(*handItem) : nullptr;
-    if (actor && canReload(player, *actor)) startReload(player, actor);
+    if (!actor || (onlyFor && actor.get() != onlyFor) || !canReload(player, *actor)) return;
+
+    int cooldown = actor->fireCooldownLeft();
+    if (cooldown == 0) return startReload(player, actor);
+    PlayerId id = idOf(player);
+    gunRuntimeState().setPendingReload(id, preciseClock::scheduler().runTimeout([id, actor] { // another gun may have been picked up meanwhile
+        if (auto* p = findPlayer(id); p && hasLivingBody(*p)) requestReload(*p, actor.get());
+    }, cooldown));
 }
 
 bool holdsActor(Player& player, std::string const& uuid) {

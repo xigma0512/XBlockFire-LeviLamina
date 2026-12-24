@@ -34,8 +34,9 @@ public:
     std::shared_ptr<GunActor> consumePendingReleaseFire(PlayerId playerId);
 
     // Reload. player:state.reload follows a tick later: only animations and the behavior pack go by it.
-    // cancelReload and completeReload return the session that ended.
+    // cancelReload and completeReload return the session that ended. `taskId` starts a reload that was asked for too early.
     [[nodiscard]] bool           isReloading(PlayerId playerId) const;
+    void                         setPendingReload(PlayerId playerId, TaskId taskId);
     void                         setReloadSession(PlayerId playerId, ReloadSession session);
     std::optional<ReloadSession> cancelReload(PlayerId playerId);
     std::optional<ReloadSession> completeReload(PlayerId playerId);
@@ -48,6 +49,7 @@ private:
         TaskId                       fullAutoTaskId = kNoTask;
         bool                         fireUntilDone  = false;
         std::shared_ptr<GunActor>    pendingReleaseFire;
+        TaskId                       pendingReloadTaskId = kNoTask; // preciseClock::scheduler()
         std::optional<ReloadSession> reloadSession;
     };
 

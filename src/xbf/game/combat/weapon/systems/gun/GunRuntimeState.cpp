@@ -50,12 +50,18 @@ bool GunRuntimeState::isReloading(PlayerId playerId) const {
     return state && state->reloadSession.has_value();
 }
 
+void GunRuntimeState::setPendingReload(PlayerId playerId, TaskId taskId) {
+    auto& state = mPlayers[playerId];
+    preciseClock::scheduler().clearRun(std::exchange(state.pendingReloadTaskId, taskId));
+}
+
 void GunRuntimeState::setReloadSession(PlayerId playerId, ReloadSession session) {
     cancelReload(playerId);
     mPlayers[playerId].reloadSession = std::move(session);
 }
 
 std::optional<ReloadSession> GunRuntimeState::cancelReload(PlayerId playerId) {
+    setPendingReload(playerId, kNoTask);
     auto session = completeReload(playerId);
     if (session) preciseClock::scheduler().clearRun(session->timeoutTaskId);
     return session;
