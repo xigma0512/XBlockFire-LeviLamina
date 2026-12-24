@@ -54,6 +54,7 @@ float fovFor(Player& player, GunActor const* gun, bool scoping) {
 }
 
 void setFov(Player& player, float fov) {
+    if (!hasLivingBody(player)) return; // out of reach of commands until the respawn
     auto it = gFov.find(idOf(player));
     if (fov == (it != gFov.end() ? it->second : 0)) return;
     if (fov > 0) {
