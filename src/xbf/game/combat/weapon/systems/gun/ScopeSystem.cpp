@@ -28,6 +28,7 @@ constexpr const char* CROSSHAIR = "crosshair"; // element of the hud command
 TaskId                       gTask = kNoTask;
 Subs                         gSubs;
 std::unordered_set<PlayerId> gScoped;
+std::unordered_set<PlayerId> gZoomed; // longer than scoped after a death: commands do not reach the dead
 std::unordered_set<PlayerId> gNoCrosshair;
 
 bool isScoping(Player& player, GunActor const* gun) {
@@ -42,12 +43,6 @@ bool hidesCrosshair(Player& player, GunActor const* gun) {
     return gun && gun->config.fire.releaseToFire && (gun->config.fire.customScope || !isUsingItem(player));
 }
 
-void setScoped(Player& player, bool scoped) {
-    if (scoped) cameraFov(player, kFov, kEaseTime);
-    else clearCameraFov(player);
-    gameEvents::scopeChanged().emit(player, scoped);
-}
-
 // Makes `players` contain `id` or not; true when that was different before.
 bool changed(std::unordered_set<PlayerId>& players, PlayerId id, bool contain) {
     return contain ? players.insert(id).second : players.erase(id) > 0;
@@ -56,10 +51,18 @@ bool changed(std::unordered_set<PlayerId>& players, PlayerId id, bool contain) {
 void update() {
     for (auto* player : allPlayers()) {
         PlayerId    id       = idOf(*player);
-        auto const* handItem = hasLivingBody(*player) ? getPlayerHandItem(*player) : nullptr;
+        bool        living   = hasLivingBody(*player);
+        auto const* handItem = living ? getPlayerHandItem(*player) : nullptr;
         auto        gun      = handItem ? ActorManager::getActor(*handItem) : nullptr;
 
-        if (bool scoping = isScoping(*player, gun.get()); changed(gScoped, id, scoping)) setScoped(*player, scoping);
+        bool scoping = isScoping(*player, gun.get());
+        if (changed(gScoped, id, scoping)) gameEvents::scopeChanged().emit(*player, scoping);
+
+        if (!living) continue; // the rest are commands: after the respawn
+        if (changed(gZoomed, id, scoping)) {
+            if (scoping) cameraFov(*player, kFov, kEaseTime);
+            else clearCameraFov(*player);
+        }
         if (bool hide = hidesCrosshair(*player, gun.get()); changed(gNoCrosshair, id, hide)) {
             if (hide) hideHudElements(*player, {CROSSHAIR});
             else showHudElement(*player, CROSSHAIR);
@@ -72,6 +75,7 @@ void init() {
     gTask = scheduler().runInterval(update, 1);
     gSubs.add(events::playerLeave(), [](Player& player) {
         gScoped.erase(idOf(player));
+        gZoomed.erase(idOf(player));
         gNoCrosshair.erase(idOf(player));
     });
 }
@@ -81,10 +85,13 @@ void shutdown() {
     gTask = kNoTask;
     gSubs.clear();
     for (PlayerId id : gScoped)
-        if (auto* player = findPlayer(id)) setScoped(*player, false);
+        if (auto* player = findPlayer(id)) gameEvents::scopeChanged().emit(*player, false);
+    for (PlayerId id : gZoomed)
+        if (auto* player = findPlayer(id)) clearCameraFov(*player);
     for (PlayerId id : gNoCrosshair)
         if (auto* player = findPlayer(id)) showHudElement(*player, CROSSHAIR);
     gScoped.clear();
+    gZoomed.clear();
     gNoCrosshair.clear();
 }
 
