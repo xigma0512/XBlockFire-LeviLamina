@@ -37,7 +37,8 @@ namespace {
 constexpr int    C4_SLOT        = 3; // the C4 or the defuser
 constexpr double EXPLORE_MS     = 2; // of each tick, until the map is known
 constexpr int    MAP_MARGIN     = 100; // blocks around the spawn points
-constexpr double AT_C4          = 1.2; // near enough to defuse it or to pick it up
+constexpr double AT_C4          = 1.2; // near enough to defuse it
+constexpr double PICK_UP        = 2.5; // also from a crate it cannot climb
 constexpr double AROUND_SITE    = 10;
 constexpr int    WAIT_MIN = 100, WAIT_MAX = 300; // ticks at one place
 
@@ -46,7 +47,8 @@ struct Bot {
     BotFight           fight;
     bool               bought    = false; // in this round or life
     std::uint64_t      buysAt    = 0;
-    std::uint64_t      waitsTo   = 0; // stays where it is
+    std::uint64_t      waitsTo   = 0; // rests at the place it has gone round to
+    std::uint64_t      retriesAt = 0; // after it has found no way
     std::uint64_t      looksAt   = 0; // when it turns to something else
     std::optional<int> plan; // the node it is going to, to notice another plan
 };
@@ -103,10 +105,12 @@ void learnMap() {
         for (auto const& start : starts) gMap->addStart(start.toVec3());
     }
     if (gExplored) return;
+    int known = (int)gMap->nodes().size();
     gExplored = gMap->explore(EXPLORE_MS);
-    if (!gExplored) return;
-    for (int i = 0; i < (int)gMap->nodes().size(); ++i)
+    // At once: some corner of a map may never be loaded.
+    for (int i = known; i < (int)gMap->nodes().size(); ++i)
         if (gMap->nodes()[i].bombSite) gBombSites.push_back(i);
+    if (!gExplored) return;
     logger().info("Bots: the map has {} places to walk, {} of them on a bomb site", gMap->nodes().size(), gBombSites.size());
 }
 
@@ -135,7 +139,7 @@ void buy(Player& player, Bot& bot) {
         DeathmatchShopRules::choose(player, *anyOf(guns));
         return;
     }
-    // The best armor that leaves enough for some gun, or the best gun: whatever comes first and still fits.
+    // Some gun that fits, and the best armor for the rest.
     int limit = BombPlantShopRules::pointLimit();
     for (int tries = 0; tries < 20 && !LoadoutManager::getLoadout(player).primary; ++tries)
         BombPlantShopRules::toggle(player, *anyOf(guns), false, limit);
@@ -160,9 +164,9 @@ void holdC4Item(Player& player, Bot& bot) {
 bool goTo(Player& player, Bot& bot, int node) {
     if (math::distance(location(player), gMap->nodes()[node].pos) < 0.45) return true;
     if (bot.plan != node || !bot.walk.isOnTheWay()) {
-        if (now() < bot.waitsTo) return false;
+        if (now() < bot.retriesAt) return false;
         bot.plan = node;
-        if (!bot.walk.start(player, *gMap, node)) bot.waitsTo = now() + 20; // stuck, or no way
+        if (!bot.walk.start(player, *gMap, node)) bot.retriesAt = now() + 20;
     }
     bot.walk.update(player, *gMap);
     return false;
@@ -207,7 +211,7 @@ void playBombPlant(Player& player, Bot& bot) {
 
     if (c4 && attacker != planted && isClosest(player, location(*c4))) { // to be picked up or defused
         Vec3 place = location(*c4);
-        if (math::distance(location(player), place) > AT_C4) {
+        if (math::distance(location(player), place) > (planted ? AT_C4 : PICK_UP)) {
             if (isUsingItem(player)) simulated::release(player);
             if (auto node = gMap->nearest(place); node && goTo(player, bot, *node) && !isUsingItem(player)) simulated::walkTo(player, place);
             return;
@@ -260,7 +264,8 @@ void update() {
     }
     std::string phase{PhaseManager::getPhase().phaseId()};
     if (phase != gPhase) {
-        if (phase != BombPlantPhaseEnum::C4Planted) forgetRound();
+        bool goesOn = phase == BombPlantPhaseEnum::C4Planted || phase == DeathmatchPhaseEnum::Action; // with what they have bought
+        if (!goesOn) forgetRound();
         for (auto& [id, bot] : gBots) { // everybody goes to the C4 at once
             if (auto* player = findPlayer(id)) bot.walk.forget(*player);
             bot.waitsTo = 0;

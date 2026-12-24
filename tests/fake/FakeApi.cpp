@@ -677,7 +677,7 @@ std::vector<AABB> solidBoxes(int, Vec3 const& min, Vec3 const& max) {
     return boxes;
 }
 
-bool areChunksLoaded(int, BlockPos const&, int) { return world().loaded; }
+bool areChunksLoaded(int, BlockPos const& pos, int) { return world().loaded && pos.x < world().loadedToX; }
 
 // ---- SimulatedPlayers.h, ChunkLoading.h, Performance.h ----
 Player* spawnSimulatedPlayer(std::string const& name, Vec3 const& pos) {

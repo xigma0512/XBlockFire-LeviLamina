@@ -218,8 +218,25 @@ TEST("bots do not shoot through a wall or smoke, or at teammates") {
     CHECK_EQ(bob.health, bob.maxHealth);
 }
 
-TEST("bots plant the C4") {
+TEST("bots choose a gun once in a life") {
+    int changes = 0;
+    for (int i = 0; i < 10; ++i) {
+        Match match;
+        match.attacker("Ann").pos = math::v3(180.5, 60, -15.5);
+        auto& bot = match.bot(TeamEnum::Defender);
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
+        auto gun = typeOf(bot.inventory[0]);
+        CHECK(!gun.empty());
+        fake::ticks(5 * SECOND);
+        changes += typeOf(bot.inventory[0]) != gun;
+    }
+    CHECK_EQ(changes, 0);
+}
+
+TEST("bots plant the C4, also when a corner of the map is never loaded") {
     Match match;
+    fake::world().loadedToX = 185;
     makeBombSite(150, 5);
     auto& bot = match.bot(TeamEnum::Attacker);
     auto& bob = match.defender("Bob");
@@ -263,4 +280,32 @@ TEST("bots pick up a C4 that lies on the ground") {
     cid.pos = math::v3(150.5, 86, 5.5);
     fake::drop(cid);
     CHECK(match.within(30 * SECOND, [&] { return fake::countItems(picker, ItemIds::C4) == 1; }));
+}
+
+TEST("bots that rest at a place go at once when the C4 is dropped") {
+    Match match;
+    makeBombSite(150, 5);
+    auto& cid    = match.attacker("Cid");
+    auto& picker = match.bot(TeamEnum::Attacker);
+    auto& dee    = match.defender("Dee");
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.action");
+    dee.pos = cid.pos = math::v3(180.5, 60, -15.5);
+    fake::select(cid, 3);
+    for (int time = 0; time < 4; ++time) {
+        int still = 0; // it has just come to a place
+        CHECK(match.within(60 * SECOND, [&] {
+            still = picker.walksTo ? 0 : still + 1;
+            return still >= 5 && math::distance(picker.pos, math::v3(151, 86, 6)) < 14;
+        }));
+        cid.pos = math::add(picker.pos, Vec3{picker.pos.x > 151 ? -6.0f : 6.0f, 0, 0});
+        fake::ticks();
+        fake::drop(cid);
+        CHECK(match.within(4 * SECOND, [&] { return fake::countItems(picker, ItemIds::C4) == 1; }));
+        // and back again
+        cid.inventory[3] = picker.inventory[3];
+        picker.inventory[3] = {};
+        cid.pos = math::v3(180.5, 60, -15.5);
+        fake::ticks(1 * SECOND);
+    }
 }

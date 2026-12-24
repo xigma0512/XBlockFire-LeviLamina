@@ -101,7 +101,7 @@ void resetPlayerInventory() {
 
     auto attackers = MemberManager::getPlayers({.team = TeamEnum::Attacker});
     if (!attackers.empty()) {
-        // Test bots do not plant: only when the whole team is bots.
+        // Rather a person than a test bot.
         auto humans = attackers;
         std::erase_if(humans, [](Player* player) { return isSimulated(*player); });
         if (!humans.empty()) attackers = std::move(humans);

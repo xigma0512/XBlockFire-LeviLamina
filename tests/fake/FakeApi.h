@@ -78,6 +78,7 @@ struct World {
     double                                              ground = 86; // of map 0
     std::vector<AABB>                                   walls;
     bool                                                loaded = true; // areChunksLoaded()
+    double                                              loadedToX = 1e9; // and only west of it
     std::map<std::array<int, 3>, std::string>           blocks; // for blockTypeAt(); no shape
     Vec3                                                spawn{0, 86, 0};
     std::map<std::string, std::function<void(void*)>>   configs; // file name -> changes the config
