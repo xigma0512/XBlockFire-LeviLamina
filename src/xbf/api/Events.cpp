@@ -167,7 +167,8 @@ bool storesItems(BlockActorType type) {
 bool reactsToUse(Block const& block) {
     if (block.getBlockType().isInteractiveBlock()) return true;
     std::string const& name = block.getTypeName(); // the engine does not count these
-    return name == "minecraft:crafting_table" || name == "minecraft:cake" || name == "minecraft:dragon_egg";
+    return name == "minecraft:crafting_table" || name == "minecraft:cake" || name == "minecraft:dragon_egg"
+        || name.ends_with("_with_berries"); // cave vines
 }
 
 void pollActors() {
