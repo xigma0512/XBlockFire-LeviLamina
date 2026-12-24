@@ -165,7 +165,8 @@ TEST("bots come nearer with a gun that does not reach far") {
     auto& bot = match.bot(TeamEnum::Defender);
     match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
     BotBrain::setActive(true);
-    fake::ticks(4 * SECOND); // it has chosen a gun
+    ann.pos = math::v3(180.5, 60, -15.5); // under the ground: nobody finds her before she can be hurt
+    fake::ticks(8 * SECOND);
     for (auto [gun, reach] : {std::pair{"sg200", 8.0}, std::pair{"p90", 20.0}, std::pair{"ak47", 40.0}}) {
         CHECK(!LoadoutManager::setPrimaryFree(bot, gun));
         double nearest = 1000;
