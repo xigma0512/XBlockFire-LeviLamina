@@ -107,7 +107,6 @@ std::map<std::string, GunConfigType> build() {
     );
     m["awp"].fire.workedByHand = true;
 
-    for (auto const* id : {"glock17", "usp_s", "skorpion", "deagle", "sawed_off"}) m[id].sidearm = true;
     return m;
 }
 

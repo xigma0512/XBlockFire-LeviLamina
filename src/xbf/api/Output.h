@@ -52,9 +52,9 @@ void closeAllForms(Player& player);
 void cameraShake(Player& player, float intensity, float seconds, bool rotational = true);
 // camera <player> fade time <in> <hold> <out> color r g b  (seconds, colour 0..1)
 void cameraFade(Player& player, float fadeIn, float hold, float fadeOut, float r, float g, float b);
-// camera <player> fov_set <degrees> <seconds> out_quad | camera <player> fov_clear <seconds> out_quad (0 = at once)
+// camera <player> fov_set <degrees> <seconds> linear | camera <player> fov_clear
 void cameraFov(Player& player, float degrees, float easeTime);
-void clearCameraFov(Player& player, float easeTime = 0);
+void clearCameraFov(Player& player);
 // camera <player> set <preset>
 void setCameraPreset(Player& player, std::string const& preset);
 // hud <player> hide <element> for each element (armor, air_bubbles, status_effects, hunger, item_text, ...)
