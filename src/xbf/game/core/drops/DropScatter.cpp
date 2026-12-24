@@ -64,6 +64,17 @@ std::optional<Vec3> walk(Vec3 const& start, double angle, double reach) {
     return best;
 }
 
+// The floor a player stands on, which may be a ledge beside the middle of the feet; else (killed in a jump) the one below.
+std::optional<Vec3> floorUnder(Vec3 const& feet) {
+    constexpr double SIDE = 0.28; // just inside the player's box
+    for (double x : {0.0, -SIDE, SIDE})
+        for (double z : {0.0, -SIDE, SIDE})
+            if (auto y = floorBelow(feet.x + x, feet.y + KNEE, feet.z + z, KNEE + 0.1)) return math::v3(feet.x + x, *y, feet.z + z);
+    auto y = floorBelow(feet.x, feet.y, feet.z, 3);
+    if (!y) return std::nullopt;
+    return math::v3(feet.x, *y, feet.z);
+}
+
 double flatDistance(Vec3 const& a, Vec3 const& b) { return std::hypot((double)a.x - b.x, (double)a.z - b.z); }
 } // namespace
 
@@ -71,16 +82,15 @@ std::vector<std::optional<Vec3>> findSpots(Vec3 const& feet, int count) {
     constexpr int TRIES = 24;
 
     std::vector<std::optional<Vec3>> spots(count);
-    auto floor = floorBelow(feet.x, feet.y + KNEE, feet.z, KNEE + 3); // killed in a jump: from the floor below
-    if (!floor) return spots;
-    Vec3   start = math::v3(feet.x, *floor, feet.z);
+    auto start = floorUnder(feet);
+    if (!start) return spots;
     double first = math::random() * 2 * std::numbers::pi;
 
     for (int i = 0; i < count; ++i) {
         for (int n = 0; n < TRIES && !spots[i]; ++n) {
             // around its own direction, and anywhere in the end
             double angle = first + 2 * std::numbers::pi * ((double)i / count + (math::random() - 0.5) * (n + 1) / TRIES);
-            auto   spot  = walk(start, angle, MIN_REACH + math::random() * (MAX_REACH - MIN_REACH) + STEP);
+            auto   spot  = walk(*start, angle, MIN_REACH + math::random() * (MAX_REACH - MIN_REACH) + STEP);
             bool   apart = std::none_of(spots.begin(), spots.begin() + i, [&](auto const& other) {
                 return spot && other && flatDistance(*spot, *other) < MIN_APART;
             });
@@ -114,7 +124,8 @@ void toss(Actor& entity, Vec3 const& spot) {
             Vec3   now   = location(*thrown);
             double along = std::clamp(((now.x - from.x) * (spot.x - from.x) + (now.z - from.z) * (spot.z - from.z)) / (dist * dist), 0.0, 1.0);
             // Short of the place is fine: findSpots() checked the whole way.
-            bool onWay = flatDistance(now, math::lerp(from, spot, along)) <= HALF_WIDTH && now.y >= spot.y - 0.3;
+            bool onWay = flatDistance(now, math::lerp(from, spot, along)) <= HALF_WIDTH && now.y >= spot.y - 0.3
+                      && floorBelow(now.x, now.y + 0.1, now.z, 0.3); // not caught on an edge
             if (!onWay) teleport(*thrown, spot);
         },
         SETTLE_TICKS
