@@ -1,5 +1,21 @@
 #include "xbf/game/event/GameEvents.h"
 
+namespace xbf::game {
+
+char const* toString(RoundEndReason reason) {
+    switch (reason) {
+    case RoundEndReason::Eliminated: return "eliminated";
+    case RoundEndReason::TimeUp: return "time";
+    case RoundEndReason::Exploded: return "exploded";
+    case RoundEndReason::Defused: return "defused";
+    case RoundEndReason::TeamLeft: return "left";
+    case RoundEndReason::Unknown: break;
+    }
+    return "unknown";
+}
+
+} // namespace xbf::game
+
 namespace xbf::game::gameEvents {
 
 Signal<PlayerDiedEvent const&>& playerDied() {
@@ -14,6 +30,21 @@ Signal<DeathCountedEvent const&>& deathCounted() {
 
 Signal<>& phaseTicked() {
     static Signal<> s;
+    return s;
+}
+
+Signal<>& roundStarted() {
+    static Signal<> s;
+    return s;
+}
+
+Signal<Player&>& c4Planted() {
+    static Signal<Player&> s;
+    return s;
+}
+
+Signal<Player&>& c4Defused() {
+    static Signal<Player&> s;
     return s;
 }
 

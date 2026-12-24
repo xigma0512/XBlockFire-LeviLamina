@@ -27,7 +27,9 @@ void C4PlantedPhase::checkGameover() {
     bool defendersKilled = MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true}).empty();
     bool timeUp          = mCurrentTick <= 0;
 
-    if (timeUp || defendersKilled || noDefenders) endRound(TeamEnum::Attacker, noDefenders && !timeUp);
+    if (timeUp) endRound({TeamEnum::Attacker, RoundEndReason::Exploded});
+    else if (noDefenders) endRound({TeamEnum::Attacker, RoundEndReason::TeamLeft, true});
+    else if (defendersKilled) endRound({TeamEnum::Attacker, RoundEndReason::Eliminated});
 }
 
 } // namespace xbf::game

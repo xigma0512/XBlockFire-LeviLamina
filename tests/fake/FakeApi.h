@@ -8,6 +8,7 @@
 
 #include <any>
 #include <array>
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
@@ -85,6 +86,9 @@ World& world();
 
 // Forgets everything, like a new server process.
 void reset();
+
+// dataDir(): real files, deleted by reset().
+std::filesystem::path const& dataFolder();
 
 template <class T>
 void setConfig(char const* file, std::function<void(T&)> change) {

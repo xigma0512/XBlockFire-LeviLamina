@@ -110,7 +110,7 @@ void C4PlantedState::on_running() {
 
         // Not when the match is already over: its result stays on the screen.
         if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::C4Planted)
-            gameEvents::roundDecided().emit({TeamEnum::Attacker});
+            gameEvents::roundDecided().emit({TeamEnum::Attacker, RoundEndReason::Exploded});
         C4Manager::updateState(std::make_unique<C4IdleState>());
     }
 }
@@ -169,7 +169,8 @@ void C4PlantedState::completeDefusing(Player& player) {
     // Not when the round has just been decided: then the C4 is only removed.
     if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::C4Planted && !PhaseManager::isPhaseTransitioning()) {
         MatchStats::addDefuse(player);
-        endRound(TeamEnum::Defender);
+        gameEvents::c4Defused().emit(player);
+        endRound({TeamEnum::Defender, RoundEndReason::Defused});
     }
     C4Manager::updateState(std::make_unique<C4IdleState>());
     Sound::playTo(C4_DEFUSED_SOUND_ID, MemberManager::getPlayers());

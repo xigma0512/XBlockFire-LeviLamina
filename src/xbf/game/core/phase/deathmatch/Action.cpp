@@ -45,6 +45,7 @@ void DeathmatchActionPhase::on_entry() {
             openShop(xbf::idOf(*player));
         }
     }
+    gameEvents::roundStarted().emit();
 }
 
 void DeathmatchActionPhase::on_running() {

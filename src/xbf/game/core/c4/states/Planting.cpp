@@ -83,7 +83,11 @@ void C4PlantingState::on_running() {
 void C4PlantingState::on_exit() { HoldToUse::stop(mSource); }
 
 void C4PlantingState::complete(Player& source) {
-    if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Action) MatchStats::addPlant(source);
+    // Not when the round has just been decided.
+    if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Action && !PhaseManager::isPhaseTransitioning()) {
+        MatchStats::addPlant(source);
+        gameEvents::c4Planted().emit(source);
+    }
     clearItemType(source, ItemIds::C4);
     Sound::playTo(C4_PLANTED_SOUND_ID, MemberManager::getPlayers());
     C4Manager::updateState(

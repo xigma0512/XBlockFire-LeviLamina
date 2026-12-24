@@ -3,7 +3,7 @@
 #include "xbf/game/core/phase/IPhaseHandler.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
-#include "xbf/game/player/TeamEnum.h"
+#include "xbf/game/event/GameEvents.h"
 
 namespace xbf::game {
 
@@ -23,6 +23,6 @@ private:
 };
 
 // Announces the winner and switches to the round-end phase, or to the end of the match.
-void endRound(TeamEnum winner, bool matchOver = false);
+void endRound(RoundDecidedEvent const& result);
 
 } // namespace xbf::game

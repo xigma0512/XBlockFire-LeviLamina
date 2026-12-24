@@ -29,9 +29,20 @@ struct DeathCountedEvent {
     std::string const& weapon; // as above
 };
 
+enum class RoundEndReason {
+    Unknown, // forgotten by whoever sent the event
+    Eliminated,
+    TimeUp,
+    Exploded,
+    Defused,
+    TeamLeft,
+};
+char const* toString(RoundEndReason reason);
+
 struct RoundDecidedEvent {
-    TeamEnum winner; // Attacker | Defender
-    bool     matchOver = false;
+    TeamEnum       winner; // Attacker | Defender
+    RoundEndReason reason    = RoundEndReason::Unknown;
+    bool           matchOver = false;
 };
 
 struct MatchFinishedEvent {
@@ -78,6 +89,11 @@ Signal<DeathCountedEvent const&>& deathCounted();
 
 // Every tick of a phase, after its countdown and before it decides whether it is over: time to refresh the screen.
 Signal<>& phaseTicked();
+// The fight begins: every round of bomb plant, and once in a deathmatch.
+Signal<>& roundStarted();
+// Before the round is decided.
+Signal<Player&>& c4Planted();
+Signal<Player&>& c4Defused();
 // Comes twice for a round that the explosion of the C4 decides: at the explosion, and when the phase ends.
 Signal<RoundDecidedEvent const&>& roundDecided();
 // The game over phase begins.
