@@ -39,8 +39,6 @@ std::vector<Player*> getPlayers(PlayerOptions const& options = {});
 void     setPlayerTeam(Player const& player, TeamEnum team);
 // Lazily registers unknown players as Spectator.
 TeamEnum getPlayerTeam(Player const& player);
-// Has been in one of the two teams of this match, so knows where that team is: may no longer choose a side for it.
-bool hasPlayed(Player const& player);
 
 // `team` is the one of the next life, also when the sides are switched until then. A fighting player goes on for now.
 void setPendingTeam(Player const& player, TeamEnum team);

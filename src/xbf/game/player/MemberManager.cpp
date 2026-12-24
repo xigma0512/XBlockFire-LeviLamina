@@ -123,8 +123,6 @@ void setPlayerTeam(Player const& player, TeamEnum team) {
 
 TeamEnum getPlayerTeam(Player const& player) { return members[idOf(player)].team; }
 
-bool hasPlayed(Player const& player) { return members[idOf(player)].played; }
-
 void setPendingTeam(Player const& player, TeamEnum team) { members[idOf(player)].pending = team; }
 
 bool applyPendingTeam(Player const& player) { return applyPending(members[idOf(player)]); }

@@ -31,16 +31,18 @@ std::string changeKey(TeamChange change) {
 }
 
 // Changing sides during a match would show a player both teams' positions: the choice then counts from the next match.
-// Players who have not been in a team yet (watched from the start, joined late) can still get into one, and admins can
-// move everybody: whoever is fighting changes sides with the next life, and stops at once to watch. The team is the one of
-// the next life: when the sides are switched before it, the player does not switch along.
+// Spectators (by choice, joined late, moved there by an admin) can still get into a team, and admins can move everybody:
+// whoever is fighting changes sides with the next life, and stops at once to watch. The team is then the one of that life:
+// when the sides are switched before it, the player does not switch along. All others belong to their new team at once, and
+// switch with it.
 TeamChange apply(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
     if (team) MemberManager::chooseTeam(player, *team);
     else MemberManager::clearChosenTeam(player);
 
     bool inLobby = PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); // not once the teams are drawn
     bool over    = PhaseManager::getPhase().phaseId().ends_with(".gameover");
-    bool canJoin = team && (byAdmin ? !over || *team == TeamEnum::Spectator : !over && !MemberManager::hasPlayed(player));
+    bool watches = MemberManager::getPlayerTeam(player) == TeamEnum::Spectator;
+    bool canJoin = team && (byAdmin ? !over || *team == TeamEnum::Spectator : !over && watches);
     if (!inLobby && !canJoin) {
         sendMessage(player, cat(FC::Yellow, L::translate("command.team_next_match")));
         return TeamChange::NextMatch;
@@ -58,7 +60,6 @@ TeamChange apply(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
         }
     }
     MemberManager::setPlayerTeam(player, team.value_or(TeamEnum::Spectator));
-    if (!inLobby) MemberManager::setPendingTeam(player, *team);
     if (team == TeamEnum::Spectator) TeamArmor::remove(player); // still worn by the dead
     if (team) Chat::announce(cat(FC::Yellow, L::translate("command.join_team", nameOf(player), teamName(*team))));
     return TeamChange::Now;
