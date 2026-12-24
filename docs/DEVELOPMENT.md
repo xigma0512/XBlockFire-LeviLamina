@@ -74,6 +74,7 @@ src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關
 packs/behavior_pack/        行為包（原附加包的行為包，已移除腳本模組）
 packs/resource_pack/        資源包
 tools/rp/                   資源包產生工具
+tests/                      自動化測試（fake/：假的 xbf/api）
 scripts/deploy.sh           部署到本機 BDS
 scripts/include_graph.py    量測資料夾之間的引用與循環
 docs/                       文件
@@ -158,6 +159,31 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
 3. 把腳本印出的 `MinimapArea` 填進 `GameMaps.cpp`。
 
 ## 測試
+
+### 自動化測試
+
+```bash
+xmake test                                  # 建置並執行全部測試
+xmake build tests && build/windows/x64/release/tests.exe "bomb plant"   # 只執行名稱包含這段文字的
+```
+
+不需要伺服器。`tests/` 編譯 `game/` 真正的程式碼，只在連結時把 `xbf/api` 換成 `tests/fake/` 的假版本，所以測試可以建立玩家、推進時間、開槍、按住 C4，然後檢查結果。範例見 `tests/test_match.cpp`：
+
+```cpp
+TEST("deathmatch: a kill counts and the dead come back") {
+    Game  game;                          // game::init()，離開時 game::shutdown()
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.setMode(GameModeEnum::Deathmatch);
+    game.start();
+    CHECK(runUntil("deathmatch.action", 15 * SECOND));
+    ...
+}
+```
+
+- 假的世界只有地面與測試放進去的方塊，沒有重力、原版行為與行為包，完整的差異寫在 `tests/fake/FakeApi.h` 開頭。
+- `xbf/api` 新增函式時，`tests/fake/FakeApi.cpp` 也要加上，否則連結失敗。`game/` 直接呼叫引擎的函式也會連結失敗：請移到 `xbf/api`。
+- 指令、表單與隊友透視不在測試範圍內。
 
 ### 測試機器人
 
