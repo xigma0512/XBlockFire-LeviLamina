@@ -28,12 +28,11 @@
 * **爆破模式**：進攻方要在包點安裝 C4 並守到爆炸，防守方要阻止安裝或把 C4 拆掉。每回合開始前用點數買裝備，陣亡後要等下一回合。先贏 5 回合的隊伍獲勝。
 * **團隊死鬥**：陣亡 5 秒後重生，換槍免費。先拿到 50 殺的隊伍獲勝。
 
-目前有 14 把槍、4 種投擲物（煙霧彈、閃光彈、破片手雷、燃燒手雷）和 5 張地圖：
+目前有 14 把槍、4 種投擲物（煙霧彈、閃光彈、破片手雷、燃燒手雷）和 4 張地圖：
 
 | 地圖 | 作者 |
 |---|---|
 | Melon Map | xigma0512 |
-| CS:GO DUST II（原作 [Dust II (New)](https://www.planetminecraft.com/project/dust-ii-new-5111316/)） | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 | Dust II v0.6.2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 | Inferno CS1.6 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 | Mirage CS2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |

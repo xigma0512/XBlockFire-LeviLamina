@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw
 from bedrock_world import load
 
 # id: spawn blocks (from GameMaps.cpp) the walkable area is searched from
-MAPS = {0: [(130, 86, 28), (178, 86, -16)], 1: [(1, 81, -6), (-35, 75, 84)],
+MAPS = {0: [(130, 86, 28), (178, 86, -16)],
         2: [(1019, 81, -6), (992, 75, 83)], 3: [(2034, 84, 102), (1988, 88, -5)],
         4: [(3030, 79, -209), (2978, 75, -303)]}
 RADIUS = 128  # blocks around the spawns that are read

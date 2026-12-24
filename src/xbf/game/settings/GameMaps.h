@@ -44,7 +44,7 @@ struct GameMapType {
     MinimapArea      minimap;
 };
 
-// Key = map id; list order matters for spawn assignment
+// Key = map id (1 was removed; the others keep their number); list order matters for spawn assignment
 std::map<int, GameMapType> const& gameMaps();
 
 } // namespace xbf::game

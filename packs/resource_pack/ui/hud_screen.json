@@ -10588,39 +10588,6 @@
         }
       },
       {
-        "map_1": {
-          "type": "image",
-          "texture": "textures/ui/xbf_minimap/map_1",
-          "size": [
-            119.0,
-            119.0
-          ],
-          "anchor_from": "top_left",
-          "anchor_to": "top_left",
-          "offset": [
-            0,
-            0
-          ],
-          "layer": 1,
-          "keep_ratio": false,
-          "property_bag": {
-            "#xt": ""
-          },
-          "bindings": [
-            {
-              "binding_name": "#hud_title_text_string",
-              "binding_name_override": "#xt",
-              "binding_type": "global"
-            },
-            {
-              "binding_type": "view",
-              "source_property_name": "(('%.41s' * #xt) = (('%.40s' * #xt) + 'H'))",
-              "target_property_name": "#visible"
-            }
-          ]
-        }
-      },
-      {
         "map_2": {
           "type": "image",
           "texture": "textures/ui/xbf_minimap/map_2",

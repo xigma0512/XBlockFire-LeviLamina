@@ -95,7 +95,7 @@
 | `/xblockfire:forcestop` | 管理員 | 強制停止遊戲，全員回到大廳，不顯示結算 |
 | `/xblockfire:admin.select_team <player> <team>` | 管理員 | 指定玩家的隊伍，會回覆何時生效（見下方說明） |
 | `/xblockfire:setting.gamemode <mode>` | 管理員 | 設定遊戲模式：`bombplant` 爆破、`deathmatch` 死鬥 |
-| `/xblockfire:setting.gamemap <map_id>` | 管理員 | 設定地圖：`0` Melon Map、`1` CS:GO DUST II、`2` Dust II v0.6.2、`3` Inferno CS1.6、`4` Mirage CS2 |
+| `/xblockfire:setting.gamemap <map_id>` | 管理員 | 設定地圖：`0` Melon Map、`2` Dust II v0.6.2、`3` Inferno CS1.6、`4` Mirage CS2 |
 | `/xblockfire:bot.add <attacker\|defender> [數量]` | 管理員 | 新增測試機器人（一次最多 16 個） |
 | `/xblockfire:bot.remove <名稱>` | 管理員 | 移除指定機器人 |
 | `/xblockfire:bot.clear` | 管理員 | 移除所有機器人 |

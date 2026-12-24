@@ -217,7 +217,7 @@ MINIMAP_CELLS = 64
 MINIMAP_SCALE = 1.75  # pixels per cell
 MINIMAP_BITS = 6
 MINIMAP_MARGIN = 2
-MINIMAP_MAPS = 5
+MINIMAP_MAPS = (0, 2, 3, 4)  # map ids (GameMaps.cpp)
 MINIMAP_TEAMMATES = 5
 MINIMAP_TEX = "textures/ui/xbf_minimap"
 
@@ -265,7 +265,7 @@ MINIMAP = {
     "controls": [
         {"background": minimap_bg},
         *({f"map_{i}": minimap_image(f"map_{i}", MINIMAP_SIZE, visible=char_is(MINIMAP_START, chr(ord("G") + i)))}
-          for i in range(MINIMAP_MAPS)),
+          for i in MINIMAP_MAPS),
         {"c4": minimap_marker(MINIMAP_TEAMMATES + 1, [("G", "c4")], 9, 2)},
         *({f"teammate_{i}": minimap_marker(i, [("G", "teammate")], 8, 3)} for i in range(1, MINIMAP_TEAMMATES + 1)),
         {"self": minimap_marker(0, [(chr(ord("G") + d), f"self_{d}") for d in range(12)], 13, 4)},
