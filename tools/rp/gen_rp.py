@@ -767,7 +767,12 @@ desc["scripts"]["pre_animation"] += [
 #   for the normal model, which is the same with slim arms.
 # - the correction for the arm height of the skin is part of the walk animation, which only runs with view bobbing on
 #   (MCPE-129922).
+# The other animations that always run in first person are unchanged copies of vanilla 1.26.60 under names of our own: a
+# pack of the player that replaces the vanilla ones (low hands, "view models") would move the guns as well.
 desc["animations"]["first_person_empty_hand"] = "animation.xbf.first_person_hand"
+for name in ("base_pose", "walk", "swap_item", "breathing_bob"):
+    desc["animations"][f"first_person_{name}"] = f"animation.xbf.first_person_{name}"
+STEP = "query.walk_distance * 180.0"
 desc["animations"]["xbf_arm_height"] = "animation.xbf.first_person_arm_height"
 desc["scripts"]["animate"].append({"xbf_arm_height": "variable.is_first_person && !variable.bob_animation"})
 arm_height = {side: [0, f"variable.short_arm_offset_{side} ?? 0.0", 0] for side in ("right", "left")}
@@ -782,6 +787,23 @@ dump(RP / "animations" / "xbf_first_person_hand.animation.json", {
         }},
         "animation.xbf.first_person_arm_height": {"loop": True, "bones": {
             f"{side}arm": {"position": position} for side, position in arm_height.items()}},
+        "animation.xbf.first_person_base_pose": {"loop": True, "bones": {
+            "body": {"rotation": ["query.target_x_rotation", "query.target_y_rotation", 0.0]},
+            "head": {"rotation": ["query.target_x_rotation", "query.target_y_rotation + 180", 0.0]},
+        }},
+        "animation.xbf.first_person_walk": {"loop": True, "bones": {
+            f"{side}arm": {"position": [
+                f"math.sin(-{STEP}) * variable.hand_bob * 9.75",
+                f"-math.abs(math.cos(-{STEP})) * variable.hand_bob * 15.0 + variable.short_arm_offset_{side}", 0.0]}
+            for side in ("left", "right")}},
+        "animation.xbf.first_person_swap_item": {"loop": True, "bones": {
+            "leftarm": {"position": [0.0, "(query.get_equipped_item_name('off_hand') == 'filled_map' || "
+                                          "query.get_equipped_item_name('off_hand') == 'shield') ? 0.0 : "
+                                          "-10.0 * (1.0 - context.player_offhand_arm_height)", 0.0]},
+            "rightarm": {"position": [0.0, "-10.0 * (1.0 - variable.player_arm_height)", 0.0]},
+        }},
+        "animation.xbf.first_person_breathing_bob": {"loop": True, "override_previous_animation": False, "bones": {
+            "rightitem": {"position": [0.0, "variable.bob_animation * math.sin(q.life_time * 45.0) * 0.5", 0.0]}}},
     },
 })
 dump(RP / "entity" / "player.entity.json", player)

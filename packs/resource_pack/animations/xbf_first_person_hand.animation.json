@@ -50,6 +50,76 @@
           ]
         }
       }
+    },
+    "animation.xbf.first_person_base_pose": {
+      "loop": true,
+      "bones": {
+        "body": {
+          "rotation": [
+            "query.target_x_rotation",
+            "query.target_y_rotation",
+            0.0
+          ]
+        },
+        "head": {
+          "rotation": [
+            "query.target_x_rotation",
+            "query.target_y_rotation + 180",
+            0.0
+          ]
+        }
+      }
+    },
+    "animation.xbf.first_person_walk": {
+      "loop": true,
+      "bones": {
+        "leftarm": {
+          "position": [
+            "math.sin(-query.walk_distance * 180.0) * variable.hand_bob * 9.75",
+            "-math.abs(math.cos(-query.walk_distance * 180.0)) * variable.hand_bob * 15.0 + variable.short_arm_offset_left",
+            0.0
+          ]
+        },
+        "rightarm": {
+          "position": [
+            "math.sin(-query.walk_distance * 180.0) * variable.hand_bob * 9.75",
+            "-math.abs(math.cos(-query.walk_distance * 180.0)) * variable.hand_bob * 15.0 + variable.short_arm_offset_right",
+            0.0
+          ]
+        }
+      }
+    },
+    "animation.xbf.first_person_swap_item": {
+      "loop": true,
+      "bones": {
+        "leftarm": {
+          "position": [
+            0.0,
+            "(query.get_equipped_item_name('off_hand') == 'filled_map' || query.get_equipped_item_name('off_hand') == 'shield') ? 0.0 : -10.0 * (1.0 - context.player_offhand_arm_height)",
+            0.0
+          ]
+        },
+        "rightarm": {
+          "position": [
+            0.0,
+            "-10.0 * (1.0 - variable.player_arm_height)",
+            0.0
+          ]
+        }
+      }
+    },
+    "animation.xbf.first_person_breathing_bob": {
+      "loop": true,
+      "override_previous_animation": false,
+      "bones": {
+        "rightitem": {
+          "position": [
+            0.0,
+            "variable.bob_animation * math.sin(q.life_time * 45.0) * 0.5",
+            0.0
+          ]
+        }
+      }
     }
   }
 }
