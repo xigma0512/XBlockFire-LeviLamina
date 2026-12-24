@@ -45,12 +45,11 @@ XBlockFire 的設定分成兩種：
 
 ## 地圖
 
-遊戲固定使用以下五張地圖，由管理員在大廳選單或以[指令](GUIDE.md#指令)切換。不支援加入其他地圖。
+遊戲固定使用以下四張地圖，由管理員在大廳選單或以[指令](GUIDE.md#指令)切換。不支援加入其他地圖。
 
 | 編號 | 地圖 | 作者 |
 |---|---|---|
 | `0` | Melon Map | xigma0512 |
-| `1` | CS:GO DUST II | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 | `2` | Dust II v0.6.2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 | `3` | Inferno CS1.6 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 | `4` | Mirage CS2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
