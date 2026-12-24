@@ -19,6 +19,8 @@ public:
     bool update(Player& bot);
     // Somebody hit the bot: it turns round.
     void hurtFrom(Vec3 const& place);
+    // The enemy in sight is too far away for the gun in the hand: the place to go to.
+    [[nodiscard]] std::optional<Vec3> tooFar(Player& bot) const;
     // Lets the trigger go.
     void stop(Player& bot);
 

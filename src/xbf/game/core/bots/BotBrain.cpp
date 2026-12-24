@@ -238,7 +238,13 @@ void lookAround(Player& player, Bot& bot) {
 void play(Player& player, Bot& bot) {
     // Not somebody who is about to finish planting or defusing.
     bool busy = isUsingItem(player) && selectedSlot(player) == C4_SLOT;
-    if (!busy && bot.fight.update(player)) return bot.walk.pause(player); // the spread is smaller for who stands
+    if (!busy && bot.fight.update(player)) {
+        auto place = bot.fight.tooFar(player);
+        auto node  = place ? gMap->nearest(*place) : std::nullopt;
+        if (node) goTo(player, bot, *node);
+        else bot.walk.pause(player); // the spread is smaller for who stands
+        return;
+    }
     if (gameroom().gameMode() == GameModeEnum::Deathmatch) playDeathmatch(player, bot);
     else playBombPlant(player, bot);
     if (isUsingItem(player)) return;

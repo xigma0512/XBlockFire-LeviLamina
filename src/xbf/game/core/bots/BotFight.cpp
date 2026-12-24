@@ -11,6 +11,7 @@
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Property.h"
 
@@ -40,6 +41,14 @@ std::uint64_t now() { return scheduler().currentTick(); }
 int           between(int from, int to) { return from + (int)(math::random() * (to - from + 1)); }
 
 std::shared_ptr<GunActor> gunIn(Player& bot, int slot) { return ActorManager::getActor(getSlot(bot, slot)); }
+
+// How near it wants to be, blocks.
+double reachOf(GunActor const& gun) {
+    if (gun.config.fire.bulletSpread > 1) return 8;
+    if (gun.config.fire.releaseToFire) return 100;
+    auto const* product = ShopCatalogLookup::getProduct(gun.config.id);
+    return product && product->category == ShopCategoryId::Primary && product->role != GunRole::Near ? 40 : 20;
+}
 
 bool isBlinded(Player& bot) { return prop::nativeInt(bot, prop::kFlashGlow).value_or(0) >= 2; }
 
@@ -127,6 +136,7 @@ void BotFight::shoot(Player& bot, Player const& enemy) {
     if (now() < mNextPress || !GunRaiseSystem::isRaised(bot) || gun->fireCooldownLeft() > 0) return;
 
     double distance = math::distance(location(bot), location(enemy));
+    if (distance > 1.5 * reachOf(*gun)) return;
     int    hold     = 1;
     int    pause    = between(3, 8);
     if (gun->config.fire.releaseToFire) hold = between(10, 18); // looks through the scope
@@ -137,6 +147,13 @@ void BotFight::shoot(Player& bot, Player const& enemy) {
     simulated::use(bot);
     mRelease   = now() + hold;
     mNextPress = mRelease + pause;
+}
+
+std::optional<Vec3> BotFight::tooFar(Player& bot) const {
+    auto const* enemy = mEnemy ? findPlayer(*mEnemy) : nullptr;
+    auto        gun   = ActorManager::getActor(mainhandItem(bot));
+    if (!enemy || !gun || math::distance(location(bot), location(*enemy)) <= reachOf(*gun)) return std::nullopt;
+    return location(*enemy);
 }
 
 void BotFight::stop(Player& bot) {

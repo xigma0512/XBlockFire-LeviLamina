@@ -5,6 +5,7 @@
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/bots/NavGraph.h"
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
@@ -133,7 +134,7 @@ TEST("bots wait for the map to be loaded") {
     fake::ticks(10 * SECOND);
     CHECK_EQ(ann.health, ann.maxHealth);
     fake::world().loaded = true;
-    CHECK(match.within(60 * SECOND, [&] { return MatchStats::get(bot.name).kills > 0; })); // the health is full again at once
+    CHECK(match.within(60 * SECOND, [&] { return MatchStats::get(bot.name).kills > 0; }));
 }
 
 TEST("bots stand still until they are told to play") {
@@ -156,6 +157,33 @@ TEST("bots stand still until they are told to play") {
     CHECK(!isUsingItem(bot));
     fake::ticks(5 * SECOND);
     CHECK_EQ(math::distance(bot.pos, pos), 0.0);
+}
+
+TEST("bots come nearer with a gun that does not reach far") {
+    Match match;
+    auto& ann = match.attacker("Ann");
+    auto& bot = match.bot(TeamEnum::Defender);
+    match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
+    BotBrain::setActive(true);
+    fake::ticks(4 * SECOND); // it has chosen a gun
+    for (auto [gun, reach] : {std::pair{"sg200", 8.0}, std::pair{"p90", 20.0}, std::pair{"ak47", 40.0}}) {
+        CHECK(!LoadoutManager::setPrimaryFree(bot, gun));
+        double nearest = 1000;
+        for (int i = 0; i < 20 * SECOND; ++i) {
+            ann.pos    = math::v3(185.5, 86, 0.5);
+            ann.health = ann.maxHealth;
+            if (i < 4) { // it looks for enemies every third tick
+                bot.pos = math::v3(125.5, 86, 0.5);
+                fake::select(bot, 0);
+                fake::aimAt(bot, ann.pos);
+            }
+            fake::ticks();
+            if (bot.slot != 0) break; // the magazine is empty; it goes on with the pistol
+            nearest = std::min(nearest, math::distance(bot.pos, ann.pos));
+        }
+        CHECK(nearest < reach + 0.1);
+        CHECK(nearest > reach - 3);
+    }
 }
 
 TEST("bots do not shoot through a wall or smoke, or at teammates") {
