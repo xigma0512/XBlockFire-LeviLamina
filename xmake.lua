@@ -59,13 +59,11 @@ target("tests")
     end
     -- only the headers: LeviLamina.dll exists inside the server only
     add_packages("levilamina", {links = "fmt"})
-    add_includedirs("src")
-    add_files("tests/*.cpp")
-    add_files(
-        "src/xbf/api/Scheduler.cpp",
-        "src/xbf/game/combat/weapon/config/gun/GunConfigs.cpp",
-        "src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp",
-        "src/xbf/game/core/shop/ShopCatalog.cpp",
-        "src/xbf/game/ui/hud/components/TopBar.cpp"
-    )
+    add_includedirs("tests/fake", "src") -- in this order: tests/fake/xbf/api/ConfigFile.h
+    add_files("tests/**.cpp")
+    -- the real game/, without what is nothing but engine and client: tests/fake/GameStubs.cpp
+    add_files("src/xbf/api/Scheduler.cpp", "src/xbf/game/*.cpp", "src/xbf/game/ui/hud/**.cpp")
+    for _, folder in ipairs({"combat", "core", "event", "media", "player", "settings", "util", "world"}) do
+        add_files("src/xbf/game/" .. folder .. "/**.cpp")
+    end
     add_tests("default", {realtime_output = true})
