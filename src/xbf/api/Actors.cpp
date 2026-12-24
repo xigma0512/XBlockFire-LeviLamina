@@ -283,6 +283,8 @@ void applyInputPermission(PlayerId id, std::string const& permission) {
 }
 } // namespace
 
+void forgetWaitingPermissions() { gWaitingPermissions.clear(); }
+
 void setInputPermission(Player& player, std::string const& permission, bool enabled) {
     PlayerId id = idOf(player);
     if (gWaitingPermissions.insert_or_assign({id, permission}, enabled).second) applyInputPermission(id, permission);

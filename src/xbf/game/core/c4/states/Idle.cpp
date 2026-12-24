@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
+#include "xbf/api/Math.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/c4/HoldToUse.h"
@@ -50,28 +51,20 @@ void C4IdleState::on_entry() {
         auto const* item = droppedItemOf(entity);
         if (!item || typeOf(*item) != ItemIds::C4) return;
 
-        Vec3 loc    = location(entity);
-        Player* player = nullptr;
-        for (auto* candidate : actorsNear(dimensionOf(entity), loc, 2, "minecraft:player")) {
-            auto* p = asPlayer(candidate);
-            if (p && MemberManager::includePlayer(*p)) {
-                player = p;
-                break;
-            }
+        Vec3    loc     = location(entity);
+        Player* thrower = nullptr; // the nearest: it has just left their hand
+        for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Attacker})) {
+            if (!MemberManager::isFighting(*player) || dimensionOf(*player) != dimensionOf(entity)) continue;
+            if (!thrower || xbf::math::distance(headLocation(*player), loc) < xbf::math::distance(headLocation(*thrower), loc))
+                thrower = player;
         }
-
-        if (!player) {
+        if (!thrower || xbf::math::distance(headLocation(*thrower), loc) > 2) {
             removeEntity(entity);
-            xbf::logger().error(
-                "C4 item entity spawned at {{{}, {}, {}}} but no owning player found in room ",
-                loc.x,
-                loc.y,
-                loc.z
-            );
+            xbf::logger().error("C4 item at {{{}, {}, {}}}, but nobody who could have thrown it", loc.x, loc.y, loc.z);
             return;
         }
 
-        C4Manager::updateState(C4DroppedState::thrownBy(*player));
+        C4Manager::updateState(C4DroppedState::thrownBy(*thrower));
         if (isValid(&entity)) removeEntity(entity);
     });
 }
