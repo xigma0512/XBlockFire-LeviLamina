@@ -1,6 +1,7 @@
 #include "xbf/game/combat/TeamArmor.h"
 
 #include "xbf/api/Items.h"
+#include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/player/MemberManager.h"
 
 #include "mc/world/actor/player/Player.h"
@@ -29,6 +30,7 @@ void equip(Player& player) {
     for (auto const& [slot, type] : pieces) {
         ItemStack item = makeItem(type, 1, ItemLockMode::LockInSlot);
         setDyeColor(item, color);
+        if (int level = WeaponSettings::get().swiftSneakLevel; slot == ArmorSlot::Legs && level > 0) setSwiftSneak(item, level);
         setArmor(player, slot, item);
     }
 }

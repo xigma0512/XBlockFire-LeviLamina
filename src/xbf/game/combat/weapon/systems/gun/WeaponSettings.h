@@ -19,13 +19,15 @@ struct LagCompensation {
 };
 
 struct Config {
-    int version = 7;
+    int version = 8;
     // Client-predicted fire sound / kick for the first shot of each press (FirePrediction.h).
     bool  clientPredictedFire = true;
     // Fire rate, raise, reload and knife in steps of 10 ms (PreciseClock.h); false = whole server ticks (50 ms).
     bool  preciseTiming = true;
     // Multiplies the movement speed with anything in the hand, also with nothing.
     double moveSpeedScale = 0.92;
+    // Swift Sneak on the team leggings (TeamArmor.h): sneaking at 0.3 (0), 0.45 (1), 0.6 (2) or 0.75 (3) of the walking speed.
+    int swiftSneakLevel = 2;
     LagCompensation lagCompensation{};
     Knife knife{};
 };

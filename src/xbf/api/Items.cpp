@@ -11,6 +11,8 @@
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/containers/managers/models/ContainerManagerModel.h"
 #include "mc/world/item/ItemLockHelper.h"
+#include "mc/world/item/enchanting/EnchantUtils.h"
+#include "mc/world/item/enchanting/EnchantmentInstance.h"
 
 #include <memory>
 
@@ -49,6 +51,13 @@ ItemLockMode lockModeOf(ItemStack const& item) { return ItemLockHelper::getItemL
 void setDyeColor(ItemStack& item, int rgb) {
     if (!item.mUserData) item.setUserData(std::make_unique<CompoundTag>());
     item.mUserData->putInt("customColor", static_cast<int>(0xFF000000u | static_cast<unsigned>(rgb)));
+}
+
+void setSwiftSneak(ItemStack& item, int level) {
+    EnchantmentInstance enchant;
+    enchant.mEnchantType = Enchant::Type::SwiftSneak;
+    enchant.mLevel       = level;
+    EnchantUtils::applyEnchant(item, enchant, false);
 }
 
 void setKeepOnDeath(ItemStack& item, bool keep) {
