@@ -49,7 +49,7 @@ bool hidesCrosshair(Player& player, GunActor const* gun) {
 float fovFor(Player& player, GunActor const* gun, bool scoping) {
     if (scoping) return kFov;
     if (!gun || gun->config.sidearm || !isSneaking(player)) return 0;
-    if (gun->config.fire.releaseToFire && isUsingItem(player)) return 0; // the AWP: the spyglass zooms by itself
+    if (gun->config.fire.releaseToFire && !gun->config.fire.customScope && isUsingItem(player)) return 0; // the AWP: the spyglass zooms by itself
     return (float)WeaponSettings::get().sneakFov;
 }
 

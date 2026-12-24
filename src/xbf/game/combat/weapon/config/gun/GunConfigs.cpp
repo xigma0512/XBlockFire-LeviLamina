@@ -32,7 +32,8 @@ std::map<std::string, GunConfigType> build() {
     // Roles (docs/CONFIGURATION.md has the times to kill). Players have 40 health; near <= 7 blocks < medium <= 20 < far.
     //   balanced : rifles hold up at every distance, no other gun does. M249: a rifle's damage for 100 rounds, but never
     //              accurate, sneaking hardly helps.
-    //   near     : UMP45, P90, SG200, Sawed-off, Skorpion beat a rifle up to 7 blocks and are nearly harmless past it.
+    //   near     : UMP45, P90, SG200, Sawed-off beat the AK47 and M4A4 up to 7 blocks (the MDR keeps up) and are weak past
+    //              it. Skorpion: a cheap automatic sidearm for the same range.
     //   far      : SSG 08, AWP, Deagle, USP-S keep their damage at every distance but lose a close fight by being slow.
     // Rows: weight (movement speed), raise time, magazine, spare magazines, pellets, rate / camera shake sneaking, hip /
     // damage {head, body, legs} near, medium, far / reload time / spread sneaking, standing, added while moving.

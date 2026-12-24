@@ -50,7 +50,7 @@
 |---|---|
 | `/xblockfire:forcestart` | 強制開始；比賽中使用會重新開始一場 |
 | `/xblockfire:forcestop` | 強制停止，全員回到大廳 |
-| `/xblockfire:admin.select_team <player> <team>` | 指定玩家的隊伍；比賽中存活的玩家要到下一回合才換隊 |
+| `/xblockfire:admin.select_team <player> <team>` | 指定玩家的隊伍；比賽中存活的玩家要到下一回合或下次重生才換隊 |
 | `/xblockfire:setting.gamemode <mode>` | 設定模式：`bombplant` 爆破、`deathmatch` 死鬥 |
 | `/xblockfire:setting.gamemap <map_id>` | 設定地圖：`0` Melon Map、`2` Dust II v0.6.2、`3` Inferno CS1.6、`4` Mirage CS2 |
 | `/xblockfire:bot.add <attacker\|defender> [數量]` | 新增測試機器人 |
