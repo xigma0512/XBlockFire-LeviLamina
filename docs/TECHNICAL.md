@@ -281,6 +281,29 @@ Bedrock 不會把 R 鍵等任意按鍵傳給伺服器，所以改用丟棄鍵 Q�
 - 客戶端正在開啟聊天或其他畫面時會拒絕表單，因此每秒重試一次，最多 15 次。
 - **回合與比賽結果的音效**：`xblockfire.round_win`／`round_lose`／`match_win`／`match_lose`，由 `gen_sounds.py` 合成。敗方聽到 `lose`，勝方與觀戰者聽到 `win`；決定比賽的那一回合只播放比賽結果。觀戰者在回合結束時會看到哪一隊獲勝。
 
+## 地圖輪替
+
+`MapRotation::advance()` 在 GameOver 階段的 `on_exit()`、所有人回到大廳之後才換地圖。更早換的話，小地圖與中途加入的觀戰者會跑到新地圖上，結算頁面還在顯示上一場。強制停止與重新開始不經過這裡，所以不換。結算中使用 `forcestart` 時比賽已經結束，新的一場在下一張地圖。
+
+目前的地圖記在 `data/room.json`，換圖時寫入，插件啟動時讀取。遊戲模式不保存，管理員測試用的死鬥不會留到下次啟動。
+
+## 比賽紀錄
+
+`core/record/MatchRecorder` 只訂閱 `GameEvents`，不影響比賽。每場比賽一個檔案：`mods/xblockfire/data/matches/<日期>-<時間>-<模式>.jsonl`，第一次進入戰鬥階段時建立。每件事一行 JSON，立刻寫入磁碟，伺服器當掉時已寫入的行都還在。檔案不會自動刪除，一場約數十 KB。
+
+不記錄玩家名稱與 XUID，只有每場重新編號的 `p1`、`p2`，重連後編號不變。
+
+| `type` | 時機 | 欄位 |
+|---|---|---|
+| `match` | 第一行 | `format`（欄位意義改變時提高）、`version`、`time`、`mode`、`map` |
+| `round` | 戰鬥開始；死鬥整場一次 | `players`：上場的人，各有 `id`、`team`、`bot` |
+| `kill` | 每次死亡 | `weapon`、`headshot`、`distance`（格；沒有攻擊者時是 `null`）、`killer`（可能是 `null`、隊友或自己）、`victim`（多一個 `item`：手上的物品） |
+| `plant`、`defuse` | 安裝、拆除完成 | `player` |
+| `round_end` | 分出勝負；死鬥沒有 | `winner`、`reason`：`eliminated`、`time`、`exploded`、`defused`、`left` |
+| `end` | 最後一行 | `result`：`finished`、`stopped`、`shutdown`；`winner`、`attackerScore`、`defenderScore`，和結算頁面相同 |
+
+中間的每一行都有 `round` 與 `t`（戰鬥開始後幾秒），`killer`、`victim`、`player` 都有 `pos`。分出勝負後的擊殺多一個 `"decided": true`。
+
 ## 頂部計分列
 
 比賽中畫面上方顯示：

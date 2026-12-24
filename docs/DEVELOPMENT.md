@@ -60,7 +60,7 @@ src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關
   combat/                   武器、爆炸、燃燒與煙霧區域、隊伍裝甲、無敵時間（CombatRules.h：需要由 core 提供的比賽規則）
     weapon/config/gun/      槍械數值（GunConfigs.cpp）
     weapon/systems/         gun（開火、換彈、舉槍、狙擊鏡）、bullet（命中、彈道、延遲補償）、grenade、knife
-  core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、快捷欄、死亡掉落
+  core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、快捷欄、死亡掉落、地圖輪替、比賽紀錄
     players/                進出房間、選隊、死亡處理、測試機器人、奔跑與方塊互動限制
     shop/                   商店目錄（購買規則在各模式的 *ShopRules）
   player/                   隊伍成員、戰績統計、聊天、大廳物品
@@ -77,6 +77,7 @@ tools/rp/                   資源包產生工具
 tests/                      自動化測試（fake/：假的 xbf/api）
 scripts/deploy.sh           部署到本機 BDS
 scripts/smoke_test.py       伺服器煙霧測試
+scripts/match_summary.py    比賽紀錄的摘要
 scripts/include_graph.py    量測資料夾之間的引用與循環
 docs/                       文件
 ```
@@ -210,13 +211,24 @@ python scripts/smoke_test.py --prepare <來源伺服器> build/smoke-server   # 
 python scripts/smoke_test.py build/smoke-server                          # 部署 bin/ 與 packs/ 後測試，約 1 分半
 ```
 
-腳本檢查插件與行為包的版本，用機器人把兩種模式各跑到戰鬥階段（陣亡、掉槍、死鬥重生、重新開始、強制停止），確認比賽結束後會換地圖，最後在比賽中關閉伺服器；記錄出現任何錯誤也算沒通過。結束碼 0 是通過，1 是沒通過，2 是沒有開始。完整輸出在測試目錄的 `smoke_test.log`。
+腳本檢查插件與行為包的版本，用機器人把兩種模式各跑到戰鬥階段（陣亡、掉槍、死鬥重生、重新開始、強制停止），確認比賽結束後會換地圖，在比賽中關閉伺服器，最後檢查寫出的比賽紀錄；記錄出現任何錯誤也算沒通過。結束碼 0 是通過，1 是沒通過，2 是沒有開始。完整輸出在測試目錄的 `smoke_test.log`。
 
 副本使用別的埠，也不會出現在區域網路上。腳本只接受 `--prepare` 建立的目錄，不會碰到正式伺服器。
 
 玩家斷線時，記錄會寫出 `Disconnect: reason <代碼>, stage ...`，代碼對應 LeviLamina 的 `Connection::DisconnectFailReason`，回報斷線問題時請附上這一行。
 
 手感、畫面、音效相關的改動仍需要進遊戲確認。
+
+### 比賽紀錄
+
+伺服器會記下每場比賽的擊殺與回合結果（欄位見[技術說明](TECHNICAL.md#比賽紀錄)），調整武器與地圖的平衡時可以看摘要：
+
+```bash
+python scripts/match_summary.py <伺服器目錄>/mods/xblockfire/data/matches --version 1.0.3
+python -m unittest discover scripts      # 摘要腳本的測試
+```
+
+列出每把武器的擊殺數、爆頭率與距離，以及每張地圖的攻守勝率、獲勝原因與安裝率。可以用 `--mode`、`--map`、`--version`、`--since`、`--until` 篩選。有機器人的回合預設不計。
 
 ### 效能
 

@@ -27,6 +27,7 @@
 #include "xbf/game/core/players/PlayerDeathHandler.h"
 #include "xbf/game/core/players/PlayerEntry.h"
 #include "xbf/game/core/players/SprintLock.h"
+#include "xbf/game/core/record/MatchRecorder.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/PlayerChat.h"
 #include "xbf/game/settings/MatchSettings.h"
@@ -61,6 +62,7 @@ void init() {
     C4Manager::init();
     LateShop::init();
     PhaseManager::init();
+    MatchRecorder::init();
 
     // ---- player ----
     PlayerDeathHandler::init();
@@ -99,7 +101,8 @@ void init() {
 }
 
 void shutdown() {
-    BotManager::shutdown(); // first: bots leave through the normal leave handlers while they still exist
+    MatchRecorder::shutdown(); // first: the match as it is now
+    BotManager::shutdown(); // before the rest: bots leave through the normal leave handlers while they still exist
     xray::shutdown();
     WorldSetup::shutdown();
     BlockLock::shutdown();

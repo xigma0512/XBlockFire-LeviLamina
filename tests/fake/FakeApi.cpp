@@ -5,6 +5,7 @@
 #include "xbf/api/ChunkLoading.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Math.h"
+#include "xbf/api/Mod.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Performance.h"
 #include "xbf/api/PreciseClock.h"
@@ -20,6 +21,8 @@
 #include <cstdlib>
 #include <iostream>
 #include <numbers>
+
+#include <process.h>
 
 namespace {
 
@@ -172,6 +175,13 @@ void reset() {
     if (gInstalled) disable();
     world()   = {};
     gSteadyMs = 0;
+    std::error_code ignored;
+    std::filesystem::remove_all(dataFolder(), ignored);
+}
+
+std::filesystem::path const& dataFolder() {
+    static auto folder = std::filesystem::temp_directory_path() / ("xblockfire-tests-" + std::to_string(_getpid()));
+    return folder;
 }
 
 void enable() {
@@ -327,6 +337,10 @@ namespace xbf {
 using fake::dataOf;
 using fake::of;
 using fake::world;
+
+// ---- Mod.h ----
+std::filesystem::path dataDir() { return fake::dataFolder(); }
+std::string           modVersion() { return "test"; }
 
 // ---- Server.h ----
 ll::io::Logger& logger() {

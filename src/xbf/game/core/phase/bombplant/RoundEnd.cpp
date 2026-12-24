@@ -8,7 +8,6 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Gameover.h"
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
-#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/FormatCode.h"
@@ -68,11 +67,11 @@ std::optional<TeamEnum> matchWinner() {
 }
 } // namespace
 
-void endRound(TeamEnum winner, bool matchOver) {
-    gameEvents::roundDecided().emit({winner, matchOver});
-    setVariable("round_winner", toString(winner));
-    if (matchOver) {
-        setVariable("winner", toString(winner));
+void endRound(RoundDecidedEvent const& result) {
+    gameEvents::roundDecided().emit(result);
+    setVariable("round_winner", toString(result.winner));
+    if (result.matchOver) {
+        setVariable("winner", toString(result.winner));
         PhaseManager::updatePhase(std::make_unique<GameOverPhase>());
     } else {
         PhaseManager::updatePhase(std::make_unique<RoundEndPhase>());

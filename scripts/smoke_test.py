@@ -31,9 +31,7 @@ PROPERTIES = {
 }
 NOT_COPIED = shutil.ignore_patterns("*.bak", "logs", "worlds", "scratchpad", "*.log", "allowlist.json", "permissions.json")
 
-# 秒。購買與倒數從所有人載入地圖後開始（BUYING_TIME、PRE_START_TIME），結束時記錄裡沒有訊息
-COUNTDOWN = 10
-DEATHMATCH_RESPAWN = 5
+DEATHMATCH_RESPAWN = 5  # 秒，記錄裡沒有訊息
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 ERROR = re.compile(r"^\S+ (ERR|ERROR|FTL|FATAL) ")
@@ -206,7 +204,8 @@ def start_match(server, fight=True):
     server.command_when_ready("xblockfire:forcestart", "強制開始|重新開始比賽")
     server.expect(r"Map loaded by (\d+) of \1 players", 70, "載入地圖")
     if fight:
-        server.watch(COUNTDOWN + 1)  # 進入戰鬥階段
+        server.expect(r"Match record: \S+\.jsonl", 15, "進入戰鬥階段")
+        server.watch(1)
 
 
 def play(server, mode, name):
@@ -267,6 +266,30 @@ def run(server):
         raise Failed("伺服器記錄出現錯誤")
 
 
+def check_records(files):
+    """run() 的每一場比賽都要有完整的紀錄。"""
+    results = []
+    for file in files:
+        text = file.read_text(encoding="utf-8")
+        try:
+            lines = [json.loads(line) for line in text.splitlines()]
+        except json.JSONDecodeError as error:
+            raise Failed(f"{file.name} 不是正確的 JSON：{error}") from None
+        if "Bot" in text:
+            raise Failed(f"{file.name} 裡有玩家名稱")
+        kills = sum(line["type"] == "kill" for line in lines)
+        results.append((lines[0]["mode"], lines[0]["map"], kills, lines[-1].get("result")))
+    expected = [
+        ("BombPlant", 0, 1, "stopped"),
+        ("Deathmatch", 0, 1, "stopped"),
+        ("BombPlant", 0, 0, "finished"),
+        ("BombPlant", 2, 0, "shutdown"),
+    ]
+    if results != expected:
+        raise Failed(f"比賽紀錄是 {results}，應該是 {expected}")
+    print("  比賽紀錄")
+
+
 def git_bash():
     """PATH 上的 bash 可能是 WSL 的。"""
     core = subprocess.run(["git", "--exec-path"], capture_output=True, text=True, check=True).stdout.strip()
@@ -282,10 +305,16 @@ def smoke_test(directory, deploy):
         if subprocess.run(script).returncode != 0:
             raise NotStarted("部署失敗")
 
+    # 測試用預設的設定，不用來源伺服器的；插件會重新產生
+    (directory / "mods/xblockfire/config/match.json").unlink(missing_ok=True)
+
     log = directory / "smoke_test.log"
+    records = directory / "mods/xblockfire/data/matches"
+    old = set(records.glob("*.jsonl"))
     server = Server(directory)
     try:
         run(server)
+        check_records(sorted(set(records.glob("*.jsonl")) - old))
     except Failed as failure:
         last = server.lines[-10:]
         server.close()

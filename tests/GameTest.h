@@ -3,6 +3,7 @@
 #include "check.h"
 #include "fake/FakeApi.h"
 
+#include "xbf/api/Math.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/Stopped.h"
@@ -64,6 +65,23 @@ private:
         return player;
     }
 };
+
+inline constexpr int SECOND = 20;
+
+// Head shots with the pistol until the victim is dead. Crouched, where it has no random spread.
+inline void shootDown(fake::Actor& shooter, fake::Actor& victim) {
+    victim.pos       = xbf::math::add(shooter.pos, Vec3{0, 0, 2});
+    shooter.sneaking = true;
+    fake::select(shooter, 1);
+    fake::ticks(1 * SECOND); // the gun is raised
+    for (int shots = 0; shots < 12 && xbf::game::MemberManager::isFighting(victim); ++shots) {
+        fake::aimAt(shooter, xbf::math::add(victim.pos, Vec3{0, 1.55f, 0}));
+        fake::click(shooter);
+        fake::ticks(SECOND / 2);
+    }
+    shooter.sneaking = false;
+    fake::select(shooter, 2);
+}
 
 inline int score(char const* team) { return (int)xbf::game::variableNumber(std::string(team) + "_score"); }
 

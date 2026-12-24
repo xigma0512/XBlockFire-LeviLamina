@@ -14,23 +14,6 @@ using namespace check;
 
 namespace {
 
-constexpr int SECOND = 20;
-
-// Head shots with the pistol until the victim is dead. Crouched, where it has no random spread.
-void shootDown(fake::Actor& shooter, fake::Actor& victim) {
-    victim.pos       = math::add(shooter.pos, Vec3{0, 0, 2});
-    shooter.sneaking = true;
-    fake::select(shooter, 1);
-    fake::ticks(1 * SECOND); // the gun is raised
-    for (int shots = 0; shots < 12 && MemberManager::isFighting(victim); ++shots) {
-        fake::aimAt(shooter, math::add(victim.pos, Vec3{0, 1.55f, 0}));
-        fake::click(shooter);
-        fake::ticks(SECOND / 2);
-    }
-    shooter.sneaking = false;
-    fake::select(shooter, 2);
-}
-
 fake::Actor& carrierOfC4(fake::Actor& a, fake::Actor& b) { return fake::countItems(a, ItemIds::C4) > 0 ? a : b; }
 
 } // namespace

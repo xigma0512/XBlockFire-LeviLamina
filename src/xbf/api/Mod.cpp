@@ -9,4 +9,11 @@ ll::mod::NativeMod& self() {
     return mod;
 }
 
+std::filesystem::path dataDir() { return self().getDataDir(); }
+
+std::string modVersion() {
+    auto const& version = self().getManifest().version;
+    return version ? version->to_string() : "";
+}
+
 } // namespace xbf

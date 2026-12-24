@@ -50,7 +50,7 @@ void loadConfigFile(T& config, char const* name) {
 // data/<name>: what the plugin remembers. Nothing is written when there is none.
 template <ll::config::IsConfig T>
 void loadDataFile(T& data, char const* name) {
-    auto            path = self().getDataDir() / name;
+    auto            path = dataDir() / name;
     std::error_code ignored;
     if (std::filesystem::exists(path, ignored)) detail::loadJson(data, path);
     else data = T{};
@@ -58,7 +58,7 @@ void loadDataFile(T& data, char const* name) {
 
 template <ll::config::IsConfig T>
 void saveDataFile(T const& data, char const* name) {
-    if (!ll::config::saveConfig(data, self().getDataDir() / name)) self().getLogger().warn("{} could not be written", name);
+    if (!ll::config::saveConfig(data, dataDir() / name)) self().getLogger().warn("{} could not be written", name);
 }
 
 } // namespace xbf
