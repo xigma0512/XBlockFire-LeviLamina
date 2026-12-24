@@ -105,7 +105,18 @@ void applyWaitingPermissions() {
     });
 }
 
+void walk(fake::Actor& player) {
+    constexpr double SPEED = 0.2; // per tick
+    auto             may   = player.permissions.find("lateral_movement");
+    if (!player.walksTo || player.deathScreen || (may != player.permissions.end() && !may->second)) return;
+    Vec3 way = xbf::math::sub(*player.walksTo, player.pos);
+    way.y    = 0;
+    if (xbf::math::length(way) <= SPEED) player.pos = *std::exchange(player.walksTo, std::nullopt);
+    else player.pos = xbf::math::add(player.pos, xbf::math::scale(xbf::math::normalize(way), SPEED));
+}
+
 void tick() {
+    for (auto const& actor : fake::world().actors) walk(*actor);
     for (auto const& actor : fake::world().actors)
         if (actor->nextRot) actor->rot = *std::exchange(actor->nextRot, std::nullopt);
     if (gInstalled) {
@@ -121,6 +132,12 @@ void tick() {
         gSteadyMs += 50;
     }
     for (auto const& actor : fake::world().actors) actor->freed = actor->removed;
+}
+
+Vec2 rotationTo(Vec3 const& eye, Vec3 const& target) {
+    constexpr double DEGREES   = 180 / std::numbers::pi;
+    Vec3             direction = xbf::math::normalize(xbf::math::sub(target, eye));
+    return {(float)(-std::asin(direction.y) * DEGREES), (float)(-std::atan2(direction.x, direction.z) * DEGREES)};
 }
 
 fake::Actor& add(std::string const& type, Vec3 const& pos) {
@@ -294,11 +311,8 @@ void respawn(Actor& player) {
 }
 
 void aimAt(Actor& player, Vec3 const& target) {
-    constexpr double DEGREES   = 180 / std::numbers::pi;
-    Vec3             direction = xbf::math::normalize(xbf::math::sub(target, xbf::headLocation(player)));
-    Vec2             rot{(float)(-std::asin(direction.y) * DEGREES), (float)(-std::atan2(direction.x, direction.z) * DEGREES)};
-    player.nextRot = rot;
-    xbf::events::authInput().emit(player, rot);
+    player.nextRot = rotationTo(xbf::headLocation(player), target);
+    xbf::events::authInput().emit(player, *player.nextRot);
 }
 
 void hurt(Actor& victim, ::Actor* attacker, float amount) { damage(victim, attacker, amount); }
@@ -663,6 +677,8 @@ std::vector<AABB> solidBoxes(int, Vec3 const& min, Vec3 const& max) {
     return boxes;
 }
 
+bool areChunksLoaded(int, BlockPos const&, int) { return world().loaded; }
+
 // ---- SimulatedPlayers.h, ChunkLoading.h, Performance.h ----
 Player* spawnSimulatedPlayer(std::string const& name, Vec3 const& pos) {
     auto& player     = addPlayer(name, pos);
@@ -679,6 +695,32 @@ bool respawnSimulated(Player& player) {
 void disconnectSimulated(Player& player) {
     if (isSimulated(player)) fake::leave(of(player));
 }
+
+namespace simulated {
+void walkTo(Player& player, Vec3 const& target) {
+    if (isSimulated(player)) of(player).walksTo = target;
+}
+void stopWalking(Player& player) { of(player).walksTo.reset(); }
+void jump(Player&) {}
+void lookAt(Player& player, Vec3 const& point) {
+    if (isSimulated(player)) of(player).nextRot = rotationTo(headLocation(player), point);
+}
+void selectSlot(Player& player, int slot) {
+    if (isSimulated(player)) fake::select(of(player), slot);
+}
+void use(Player& player) {
+    if (isSimulated(player)) fake::use(of(player));
+}
+void release(Player& player) {
+    if (isSimulated(player)) fake::release(of(player));
+}
+void drop(Player& player) {
+    if (isSimulated(player)) fake::drop(of(player));
+}
+void attack(Player& player, Actor& target) {
+    if (isSimulated(player)) fake::attack(of(player), target);
+}
+} // namespace simulated
 
 bool ChunkLoading::finished(Player& player) { return isSimulated(player) || of(player).mapLoaded; }
 void ChunkLoading::forget(Player const&) {}

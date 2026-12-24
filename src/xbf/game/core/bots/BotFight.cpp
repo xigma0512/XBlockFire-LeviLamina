@@ -1,0 +1,167 @@
+#include "xbf/game/core/bots/BotFight.h"
+
+#include "xbf/api/Actors.h"
+#include "xbf/api/Items.h"
+#include "xbf/api/Math.h"
+#include "xbf/api/Raycast.h"
+#include "xbf/api/Scheduler.h"
+#include "xbf/api/SimulatedPlayers.h"
+#include "xbf/game/combat/InvincibilitySystem.h"
+#include "xbf/game/combat/area_effect/AreaEffectSystem.h"
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
+#include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
+#include "xbf/game/player/MemberManager.h"
+#include "xbf/game/util/Property.h"
+
+#include "mc/world/actor/player/Player.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace xbf::game {
+
+namespace {
+// How good it is. A match against bots shall be winnable for a new player.
+constexpr int    LOOK_INTERVAL  = 3;    // ticks
+constexpr double VIEW_COSINE    = 0.34; // 70 degrees to each side
+constexpr double HEARS          = 4;    // blocks, also behind its back
+constexpr int    REACTION       = 9;    // ticks, up to twice as long
+constexpr double MISS_FIRST     = 0.07; // blocks per block of distance, right after it has seen the enemy
+constexpr double MISS_LATER     = 0.022;
+constexpr int    AIM_TIME       = 40;   // ticks between the two
+constexpr int    AIM_INTERVAL   = 7;    // it aims anew
+constexpr double AT_HEAD        = 0.2;  // how often
+constexpr int    SUSPECTS       = 60;   // ticks
+
+constexpr int PRIMARY = 0, SECONDARY = 1; // slots
+
+std::uint64_t now() { return scheduler().currentTick(); }
+int           between(int from, int to) { return from + (int)(math::random() * (to - from + 1)); }
+
+std::shared_ptr<GunActor> gunIn(Player& bot, int slot) { return ActorManager::getActor(getSlot(bot, slot)); }
+
+bool isBlinded(Player& bot) { return prop::nativeInt(bot, prop::kFlashGlow).value_or(0) >= 2; }
+
+bool canSee(Player& bot, Player& enemy) {
+    Vec3   eye = headLocation(bot), head = headLocation(enemy);
+    Vec3   way      = math::sub(head, eye);
+    double distance = math::length(way);
+    if (distance > HEARS && math::dot(math::normalize(way), viewDirection(bot)) < VIEW_COSINE) return false;
+    Vec3 chest = math::add(location(enemy), math::v3(0, 1, 0));
+    int  dim   = dimensionOf(bot);
+    if (AreaEffectSystem::isSmokeBetween(dim, eye, head)) return false;
+    return !isLineBlocked(dim, eye, head) || !isLineBlocked(dim, eye, chest);
+}
+} // namespace
+
+Player* BotFight::findEnemy(Player& bot) const {
+    Player* best         = nullptr;
+    double  bestDistance = 0;
+    auto    team         = MemberManager::getPlayerTeam(bot);
+    if (isBlinded(bot)) return nullptr;
+    for (auto* other : MemberManager::getPlayers({.is_alive = true})) {
+        if (!MemberManager::isFighting(*other) || MemberManager::getPlayerTeam(*other) == team) continue;
+        if (dimensionOf(*other) != dimensionOf(bot) || InvincibilitySystem::isInvincible(*other)) continue;
+        double distance = math::distance(location(bot), location(*other));
+        if ((best && distance >= bestDistance) || !canSee(bot, *other)) continue;
+        best         = other;
+        bestDistance = distance;
+    }
+    return best;
+}
+
+bool BotFight::update(Player& bot) {
+    if (now() % LOOK_INTERVAL == std::hash<PlayerId>{}(idOf(bot)) % LOOK_INTERVAL) {
+        auto* enemy = findEnemy(bot);
+        if (enemy && mEnemy != idOf(*enemy)) {
+            mEnemy     = idOf(*enemy);
+            mSince     = now();
+            mNextPress = now() + between(REACTION, 2 * REACTION);
+        } else if (!enemy) {
+            mEnemy.reset();
+        }
+    }
+    auto* enemy = mEnemy ? findPlayer(*mEnemy) : nullptr;
+    if (!enemy || !MemberManager::isFighting(*enemy)) {
+        mEnemy.reset();
+        stop(bot);
+        return false;
+    }
+    mSuspect    = location(*enemy);
+    mSuspectEnd = now() + SUSPECTS;
+    aim(bot, *enemy);
+    shoot(bot, *enemy);
+    return true;
+}
+
+void BotFight::aim(Player& bot, Player& enemy) {
+    auto seen = (int)(now() - mSince);
+    if (seen % AIM_INTERVAL == 0) {
+        mMiss   = math::normalize(math::v3(math::random() - 0.5, (math::random() - 0.5) * 0.6, math::random() - 0.5));
+        mMiss   = math::scale(mMiss, math::random());
+        mAtHead = math::random() < AT_HEAD;
+    }
+    Vec3   feet     = location(enemy);
+    Vec3   head     = headLocation(enemy);
+    double distance = math::distance(location(bot), feet);
+    double miss     = MISS_FIRST + (MISS_LATER - MISS_FIRST) * std::min(1.0, (double)seen / AIM_TIME);
+    Vec3   target   = math::lerp(feet, head, mAtHead ? 1 : 0.7);
+    simulated::lookAt(bot, math::add(target, math::scale(mMiss, miss * distance)));
+}
+
+void BotFight::shoot(Player& bot, Player const& enemy) {
+    if (isUsingItem(bot)) {
+        if (now() >= mRelease) stop(bot);
+        return;
+    }
+    if (gunRuntimeState().isReloading(idOf(bot))) return;
+
+    auto primary = gunIn(bot, PRIMARY), secondary = gunIn(bot, SECONDARY);
+    // Rather the pistol than reloading in front of the enemy.
+    int  slot = primary && (primary->ammo > 0 || !secondary || secondary->ammo == 0) ? PRIMARY : SECONDARY;
+    auto gun  = slot == PRIMARY ? primary : secondary;
+    if (!gun) return;
+    if (selectedSlot(bot) != slot) return simulated::selectSlot(bot, slot);
+    if (gun->ammo == 0) return simulated::drop(bot); // reloads
+    if (now() < mNextPress || !GunRaiseSystem::isRaised(bot) || gun->fireCooldownLeft() > 0) return;
+
+    double distance = math::distance(location(bot), location(enemy));
+    int    hold     = 1;
+    int    pause    = between(3, 8);
+    if (gun->config.fire.releaseToFire) hold = between(10, 18); // looks through the scope
+    else if (gun->config.fire.mode == FireModeEnum::FullyAuto) {
+        hold  = distance < 8 ? between(12, 20) : distance < 25 ? between(5, 10) : between(2, 4);
+        pause = between(6, 12);
+    }
+    simulated::use(bot);
+    mRelease   = now() + hold;
+    mNextPress = mRelease + pause;
+}
+
+void BotFight::stop(Player& bot) {
+    if (isUsingItem(bot)) simulated::release(bot);
+}
+
+void BotFight::hurtFrom(Vec3 const& place) {
+    mSuspect    = place;
+    mSuspectEnd = now() + SUSPECTS;
+}
+
+std::optional<Vec3> BotFight::suspect() const {
+    if (now() >= mSuspectEnd) return std::nullopt;
+    return mSuspect;
+}
+
+void BotFight::prepare(Player& bot) {
+    if (gunRuntimeState().isReloading(idOf(bot))) return;
+    for (int slot : {PRIMARY, SECONDARY}) {
+        auto gun = gunIn(bot, slot);
+        if (!gun) continue;
+        if (selectedSlot(bot) != slot) return simulated::selectSlot(bot, slot);
+        if (gun->ammo * 2 <= gun->config.magazine.ammo && GunRaiseSystem::isRaised(bot)) simulated::drop(bot);
+        return;
+    }
+}
+
+} // namespace xbf::game

@@ -22,7 +22,8 @@
 //
 // What is different from the server, apart from there being no clients:
 //  - the world is the ground (everything below `ground`), the boxes in `walls` and the block types in `blocks`
-//  - nothing moves by itself: no gravity, no projectiles. A test moves them and calls hitBlock()
+//  - nothing moves by itself: no gravity, no projectiles. A test moves them and calls hitBlock(). Only simulated players
+//    walk where game/ sends them, straight on, also through walls
 //  - the 10 ms steps run at the start of the tick (config preciseTiming = false), not in between
 //  - properties and attributes change at once, not at the end of the tick
 //  - vanilla does not act on its own: no regeneration, no item use that ends because the item in the hand has changed, no
@@ -61,6 +62,7 @@ struct Actor {
     ItemStack                 cursor; // not in one of the slots
     int                       slot = 0;
     std::optional<ItemStack>  inUse;
+    std::optional<Vec3>       walksTo; // simulated players
 
     std::map<std::string, bool> permissions; // as sent; missing = allowed
     std::vector<std::string>    messages, sounds;
@@ -75,6 +77,7 @@ struct World {
     std::vector<std::unique_ptr<Actor>>                 actors; // also those that are gone
     double                                              ground = 86; // of map 0
     std::vector<AABB>                                   walls;
+    bool                                                loaded = true; // areChunksLoaded()
     std::map<std::array<int, 3>, std::string>           blocks; // for blockTypeAt(); no shape
     Vec3                                                spawn{0, 86, 0};
     std::map<std::string, std::function<void(void*)>>   configs; // file name -> changes the config

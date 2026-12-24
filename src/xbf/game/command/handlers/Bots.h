@@ -16,6 +16,7 @@ CommandResult addBots(TeamEnum team, int count, std::optional<Vec3> const& pos);
 CommandResult removeBot(std::string const& name);
 CommandResult clearBots();
 CommandResult listBots();
+CommandResult setBotsActive(bool active); // whether they play (BotBrain)
 
 void registerCommands();
 

@@ -61,6 +61,7 @@ src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關
     weapon/config/gun/      槍械數值（GunConfigs.cpp）
     weapon/systems/         gun（開火、換彈、舉槍、狙擊鏡）、bullet（命中、彈道、延遲補償）、grenade、knife
   core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、快捷欄、死亡掉落、地圖輪替、比賽紀錄
+    bots/                   讓機器人參與比賽：導航圖、行走、開槍、目標
     players/                進出房間、選隊、死亡處理、測試機器人、奔跑與方塊互動限制
     shop/                   商店目錄（購買規則在各模式的 *ShopRules）
   player/                   隊伍成員、戰績統計、聊天、大廳物品
@@ -197,6 +198,7 @@ TEST("deathmatch: a kill counts and the dead come back") {
 | `test_match`、`test_bombplant`、`test_deathmatch` | 比賽流程、分隊與重連、換邊、勝負條件、重生、助攻與擊殺歸屬 |
 | `test_weapons`、`test_damage`、`test_space` | 舉槍、換彈、射速、部位與護甲傷害、延遲補償、牆壁、掉落物的位置 |
 | `test_c4`、`test_shop`、`test_chat`、`test_hud` | 安裝與拆除、購買規則、聊天過濾、計分列與擊殺訊息 |
+| `test_bots` | 機器人的尋路、視線、安裝與拆除 |
 | `test_lobby`、`test_maps`、`test_records`、`test_pure` | 自動開始、地圖輪替、比賽紀錄、不需要世界的計算 |
 
 新增測試：在對應的檔案加一個 `TEST("...")`，`GameTest.h` 有推進到某個階段、擊殺等共用工具；`tests/` 的新檔案會自動編譯。修正錯誤時先讓測試失敗，再修正。
@@ -219,7 +221,7 @@ python scripts/check.py      # 約 10 秒，不會改到儲存庫
 
 ### 測試機器人
 
-`/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。它們不會移動或攻擊，死亡 1 秒後自動重生（比賽中和玩家一樣：爆破模式觀戰到下一回合，死鬥 5 秒後重生）。插件停用或伺服器關閉時會自動移除。
+`/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。預設站著不動，方便測試傷害；`/xblockfire:bot.active true` 或大廳選單的「參與比賽」會讓它們自己玩（見[技術說明](TECHNICAL.md#會參與比賽的機器人)），一個人就能跑完整場比賽。死亡 1 秒後自動重生（比賽中和玩家一樣：爆破模式觀戰到下一回合，死鬥 5 秒後重生）。插件停用或伺服器關閉時會自動移除。
 
 一次最多新增 16 個，名稱依序為 `Bot1`、`Bot2`…；`bot.list` 列出、`bot.remove <名稱>` 移除、`bot.clear` 全部移除。完整指令見 [玩法說明 · 指令](GUIDE.md#指令)。
 
