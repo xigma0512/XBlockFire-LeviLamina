@@ -22,6 +22,8 @@ import re
 import sys
 from pathlib import Path
 
+from PIL import Image
+
 import muzzle_flash as flash
 
 RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
@@ -239,7 +241,8 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
     path = RP / "models" / "entity" / "gun" / f"{gun}.geo.json"
     doc = load(path)
     geo = doc["minecraft:geometry"][0]
-    bones = [b for b in geo["bones"] if b["name"] not in WRAPPERS and not b["name"].startswith(flash.PREFIX)]
+    flash.without_flash(geo)
+    bones = [b for b in geo["bones"] if b["name"] not in WRAPPERS]
     for b in bones:
         if b.get("parent") in WRAPPERS:
             del b["parent"]
@@ -250,15 +253,17 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             b["parent"] = "xbf_anim"
     geo["bones"] = [{"name": "xbf_root", "pivot": [0, 0, 0], "binding": BINDING},
                     {"name": "xbf_anim", "parent": "xbf_root", "pivot": pivot}] + bones
-    if gun in flash.SIZES:
+    lit = gun in flash.SIZES
+    if lit:
         held = next(b for b in bones if b["name"] == bone_name)
         poses = [load(hold_file(gun))["animations"][f"animation.{gun}.{view}_hold"]["bones"][bone_name] for view in flash.VIEWS]
         hold = rotation([a + b for a, b in zip(held.get("rotation", [0, 0, 0]), poses[0]["rotation"])])
-        name, point, direction = flash.muzzle(gun, held, [dot(column, FORWARD) for column in zip(*hold)])
-        parent = next(b for b in bones if b["name"] == name)
-        sizes = [size / pose.get("scale", 1) for size, pose in zip(flash.SIZES[gun], poses)]
-        geo["bones"] += (flash.flash_bones(parent, point, direction, sizes) if "poly_mesh" in held
-                         else flash.flash_cubes(parent, point, direction, sizes, geo["description"]["texture_width"]))
+        with Image.open(RP / "textures" / "models" / "gun" / f"{gun}.png") as own:
+            flash.add(geo, gun, held, [dot(column, FORWARD) for column in zip(*hold)], [pose.get("scale", 1) for pose in poses],
+                      own.width)
+            held_dir = RP / "textures" / "models" / "gun_held"
+            held_dir.mkdir(parents=True, exist_ok=True)
+            flash.held_texture(own).save(held_dir / f"{gun}.png", optimize=True)
     dump(path, doc)
 
     # 2. animations
@@ -306,15 +311,13 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
         "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
                     {"xbf_gun_fpp": "c.is_first_person"}, {"xbf_gun_tpp": "!c.is_first_person"}],
     }
-    lit = gun in flash.SIZES
+    # the attachable may come from a gun with a flash (gen_guns.py), so both cases set everything
+    desc["materials"].pop("flash", None)
+    desc["textures"].pop("flash", None)
+    desc["textures"]["default"] = f"textures/models/{'gun_held' if lit else 'gun'}/{gun}"
     if lit:
         desc["materials"]["flash"] = "xbf_flash"  # from gen_rp.py
-        desc["textures"]["flash"] = "textures/models/gun/xbf_muzzle_flash"
-    else:  # the attachable may come from a gun with a flash (gen_guns.py)
-        desc["materials"].pop("flash", None)
-        desc["textures"].pop("flash", None)
-    desc["render_controllers"] = (["controller.render.xbf_gun", {"controller.render.xbf_muzzle_flash": flash.ACTIVE}] if lit
-                                  else ["controller.render.item_default"])
+    desc["render_controllers"] = ["controller.render.xbf_gun" if lit else "controller.render.item_default"]
     if gun in SCOPED:  # same rule as ScopeSystem.cpp; hidden by scale, so the script above keeps running
         desc["animations"]["xbf_scope_hide"] = "animation.xbf.scope_hide"
         desc["scripts"]["animate"].append({"xbf_scope_hide": "c.is_first_person && v.xbf_using && !v.xbf_reloading && "
@@ -324,7 +327,6 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
 animations["animation.xbf.scope_hide"] = {"loop": True, "bones": {"xbf_root": {"scale": 0.0}}}
 dump(RP / "animations" / "xbf_gun.animation.json", {"format_version": "1.8.0", "animations": animations})
 dump(RP / "render_controllers" / "xbf_gun.render_controllers.json", flash.RENDER_CONTROLLERS)
-flash.texture().save(RP / "textures" / "models" / "gun" / "xbf_muzzle_flash.png", optimize=True)
 
 SHOT = "v.xbf_seq != v.xbf_seen"
 PRESS = "v.xbf_using && v.xbf_armed && v.xbf_can_fire"

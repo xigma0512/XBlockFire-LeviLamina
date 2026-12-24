@@ -4,6 +4,7 @@
 # The guns of gen_guns.py get theirs from that script. Also writes the texture / geometry / scale lists of the entity.
 # Usage (from the repository root): python tools/rp/gen_dropped_gun.py [resource_pack_dir]
 import json, os, sys
+import muzzle_flash
 RP = sys.argv[1] if len(sys.argv) > 1 else 'packs/resource_pack'
 SRC = os.path.join(RP, 'models/entity/gun'); DST = os.path.join(RP, 'models/entity/dropped_gun')
 # name: (roll, cx, cy, cz, half thickness when lying)
@@ -20,10 +21,11 @@ os.makedirs(DST, exist_ok=True)
 for g, (roll, cx, cy, cz, hw) in G.items():
     d = json.load(open(f'{SRC}/{g}.geo.json', encoding='utf-8'))
     geo = d['minecraft:geometry'][0]
+    muzzle_flash.without_flash(geo)
     t = (-cx, hw - cy, -cz)
     sh = lambda v: [round(v[i] + t[i], 4) for i in range(3)]
-    # without what gen_gun_anim.py adds: the wrappers of the first-person animations and the muzzle flash
-    bones = [b for b in geo['bones'] if b['name'] not in DROP.get(g, ()) and b['name'] not in ('xbf_root', 'xbf_anim') and not b['name'].startswith('xbf_muzzle')]
+    # without what gen_gun_anim.py adds: the wrappers of the first-person animations
+    bones = [b for b in geo['bones'] if b['name'] not in DROP.get(g, ()) and b['name'] not in ('xbf_root', 'xbf_anim')]
     for b in bones:
         b.pop('binding', None)
         b['pivot'] = sh(b['pivot'])

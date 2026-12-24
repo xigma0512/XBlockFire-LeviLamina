@@ -9,9 +9,8 @@
         "flash": "xbf_flash"
       },
       "textures": {
-        "default": "textures/models/gun/ak47",
-        "enchanted": "textures/misc/enchanted_item_glint",
-        "flash": "textures/models/gun/xbf_muzzle_flash"
+        "default": "textures/models/gun_held/ak47",
+        "enchanted": "textures/misc/enchanted_item_glint"
       },
       "geometry": {
         "default": "geometry.ak47"
@@ -58,10 +57,7 @@
         ]
       },
       "render_controllers": [
-        "controller.render.xbf_gun",
-        {
-          "controller.render.xbf_muzzle_flash": "q.life_time < (v.xbf_flash_until ?? 0.0)"
-        }
+        "controller.render.xbf_gun"
       ]
     }
   }
