@@ -219,9 +219,9 @@ git branch -d feat/<名稱>
 
 來不及放進這一版的功能不要合併，等下一個 `dev/<版本>` 建立後，把那個版本合併進功能分支再繼續。
 
-版本號採用[語意化版本](https://semver.org/lang/zh-TW/)，寫在 `xmake.lua` 的 `modVersion`；行為包與資源包有各自的版本號（見[更新行為包或資源包時](#更新行為包或資源包時)）。發布步驟：
+版本號採用[語意化版本](https://semver.org/lang/zh-TW/)，寫在 `xmake.lua` 的 `modVersion`，建立 `dev/<版本>` 時就改成那個版本，才分得出開發中的建置；行為包與資源包有各自的版本號（見[更新行為包或資源包時](#更新行為包或資源包時)）。發布步驟：
 
-1. 在 `dev/<版本>` 提高 `modVersion`，把變更寫進 [`CHANGELOG.md`](../CHANGELOG.md)，建置並跑過煙霧測試後提交。
+1. 在 `dev/<版本>` 確認 `modVersion` 正確，把變更寫進 [`CHANGELOG.md`](../CHANGELOG.md)，建置並跑過煙霧測試後提交。
 2. 合併到 `main` 並加上標籤，再建立下一版的分支：
 
     ```bash
@@ -229,6 +229,8 @@ git branch -d feat/<名稱>
     git tag -a v<版本> -m "XBlockFire v<版本>"
     git branch -d dev/<版本> && git switch -c dev/<下一版>
     ```
+
+    在新分支把 `modVersion` 改成下一版並提交。
 
 3. 推送 `main`、`dev/<下一版>` 與標籤，並刪除遠端的 `dev/<版本>`。
 
