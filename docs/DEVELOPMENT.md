@@ -61,7 +61,7 @@ src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關
     weapon/config/gun/      槍械數值（GunConfigs.cpp）
     weapon/systems/         gun（開火、換彈、舉槍、狙擊鏡）、bullet（命中、彈道、延遲補償）、grenade、knife
   core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、快捷欄、死亡掉落
-    players/                進出房間、選隊、死亡處理、測試機器人、奔跑與容器限制
+    players/                進出房間、選隊、死亡處理、測試機器人、奔跑與方塊互動限制
     shop/                   商店目錄（購買規則在各模式的 *ShopRules）
   player/                   隊伍成員、戰績統計、聊天、大廳物品
   ui/                       HUD、頂部計分列、小地圖、擊殺訊息、表單（商店、比賽結算、大廳選單）

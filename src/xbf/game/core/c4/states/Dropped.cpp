@@ -6,6 +6,7 @@
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/c4/states/Idle.h"
+#include "xbf/game/core/drops/DropScatter.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
@@ -21,8 +22,10 @@ namespace xbf::game {
 void C4DroppedState::on_entry() {
     // Always the overworld, regardless of where the C4 item was dropped.
     Actor* entity = spawnEntity(0, EntityIds::DroppedC4, mLocation);
-    if (entity) mEntity = actorIdOf(*entity);
-    else xbf::logger().error("C4: failed to spawn {}", EntityIds::DroppedC4);
+    if (entity) {
+        mEntity = actorIdOf(*entity);
+        if (mSpot) DropScatter::toss(*entity, *mSpot);
+    } else xbf::logger().error("C4: failed to spawn {}", EntityIds::DroppedC4);
 
     mAttackSub = events::playerAttack().subscribe([this](Player& player, Actor& hit) {
         if (!mEntity || actorIdOf(hit) != *mEntity) return;

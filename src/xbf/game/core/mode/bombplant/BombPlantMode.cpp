@@ -1,6 +1,7 @@
 #include "xbf/game/core/mode/bombplant/BombPlantMode.h"
 
 #include "xbf/api/Actors.h"
+#include "xbf/game/core/drops/DropScatter.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Items.h"
@@ -54,8 +55,9 @@ void BombPlantMode::prepareMatch() {
 }
 
 void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/) {
-    C4Manager::dropFrom(deadPlayer); // before the inventory is cleared
-    DroppedWeapons::dropOnDeath(deadPlayer);
+    auto spots = DropScatter::findSpots(location(deadPlayer), 2);
+    C4Manager::dropFrom(deadPlayer, spots[0]); // before the inventory is cleared
+    DroppedWeapons::dropOnDeath(deadPlayer, spots[1]);
     PlayerInventory::clear(deadPlayer);
     xbf::setGameMode(deadPlayer, xbf::GameMode::Spectator);
 }

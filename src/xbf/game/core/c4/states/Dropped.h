@@ -9,7 +9,10 @@ namespace xbf::game {
 
 class C4DroppedState : public IC4StateHandler {
 public:
-    explicit C4DroppedState(Vec3 const& location) : mLocation(location) {}
+    // `spot`: where it is thrown to (DropScatter.h)
+    explicit C4DroppedState(Vec3 const& location, std::optional<Vec3> const& spot = std::nullopt)
+    : mLocation(location),
+      mSpot(spot) {}
 
     [[nodiscard]] C4StateEnum           stateTag() const override { return C4StateEnum::Dropped; }
     [[nodiscard]] std::optional<ActorId> entityId() const override { return mEntity; }
@@ -22,6 +25,7 @@ private:
     void attemptToPickup(Player& player);
 
     Vec3                   mLocation;
+    std::optional<Vec3>    mSpot;
     std::optional<ActorId> mEntity;
     SubscriptionId         mAttackSub = 0;
 };

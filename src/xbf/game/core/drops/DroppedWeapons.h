@@ -1,5 +1,9 @@
 #pragma once
 
+#include "mc/deps/core/math/Vec3.h"
+
+#include <optional>
+
 class Player;
 
 namespace xbf::game::DroppedWeapons {
@@ -16,8 +20,9 @@ namespace xbf::game::DroppedWeapons {
 void init();
 void shutdown();
 
-// Before the dead player's inventory is cleared. The drops stay until clearAll().
-void dropOnDeath(Player& deadPlayer);
+// Before the dead player's inventory is cleared. The gun is thrown to `gunSpot` (DropScatter.h). The drops stay until
+// clearAll().
+void dropOnDeath(Player& deadPlayer, std::optional<Vec3> const& gunSpot);
 
 // Removes every ground weapon (round reset, game over, room close).
 void clearAll();
