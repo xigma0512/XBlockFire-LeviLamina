@@ -31,8 +31,9 @@ PlayerId    idOf(Player const& player);
 ActorId     actorIdOf(Actor const& actor);
 std::string nameOf(Player const& player);
 std::string xuidOf(Player const& player); // empty without a Microsoft account (offline, simulated players)
-// Average round trip in ms; nullopt without a connection (simulated players).
+// Round trip in ms, the average if the transport keeps one; nullopt without a connection (simulated players).
 [[nodiscard]] std::optional<int> pingOf(Player const& player);
+std::string                      connectionInfo(Player const& player); // both values as BDS reports them, for the log
 
 Player* findPlayer(PlayerId id);
 Player* findPlayerByName(std::string const& name);
