@@ -23,7 +23,10 @@ namespace xbf::game::ScopeSystem {
 
 namespace {
 constexpr float kFov      = 30.0f; // degrees, the lowest the client accepts: about 2.6x at the default setting
-constexpr float kEaseTime = 0.1f;  // seconds
+// Seconds; the client moves the view by itself. Closing the scope is a cut, like the end of its overlay.
+constexpr float kScopeEase    = 0.1f;
+constexpr float kSneakEase    = 0.2f;
+constexpr float kSneakEaseOut = 0.15f;
 
 constexpr const char* CROSSHAIR = "crosshair"; // element of the hud command
 
@@ -56,12 +59,13 @@ float fovFor(Player& player, GunActor const* gun, bool scoping) {
 void setFov(Player& player, float fov) {
     if (!hasLivingBody(player)) return; // out of reach of commands until the respawn
     auto it = gFov.find(idOf(player));
-    if (fov == (it != gFov.end() ? it->second : 0)) return;
+    float old = it != gFov.end() ? it->second : 0;
+    if (fov == old) return;
     if (fov > 0) {
-        cameraFov(player, fov, kEaseTime);
+        cameraFov(player, fov, fov == kFov || old == kFov ? kScopeEase : kSneakEase);
         gFov[idOf(player)] = fov;
     } else {
-        clearCameraFov(player);
+        clearCameraFov(player, old == kFov ? 0 : kSneakEaseOut);
         gFov.erase(it);
     }
 }
