@@ -45,3 +45,27 @@ target("xblockfire")
     add_headerfiles("src/**.h")
     add_files("src/**.cpp")
     add_includedirs("src")
+
+-- The game logic outside the server: `xmake build tests`, `xmake test`. See docs/DEVELOPMENT.md.
+target("tests")
+    set_kind("binary")
+    set_default(false)
+    set_languages("c++20")
+    if is_plat("windows") then
+        add_defines("NOMINMAX", "UNICODE", "_HAS_CXX23=1")
+        set_exceptions("none")
+        add_cxflags("/EHa", "/EHs", "/utf-8", "-w") -- the warnings of src/ come with the plugin
+        set_toolchains("clang-cl")
+    end
+    -- only the headers: LeviLamina.dll exists inside the server only
+    add_packages("levilamina", {links = "fmt"})
+    add_includedirs("src")
+    add_files("tests/*.cpp")
+    add_files(
+        "src/xbf/api/Scheduler.cpp",
+        "src/xbf/game/combat/weapon/config/gun/GunConfigs.cpp",
+        "src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp",
+        "src/xbf/game/core/shop/ShopCatalog.cpp",
+        "src/xbf/game/ui/hud/components/TopBar.cpp"
+    )
+    add_tests("default", {realtime_output = true})
