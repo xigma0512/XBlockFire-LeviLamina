@@ -59,12 +59,13 @@ Player* findTarget(Player& attacker) {
         if (InvincibilitySystem::isInvincible(*other)) continue;
 
         Vec3 slack = math::v3(kHitboxSlack, kHitboxSlack, kHitboxSlack);
-        AABB box   = hitbox(*other);
-        box.min    = math::sub(box.min, slack);
-        box.max    = math::add(box.max, slack);
-        auto t     = rayBox(eye, dir, box, range);
+        AABB body  = hitbox(*other);
+        auto t     = rayBox(eye, dir, AABB{math::sub(body.min, slack), math::add(body.max, slack)}, range);
         if (!t || *t > bestDist) continue;
-        if (*t > 0 && isLineBlocked(dim, eye, math::add(eye, math::scale(dir, *t)))) continue;
+        // Up to the body itself: the wider box sticks out of a door or a fence the player leans against.
+        Vec3 hit = math::add(eye, math::scale(dir, rayBox(eye, dir, body, range + 1).value_or(*t)));
+        hit      = math::v3(std::clamp(hit.x, body.min.x, body.max.x), std::clamp(hit.y, body.min.y, body.max.y), std::clamp(hit.z, body.min.z, body.max.z));
+        if (isLineBlocked(dim, eye, hit)) continue;
         best     = other;
         bestDist = *t;
     }

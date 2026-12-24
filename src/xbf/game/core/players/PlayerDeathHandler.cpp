@@ -83,9 +83,11 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
                  && (attacker == deadPlayer
                      || MemberManager::getPlayerTeam(*attacker) == MemberManager::getPlayerTeam(*deadPlayer));
     bool enemyKill = attacker && !friendly && attacker != deadPlayer;
-    MatchStats::onDeath(*deadPlayer, enemyKill ? attacker : nullptr, ev.headshot);
+    // Somebody who threw a grenade and then went to watch has no team that could get the point.
+    bool counts = enemyKill && MemberManager::getPlayerTeam(*attacker) != TeamEnum::Spectator;
+    MatchStats::onDeath(*deadPlayer, counts ? attacker : nullptr, ev.headshot);
     gameEvents::deathCounted().emit({*deadPlayer, attacker, ev.headshot, ev.weapon});
-    if (enemyKill) playKillSounds(*deadPlayer, *attacker, ev.headshot);
+    if (counts || (enemyKill && !PhaseManager::matchRunning())) playKillSounds(*deadPlayer, *attacker, ev.headshot);
 
     // In the lobby, or on the way there after a match, nothing would bring a spectator without a menu back.
     if (PhaseManager::matchRunning()) gameroom().activeMode().onPlayerDeath(*deadPlayer, attacker);

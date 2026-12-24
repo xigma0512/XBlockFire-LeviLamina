@@ -166,6 +166,17 @@ TEST("walls stop bullets and the knife, also for who stands right behind") {
     CHECK(!stab());
     walls.clear();
     CHECK(stab());
+    // leaning against a door, a fence or a glass pane
+    for (double thickness : {0.1875, 0.25, 0.125}) {
+        walls = {box(at(-5, 0, 3.98), at(5, 3, 3.98 + thickness))};
+        CHECK(!stab());
+    }
+    walls.clear();
+    fake::aimAt(ann, at(1.2, 1.2, 3.98)); // just past the shoulder still counts
+    fake::ticks(1 * SECOND);
+    cid.health = cid.maxHealth;
+    fake::click(ann);
+    CHECK(cid.health < cid.maxHealth);
 }
 
 TEST("fragmentation and flashbang: a wall or a floor protects, the edge of a stair does not") {

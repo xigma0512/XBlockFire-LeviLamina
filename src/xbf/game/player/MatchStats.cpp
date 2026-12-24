@@ -31,6 +31,8 @@ void freeze() { gFrozen = true; }
 
 void startRound() { gDamageTaken.clear(); }
 
+void startLife(Player& player) { gDamageTaken.erase(nameOf(player)); }
+
 void addDamage(Player& attacker, Player& victim, double damage) {
     if (gFrozen) return;
     if (MemberManager::getPlayerTeam(attacker) == MemberManager::getPlayerTeam(victim)) return;

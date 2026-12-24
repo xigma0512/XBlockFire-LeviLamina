@@ -369,6 +369,18 @@ TEST("an assist takes 40% of the health in the same life, from an enemy who is n
     CHECK_EQ(MatchStats::get("Ann").kills, 3);
     CHECK_EQ(MatchStats::get("Dee").assists, 0);
     CHECK_EQ(MatchStats::get("Dee").damage, 0.0);
+
+    // a life that ends without a death
+    fake::ticks(12 * SECOND);
+    stab(bob, cid, 30);
+    TeamSelection::apply(cid.player(), TeamEnum::Spectator, true);
+    fake::ticks(1 * SECOND);
+    TeamSelection::apply(cid.player(), TeamEnum::Defender, true);
+    fake::ticks(12 * SECOND);
+    CHECK(fights(cid));
+    shootDown(ann, cid);
+    CHECK_EQ(MatchStats::get("Ann").kills, 4);
+    CHECK_EQ(MatchStats::get("Bob").assists, 1);
 }
 
 TEST("killing teammates or oneself is a death and nothing else") {
@@ -406,8 +418,8 @@ TEST("killing teammates or oneself is a death and nothing else") {
 
 TEST("a grenade kills for whoever threw it, or for nobody") {
     // How far the grenade gets before Bob, who threw it, is gone.
-    enum class Leaves { Never, BeforeItAppears, BeforeItKills };
-    for (auto leaves : {Leaves::Never, Leaves::BeforeItAppears, Leaves::BeforeItKills}) {
+    enum class Leaves { Never, BeforeItAppears, BeforeItKills, ToWatch };
+    for (auto leaves : {Leaves::Never, Leaves::BeforeItAppears, Leaves::BeforeItKills, Leaves::ToWatch}) {
         for (std::string type : {FRAG, FIRE}) {
             Deathmatch game;
             auto&      ann = game.attacker("Ann");
@@ -423,6 +435,7 @@ TEST("a grenade kills for whoever threw it, or for nobody") {
             if (leaves == Leaves::BeforeItAppears) fake::leave(bob);
             auto& grenade = appear(type, at);
             if (leaves == Leaves::BeforeItKills) fake::leave(bob);
+            if (leaves == Leaves::ToWatch) TeamSelection::apply(bob.player(), TeamEnum::Spectator, true);
             cid.health = 7;
             if (type == FRAG) explodeAt(grenade, cid.pos);
             else burnAt(grenade, cid.pos);
