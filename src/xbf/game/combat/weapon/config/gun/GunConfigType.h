@@ -15,7 +15,6 @@ struct GunConfigType {
     std::string id;
     std::string itemTypeId;
     std::string nametag;
-    bool        sidearm = false; // secondary weapon: no zoom while sneaking (ScopeSystem)
     double      weight;     // movement speed with it in the hand
     int         raiseTime;  // ms, like every time below; steps of 10 ms (PreciseClock.h)
     int         reloadTime;
