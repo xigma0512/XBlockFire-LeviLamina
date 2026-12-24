@@ -6,13 +6,16 @@
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/event/GameEvents.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Lifetime.h"
+#include "xbf/game/util/Property.h"
 
 #include "xbf/api/Events.h"
 #include "xbf/api/SimulatedPlayers.h"
 
 #include <algorithm>
+#include <set>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -20,6 +23,8 @@ using namespace check;
 using enum TeamEnum;
 
 namespace {
+
+constexpr char const* SMOKE = "xblockfire:smoke_grenade";
 
 // What the players are told about the match.
 struct Announcements {
@@ -114,7 +119,9 @@ TEST("teams: everybody keeps the choice, the others make the teams even") {
     choose(dee, Spectator);
     BotManager::add(Attacker);
 
-    for (int match = 1; match <= 2; ++match) { // drawn again for every match
+    // At least twice, and until it was not the same one of the undecided who had to attack: they are drawn.
+    std::set<fake::Actor*> drawn;
+    for (int match = 1; match <= 2 || (drawn.size() < 2 && match <= 40); ++match) {
         game.start();
         CHECK(runUntil("bombplant.buying", 20));
         CHECK_EQ(sizeOf(Attacker), 5);
@@ -124,6 +131,7 @@ TEST("teams: everybody keeps the choice, the others make the teams even") {
         for (auto* player : undecided) {
             CHECK(wasTold(*player, teamOf(*player) == Attacker ? "分配到 §6進攻方" : "分配到 §b防守方"));
             player->messages.clear();
+            if (teamOf(*player) == Attacker) drawn.insert(player);
         }
         CHECK(!wasTold(ann, "分配到"));
 
@@ -132,6 +140,7 @@ TEST("teams: everybody keeps the choice, the others make the teams even") {
         CHECK_EQ(sizeOf(Attacker), 4); // the bot too
         CHECK_EQ(sizeOf(Defender), 0);
     }
+    CHECK(drawn.size() >= 2);
 }
 
 TEST("teams: what is decided while a player is still loading stays") {
@@ -316,6 +325,94 @@ TEST("spectators never get weapons, and join the fight only with a new round") {
 }
 
 // ---- rounds ----
+
+TEST("the next round: full health, nothing hidden outside the hotbar, no assist for old damage") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& bob = game.attacker("Bob");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    auto pistol       = ann.inventory[1];
+    ann.inventory[20] = pistol;
+    ann.cursor        = pistol;
+    MatchStats::addDamage(bob, cid, 30); // as a hit does
+    fake::hurt(cid, &(::Actor&)bob, 30);
+    CHECK_EQ(cid.health, 10.0f);
+    playRound(Defender);
+    CHECK(MemberManager::isFighting(cid));
+
+    CHECK(runUntil("bombplant.buying", 10 * SECOND));
+    CHECK_EQ(cid.health, 40.0f);
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    ann.inventory[20] = pistol; // Ann was dead: now as a survivor
+    ann.cursor        = pistol;
+    fake::hurt(cid, &(::Actor&)ann, 1000);
+    CHECK(runUntil("bombplant.roundend", 20));
+    CHECK_EQ(MatchStats::get("Ann").kills, 1);
+    CHECK_EQ(MatchStats::get("Bob").assists, 0);
+    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(isEmpty(ann.inventory[20]));
+    CHECK(isEmpty(ann.cursor));
+    CHECK(!isEmpty(ann.inventory[1]));
+}
+
+TEST("the next round: a grenade let go in the last moment of a round does not appear in it") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.buying", 20));
+    CHECK(!BombPlantShopRules::toggle(ann, *ShopCatalogLookup::getProduct("smoke_grenade"), false, BombPlantShopRules::pointLimit()));
+    auto slot = findItem(ann, "xblockfire:smoke_grenade_item");
+    CHECK(slot.has_value());
+    playRound(Attacker);
+    fake::select(ann, slot.value_or(4));
+    fake::ticks(1 * SECOND);
+    fake::use(ann);
+    for (int i = 0; i < 10 * SECOND && !PhaseManager::isPhaseTransitioning(); ++i) fake::ticks();
+    CHECK(PhaseManager::isPhaseTransitioning());
+    fake::release(ann);
+    for (int i = 0; i < 20 && phase() == "bombplant.roundend"; ++i) fake::ticks();
+    CHECK_EQ(phase(), "bombplant.preroundstart");
+    CHECK(spawnEntity(0, SMOKE, headLocation(ann)) != nullptr);
+    fake::ticks(3);
+    CHECK(fake::ofType(SMOKE).empty());
+
+    CHECK(runUntil("bombplant.action", 25 * SECOND)); // but later ones do
+    CHECK(spawnEntity(0, SMOKE, headLocation(ann)) != nullptr);
+    fake::ticks(3);
+    CHECK_EQ(fake::ofType(SMOKE).size(), 1u);
+}
+
+TEST("a gun in the hand of somebody who does not fight does not fire") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& bob = game.attacker("Bob");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    auto shoots = [&](fake::Actor& player) {
+        player.pos = math::add(cid.pos, Vec3{0, 0, -3});
+        fake::select(player, 1);
+        fake::ticks(1 * SECOND);
+        cid.health = cid.maxHealth;
+        fake::aimAt(player, math::add(cid.pos, Vec3{0, 1, 0}));
+        fake::click(player);
+        fake::ticks(5);
+        player.pos = math::add(cid.pos, Vec3{20, 0, 0}); // out of the way of the next one
+        return cid.health < cid.maxHealth;
+    };
+    CHECK(shoots(ann));
+    CHECK(shoots(bob));
+    auto pistol = ann.inventory[1];
+    prop::setAlive(ann, false);
+    CHECK(shoots(bob));
+    CHECK(!shoots(ann));
+    adminMoves(ann, Spectator);
+    ann.inventory[1] = pistol;
+    CHECK(!shoots(ann));
+}
 
 TEST("match: the sides and the points change after the fourth round, five rounds win") {
     Game          game;
