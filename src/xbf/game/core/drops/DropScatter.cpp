@@ -26,6 +26,7 @@ constexpr double HALF_WIDTH   = 0.4;  // of a dropped gun, the larger one
 constexpr double HEADROOM     = 1.0;
 constexpr double MIN_APART    = 0.9;
 constexpr double HOP          = 0.25; // upward speed, blocks per tick
+constexpr double SHORTFALL    = 1.25; // measured: friction at the start and the landing stops it about 20% early
 constexpr int    SETTLE_TICKS = 30;
 
 // Height of the floor below the point, at most `depth` down.
@@ -67,7 +68,7 @@ double flatDistance(Vec3 const& a, Vec3 const& b) { return std::hypot((double)a.
 } // namespace
 
 std::vector<std::optional<Vec3>> findSpots(Vec3 const& feet, int count) {
-    constexpr int TRIES = 12;
+    constexpr int TRIES = 24;
 
     std::vector<std::optional<Vec3>> spots(count);
     auto floor = floorBelow(feet.x, feet.y + KNEE, feet.z, KNEE + 3); // killed in a jump: from the floor below
@@ -103,7 +104,7 @@ void toss(Actor& entity, Vec3 const& spot) {
         up = (up - 0.08) * 0.98;
         share *= 0.91;
     }
-    double speed = dist / carried;
+    double speed = dist / carried * SHORTFALL;
     setVelocity(entity, math::v3((spot.x - from.x) / dist * speed, HOP, (spot.z - from.z) / dist * speed));
 
     scheduler().runTimeout(
