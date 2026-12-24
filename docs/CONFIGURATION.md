@@ -31,6 +31,7 @@ XBlockFire 的設定分成兩種：
 | `clientPredictedFire` | `true` | 自動武器與 SG200 的第一發槍聲由客戶端立即播放。`false` 時所有槍聲都由伺服器送出 |
 | `preciseTiming` | `true` | 射速、舉槍、換彈與揮刀以 0.01 秒為單位計時。如果伺服器卡頓可改成 `false`，回到每 tick（0.05 秒）計算一次；數值設定不用改 |
 | `moveSpeedScale` | `0.92` | 移動速度的總倍率，不論手上拿什麼都套用。原版走路約每秒 4.3 格，步槍（重量 0.1）乘上 0.92 後約 4 格。可設定 0.1–2 |
+| `swiftSneakLevel` | `2` | 蹲下的移動速度，為走路的幾倍：`0` = 0.3（原版）、`1` = 0.45、`2` = 0.6、`3` = 0.75。下次穿上隊伍裝甲時生效（爆破模式的新回合、死鬥的重生） |
 | `lagCompensation.enabled` | `true` | 延遲補償：子彈以射手當時看到的敵人位置判定（見[技術說明](TECHNICAL.md#延遲補償)） |
 | `lagCompensation.maxRewindMs` | `250` | 最多回溯多久（毫秒）。越高，高 ping 的玩家越好打，但被打的人越容易在躲進掩體後中彈。可設定 0–500 |
 | `lagCompensation.interpolationMs` | `140` | 客戶端把移動變平滑所花的時間（毫秒），不含 ping，所有玩家相同。可設定 0–300 |

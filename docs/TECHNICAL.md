@@ -157,6 +157,8 @@ AWP 是原版的望遠鏡換上槍的模型，鏡片與放大都由客戶端內�
 
 **移動速度**：SSG 08 開鏡時為平常的一半，由行為包 `items/guns/ssg08.json` 的 `movement_modifier` 設定，客戶端按下右鍵就立刻變慢。AWP 用的是原版望遠鏡的減速，無法調整。
 
+**蹲下**：減速由客戶端計算，伺服器改移動速度會晚一個 ping 才生效。因此在隊伍裝甲的護腿加上原版的迅捷潛行附魔（`TeamArmor.cpp`，等級由 `weapon.json` 的 `swiftSneakLevel` 設定），客戶端一蹲下就是新的速度。資源包 `attachables/leather_leggings.player.json` 讓附魔後的護腿不發光，隊伍顏色不變。
+
 **準星**：狙擊槍拿在手上且沒開鏡時，伺服器用 `hud hide crosshair` 藏起準星，換成其他武器就恢復。SSG 08 開鏡時用鏡片自己的十字線；AWP 開鏡時恢復原版準星。
 
 停下腳步後約 0.3 秒，伺服器才會把玩家視為靜止（行為包的 `player:is_moving`），這時狙擊槍的誤差才歸零。

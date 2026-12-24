@@ -31,6 +31,7 @@ ItemStack makeItem(std::string const& type, int amount = 1, ItemLockMode lockMod
 void                      setAmount(ItemStack& item, int amount);
 void                      setLockMode(ItemStack& item, ItemLockMode mode);
 void setDyeColor(ItemStack& item, int rgb); // leather armor, 0xRRGGBB
+void setSwiftSneak(ItemStack& item, int level); // leggings, 1 - 3
 [[nodiscard]] ItemLockMode lockModeOf(ItemStack const& item);
 void                      setKeepOnDeath(ItemStack& item, bool keep);
 void                      setNameTag(ItemStack& item, std::optional<std::string> const& name);
