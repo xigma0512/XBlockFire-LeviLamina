@@ -1,11 +1,14 @@
 """Muzzle flash of the guns, used by gen_gun_anim.py.
 
 The flash is part of the gun's own model: bones at the end of the barrel, children of the bone that carries the hold pose,
-so they follow every pose and animation. They have the pivot of that bone and their final size, and are never animated:
-scaled or turned about a pivot of their own at the muzzle, the flash appeared far above the gun in game. Instead there are
-VARIANTS of it for each view, one of them drawn per shot. Two render controllers draw the attachable: one the gun without
-the flash, one only the flash, for FLASH_TIME after each shot. The shots are the ones the fire animation plays
-(player:shot_seq, or the predicted first shot), nothing is sent for it.
+so they follow every pose and animation. There
+are VARIANTS of it for each view; one of them is visible for FLASH_TIME after each shot. The shots are the ones the fire
+animation plays (player:shot_seq, or the predicted first shot), nothing is sent for it.
+
+One render controller draws the gun and the flash. With a second one for the flash, the client applied the fixed offset of
+a model bound to the hand (24 down) once more to what that one drew: the flash was far above the gun. One controller means
+one texture, so held_texture() puts the flash to the right of the gun's own texture and add() halves the gun's texture
+coordinates to match; without_flash() undoes that.
 """
 import math
 
@@ -54,9 +57,19 @@ def muzzle(gun, bone, forward):
     return bone["name"], [round(c, 3) for c in centre], [sign if i == axis else 0 for i in range(3)]
 
 
-def flash_bones(parent, point, direction, sizes):
+def _uv_box(tile, width):
+    """Left, right, top and bottom of a flash tile in held_texture() of a gun with a texture this wide, 0..1."""
+    side = max(width, 2 * TILE)
+    return (side + tile * TILE) / (2 * side), (side + (tile + 1) * TILE) / (2 * side), 0.0, TILE / side
+
+
+def flash_bones(parent, point, direction, sizes, texture_width):
     """The flash of every view and variant: a round plane across the barrel and two crossed ones along it, two-sided."""
     side, up = [abs(direction[2]), 0, abs(direction[0])], [0, 1, 0]
+    uvs = []
+    for tile in range(2):
+        left, right, top, bottom = _uv_box(tile, texture_width)
+        uvs += [[left, 1 - bottom], [right, 1 - bottom], [right, 1 - top], [left, 1 - top]]
     bones = []
     for n, (size, (turn, factor)) in enumerate((size, variant) for size in sizes for variant in VARIANTS):
         c, s, k = math.cos(math.radians(turn)), math.sin(math.radians(turn)), size * factor
@@ -72,18 +85,19 @@ def flash_bones(parent, point, direction, sizes):
             polys += [corners, corners[::-1]]
         bones.append({"name": BONES[n], "parent": parent["name"], "pivot": parent["pivot"], "poly_mesh": {
             "normalized_uvs": True, "positions": [[round(v, 4) for v in p] for corners, _ in planes for p in corners],
-            "normals": [[0, 1, 0]],
-            "uvs": [[0, 0], [0.5, 0], [0.5, 1], [0, 1], [0.5, 0], [1, 0], [1, 1], [0.5, 1]], "polys": polys}})
+            "normals": [[0, 1, 0]], "uvs": uvs, "polys": polys}})
     return bones
 
 
-def flash_cubes(parent, point, direction, sizes, texture_size):
+def flash_cubes(parent, point, direction, sizes, texture_width, units):
     """The same for a model of cubes (glock17, muzzle towards -z), made of flat cubes: how the coordinates of a mesh relate
-    to those of cubes is not known for sure."""
+    to those of cubes is not known for sure. `units`: the width of the gun's own texture in texture coordinates."""
     assert list(direction) == [0, 0, -1]
-    half, x, y, z = texture_size / 2, *point
-    front, flame = {"uv": [0, 0], "uv_size": [half, texture_size]}, {"uv": [half, 0], "uv_size": [half, texture_size]}
-    mirrored = {"uv": [2 * half, 0], "uv_size": [-half, texture_size]}
+    x, y, z = point
+    boxes = [_uv_box(tile, texture_width) for tile in range(2)]
+    front, flame = ({"uv": [left * 2 * units, top * units], "uv_size": [(right - left) * 2 * units, (bottom - top) * units]}
+                    for left, right, top, bottom in boxes)
+    mirrored = {"uv": [flame["uv"][0] + flame["uv_size"][0], flame["uv"][1]], "uv_size": [-flame["uv_size"][0], flame["uv_size"][1]]}
     bones = []
     for n, (size, (turn, factor)) in enumerate((size, variant) for size in sizes for variant in VARIANTS):
         k = size * factor
@@ -97,20 +111,54 @@ def flash_cubes(parent, point, direction, sizes, texture_size):
     return bones
 
 
+def _scale_u(geo, factor):
+    for bone in geo["bones"]:
+        if "poly_mesh" in bone:  # 0..1; the coordinates of cubes are relative to texture_width
+            scaled = [(u * factor, v) for u, v in bone["poly_mesh"]["uvs"]]
+            bone["poly_mesh"]["uvs"] = [[int(u) if u == int(u) else u, v] for u, v in scaled]
+
+
+def without_flash(geo):
+    """The model as it was before add(), for its own texture."""
+    bones = [b for b in geo["bones"] if not b["name"].startswith(PREFIX)]
+    lit = len(bones) < len(geo["bones"])
+    geo["bones"] = bones
+    if lit:
+        _scale_u(geo, 2)
+        geo["description"]["texture_width"] //= 2
+
+
+def add(geo, gun, held, forward, scales, texture_width):
+    """Adds the flash to a model without one. `held`: the bone with the hold pose, `scales`: its scale in first / third person."""
+    name, point, direction = muzzle(gun, held, forward)
+    parent = next(b for b in geo["bones"] if b["name"] == name)
+    sizes = [size / scale for size, scale in zip(SIZES[gun], scales)]
+    units = geo["description"]["texture_width"]
+    _scale_u(geo, 0.5)
+    geo["description"]["texture_width"] = 2 * units
+    geo["bones"] += (flash_bones(parent, point, direction, sizes, texture_width) if "poly_mesh" in held
+                     else flash_cubes(parent, point, direction, sizes, texture_width, units))
+
+
 RENDER_CONTROLLERS = {
     "format_version": "1.8.0",
     "render_controllers": {
         "controller.render.xbf_gun": {
-            "geometry": "Geometry.default", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"],
-            "part_visibility": [{"*": True}, *({bone: False} for bone in BONES)],
-        },
-        "controller.render.xbf_muzzle_flash": {
-            "geometry": "Geometry.default", "materials": [{"*": "Material.flash"}], "textures": ["Texture.flash"],
-            "part_visibility": [{"*": False}, *({bone: f"v.xbf_flash_kind == {i}"} for i, bone in enumerate(BONES))],
-            "ignore_lighting": True,
+            "geometry": "Geometry.default", "textures": ["Texture.default"],
+            "materials": [{"*": "Material.default"}, {f"{PREFIX}*": "Material.flash"}],
+            "part_visibility": [{"*": True}, *({bone: f"{ACTIVE} && v.xbf_flash_kind == {i}"} for i, bone in enumerate(BONES))],
         },
     },
 }
+
+
+def held_texture(gun):
+    """The gun's own texture in the left half, the two flash tiles at the top left of the right half."""
+    side = max(gun.width, 2 * TILE)
+    image = Image.new("RGBA", (2 * side, side), (255, 150, 40, 0))
+    image.paste(gun.convert("RGBA").resize((side, side), Image.NEAREST), (0, 0))
+    image.paste(texture(), (side, 0))
+    return image
 
 
 def texture():
