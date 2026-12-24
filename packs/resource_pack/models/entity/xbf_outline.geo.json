@@ -145,6 +145,24 @@
           ]
         },
         {
+          "name": "rightItem",
+          "parent": "rightArm",
+          "pivot": [
+            -6,
+            15,
+            1
+          ]
+        },
+        {
+          "name": "leftItem",
+          "parent": "leftArm",
+          "pivot": [
+            6,
+            15,
+            1
+          ]
+        },
+        {
           "name": "rightLeg",
           "parent": "root",
           "pivot": [

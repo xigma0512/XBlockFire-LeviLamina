@@ -613,6 +613,9 @@ bones = [
      "cubes": [{"origin": [-8, 12, -2], "size": [4, 12, 4], "uv": [0, 0], "inflate": INFLATE}]},
     {"name": "leftArm", "parent": "body", "pivot": [5, 22, 0],
      "cubes": [{"origin": [4, 12, -2], "size": [4, 12, 4], "uv": [0, 0], "inflate": INFLATE}]},
+    # Without cubes: first-person animations ask for these pivots, and a missing bone counts as [0, 0, 0].
+    {"name": "rightItem", "parent": "rightArm", "pivot": [-6, 15, 1]},
+    {"name": "leftItem", "parent": "leftArm", "pivot": [6, 15, 1]},
     {"name": "rightLeg", "parent": "root", "pivot": [-1.9, 12, 0],
      "cubes": [{"origin": [-3.9, 0, -2], "size": [4, 12, 4], "uv": [0, 0], "inflate": INFLATE}]},
     {"name": "leftLeg", "parent": "root", "pivot": [1.9, 12, 0],
@@ -631,8 +634,8 @@ dump(RP / "models" / "entity" / "xbf_outline.geo.json", {
 })
 
 # Flash glow: a bright shell over the head (past helmets) and a wide faint one around it, on the same bones.
-flash_bones = [{k: v for k, v in b.items() if k != "cubes"} for b in bones if b["name"] in ("root", "waist", "body", "head")]
-flash_bones[-1]["cubes"] = [
+flash_bones = [{k: v for k, v in b.items() if k != "cubes"} for b in bones if not b["name"].endswith("Leg")]
+next(b for b in flash_bones if b["name"] == "head")["cubes"] = [
     {"origin": [-4, 24, -4], "size": [8, 8, 8], "uv": [0, 0], "inflate": 1.3},
     {"origin": [-4, 24, -4], "size": [8, 8, 8], "uv": [0, 32], "inflate": 2.8},
 ]
@@ -758,6 +761,29 @@ desc["scripts"]["pre_animation"] += [
     "variable.melee_spear_equipped = 0.0;",
     "variable.first_person_item_rotation_factor = variable.first_person_rotation_factor;",
 ]
+# The hand in first person, and with it every gun, must be at the same place for everybody. Vanilla has two gaps:
+# - empty_hand (the pose of the hand, also with an item in it) works out the place of the item from the pivots of the
+#   player's model, and some clients read another geometry of this entity instead (MCPE-126660). Own copy with the result
+#   for the normal model, which is the same with slim arms.
+# - the correction for the arm height of the skin is part of the walk animation, which only runs with view bobbing on
+#   (MCPE-129922).
+desc["animations"]["first_person_empty_hand"] = "animation.xbf.first_person_hand"
+desc["animations"]["xbf_arm_height"] = "animation.xbf.first_person_arm_height"
+desc["scripts"]["animate"].append({"xbf_arm_height": "variable.is_first_person && !variable.bob_animation"})
+arm_height = {side: [0, f"variable.short_arm_offset_{side} ?? 0.0", 0] for side in ("right", "left")}
+dump(RP / "animations" / "xbf_first_person_hand.animation.json", {
+    "format_version": "1.10.0",
+    "animations": {
+        "animation.xbf.first_person_hand": {"loop": True, "bones": {
+            "rightarm": {"position": [13.5, -10.0, 12.0], "rotation": [
+                "95.0 + variable.is_using_vr * 7.5", "-45.0 + variable.is_using_vr * 7.5", "115.0 + variable.is_using_vr * -2.5"]},
+            "rightitem": {"position": [0.0, 0.0, -1.0]},
+            "leftitem": {"position": [0.0, 0.0, -1.0]},
+        }},
+        "animation.xbf.first_person_arm_height": {"loop": True, "bones": {
+            f"{side}arm": {"position": position} for side, position in arm_height.items()}},
+    },
+})
 dump(RP / "entity" / "player.entity.json", player)
 
 
