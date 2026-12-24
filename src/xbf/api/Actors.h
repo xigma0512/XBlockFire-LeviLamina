@@ -104,6 +104,7 @@ void              addExperience(Player& player, int xp);
 // Food bar (0..20) and saturation; clears the exhaustion. Does nothing when the player already has these values.
 void setFood(Player& player, float hunger, float saturation);
 // inputpermission set <player> movement|lateral_movement|camera|... enabled|disabled
+// Commands do not reach a dead player: then after the respawn, with the last value set until then.
 void setInputPermission(Player& player, std::string const& permission, bool enabled);
 
 } // namespace xbf

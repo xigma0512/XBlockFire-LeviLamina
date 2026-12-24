@@ -1,6 +1,5 @@
 #pragma once
 
-#include "xbf/api/Scheduler.h"
 #include "xbf/api/Signal.h"
 #include "xbf/game/core/c4/IC4StateHandler.h"
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
@@ -24,19 +23,17 @@ public:
 
 private:
     Actor* c4() const; // nullptr when it is gone
-    void   startDefusing(PlayerId source);
-    void   stopDefusing(PlayerId source);
+    bool   updateDefusing(); // true = defused: this state is over
+    void   completeDefusing(Player& player);
 
     int                    mDimension;
     Vec3                   mPosition;
     std::optional<ActorId> mEntity;
     int                    mCurrentTick = BombPlantConfig::C4_PLANTED_TIME;
 
-    SubscriptionId mItemUseSub     = 0;
-    SubscriptionId mCompleteUseSub = 0;
+    SubscriptionId mItemUseSub = 0;
 
-    // Everybody who is defusing: began next to this C4 and has not been interrupted since. The task checks that every tick.
-    std::map<PlayerId, TaskId> mDefusing;
+    std::map<PlayerId, int> mDefusing; // everybody who is defusing: ticks left
 };
 
 } // namespace xbf::game

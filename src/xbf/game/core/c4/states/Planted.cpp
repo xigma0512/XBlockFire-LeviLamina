@@ -5,9 +5,9 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
-#include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/explosion/ExplosionSystem.h"
 #include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/HoldToUse.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
@@ -36,7 +36,8 @@ namespace xbf::game {
 namespace {
 
 constexpr double      DEFUSE_RANGE          = 1.5;
-constexpr int         DEFUSING_TIME         = 5 * 20; // same as use_duration in items/defuser.json
+constexpr double      DEFUSE_MAX_RANGE      = 3; // once begun: with a high ping the player stops late
+constexpr int         DEFUSING_TIME         = 6 * 20;
 constexpr const char* C4_BEEP_SOUND_ID      = "xblockfire.c4_beep";
 constexpr const char* C4_EXPLOSION_SOUND_ID = "xblockfire.c4_explosion";
 constexpr const char* C4_DEFUSED_SOUND_ID   = "xblockfire.c4_defused";
@@ -46,56 +47,19 @@ bool isLivingDefender(Player& player) {
     return MemberManager::isFighting(player) && MemberManager::getPlayerTeam(player) == TeamEnum::Defender;
 }
 
-bool canDefuse(Actor* c4Entity, Player& player) {
+bool canDefuse(Actor* c4Entity, Player& player, double range) {
     return c4Entity && isLivingDefender(player) && dimensionOf(*c4Entity) == dimensionOf(player)
-        && xbf::math::distance(location(player), location(*c4Entity)) <= DEFUSE_RANGE;
-}
-
-bool usesDefuser(Player& player) {
-    auto const* used = itemInUse(player);
-    return used && typeOf(*used) == ItemIds::Defuser;
+        && xbf::math::distance(location(player), location(*c4Entity)) <= range;
 }
 
 } // namespace
 
 void C4PlantedState::on_entry() {
+    // Only the message: the use itself is never cancelled (HoldToUse.h).
     mItemUseSub = events::itemUse().subscribe([this](events::ItemUse& ev) {
-        if (typeOf(ev.item) != ItemIds::Defuser) return;
-
-        PlayerId id = idOf(ev.player);
-        ev.cancel   = !canDefuse(c4(), ev.player);
-        if (!ev.cancel) {
-            scheduler().run([id] {
-                if (auto* p = findPlayer(id)) {
-                    Sound::playAt(C4_DEFUSING_SOUND_ID, dimensionOf(*p), location(*p), 3);
-                }
-            });
-            startDefusing(id);
-            return;
-        }
+        if (typeOf(ev.item) != ItemIds::Defuser || canDefuse(c4(), ev.player, DEFUSE_RANGE)) return;
         char const* reason = isLivingDefender(ev.player) ? "c4.defuse.no_range" : "c4.defuse.not_defender";
-        scheduler().run([id, reason] {
-            if (auto* p = findPlayer(id)) {
-                gameEvents::playerHint().emit({*p, cat(FC::Red, L::translate(reason)), 40});
-            }
-        });
-    });
-
-    mCompleteUseSub = events::itemCompleteUse().subscribe([this](Player& source, ItemStack const& item, int) {
-        if (typeOf(item) != ItemIds::Defuser) return;
-        if (!mDefusing.contains(idOf(source)) || !canDefuse(c4(), source)) return;
-
-        auto phaseId = PhaseManager::getPhase().phaseId();
-        if (phaseId == BombPlantPhaseEnum::Action) return; // the round does not know of this C4 yet
-        // Not when the round has just been decided: then the C4 is only removed.
-        if (phaseId == BombPlantPhaseEnum::C4Planted && !PhaseManager::isPhaseTransitioning()) {
-            MatchStats::addDefuse(source);
-            endRound(TeamEnum::Defender);
-        }
-
-        C4Manager::updateState(std::make_unique<C4IdleState>());
-
-        Sound::playTo(C4_DEFUSED_SOUND_ID, MemberManager::getPlayers());
+        gameEvents::playerHint().emit({ev.player, cat(FC::Red, L::translate(reason)), 40});
     });
 
     Actor* entity = spawnEntity(mDimension, EntityIds::PlantedC4, mPosition);
@@ -108,6 +72,8 @@ void C4PlantedState::on_entry() {
 }
 
 void C4PlantedState::on_running() {
+    if (updateDefusing()) return;
+
     Actor* entity = c4();
     Vec3   loc    = entity ? location(*entity) : mPosition;
 
@@ -151,10 +117,9 @@ void C4PlantedState::on_running() {
 
 void C4PlantedState::on_exit() {
     if (mItemUseSub) events::itemUse().unsubscribe(mItemUseSub);
-    if (mCompleteUseSub) events::itemCompleteUse().unsubscribe(mCompleteUseSub);
-    mItemUseSub = mCompleteUseSub = 0;
+    mItemUseSub = 0;
 
-    for (auto const& [id, task] : mDefusing) scheduler().clearRun(task);
+    for (auto const& [id, ticksLeft] : mDefusing) HoldToUse::stop(id);
     mDefusing.clear();
 
     if (mEntity) {
@@ -169,30 +134,45 @@ Actor* C4PlantedState::c4() const {
     return entity && isValid(entity) ? entity : nullptr; // killed or unloaded
 }
 
-void C4PlantedState::startDefusing(PlayerId source) {
-    stopDefusing(source); // never run two progress tasks for the same player
+bool C4PlantedState::updateDefusing() {
+    for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Defender})) {
+        PlayerId id = idOf(*player);
+        if (mDefusing.contains(id) || !HoldToUse::isHolding(*player, ItemIds::Defuser)) continue;
+        if (!canDefuse(c4(), *player, DEFUSE_RANGE)) continue;
+        mDefusing[id] = DEFUSING_TIME;
+        HoldToUse::start(*player);
+        Sound::playAt(C4_DEFUSING_SOUND_ID, dimensionOf(*player), location(*player), 5);
+    }
 
-    mDefusing[source] = scheduler().runInterval([this, source, ticksLeft = DEFUSING_TIME]() mutable {
-        auto* player   = findPlayer(source);
-        bool  defusing = player && usesDefuser(*player); // false: released, or another item in hand
-        if (defusing && canDefuse(c4(), *player)) {
-            gameEvents::playerHint().emit({*player, progressBar(DEFUSING_TIME, ticksLeft--, 30), 2});
-            return;
+    for (auto it = mDefusing.begin(); it != mDefusing.end();) {
+        auto& [id, ticksLeft] = *it;
+        auto* player  = findPlayer(id);
+        bool  holding = player && HoldToUse::isHolding(*player, ItemIds::Defuser);
+        if (holding && canDefuse(c4(), *player, DEFUSE_MAX_RANGE)) {
+            if (--ticksLeft <= 0) {
+                completeDefusing(*player);
+                return true;
+            }
+            gameEvents::playerHint().emit({*player, progressBar(DEFUSING_TIME, ticksLeft, 30), 2});
+            ++it;
+            continue;
         }
-        stopDefusing(source);
-        if (!defusing) return;
-        if (isLivingDefender(*player)) {
+        if (holding && isLivingDefender(*player))
             gameEvents::playerHint().emit({*player, cat(FC::Red, L::translate("c4.defuse.interrupted")), 40});
-        }
-        stopUsingItem(*player);
-    });
+        HoldToUse::stop(id);
+        it = mDefusing.erase(it);
+    }
+    return false;
 }
 
-void C4PlantedState::stopDefusing(PlayerId source) {
-    auto it = mDefusing.find(source);
-    if (it == mDefusing.end()) return;
-    scheduler().clearRun(it->second);
-    mDefusing.erase(it);
+void C4PlantedState::completeDefusing(Player& player) {
+    // Not when the round has just been decided: then the C4 is only removed.
+    if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::C4Planted && !PhaseManager::isPhaseTransitioning()) {
+        MatchStats::addDefuse(player);
+        endRound(TeamEnum::Defender);
+    }
+    C4Manager::updateState(std::make_unique<C4IdleState>());
+    Sound::playTo(C4_DEFUSED_SOUND_ID, MemberManager::getPlayers());
 }
 
 } // namespace xbf::game

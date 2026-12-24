@@ -1,13 +1,20 @@
 #pragma once
 
-#include "xbf/api/Signal.h"
 #include "xbf/game/core/c4/IC4StateHandler.h"
 
+#include "mc/deps/core/math/Vec3.h"
+
 namespace xbf::game {
+
+// The column below the player's feet reaches a bomb site.
+bool isOverBombSite(Player& player);
 
 class C4PlantingState : public IC4StateHandler {
 public:
     explicit C4PlantingState(PlayerId source) : mSource(source) {}
+
+    // Not in the freeze time: the end of a planting lets the player walk.
+    static bool isPhaseForPlanting();
 
     [[nodiscard]] C4StateEnum stateTag() const override { return C4StateEnum::Planting; }
 
@@ -16,12 +23,13 @@ public:
     void on_exit() override;
 
 private:
-    static constexpr int PLANTING_TIME = 70; // ticks: 3.5 s, same as use_duration in items/c4.json
+    void complete(Player& source);
 
-    PlayerId       mSource;
-    int            mCurrentTime = PLANTING_TIME; // ticks left
-    SubscriptionId mCompleteSub = 0;
-    SubscriptionId mStopSub     = 0;
+    static constexpr int PLANTING_TIME = 70; // ticks: 3.5 s
+
+    PlayerId mSource;
+    Vec3     mStart;
+    int      mTicksLeft = PLANTING_TIME;
 };
 
 } // namespace xbf::game

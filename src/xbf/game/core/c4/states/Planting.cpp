@@ -1,10 +1,11 @@
 #include "xbf/game/core/c4/states/Planting.h"
 
 #include "xbf/api/Actors.h"
-#include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
+#include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/HoldToUse.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/c4/states/Planted.h"
 #include "xbf/game/core/phase/PhaseManager.h"
@@ -18,6 +19,7 @@
 
 #include "mc/world/actor/player/Player.h"
 
+#include <cmath>
 #include <vector>
 
 namespace xbf::game {
@@ -34,57 +36,59 @@ void playPlantingSound(Player& source) {
     for (auto* p : allPlayers()) {
         if (nameOf(*p) != sourceName) players.push_back(p);
     }
-    Sound::playTo(PLANTING_BROADCAST_SOUND_ID, players, SoundOptions{.volume = 3, .location = location(source)});
+    Sound::playTo(PLANTING_BROADCAST_SOUND_ID, players, SoundOptions{.volume = 5, .location = location(source)});
     Sound::playTo(PLANTING_SELF_SOUND_ID, source);
 }
 
+// How far the player may come from the start: with a high ping they stop late.
+constexpr double MAX_DRIFT = 2.5;
+
 } // namespace
 
+bool isOverBombSite(Player& player) {
+    int  dim = dimensionOf(player);
+    Vec3 loc = location(player);
+    int  x   = (int)std::floor(loc.x);
+    int  z   = (int)std::floor(loc.z);
+    for (double y = loc.y; y >= 0; y--)
+        if (blockTypeAt(dim, BlockPos{x, (int)std::floor(y), z}) == "minecraft:redstone_block") return true;
+    return false;
+}
+
+bool C4PlantingState::isPhaseForPlanting() {
+    auto phaseId = PhaseManager::getPhase().phaseId();
+    return phaseId == BombPlantPhaseEnum::Action || phaseId == BombPlantPhaseEnum::RoundEnd;
+}
+
 void C4PlantingState::on_entry() {
-    mCompleteSub = events::itemCompleteUse().subscribe([this](Player& source, ItemStack const& item, int) {
-        if (typeOf(item) != ItemIds::C4) return;
-        if (idOf(source) != mSource) return;
-
-        auto phaseId = PhaseManager::getPhase().phaseId();
-        if (phaseId != BombPlantPhaseEnum::Action && phaseId != BombPlantPhaseEnum::RoundEnd) return;
-
-        if (phaseId == BombPlantPhaseEnum::Action) MatchStats::addPlant(source);
-        clearItemType(source, ItemIds::C4);
-        Sound::playTo(C4_PLANTED_SOUND_ID, MemberManager::getPlayers());
-
-        int  dimension = dimensionOf(source);
-        Vec3 loc       = location(source);
-        // `this` is destroyed (deferred) by the swap: nothing below touches members.
-        C4Manager::updateState(std::make_unique<C4PlantedState>(dimension, loc));
-    });
-
-    mStopSub = events::itemStopUse().subscribe([this](Player& source, ItemStack const& item, int) {
-        if (isEmpty(item) || typeOf(item) != ItemIds::C4) return;
-        if (idOf(source) != mSource) return;
-
-        C4Manager::updateState(std::make_unique<C4IdleState>());
-
-        stopSound(source, PLANTING_SELF_SOUND_ID);
-    });
-
-    if (auto* source = findPlayer(mSource)) playPlantingSound(*source);
+    auto* source = findPlayer(mSource);
+    if (!source) return; // on_running() ends it
+    mStart = location(*source);
+    HoldToUse::start(*source);
+    playPlantingSound(*source);
 }
 
 void C4PlantingState::on_running() {
     auto* source = findPlayer(mSource);
-    if (!source) {
-        // The planter left without an itemStopUse reaching us: drop back to Idle instead of ticking forever.
+    if (!source || !MemberManager::isFighting(*source) || !HoldToUse::isHolding(*source, ItemIds::C4) || !isPhaseForPlanting()
+        || xbf::math::distance(location(*source), mStart) > MAX_DRIFT) {
+        if (source) stopSound(*source, PLANTING_SELF_SOUND_ID);
         C4Manager::updateState(std::make_unique<C4IdleState>());
         return;
     }
-    std::string progress = progressBar(PLANTING_TIME, mCurrentTime--, 30);
-    gameEvents::playerHint().emit({*source, progress, 2});
+    if (--mTicksLeft <= 0) return complete(*source);
+    gameEvents::playerHint().emit({*source, progressBar(PLANTING_TIME, mTicksLeft, 30), 2});
 }
 
-void C4PlantingState::on_exit() {
-    if (mCompleteSub) events::itemCompleteUse().unsubscribe(mCompleteSub);
-    if (mStopSub) events::itemStopUse().unsubscribe(mStopSub);
-    mCompleteSub = mStopSub = 0;
+void C4PlantingState::on_exit() { HoldToUse::stop(mSource); }
+
+void C4PlantingState::complete(Player& source) {
+    if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Action) MatchStats::addPlant(source);
+    clearItemType(source, ItemIds::C4);
+    Sound::playTo(C4_PLANTED_SOUND_ID, MemberManager::getPlayers());
+    C4Manager::updateState(
+        std::make_unique<C4PlantedState>(dimensionOf(source), isOverBombSite(source) ? location(source) : mStart)
+    );
 }
 
 } // namespace xbf::game

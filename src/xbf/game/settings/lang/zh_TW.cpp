@@ -13,7 +13,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"c4.defuse.not_defender", "只有防守方能夠拆除C4"},
         {"c4.defuse.interrupted", "離開了 C4 的範圍，拆除中斷"},
         {"c4.planting.not_attacker", "只有進攻方能夠安裝C4"},
-        {"c4.planting.not_raised", "C4 還沒拿好，請放開再按一次"},
         {"c4.planting.outside_range", "此處無法安裝C4"},
 
         {"game.assigned.attacker", "你已被分配到 §6進攻方 (Attacker)"},

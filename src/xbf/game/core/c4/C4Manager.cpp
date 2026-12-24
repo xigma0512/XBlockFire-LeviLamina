@@ -65,22 +65,17 @@ void dropFromLeaver(Player& player) {
     });
 }
 
-// Nothing to defuse unless the C4 is planted (C4PlantedState decides then): a use begun earlier would end after the
-// planting.
-void blockDefuser(events::ItemUse& ev) {
+// Nothing to defuse unless the C4 is planted; C4PlantedState answers then.
+void answerDefuser(events::ItemUse& ev) {
     if (typeOf(ev.item) != ItemIds::Defuser || (gHandler && gHandler->stateTag() == C4StateEnum::Planted)) return;
-    ev.cancel = true;
-    scheduler().run([id = idOf(ev.player)] {
-        if (auto* p = findPlayer(id))
-            gameEvents::playerHint().emit({*p, cat(FC::Red, L::translate("c4.defuse.no_range")), 40});
-    });
+    gameEvents::playerHint().emit({ev.player, cat(FC::Red, L::translate("c4.defuse.no_range")), 40});
 }
 
 } // namespace
 
 void init() {
     if (!gLeaveSub) gLeaveSub = events::playerLeave().subscribe(dropFromLeaver);
-    if (!gItemUseSub) gItemUseSub = events::itemUse().subscribe(blockDefuser);
+    if (!gItemUseSub) gItemUseSub = events::itemUse().subscribe(answerDefuser);
     gHandler = std::make_shared<C4IdleState>();
     auto initial = gHandler;
     scheduler().run([initial] {

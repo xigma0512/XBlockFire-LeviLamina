@@ -77,8 +77,6 @@ XBlockFire 的設定分成兩種：
 |---|---|
 | 槍的舉槍、換彈時間（`GunConfigs.cpp`） | `gen_gun_anim.py` 的 `GUNS`；換彈還有 `gen_sounds.py` 的 `RELOAD` |
 | 槍的射速、射擊模式（`GunConfigs.cpp`） | `gen_gun_anim.py` 的 `GUNS`、`gen_rp.py` 的 `GUNS` |
-| 安裝 C4 的時間（`c4/states/Planting.h`） | 行為包 `items/c4.json` 的 `use_duration` |
-| 拆除 C4 的時間（`c4/states/Planted.cpp`） | 行為包 `items/defuser.json` 的 `use_duration` |
 | 投擲物的舉起時間（`ItemRaise.cpp`） | `gen_gun_anim.py` 投擲物的 `draw` 長度 |
 | 刀的攻擊頻率（`weapon.json`） | 揮刀動畫固定每 0.5 秒一次（`gen_rp.py` 的 `KNIFE_PERIOD`） |
 
@@ -122,7 +120,7 @@ XBlockFire 的設定分成兩種：
 
 丟出的力道在行為包 `entities/grenades/*.json` 的 `power`：上手 1.4、下手（蹲下）0.5。四個檔案要一起改。出手比準星高的角度是 `GrenadeSystem.cpp` 的 `TILT`（平常）與 `JUMP_TILT`（跳投），第一次反彈彈起的比例是 `GrenadeBounce.cpp` 的 `FIRST_REBOUND`。煙霧的大小在 `AreaEffectSystem.cpp` 的 `smokePuffs()`。
 
-破片手雷與燃燒手雷也會傷害自己和隊友。拆除 C4 時全程都要在 1.5 格以內。
+破片手雷與燃燒手雷也會傷害自己和隊友。拆除 C4 需要 6 秒，要在 1.5 格以內開始。
 
 ### 槍械定位
 
