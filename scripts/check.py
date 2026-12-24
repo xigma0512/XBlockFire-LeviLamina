@@ -42,6 +42,7 @@ PACKAGES = {"PIL": "Pillow"}  # 安裝時的名稱和 import 不同的
 UNIT = 50  # tools/rp/ 的 GUNS 以 50 毫秒為單位
 RELOAD_SOUND_LONGER = 100  # 毫秒，gen_sounds.py 在換彈時間之後留的尾音
 PLANTING_SOUND_SHORTER = 100  # 毫秒，安裝的聲音在完成前結束
+SMOKE_SOUND_SHORTER = 1000  # 毫秒，煙霧的聲音在消失前淡出
 
 
 # ---- 讀取 ----
@@ -188,6 +189,13 @@ def check_other_times():
     problems = differences(
         "安裝 C4 的聲音毫秒數", (f"Planting.h（減 {PLANTING_SOUND_SHORTER}）", planting), ("gen_sounds.py", round(sound * 1000)),
         ("音效檔", sound_ms("c4/planting")),
+    )
+
+    smoke = find(SRC / "combat/weapon/systems/grenade/handlers/SmokeGrenade.cpp", r"DURATION = (\d+) \* 20;")
+    sound = find(TOOLS / "gen_sounds.py", r"def smoke_explode\(\):.*?length = ([\d.]+) \* DEEP")
+    problems += differences(
+        "煙霧彈的聲音毫秒數", (f"SmokeGrenade.cpp（減 {SMOKE_SOUND_SHORTER}）", int(smoke[1]) * 1000 - SMOKE_SOUND_SHORTER),
+        ("gen_sounds.py", round(float(sound[1]) * 1000)), ("音效檔", sound_ms("grenade/smoke_explode")),
     )
 
     raised = int(find(SRC / "combat/weapon/systems/ItemRaise.cpp", r"RAISE_MS\s*= (\d+);")[1])

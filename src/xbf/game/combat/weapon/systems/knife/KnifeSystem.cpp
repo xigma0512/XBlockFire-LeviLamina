@@ -62,10 +62,13 @@ Player* findTarget(Player& attacker) {
         AABB body  = hitbox(*other);
         auto t     = rayBox(eye, dir, AABB{math::sub(body.min, slack), math::add(body.max, slack)}, range);
         if (!t || *t > bestDist) continue;
-        // Up to the body itself: the wider box sticks out of a door or a fence the player leans against.
-        Vec3 hit = math::add(eye, math::scale(dir, rayBox(eye, dir, body, range + 1).value_or(*t)));
-        hit      = math::v3(std::clamp(hit.x, body.min.x, body.max.x), std::clamp(hit.y, body.min.y, body.max.y), std::clamp(hit.z, body.min.z, body.max.z));
-        if (isLineBlocked(dim, eye, hit)) continue;
+        // Up to the body itself: the wider box sticks out of a door or a fence the player leans against. Where the ray
+        // enters the body, or the nearest point of the body when the aim is on the edge of a block just beside it.
+        auto isHidden = [&](double distance) {
+            Vec3 at = math::add(eye, math::scale(dir, distance));
+            return isLineBlocked(dim, eye, math::v3(std::clamp(at.x, body.min.x, body.max.x), std::clamp(at.y, body.min.y, body.max.y), std::clamp(at.z, body.min.z, body.max.z)));
+        };
+        if (isHidden(rayBox(eye, dir, body, range + 1).value_or(*t)) && isHidden(*t)) continue;
         best     = other;
         bestDist = *t;
     }

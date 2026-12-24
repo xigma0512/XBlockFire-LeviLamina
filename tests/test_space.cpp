@@ -177,6 +177,18 @@ TEST("walls stop bullets and the knife, also for who stands right behind") {
     cid.health = cid.maxHealth;
     fake::click(ann);
     CHECK(cid.health < cid.maxHealth);
+
+    // At somebody on a ledge: wherever the aim is between the slack below the feet and the head, also on the edge itself
+    ann.pos = at(0, 0, 1.2);
+    cid.pos = at(0, 2, 0);
+    walls   = {box(at(-5, 0, -5), at(5, 2, 0.3))};
+    for (double height : {1.8, 1.85, 1.9, 1.95, 2.0, 2.5}) {
+        fake::aimAt(ann, at(0, height, 0.3));
+        fake::ticks(1 * SECOND);
+        cid.health = cid.maxHealth;
+        fake::click(ann);
+        CHECK(cid.health < cid.maxHealth);
+    }
 }
 
 TEST("fragmentation and flashbang: a wall or a floor protects, the edge of a stair does not") {

@@ -9,7 +9,7 @@
 | [xmake](https://xmake.io/) | 建置系統，會自動下載 LeviLamina 26.60.14 開發套件 |
 | clang-cl（LLVM 22） | 與 LeviLamina 官方 CI 相同；舊版 clang 編不過 LeviLamina 本身 |
 | MSVC（Visual Studio Build Tools） | 提供 Windows SDK 與標準函式庫 |
-| Python 3 + Pillow、numpy | 只有執行[資源包產生工具](#資源包產生工具)時需要 |
+| Python 3 | 執行 `scripts/` 的檢查與測試；[資源包產生工具](#資源包產生工具)與完整的檢查另需 Pillow、numpy |
 | Git Bash | 執行 `scripts/deploy.sh` |
 
 ## 建置
