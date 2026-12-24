@@ -5,11 +5,13 @@
       "identifier": "xblockfire:ssg08",
       "materials": {
         "default": "entity_alphatest",
-        "enchanted": "entity_alphatest_glint"
+        "enchanted": "entity_alphatest_glint",
+        "flash": "xbf_flash"
       },
       "textures": {
         "default": "textures/models/gun/ssg08",
-        "enchanted": "textures/misc/enchanted_item_glint"
+        "enchanted": "textures/misc/enchanted_item_glint",
+        "flash": "textures/models/gun/xbf_muzzle_flash"
       },
       "geometry": {
         "default": "geometry.ssg08"
@@ -22,6 +24,8 @@
         "xbf_reload": "animation.xbf.ssg08.reload",
         "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
         "xbf_gun_tpp": "controller.animation.xbf.gun_tpp",
+        "xbf_flash_fpp": "animation.xbf.ssg08.flash_fpp",
+        "xbf_flash_tpp": "animation.xbf.ssg08.flash_tpp",
         "xbf_scope_hide": "animation.xbf.scope_hide"
       },
       "scripts": {
@@ -37,6 +41,7 @@
           "v.xbf_seen = v.xbf_late ? v.xbf_seq : v.xbf_seen;",
           "v.xbf_owed = v.xbf_late ? (v.xbf_owed - 1.0) : v.xbf_owed;",
           "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",
+          "v.xbf_away = q.life_time - (v.xbf_time ?? 0.0);",
           "v.xbf_time = q.life_time;",
           "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);"
         ],
@@ -54,12 +59,21 @@
             "xbf_gun_tpp": "!c.is_first_person"
           },
           {
+            "xbf_flash_fpp": "c.is_first_person"
+          },
+          {
+            "xbf_flash_tpp": "!c.is_first_person"
+          },
+          {
             "xbf_scope_hide": "c.is_first_person && v.xbf_using && !v.xbf_reloading && c.owning_entity->q.property('player:can_use_item')"
           }
         ]
       },
       "render_controllers": [
-        "controller.render.item_default"
+        "controller.render.xbf_gun",
+        {
+          "controller.render.xbf_muzzle_flash": "q.life_time < (v.xbf_flash_until ?? 0.0)"
+        }
       ]
     }
   }

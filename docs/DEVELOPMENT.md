@@ -101,7 +101,7 @@ ui → command → core → combat → event → player → media → util → s
 2. 行為包 `entities/player.json` 的 `player:predict_gun` 加上槍的 id（只有全自動與霰彈槍這類由客戶端預測第一發的槍需要）。
 3. `DebugWeapons.cpp` 的 `DebugWeaponParam` 與 `kNames` 各加一項，順序要相同。
 4. 行為包 `items/guns/` 加物品；資源包加圖示、`textures/item_texture.json`、`sounds/sound_definitions.json` 的開槍、換彈、掏槍音效。
-5. 模型與動畫：`gen_guns.py`（模型）、`gen_gun_anim.py` 的 `GUNS`、`gen_rp.py` 的 `GUNS`、`gen_sounds.py`，再依序執行。
+5. 模型與動畫：`gen_guns.py`（模型）、`gen_gun_anim.py` 的 `GUNS`、`muzzle_flash.py` 的 `SIZES`（槍口火光的大小，滅音槍不加）、`gen_rp.py` 的 `GUNS`、`gen_sounds.py`，再依序執行。
 6. 地上的槍：`gen_dropped_gun.py` 與 `DroppedWeapons.cpp` 的清單各加在最後，順序必須相同；行為包 `entities/weapons/dropped_gun.json` 的 `gun_index` 上限加 1。
 7. 提高行為包與資源包的版本，更新[設定說明](CONFIGURATION.md)的價格表與定位表。
 
@@ -113,7 +113,7 @@ ui → command → core → combat → event → player → media → util → s
 |---|---|
 | `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、SSG 08 的狙擊鏡）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火、揮刀、第三人稱持槍與丟投擲物的動畫與控制器、被閃光彈閃到的發光外殼 |
 | `gen_guns.py` | 新槍、Deagle 與 P90 的模型（手持與地上）、貼圖、圖示、手持姿勢與 attachable；原始模型與授權見 `tools/rp/source/README.md`。之後要再執行 `gen_gun_anim.py` |
-| `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫，以及投擲物的舉起、拉保險、丟出動畫：`animations/xbf_{gun,grenade}.animation.json`、`animation_controllers/xbf_{gun,grenade}_fpp…`、`attachables/{gun,grenade}/*.json`，並在 `models/entity/{gun,grenade}/*.geo.json` 加上外層骨架 |
+| `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫，以及投擲物的舉起、拉保險、丟出動畫：`animations/xbf_{gun,grenade}.animation.json`、`animation_controllers/xbf_{gun,grenade}_fpp…`、`attachables/{gun,grenade}/*.json`，並在 `models/entity/{gun,grenade}/*.geo.json` 加上外層骨架。槍口火光（`muzzle_flash.py`）也由它產生：槍口的骨架、`textures/models/gun/xbf_muzzle_flash.png`、`render_controllers/xbf_gun.render_controllers.json` |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖）。之後要再執行 `gen_gun_anim.py` |
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店、大廳選單與比賽結算頁面（`xbf_shop_*`） |
 | `gen_grenade_particles.py` | `textures/particles/xbf_smoke.png`（煙霧彈的煙團）、`xbf_flash_burst.png`（閃光彈爆炸的光） |

@@ -39,6 +39,9 @@
         },
         "press": {
           "on_entry": [
+            "v.xbf_flash_until = q.life_time + 0.05;",
+            "v.xbf_flash_roll = math.random(0, 360);",
+            "v.xbf_flash_size = math.random(0.85, 1.15);",
             "v.xbf_armed = 0.0;",
             "v.xbf_owed = v.xbf_owed + 1.0;",
             "v.xbf_owed_until = q.life_time + 0.6;"
@@ -63,7 +66,10 @@
         },
         "shot_a": {
           "on_entry": [
-            "v.xbf_seen = v.xbf_seq;"
+            "v.xbf_seen = v.xbf_seq;",
+            "v.xbf_flash_until = q.life_time + 0.05;",
+            "v.xbf_flash_roll = math.random(0, 360);",
+            "v.xbf_flash_size = math.random(0.85, 1.15);"
           ],
           "animations": [
             "xbf_fire"
@@ -88,7 +94,10 @@
         },
         "shot_b": {
           "on_entry": [
-            "v.xbf_seen = v.xbf_seq;"
+            "v.xbf_seen = v.xbf_seq;",
+            "v.xbf_flash_until = q.life_time + 0.05;",
+            "v.xbf_flash_roll = math.random(0, 360);",
+            "v.xbf_flash_size = math.random(0.85, 1.15);"
           ],
           "animations": [
             "xbf_fire"
@@ -135,6 +144,10 @@
       "states": {
         "a": {
           "on_entry": [
+            "v.xbf_shot = v.xbf_seq != v.xbf_seen && v.xbf_away < 0.4;",
+            "v.xbf_flash_until = v.xbf_shot ? (q.life_time + 0.05) : (v.xbf_flash_until ?? 0.0);",
+            "v.xbf_flash_roll = v.xbf_shot ? (math.random(0, 360)) : (v.xbf_flash_roll ?? 0.0);",
+            "v.xbf_flash_size = v.xbf_shot ? (math.random(0.85, 1.15)) : (v.xbf_flash_size ?? 0.0);",
             "v.xbf_seen = v.xbf_seq;",
             "v.xbf_third = 1.0;"
           ],
@@ -146,6 +159,10 @@
         },
         "b": {
           "on_entry": [
+            "v.xbf_shot = v.xbf_seq != v.xbf_seen && v.xbf_away < 0.4;",
+            "v.xbf_flash_until = v.xbf_shot ? (q.life_time + 0.05) : (v.xbf_flash_until ?? 0.0);",
+            "v.xbf_flash_roll = v.xbf_shot ? (math.random(0, 360)) : (v.xbf_flash_roll ?? 0.0);",
+            "v.xbf_flash_size = v.xbf_shot ? (math.random(0.85, 1.15)) : (v.xbf_flash_size ?? 0.0);",
             "v.xbf_seen = v.xbf_seq;",
             "v.xbf_third = 1.0;"
           ],

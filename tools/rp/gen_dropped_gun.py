@@ -22,8 +22,8 @@ for g, (roll, cx, cy, cz, hw) in G.items():
     geo = d['minecraft:geometry'][0]
     t = (-cx, hw - cy, -cz)
     sh = lambda v: [round(v[i] + t[i], 4) for i in range(3)]
-    # without the first-person animation wrappers of gen_gun_anim.py
-    bones = [b for b in geo['bones'] if b['name'] not in DROP.get(g, ()) and b['name'] not in ('xbf_root', 'xbf_anim')]
+    # without what gen_gun_anim.py adds: the wrappers of the first-person animations and the muzzle flash
+    bones = [b for b in geo['bones'] if b['name'] not in DROP.get(g, ()) and b['name'] not in ('xbf_root', 'xbf_anim', 'xbf_muzzle')]
     for b in bones:
         b.pop('binding', None)
         b['pivot'] = sh(b['pivot'])

@@ -1,4 +1,4 @@
-"""Generate the first-person animations of the guns (draw / fire / reload) and the grenades (draw / pull the pin / throw).
+"""Generate the first-person animations of the guns (draw / fire / reload), their muzzle flash and the grenades (draw / pull the pin / throw).
 
 Usage (from the repository root): python tools/rp/gen_gun_anim.py [resource_pack_dir]   (default: packs/resource_pack)
 
@@ -11,6 +11,7 @@ How it works
   - The controller (controller.animation.xbf.gun_fpp) lives on the attachable and reads the owner's synced properties:
     player:state.reload, player:shot_seq (+1 per shot, GunAnimations.cpp) and player:predict_gun (first shot of a
     press, played without waiting for the server; the server's shot_seq for that shot is swallowed when it arrives).
+  - The muzzle flash (muzzle_flash.py) is one more bone of the gun, shown in first and third person.
   - Grenades work the same way (controller.animation.xbf.grenade_fpp), driven by the use of the item: held = the pin is out,
     released = thrown. The third-person arms are in gen_rp.py.
 The script is idempotent. Run it again after gen_item_models.py. Run gen_dropped_gun.py afterwards.
@@ -20,6 +21,8 @@ import math
 import re
 import sys
 from pathlib import Path
+
+import muzzle_flash as flash
 
 RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
 
@@ -236,7 +239,7 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
     path = RP / "models" / "entity" / "gun" / f"{gun}.geo.json"
     doc = load(path)
     geo = doc["minecraft:geometry"][0]
-    bones = [b for b in geo["bones"] if b["name"] not in WRAPPERS]
+    bones = [b for b in geo["bones"] if b["name"] not in (*WRAPPERS, flash.BONE)]
     for b in bones:
         if b.get("parent") in WRAPPERS:
             del b["parent"]
@@ -247,6 +250,14 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             b["parent"] = "xbf_anim"
     geo["bones"] = [{"name": "xbf_root", "pivot": [0, 0, 0], "binding": BINDING},
                     {"name": "xbf_anim", "parent": "xbf_root", "pivot": pivot}] + bones
+    if gun in flash.SIZES:
+        held = next(b for b in bones if b["name"] == bone_name)
+        poses = [load(hold_file(gun))["animations"][f"animation.{gun}.{view}_hold"]["bones"][bone_name] for view in ("fpp", "tpp")]
+        hold = rotation([a + b for a, b in zip(held.get("rotation", [0, 0, 0]), poses[0]["rotation"])])
+        parent, point, direction = flash.muzzle(gun, held, [dot(column, FORWARD) for column in zip(*hold)])
+        geo["bones"].append(flash.flash_bone(parent, point, direction))
+        for view, size, hold in zip(("fpp", "tpp"), flash.SIZES[gun], poses):
+            animations[f"animation.xbf.{gun}.flash_{view}"] = flash.animation(size / hold.get("scale", 1), direction)
     dump(path, doc)
 
     # 2. animations
@@ -285,12 +296,26 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             "v.xbf_owed = v.xbf_late ? (v.xbf_owed - 1.0) : v.xbf_owed;",
             # not rendered for a moment = the gun was put away: draw it again (not the AWP: the scope hides it too)
             "v.xbf_gap = 0.0;" if gun == "awp" else "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",
+            "v.xbf_away = q.life_time - (v.xbf_time ?? 0.0);",
+            # it does not go through "draw", so the shots of other guns fired meanwhile are dropped here
+            *(["v.xbf_seen = (v.xbf_away > 0.4) ? v.xbf_seq : v.xbf_seen;"] if gun == "awp" else []),
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
         ],
         "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
                     {"xbf_gun_fpp": "c.is_first_person"}, {"xbf_gun_tpp": "!c.is_first_person"}],
     }
+    lit = gun in flash.SIZES
+    if lit:
+        desc["animations"].update({f"xbf_flash_{view}": f"animation.xbf.{gun}.flash_{view}" for view in ("fpp", "tpp")})
+        desc["scripts"]["animate"] += [{"xbf_flash_fpp": "c.is_first_person"}, {"xbf_flash_tpp": "!c.is_first_person"}]
+        desc["materials"]["flash"] = "xbf_flash"  # from gen_rp.py
+        desc["textures"]["flash"] = "textures/models/gun/xbf_muzzle_flash"
+    else:  # the attachable may come from a gun with a flash (gen_guns.py)
+        desc["materials"].pop("flash", None)
+        desc["textures"].pop("flash", None)
+    desc["render_controllers"] = (["controller.render.xbf_gun", {"controller.render.xbf_muzzle_flash": flash.ACTIVE}] if lit
+                                  else ["controller.render.item_default"])
     if gun in SCOPED:  # same rule as ScopeSystem.cpp; hidden by scale, so the script above keeps running
         desc["animations"]["xbf_scope_hide"] = "animation.xbf.scope_hide"
         desc["scripts"]["animate"].append({"xbf_scope_hide": "c.is_first_person && v.xbf_using && !v.xbf_reloading && "
@@ -299,6 +324,8 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
 
 animations["animation.xbf.scope_hide"] = {"loop": True, "bones": {"xbf_root": {"scale": 0.0}}}
 dump(RP / "animations" / "xbf_gun.animation.json", {"format_version": "1.8.0", "animations": animations})
+dump(RP / "render_controllers" / "xbf_gun.render_controllers.json", flash.RENDER_CONTROLLERS)
+flash.texture().save(RP / "textures" / "models" / "gun" / "xbf_muzzle_flash.png", optimize=True)
 
 SHOT = "v.xbf_seq != v.xbf_seen"
 PRESS = "v.xbf_using && v.xbf_armed && v.xbf_can_fire"
@@ -306,6 +333,8 @@ SEEN = "v.xbf_seen = v.xbf_seq;"
 DONE = "q.all_animations_finished"
 REDRAW = "v.xbf_gap > 0.4"
 RELOADING = "v.xbf_reloading"
+# the same assignments, only when there is a shot
+ON_SHOT_TPP = [re.sub(r"^(\S+) = (.*);$", r"\1 = v.xbf_shot ? (\2) : (\1 ?? 0.0);", line) for line in flash.ON_SHOT]
 dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
     "format_version": "1.10.0",
     "animation_controllers": {
@@ -318,12 +347,12 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
                          "transitions": [{"hold": f"{DONE} || v.xbf_third"}]},
                 "hold": {"transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT}]},
                 # first shot of a press, predicted
-                "press": {"on_entry": ["v.xbf_armed = 0.0;", "v.xbf_owed = v.xbf_owed + 1.0;",
+                "press": {"on_entry": [*flash.ON_SHOT, "v.xbf_armed = 0.0;", "v.xbf_owed = v.xbf_owed + 1.0;",
                                        "v.xbf_owed_until = q.life_time + 0.6;"],
                           "animations": ["xbf_fire"],
                           "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"shot_a": SHOT}, {"hold": DONE}]},
                 # server-confirmed shots; two states because a state cannot restart itself (full auto)
-                **{cur: {"on_entry": [SEEN], "animations": ["xbf_fire"],
+                **{cur: {"on_entry": [SEEN, *flash.ON_SHOT], "animations": ["xbf_fire"],
                          "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {nxt: SHOT},
                                          {"hold": DONE}]}
                    for cur, nxt in (("shot_a", "shot_b"), ("shot_b", "shot_a"))},
@@ -332,11 +361,12 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
                            "transitions": [{"draw": f"{REDRAW} && !{RELOADING}"}, {"hold": f"!{RELOADING}"}]},
             },
         },
-        # Third person shows no gun animation; it only keeps the counters current, so that switching back to first
-        # person neither replays old shots nor draws a gun that is already in hand.
+        # Third person shows no gun animation, only the muzzle flash. It enters a state every frame and keeps the
+        # counters current, so that switching back to first person neither replays old shots nor draws a gun that is
+        # already in hand. Shots fired while the gun was away or out of view do not count.
         "controller.animation.xbf.gun_tpp": {
             "initial_state": "a",
-            "states": {cur: {"on_entry": [SEEN, "v.xbf_third = 1.0;"], "transitions": [{nxt: "1"}]}
+            "states": {cur: {"on_entry": [f"v.xbf_shot = {SHOT} && v.xbf_away < 0.4;", *ON_SHOT_TPP, SEEN, "v.xbf_third = 1.0;"], "transitions": [{nxt: "1"}]}
                        for cur, nxt in (("a", "b"), ("b", "a"))},
         },
     },
