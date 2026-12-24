@@ -31,19 +31,19 @@ RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
 # id: (attachable, bone of the hold pose, raise, reload, fire rate, style) - GunConfigs.cpp's times in units of 50 ms
 GUNS = {
     "glock17": ("main2", 7, 25, 3, "pistol"),
-    "deagle": ("bone", 9, 40, 12, "pistol"),
+    "deagle": ("bone", 9, 40, 10, "pistol"),
     "ak47": ("bone", 15, 45, 3, "rifle"),
-    "m4a4": ("bone", 15, 40, 2, "rifle"),
+    "m4a4": ("bone", 15, 40, 2.4, "rifle"),
     "p90": ("bone", 12, 50, 1.6, "rifle"),
     "awp": ("bone", 20, 60, 20, "sniper"),
     "sg200": ("bone", 20, 40, 16, "shotgun"),
-    "ump45": ("bone", 12, 45, 3, "rifle"),
-    "skorpion": ("bone", 8, 32, 2, "machine_pistol"),
+    "ump45": ("bone", 12, 45, 2.8, "rifle"),
+    "skorpion": ("bone", 8, 32, 2.6, "machine_pistol"),
     "mdr": ("bone", 15, 45, 1.2, "rifle"),  # rate: within the burst
     "m249": ("bone", 24, 90, 2.2, "rifle"),
-    "ssg08": ("bone", 16, 50, 24, "sniper"),
+    "ssg08": ("bone", 16, 50, 18, "sniper"),
     "sawed_off": ("bone", 12, 40, 8, "double"),
-    "usp_s": ("bone", 7, 28, 4, "pistol"),
+    "usp_s": ("bone", 7, 28, 3.2, "pistol"),
 }
 SCOPED = {"ssg08"}  # customScope in GunConfigs.cpp: the gun is hidden behind the scope overlay
 WRAPPERS = ("xbf_root", "xbf_anim")

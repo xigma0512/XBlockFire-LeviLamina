@@ -76,7 +76,7 @@ std::vector<ShopProduct> const& shopCatalog() {
         throwable(
             "smoke_grenade",
             "煙霧彈",
-            2,
+            3,
             4,
             1,
             "xblockfire:smoke_grenade_item",
@@ -85,7 +85,7 @@ std::vector<ShopProduct> const& shopCatalog() {
         throwable(
             "flashbang",
             "閃光彈",
-            1,
+            2,
             5,
             2,
             "xblockfire:flashbang_item",
@@ -94,7 +94,7 @@ std::vector<ShopProduct> const& shopCatalog() {
         throwable(
             "fragmentation",
             "破片手雷",
-            2,
+            4,
             6,
             1,
             "xblockfire:fragmentation_item",
@@ -103,7 +103,7 @@ std::vector<ShopProduct> const& shopCatalog() {
         throwable(
             "incendiary_grenade",
             "燃燒手雷",
-            3,
+            5,
             7,
             1,
             "xblockfire:incendiary_grenade_item",
