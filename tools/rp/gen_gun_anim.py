@@ -36,13 +36,13 @@ GUNS = {
     "m4a4": ("bone", 15, 40, 2.4, "rifle"),
     "p90": ("bone", 12, 50, 1.6, "rifle"),
     "awp": ("bone", 20, 60, 20, "sniper"),
-    "sg200": ("bone", 20, 40, 16, "shotgun"),
+    "sg200": ("bone", 15, 40, 16, "shotgun"),
     "ump45": ("bone", 12, 45, 2.8, "rifle"),
     "skorpion": ("bone", 8, 32, 2.6, "machine_pistol"),
     "mdr": ("bone", 15, 45, 1.2, "rifle"),  # rate: within the burst
     "m249": ("bone", 24, 90, 2.2, "rifle"),
     "ssg08": ("bone", 16, 50, 18, "sniper"),
-    "sawed_off": ("bone", 12, 40, 8, "double"),
+    "sawed_off": ("bone", 12, 40, 6, "double"),
     "usp_s": ("bone", 7, 28, 3.2, "pistol"),
 }
 SCOPED = {"ssg08"}  # customScope in GunConfigs.cpp: the gun is hidden behind the scope overlay

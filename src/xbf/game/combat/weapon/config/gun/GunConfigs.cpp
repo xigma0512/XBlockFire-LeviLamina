@@ -32,7 +32,7 @@ std::map<std::string, GunConfigType> build() {
     // Roles (docs/CONFIGURATION.md has the times to kill). Players have 40 health; near <= 7 blocks < medium <= 20 < far.
     //   balanced : rifles hold up at every distance, no other gun does. M249: a rifle's damage for 100 rounds, but never
     //              accurate, sneaking hardly helps.
-    //   near     : UMP45, P90, SG200, Sawed-off beat the AK47 and M4A4 up to 7 blocks (the MDR keeps up) and are weak past
+    //   near     : UMP45, P90, SG200, Sawed-off beat a rifle up to 7 blocks and are weak past
     //              it. Skorpion: a cheap automatic sidearm for the same range.
     //   far      : SSG 08, AWP, Deagle, USP-S keep their damage at every distance but lose a close fight by being slow.
     // Rows: weight (movement speed), raise time, magazine, spare magazines, pellets, rate / camera shake sneaking, hip /
@@ -68,7 +68,7 @@ std::map<std::string, GunConfigType> build() {
     );
     m["mdr"] = make(
         "mdr", "xblockfire:mdr", "MDR", 0.1, 750, 24, 3, FireModeEnum::Burst, false, 1, 350,
-        {0.02, 0.2}, {0.05, 0.2}, {12, 9, 6}, {12, 9, 6}, {11, 8, 6}, 2250, 0.001, 0.02, 0.03
+        {0.02, 0.2}, {0.05, 0.2}, {10, 7, 5}, {10, 7, 5}, {9, 6, 5}, 2250, 0.001, 0.02, 0.03
     );
     m["mdr"].fire.burstCount    = 3;
     m["mdr"].fire.burstInterval = 60;
@@ -86,12 +86,12 @@ std::map<std::string, GunConfigType> build() {
         {0.02, 0.2}, {0.06, 0.2}, {9, 7, 5}, {4, 3, 2}, {2, 1, 1}, 2500, 0.015, 0.022, 0.008
     );
     m["sg200"] = make(
-        "sg200", "xblockfire:sg200", "SG200", 0.1, 1000, 6, 3, FireModeEnum::SemiAuto, false, 8, 800,
+        "sg200", "xblockfire:sg200", "SG200", 0.1, 750, 6, 3, FireModeEnum::SemiAuto, false, 8, 800,
         {0.08, 0.2}, {0.12, 0.2}, {6, 5, 3}, {2, 2, 1}, {1, 0, 0}, 2000, 0.06, 0.08, 0.04
     );
     m["sg200"].fire.workedByHand = true;
     m["sawed_off"] = make(
-        "sawed_off", "xblockfire:sawed_off", "Sawed-off", 0.115, 600, 2, 3, FireModeEnum::SemiAuto, false, 12, 400,
+        "sawed_off", "xblockfire:sawed_off", "Sawed-off", 0.115, 600, 2, 3, FireModeEnum::SemiAuto, false, 12, 300,
         {0.1, 0.2}, {0.15, 0.2}, {5, 4, 3}, {2, 1, 1}, {1, 0, 0}, 2000, 0.13, 0.16, 0.02
     );
     // ---- far ----
