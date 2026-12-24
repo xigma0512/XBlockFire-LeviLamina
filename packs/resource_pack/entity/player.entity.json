@@ -78,6 +78,9 @@
           },
           {
             "xbf_grenade_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"
+          },
+          {
+            "xbf_arm_height": "variable.is_first_person && !variable.bob_animation"
           }
         ],
         "variables": {
@@ -121,7 +124,7 @@
         "skeleton_attack": "animation.skeleton.attack",
         "sleeping": "animation.player.sleeping",
         "first_person_base_pose": "animation.player.first_person.base_pose",
-        "first_person_empty_hand": "animation.player.first_person.empty_hand",
+        "first_person_empty_hand": "animation.xbf.first_person_hand",
         "first_person_swap_item": "animation.player.first_person.swap_item",
         "first_person_attack_controller": "controller.animation.player.first_person_attack",
         "first_person_attack_rotation": "animation.player.first_person.attack_rotation",
@@ -174,7 +177,8 @@
         "xbf_grenade_pull": "animation.xbf.grenade_pull",
         "xbf_grenade_pull_low": "animation.xbf.grenade_pull_low",
         "xbf_grenade_throw": "animation.xbf.grenade_throw",
-        "xbf_grenade_throw_low": "animation.xbf.grenade_throw_low"
+        "xbf_grenade_throw_low": "animation.xbf.grenade_throw_low",
+        "xbf_arm_height": "animation.xbf.first_person_arm_height"
       },
       "render_controllers": [
         {

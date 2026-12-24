@@ -41,7 +41,7 @@ std::optional<int> pingOf(Player const& player) {
     if (player.isSimulatedPlayer()) return std::nullopt;
     auto status = player.getNetworkStatus();
     if (!status) return std::nullopt;
-    // Over NetherNet the average can stay 0; the current one is measured in both transports.
+    // Over NetherNet the average can stay 0 (LegacyScriptEngine issue 408).
     auto average = status->mAveragePing->count();
     return (int)(average > 0 ? average : status->mCurrentPing->count());
 }
