@@ -41,6 +41,7 @@
           "v.xbf_owed = v.xbf_late ? (v.xbf_owed - 1.0) : v.xbf_owed;",
           "v.xbf_gap = 0.0;",
           "v.xbf_away = q.life_time - (v.xbf_time ?? 0.0);",
+          "v.xbf_seen = (v.xbf_away > 0.4) ? v.xbf_seq : v.xbf_seen;",
           "v.xbf_time = q.life_time;",
           "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);"
         ],

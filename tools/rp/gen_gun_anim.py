@@ -297,6 +297,8 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             # not rendered for a moment = the gun was put away: draw it again (not the AWP: the scope hides it too)
             "v.xbf_gap = 0.0;" if gun == "awp" else "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",
             "v.xbf_away = q.life_time - (v.xbf_time ?? 0.0);",
+            # it does not go through "draw", so the shots of other guns fired meanwhile are dropped here
+            *(["v.xbf_seen = (v.xbf_away > 0.4) ? v.xbf_seq : v.xbf_seen;"] if gun == "awp" else []),
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
         ],

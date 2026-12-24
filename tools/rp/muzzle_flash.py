@@ -19,7 +19,8 @@ SIZES = {
     "sg200": (4.5, 9), "ump45": (2.7, 5), "skorpion": (3.2, 5), "mdr": (4, 6), "m249": (5.7, 8), "ssg08": (7.8, 9),
     "sawed_off": (5.7, 10),
 }
-CUBE_MODELS = {"glock17": ("main", (0, 20.35, -26), (0, 0, -1))}  # bone, muzzle, direction; the others: measured
+# bone, muzzle, direction of the guns that cannot be measured: a cube model, a front sight as far forward as the barrel
+MUZZLES = {"glock17": ("main", (0, 20.35, -26), (0, 0, -1)), "ak47": ("bone", (-6.77, 2.705, 0), (-1, 0, 0))}
 LENGTH, WIDTH = 1.1, 0.55  # of the two planes along the barrel; the round one across it has size 1
 TILE = 32
 
@@ -30,8 +31,8 @@ ACTIVE = "q.life_time < (v.xbf_flash_until ?? 0.0)"
 
 def muzzle(gun, bone, forward):
     """(bone, point, direction) of the end of the barrel; `forward`: the direction of the shots in the bone's space."""
-    if gun in CUBE_MODELS:
-        return CUBE_MODELS[gun]
+    if gun in MUZZLES:
+        return MUZZLES[gun]
     axis = max(range(3), key=lambda i: abs(forward[i]))
     sign = 1 if forward[axis] > 0 else -1
     points = bone["poly_mesh"]["positions"]
