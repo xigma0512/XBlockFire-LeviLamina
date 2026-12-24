@@ -67,6 +67,23 @@ TEST("bomb plant: a round is won by shooting everybody") {
     CHECK_EQ(fake::logged("E "), 0);
 }
 
+TEST("a shot goes where the player looks now, not where the last tick saw them look") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    cid.pos      = math::add(ann.pos, Vec3{0, 0, 2});
+    ann.sneaking = true;
+    fake::select(ann, 1);
+    fake::aimAt(ann, math::add(ann.pos, Vec3{5, 1.5f, 0}));
+    fake::ticks(1 * SECOND);
+    fake::aimAt(ann, math::add(cid.pos, Vec3{0, 1.55f, 0}));
+    fake::click(ann);
+    fake::ticks(5);
+    CHECK(cid.health < 40);
+}
+
 TEST("bomb plant: planting and defusing by holding the item") {
     Game  game;
     auto& ann = game.attacker("Ann");
@@ -132,9 +149,12 @@ TEST("bomb plant: a whole match by time, with the change of sides") {
     CHECK(runUntil("bombplant.action", 25 * SECOND));
     CHECK(runUntil("bombplant.gameover", 130 * SECOND));
     CHECK_EQ(score("defender"), 5);
+    // The sides of the deciding round are drawn at random: make sure that both are on the other side now.
+    MemberManager::setPlayerTeam(ann, TeamEnum::Defender);
+    MemberManager::setPlayerTeam(cid, TeamEnum::Attacker);
     CHECK(runUntil("bombplant.idle", 15 * SECOND));
-    CHECK_EQ(MemberManager::getPlayers({.team = TeamEnum::Attacker}).size(), 1u); // the chosen teams again
-    CHECK(MemberManager::getPlayerTeam(ann) == TeamEnum::Attacker);
+    CHECK(MemberManager::getPlayerTeam(ann) == TeamEnum::Attacker); // the chosen teams again
+    CHECK(MemberManager::getPlayerTeam(cid) == TeamEnum::Defender);
     CHECK_EQ(fake::logged("E "), 0);
 }
 
@@ -145,8 +165,6 @@ TEST("deathmatch: a kill counts and the dead come back") {
     game.setMode(GameModeEnum::Deathmatch);
     game.start();
     CHECK(runUntil("deathmatch.action", 15 * SECOND));
-    fake::ticks(6 * SECOND); // nobody can be hurt at first
-
     shootDown(ann, cid);
     CHECK(!MemberManager::isFighting(cid));
     CHECK_EQ(MatchStats::get("Ann").kills, 1);
@@ -168,7 +186,6 @@ TEST("both modes: restart, stop, and disabling the plugin during a match") {
         game.setMode(mode);
         game.start();
         CHECK(runUntil(prefix + ".action", 15 * SECOND));
-        fake::ticks(6 * SECOND);
         shootDown(ann, cid);
         CHECK_EQ(MatchStats::get("Ann").kills, 1);
 
@@ -181,10 +198,12 @@ TEST("both modes: restart, stop, and disabling the plugin during a match") {
         CHECK_EQ(MatchStats::get("Ann").headshots, 0);
         CHECK_EQ(score("attacker") + score("defender"), 0);
 
+        shootDown(ann, cid);
+        CHECK(cid.mode == xbf::GameMode::Spectator);
         game.stop(false);
         CHECK(runUntil(prefix + ".idle", 20));
         CHECK(!MemberManager::isFighting(ann));
-        CHECK(ann.mode == xbf::GameMode::Adventure);
+        CHECK(cid.mode == xbf::GameMode::Adventure);
         CHECK_EQ(fake::countItems(ann, ItemIds::LobbyMenu), 1);
         CHECK_EQ(fake::countItems(ann, ItemIds::Knife), 0);
 
