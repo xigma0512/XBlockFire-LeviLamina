@@ -12,6 +12,10 @@
                 "value": "C4"
             },
             "minecraft:icon": "c4",
+            "minecraft:food": {
+                "can_always_eat": true
+            },
+            "minecraft:use_animation": "none",
             "minecraft:use_modifiers": {
                 "use_duration": 4000
             },
