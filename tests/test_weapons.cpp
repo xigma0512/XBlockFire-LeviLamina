@@ -1,0 +1,429 @@
+// When a gun can be fired and reloaded, and how fast one walks with it.
+// The clicks of these tests come between two ticks, so whatever is over in the middle of a tick is noticed at its end.
+
+#include "GameTest.h"
+
+#include "xbf/game/combat/weapon/config/gun/GunConfigs.h"
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
+#include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
+
+#include "xbf/api/PreciseClock.h"
+
+#include <algorithm>
+#include <cmath>
+
+using namespace xbf;
+using namespace xbf::game;
+using namespace check;
+
+namespace {
+
+constexpr int PRIMARY = 0, SECONDARY = 1, KNIFE = 2;
+constexpr int TICK_MS = 50;
+
+int inTicks(int ms) { return (ms + TICK_MS - 1) / TICK_MS * TICK_MS; }
+
+// Ann in a deathmatch, where bullets never run out. Cid is far away and hears every shot.
+struct Range {
+    Game         game;
+    fake::Actor& ann = game.attacker("Ann");
+    fake::Actor& cid = game.defender("Cid");
+
+    Range() {
+        game.setMode(GameModeEnum::Deathmatch);
+        game.start();
+        CHECK(runUntil("deathmatch.action", 15 * SECOND));
+        ann.rot = {-90, 0}; // up
+        mTask   = preciseClock::scheduler().runInterval([this] { listen(preciseClock::nowMs() - preciseClock::STEP_MS); }, 1);
+    }
+    ~Range() { preciseClock::scheduler().clearRun(mTask); }
+
+    // The time of every shot since the last call of clear(), counted from there.
+    std::vector<int> const& shots() {
+        listen(preciseClock::nowMs());
+        return mShots;
+    }
+    void clear() {
+        shots();
+        mShots.clear();
+        mStart = preciseClock::nowMs();
+    }
+
+    // As the shop does it.
+    void buy(std::string const& gun) {
+        bool primary = ShopCatalogLookup::getProduct(gun)->category == ShopCategoryId::Primary;
+        CHECK(!(primary ? LoadoutManager::setPrimaryFree(ann, gun) : LoadoutManager::setSecondaryFree(ann, gun)));
+    }
+    // Buys it, takes it in hand and waits until it can be fired.
+    void ready(std::string const& gun) {
+        int slot = ShopCatalogLookup::getProduct(gun)->slot;
+        fake::select(ann, KNIFE);
+        buy(gun);
+        fake::select(ann, slot);
+        fake::ticks(2 * SECOND);
+        clear();
+    }
+    GunActor& gun() { return *ActorManager::getActor(ann.inventory[ann.slot]); }
+
+    // Clicks in every tick from now on. The time of the first shot, -1: none.
+    int clickUntilShot(int ms = 10'000) {
+        clear();
+        for (; ms >= 0; ms -= TICK_MS) {
+            fake::click(ann);
+            if (!shots().empty()) return shots()[0];
+            fake::ticks();
+        }
+        return -1;
+    }
+
+private:
+    void listen(std::int64_t now) {
+        for (; mHeard < cid.sounds.size(); ++mHeard)
+            if (cid.sounds[mHeard].starts_with("xblockfire.fire.")) mShots.push_back((int)(now - mStart));
+    }
+
+    TaskId           mTask;
+    std::size_t      mHeard = 0;
+    std::int64_t     mStart = 0;
+    std::vector<int> mShots;
+};
+
+std::vector<GunConfigType const*> allGuns() {
+    std::vector<GunConfigType const*> guns;
+    for (auto const& product : shopCatalog())
+        if (product.isGun()) guns.push_back(&gunConfig(product.productId));
+    return guns;
+}
+
+std::string text(std::vector<int> const& times) {
+    std::string all;
+    for (int time : times) all += std::to_string(time) + " ";
+    return all;
+}
+
+bool near(double a, double b) { return std::abs(a - b) < 1e-5; }
+
+} // namespace
+
+TEST("every gun: no shot before it is raised, and none while it is reloaded") {
+    Range range;
+    auto& ann = range.ann;
+    for (auto const* gun : allGuns()) {
+        std::string name = gun->id + ": ";
+        fake::select(ann, KNIFE);
+        fake::ticks(1 * SECOND); // the shot of the gun before does not count any more
+        range.buy(gun->id);
+        fake::ticks();
+        fake::select(ann, ShopCatalogLookup::getProduct(gun->id)->slot);
+        // the raise begins with the next tick, the clicks at once
+        CHECK_EQ(name + std::to_string(range.clickUntilShot()), name + std::to_string(TICK_MS + inTicks(gun->raiseTime)));
+
+        // Q right after the shot: first the bolt, then the magazine
+        fake::drop(ann);
+        CHECK_EQ(name + std::to_string(range.clickUntilShot()), name + std::to_string(inTicks(gun->fire.rate + gun->reloadTime)));
+        CHECK_EQ(range.gun().ammo, gun->magazine.ammo - 1);
+    }
+    CHECK_EQ(fake::logged("E "), 0);
+}
+
+TEST("a gun is raised again after every change of the slot, also one that nobody has been told of yet") {
+    Range range;
+    auto& ann   = range.ann;
+    int   raise = TICK_MS + 750; // AK47
+    range.ready("ak47");
+    fake::select(ann, SECONDARY);
+    fake::ticks(1 * SECOND);
+    fake::select(ann, PRIMARY); // used in the same tick, as if it were the pistol that has been raised
+    CHECK_EQ(range.clickUntilShot(), raise);
+
+    // there and back within a tick, the slot is the same as before
+    fake::ticks(1 * SECOND);
+    fake::select(ann, SECONDARY);
+    fake::select(ann, PRIMARY);
+    CHECK_EQ(range.clickUntilShot(), raise);
+
+    // the trigger held: neither the old gun nor the new one fires on
+    fake::ticks(1 * SECOND);
+    range.clear();
+    fake::use(ann);
+    fake::ticks(11);
+    CHECK_EQ(range.shots().size(), 4u);
+    fake::select(ann, SECONDARY);
+    range.clear(); // the fifth shot would come in the tick of the change
+    fake::ticks(1 * SECOND);
+    CHECK_EQ(text(range.shots()), "");
+    fake::release(ann);
+
+    // through the scope, and let go in the tick of the change or after it
+    for (int ticks : {0, 1}) {
+        range.ready("awp");
+        fake::use(ann);
+        fake::select(ann, SECONDARY);
+        fake::select(ann, PRIMARY);
+        fake::ticks(ticks);
+        fake::release(ann);
+        CHECK_EQ(text(range.shots()), "");
+    }
+}
+
+TEST("a gun that is bought into the hand is raised, and takes over the fire rate of the old one") {
+    Range range;
+    auto& ann = range.ann;
+    range.ready("ak47");
+    range.buy("m4a4");
+    CHECK_EQ(range.clickUntilShot(), 750);
+    range.ready("ak47");
+    range.buy("ak47");
+    CHECK_EQ(range.clickUntilShot(), 750);
+    range.ready("ak47");
+    range.buy("deagle"); // not into the hand
+    CHECK_EQ(range.clickUntilShot(), 0);
+
+    range.ready("awp");
+    fake::click(ann);
+    range.buy("ssg08"); // raised after 800 ms, but the AWP fires once a second
+    CHECK_EQ(range.clickUntilShot(), 1000);
+
+    // the magazine was for the old gun
+    range.ready("ak47");
+    fake::click(ann);
+    fake::ticks(5);
+    fake::drop(ann);
+    fake::ticks(5);
+    range.buy("m4a4");
+    CHECK_EQ(range.clickUntilShot(), 750);
+}
+
+TEST("a gun from the ground is raised") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    auto& dee = game.defender("Dee"); // the round goes on
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    shootDown(ann, cid);
+    auto guns = fake::ofType("xblockfire:dropped_gun");
+    CHECK_EQ(guns.size(), 1u);
+    fake::select(ann, SECONDARY);
+    fake::ticks(1 * SECOND);
+
+    auto shots = [&] { return std::ranges::count(dee.sounds, "xblockfire.fire.glock17.3d"); };
+    auto before = shots();
+    fake::attack(ann, *guns[0]);
+    for (int ms = 0; ms < 350; ms += TICK_MS) {
+        fake::click(ann);
+        fake::ticks();
+    }
+    CHECK_EQ(shots() - before, 0);
+    fake::click(ann);
+    CHECK_EQ(shots() - before, 1);
+}
+
+TEST("every gun: clicking is not faster than the fire rate, and holding is exactly as fast") {
+    Range range;
+    auto& ann = range.ann;
+    for (auto const* gun : allGuns()) {
+        std::string name    = gun->id + ": ";
+        auto const& fire    = gun->fire;
+        int         presses = std::min(5, gun->magazine.ammo / fire.burstCount);
+
+        std::vector<int> clicked, held;
+        for (int press = 0; press < presses; ++press)
+            for (int shot = 0; shot < fire.burstCount; ++shot) clicked.push_back(press * inTicks(fire.rate) + shot * fire.burstInterval);
+        range.ready(gun->id);
+        for (int ms = 0; ms < presses * inTicks(fire.rate); ms += TICK_MS) {
+            fake::click(ann);
+            fake::ticks();
+        }
+        CHECK_EQ(name + text(range.shots()), name + text(clicked));
+
+        range.ready(gun->id);
+        fake::use(ann);
+        fake::ticks(1 * SECOND);
+        if (fire.mode == FireModeEnum::FullyAuto)
+            for (int ms = 0; ms <= 1000; ms += fire.rate) held.push_back(ms);
+        else if (!fire.releaseToFire)
+            for (int shot = 0; shot < fire.burstCount; ++shot) held.push_back(shot * fire.burstInterval);
+        CHECK_EQ(name + text(range.shots()), name + text(held));
+        fake::release(ann);
+        if (fire.releaseToFire) held.push_back(1000); // let go: the shot
+        fake::ticks(1 * SECOND);
+        CHECK_EQ(name + text(range.shots()), name + text(held));
+    }
+
+    // pressed again too early, and held: as soon as the gun is ready, not in the next tick
+    range.ready("p90");
+    fake::click(ann);
+    fake::ticks();
+    fake::use(ann);
+    fake::ticks(4);
+    CHECK_EQ(text(range.shots()), "0 80 160 240 ");
+
+    // clicking after a burst: the last shot of it counts, not the press
+    range.ready("ak47");
+    fake::use(ann);
+    fake::ticks(4); // two shots
+    fake::release(ann);
+    CHECK_EQ(range.clickUntilShot(), 300 - 200);
+}
+
+TEST("the MDR fires three bullets per press, unless it is put away or reloaded") {
+    Range range;
+    auto& ann = range.ann;
+    range.ready("mdr");
+    fake::click(ann); // let go at once
+    fake::ticks(1 * SECOND);
+    CHECK_EQ(text(range.shots()), "0 60 120 ");
+    CHECK_EQ(range.gun().ammo, 21);
+
+    for (bool putAway : {true, false}) {
+        range.ready("mdr");
+        fake::click(ann);
+        fake::ticks(); // 50 ms: the second bullet is still to come
+        if (putAway) fake::select(ann, KNIFE);
+        else fake::drop(ann);
+        fake::ticks(1 * SECOND);
+        CHECK_EQ(text(range.shots()), "0 ");
+    }
+}
+
+TEST("the fire rate belongs to the gun: another one need not wait, and it goes on while the gun is put away") {
+    Range range;
+    auto& ann = range.ann;
+    range.ready("awp");
+    fake::click(ann);
+    fake::select(ann, SECONDARY);
+    CHECK_EQ(range.clickUntilShot(), TICK_MS + 350); // the Glock17 is raised, the AWP would need 1000 ms
+
+    range.ready("ssg08");
+    fake::click(ann);
+    fake::select(ann, SECONDARY);
+    fake::select(ann, PRIMARY);
+    CHECK_EQ(range.clickUntilShot(), 900); // raised after 50 + 800 ms
+
+    range.ready("awp");
+    fake::click(ann);
+    fake::select(ann, SECONDARY);
+    fake::ticks(10);
+    fake::select(ann, PRIMARY);
+    CHECK_EQ(range.clickUntilShot(), TICK_MS + 1000); // only raised, the cooldown is over before
+}
+
+TEST("Q during the cooldown reloads as soon as it is over, unless the gun is put away") {
+    Range range;
+    auto& ann     = range.ann;
+    auto  reloads = [&] { return std::ranges::count(ann.sounds, "xblockfire.reload.awp"); };
+    range.ready("awp");
+    fake::click(ann);
+    fake::drop(ann);
+    CHECK_EQ(fake::countItems(ann, "minecraft:spyglass"), 1); // still in the hand
+    CHECK_EQ(fake::ofType("minecraft:item").size(), 0u);
+    fake::ticks(19);
+    CHECK_EQ(reloads(), 0);
+    fake::ticks();
+    CHECK_EQ(reloads(), 1);
+    fake::ticks(20);
+    fake::drop(ann); // does not start it over
+    fake::ticks(39);
+    CHECK_EQ(range.gun().ammo, 4);
+    fake::ticks();
+    CHECK_EQ(range.gun().ammo, 5);
+    CHECK_EQ(reloads(), 1);
+
+    // put away while it waits, and while it is reloaded
+    for (int ticks : {0, 30}) {
+        range.ready("ssg08"); // raised again before its cooldown is over
+        ann.sounds.clear();
+        fake::click(ann);
+        fake::drop(ann);
+        fake::ticks(ticks);
+        fake::select(ann, SECONDARY);
+        fake::select(ann, PRIMARY);
+        fake::ticks(5 * SECOND);
+        CHECK_EQ(fake::heard(ann, "xblockfire.reload.ssg08"), ticks > 0);
+        CHECK_EQ(range.gun().ammo, 7);
+    }
+
+    // the trigger of an empty gun is no shot, and Q need not wait for it
+    range.ready("sawed_off");
+    CHECK(range.clickUntilShot() == 0 && range.clickUntilShot() == 300);
+    fake::ticks(1 * SECOND);
+    fake::click(ann);
+    CHECK(fake::heard(ann, "xblockfire.empty_gun"));
+    fake::drop(ann);
+    CHECK(fake::heard(ann, "xblockfire.reload.sawed_off"));
+
+    // Q lets go of the trigger
+    range.ready("ak47");
+    fake::use(ann);
+    fake::ticks(4);
+    fake::drop(ann);
+    fake::ticks(4 * SECOND);
+    CHECK_EQ(text(range.shots()), "0 150 ");
+    CHECK_EQ(range.gun().ammo, 30);
+}
+
+TEST("the item in the hand sets the speed, whatever else changes it") {
+    Range range;
+    auto& ann = range.ann;
+    for (auto const* gun : allGuns()) {
+        range.ready(gun->id);
+        CHECK(near(ann.speed, gun->weight * 0.92));
+    }
+    fake::select(ann, KNIFE);
+    fake::ticks();
+    CHECK(near(ann.speed, 0.13 * 0.92));
+
+    range.ready("m249");
+    CHECK(near(ann.speed, 0.08 * 0.92));
+    range.buy("ak47"); // no change of the slot
+    CHECK(near(ann.speed, 0.1 * 0.92));
+    // the end of the slowness after a hit: the engine goes back to the speed of the behavior pack
+    fake::hurt(ann, nullptr, 1);
+    ann.speed = 0.13f;
+    fake::ticks();
+    CHECK(near(ann.speed, 0.1 * 0.92));
+}
+
+TEST("weapon.json: values out of range are corrected") {
+    using WeaponSettings::Config;
+    struct Case {
+        Config set, used;
+    };
+    auto config = [](double scale, int sneak, WeaponSettings::LagCompensation lag, WeaponSettings::Knife knife) {
+        return Config{.moveSpeedScale = scale, .swiftSneakLevel = sneak, .lagCompensation = lag, .knife = knife};
+    };
+    // the limits of docs/CONFIGURATION.md
+    Case const cases[] = {
+        {config(0, -1, {true, -1, -1}, {-5, 0, 0, 0}),           config(0.1, 0, {true, 0, 0}, {0, 0.5, 0.5, 0.01})  },
+        {config(99, 9, {true, 9999, 9999}, {50, 99, 99, 99}),    config(2, 3, {true, 500, 300}, {50, 4, 20, 1})     },
+        {config(1.5, 2, {true, 400, 200}, {20, 3, 2.5, 0.2}),    config(1.5, 2, {true, 400, 200}, {20, 3, 2.5, 0.2})},
+    };
+    for (auto const& [set, used] : cases) {
+        Game game;
+        fake::disable();
+        fake::setConfig<Config>("weapon.json", [&](auto& config) { config = set; });
+        fake::enable();
+        fake::ticks(10);
+        auto& ann = game.attacker("Ann");
+        game.defender("Cid");
+        game.start();
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        fake::select(ann, KNIFE);
+        fake::ticks();
+        CHECK(near(ann.speed, used.knife.moveSpeed * used.moveSpeedScale));
+        fake::select(ann, SECONDARY);
+        fake::ticks();
+        CHECK(near(ann.speed, 0.12 * used.moveSpeedScale)); // Glock17
+
+        auto const& now = WeaponSettings::get();
+        CHECK_EQ(now.swiftSneakLevel, used.swiftSneakLevel);
+        CHECK_EQ(now.lagCompensation.maxRewindMs, used.lagCompensation.maxRewindMs);
+        CHECK_EQ(now.lagCompensation.interpolationMs, used.lagCompensation.interpolationMs);
+        CHECK_EQ(now.knife.damage, used.knife.damage);
+        CHECK_EQ(now.knife.range, used.knife.range);
+        CHECK_EQ(now.knife.attacksPerSecond, used.knife.attacksPerSecond);
+    }
+}

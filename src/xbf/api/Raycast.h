@@ -1,12 +1,12 @@
 #pragma once
 
+#include "xbf/api/RayBox.h" // rayBox()
+
 #include "mc/deps/core/math/Vec3.h"
 #include "mc/world/level/BlockPos.h"
 
 #include <optional>
 #include <vector>
-
-class AABB;
 
 namespace xbf {
 
@@ -20,9 +20,6 @@ struct BlockHit {
 
 // The first solid block on the ray; `direction` need not be normalized.
 std::optional<BlockHit> getBlockFromRay(int dimId, Vec3 const& origin, Vec3 const& direction, float maxDistance);
-
-// Distance from `origin` to where the ray enters `box`, 0 when it starts inside; `direction` must be normalized.
-std::optional<double> rayBox(Vec3 const& origin, Vec3 const& direction, AABB const& box, double maxDistance);
 
 // True if any solid (non-passable, non-liquid) block lies between a and b. The last 0.1 blocks before b do not count: b may
 // be a grenade that touches the ground or a wall.
