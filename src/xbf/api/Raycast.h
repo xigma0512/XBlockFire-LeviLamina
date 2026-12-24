@@ -4,6 +4,7 @@
 #include "mc/world/level/BlockPos.h"
 
 #include <optional>
+#include <vector>
 
 class AABB;
 
@@ -26,5 +27,8 @@ std::optional<double> rayBox(Vec3 const& origin, Vec3 const& direction, AABB con
 // True if any solid (non-passable, non-liquid) block lies between a and b. The last 0.1 blocks before b do not count: b may
 // be a grenade that touches the ground or a wall.
 bool isLineBlocked(int dimId, Vec3 const& a, Vec3 const& b);
+
+// The solid parts of all blocks between `min` and `max`: a block that is not full has smaller boxes, stairs have several.
+[[nodiscard]] std::vector<AABB> solidBoxes(int dimId, Vec3 const& min, Vec3 const& max);
 
 } // namespace xbf

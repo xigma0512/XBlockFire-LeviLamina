@@ -64,4 +64,10 @@ bool isLineBlocked(int dimId, Vec3 const& a, Vec3 const& b) {
     return getBlockFromRay(dimId, a, math::sub(b, a), (float)dist).has_value();
 }
 
+std::vector<AABB> solidBoxes(int dimId, Vec3 const& min, Vec3 const& max) {
+    std::vector<AABB> boxes;
+    if (auto* bs = blockSource(dimId)) bs->fetchCollisionShapes(boxes, AABB{min, max}, false, {}, nullptr);
+    return boxes;
+}
+
 } // namespace xbf

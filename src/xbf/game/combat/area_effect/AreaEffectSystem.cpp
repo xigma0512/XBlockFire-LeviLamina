@@ -2,6 +2,7 @@
 
 #include "xbf/api/Actors.h"
 #include "mc/world/actor/player/Player.h"
+#include "mc/world/phys/AABB.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Raycast.h"
@@ -12,6 +13,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -119,33 +121,151 @@ struct FireAreaState {
     TaskId                  taskId         = kNoTask;
 };
 
-// Where the puffs of a smoke are, nearest first: it spreads from block to block and stops at walls.
-std::vector<Vec3> smokePuffs(int dimension, Vec3 const& origin) {
-    constexpr int RADIUS = 6, HEIGHT = 4; // blocks
-    struct Cell {
-        int x, y, z;
+// The air around a grenade as points half a block apart, eight in each block: enough to find the open part of a block that
+// is not full (slab, stairs, fence, glass pane). The middle of such a block says nothing: it lies in or on the solid part.
+class AirGrid {
+public:
+    using Point = std::array<int, 3>; // half blocks
+
+    AirGrid(int dimension, Vec3 const& origin)
+    : mOrigin(origin),
+      mFirst{firstPoint(origin.x), firstPoint(origin.y), firstPoint(origin.z)},
+      mPoints(SIZE * SIZE * SIZE) {
+        double size = SIZE / 2.0;
+        Vec3   min  = math::v3(mFirst[0] / 2.0, mFirst[1] / 2.0, mFirst[2] / 2.0);
+        mBoxes      = solidBoxes(dimension, min, math::add(min, math::v3(size, size, size)));
+        for (auto const& box : mBoxes) mark(box);
+    }
+
+    static Point blockOf(Point const& p) { return {p[0] >> 1, p[1] >> 1, p[2] >> 1}; }
+    static Vec3  position(Point const& p) { return math::v3(p[0] / 2.0 + 0.25, p[1] / 2.0 + 0.25, p[2] / 2.0 + 0.25); }
+
+    // Whether air gets from `p` to the next point along the axis.
+    [[nodiscard]] bool isOpen(Point const& p, int axis) const { return !mPoints[index(p)].walls[axis]; }
+
+    // The point where something that comes out of the grenade starts, in `block` if possible; nullopt: it is walled in.
+    [[nodiscard]] std::optional<Point> start(Point const& block) const {
+        std::optional<Point> best;
+        double               bestDistance = 0;
+        for (int i = 0; i < 6 * 6 * 6; ++i) { // the blocks around the grenade
+            constexpr int SKIPPED = 2 * (SIDE - 1);
+            Point         p{mFirst[0] + SKIPPED + i / 36, mFirst[1] + SKIPPED + i / 6 % 6, mFirst[2] + SKIPPED + i % 6};
+            double        distance = math::distance(mOrigin, position(p)) + (blockOf(p) == block ? 0 : 10);
+            if ((best && distance >= bestDistance) || mPoints[index(p)].solid || !isVisible(position(p))) continue;
+            best         = p;
+            bestDistance = distance;
+        }
+        return best;
+    }
+
+private:
+    static constexpr int SIDE = 8; // blocks to each side of the one with the grenade
+    static constexpr int SIZE = 2 * (2 * SIDE + 1);
+
+    struct PointState {
+        bool                solid = false;
+        std::array<bool, 3> walls{}; // before the next point along each axis
     };
-    constexpr Cell STEPS[] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
 
-    Vec3 middle = math::v3(std::floor(origin.x) + 0.5, std::floor(origin.y + 0.5) + 0.5, std::floor(origin.z) + 0.5);
-    auto centre = [&](Cell c) { return math::add(middle, math::v3(c.x, c.y, c.z)); };
+    static int firstPoint(double origin) { return 2 * ((int)std::floor(origin) - SIDE); }
 
-    std::vector<Vec3>            puffs;
-    std::vector<Cell>            reached{{0, 0, 0}};
-    std::set<std::array<int, 3>> seen{{0, 0, 0}};
-    for (size_t i = 0; i < reached.size(); ++i) {
-        Cell c = reached[i];
-        // every fourth block: a puff is 2.5 blocks wide
-        if ((c.x & 1) == (c.y & 1) && (c.y & 1) == (c.z & 1)) puffs.push_back(centre(c));
-        for (auto const& step : STEPS) {
-            Cell   n{c.x + step.x, c.y + step.y, c.z + step.z};
-            double far = (double)(n.x * n.x + n.z * n.z) / (RADIUS * RADIUS) + (double)(n.y * n.y) / (HEIGHT * HEIGHT);
-            if (far > 1 || seen.contains({n.x, n.y, n.z}) || isLineBlocked(dimension, centre(c), centre(n))) continue;
-            seen.insert({n.x, n.y, n.z});
-            reached.push_back(n);
+    [[nodiscard]] std::size_t index(Point const& p) const {
+        return (std::size_t)(((p[0] - mFirst[0]) * SIZE + p[1] - mFirst[1]) * SIZE + p[2] - mFirst[2]);
+    }
+
+    void mark(AABB const& box) {
+        constexpr double TOUCHING = 0.01; // of a box, is not blocked
+        Point            low, high;       // the points inside
+        double const     min[] = {box.min.x, box.min.y, box.min.z}, max[] = {box.max.x, box.max.y, box.max.z};
+        for (int i = 0; i < 3; ++i) {
+            low[i]  = (int)std::ceil((min[i] + TOUCHING) * 2 - 0.5);
+            high[i] = (int)std::floor((max[i] - TOUCHING) * 2 - 0.5);
+        }
+        forEach(low, high, [](PointState& point) { point.solid = true; });
+        for (int axis = 0; axis < 3; ++axis) {
+            Point from = low;
+            --from[axis]; // the way from the point before the box leads into it, or through it if it is thin
+            forEach(from, high, [axis](PointState& point) { point.walls[axis] = true; });
         }
     }
-    return puffs;
+
+    template <class F>
+    void forEach(Point low, Point high, F change) {
+        for (int i = 0; i < 3; ++i) {
+            low[i]  = std::max(low[i], mFirst[i]);
+            high[i] = std::min(high[i], mFirst[i] + SIZE - 1);
+        }
+        for (int x = low[0]; x <= high[0]; ++x) {
+            for (int y = low[1]; y <= high[1]; ++y) {
+                for (int z = low[2]; z <= high[2]; ++z) change(mPoints[index({x, y, z})]);
+            }
+        }
+    }
+
+    // A box the grenade touches or is a little inside of does not count.
+    [[nodiscard]] bool isVisible(Vec3 const& point) const {
+        constexpr double TOUCHING = 0.01;
+
+        Vec3   way      = math::sub(point, mOrigin);
+        double distance = math::length(way);
+        return std::none_of(mBoxes.begin(), mBoxes.end(), [&](AABB const& box) {
+            auto hit = rayBox(mOrigin, math::normalize(way), box, distance);
+            return hit && *hit > TOUCHING;
+        });
+    }
+
+    Vec3                    mOrigin;
+    Point                   mFirst;
+    std::vector<PointState> mPoints;
+    std::vector<AABB>       mBoxes;
+};
+
+// Where the puffs of a smoke are, nearest first: it spreads through the air and stops at walls.
+std::vector<Vec3> smokePuffs(int dimension, Vec3 const& origin) {
+    constexpr int RADIUS = 6, HEIGHT = 4; // blocks
+
+    AirGrid        air(dimension, origin);
+    AirGrid::Point middle{(int)std::floor(origin.x), (int)std::floor(origin.y + 0.5), (int)std::floor(origin.z)};
+    auto           start = air.start(middle);
+    if (!start) return {origin};
+    middle = AirGrid::blockOf(*start);
+
+    struct Puff {
+        Vec3 sum; // of the points reached in this block
+        int  points;
+    };
+    std::vector<Puff>                     puffs;
+    std::map<AirGrid::Point, std::size_t> puffOf; // by block
+    std::vector<AirGrid::Point>           reached{*start};
+    std::set<AirGrid::Point>              seen{*start};
+    for (std::size_t i = 0; i < reached.size(); ++i) {
+        auto p     = reached[i];
+        auto block = AirGrid::blockOf(p);
+        // every fourth block: a puff is 2.5 blocks wide
+        int x = block[0] - middle[0], y = block[1] - middle[1], z = block[2] - middle[2];
+        if ((x & 1) == (y & 1) && (y & 1) == (z & 1)) {
+            auto [it, isNew] = puffOf.try_emplace(block, puffs.size());
+            if (isNew) puffs.push_back({math::v3(0, 0, 0), 0});
+            auto& puff = puffs[it->second];
+            puff.sum   = math::add(puff.sum, AirGrid::position(p));
+            ++puff.points;
+        }
+        for (int axis = 0; axis < 3; ++axis) {
+            for (int step : {1, -1}) {
+                auto next   = p;
+                next[axis] += step;
+                auto   to   = AirGrid::blockOf(next);
+                double dx = to[0] - middle[0], dy = to[1] - middle[1], dz = to[2] - middle[2];
+                if ((dx * dx + dz * dz) / (RADIUS * RADIUS) + dy * dy / (HEIGHT * HEIGHT) > 1) continue;
+                if (!air.isOpen(step > 0 ? p : next, axis) || !seen.insert(next).second) continue;
+                reached.push_back(next);
+            }
+        }
+    }
+
+    std::vector<Vec3> places; // the middle of what was reached in each block
+    for (auto const& puff : puffs) places.push_back(math::scale(puff.sum, 1.0 / puff.points));
+    return places;
 }
 } // namespace
 
