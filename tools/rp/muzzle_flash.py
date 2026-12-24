@@ -1,7 +1,9 @@
 """Muzzle flash of the guns, used by gen_gun_anim.py.
 
-The flash is part of the gun's own model: the bone xbf_muzzle at the end of the barrel, a child of the bone that carries the
-hold pose, so it follows every pose and animation. Two render controllers draw the attachable: one the gun without
+The flash is part of the gun's own model: bones at the end of the barrel, children of the bone that carries the hold pose,
+so they follow every pose and animation. They have the pivot of that bone and their final size, and are never animated:
+scaled or turned about a pivot of their own at the muzzle, the flash appeared far above the gun in game. Instead there are
+VARIANTS of it for each view, one of them drawn per shot. Two render controllers draw the attachable: one the gun without
 the flash, one only the flash, for FLASH_TIME after each shot. The shots are the ones the fire animation plays
 (player:shot_seq, or the predicted first shot), nothing is sent for it.
 """
@@ -9,7 +11,10 @@ import math
 
 from PIL import Image
 
-BONE = "xbf_muzzle"
+PREFIX = "xbf_muzzle"
+VIEWS = ("fpp", "tpp")
+VARIANTS = [(0, 1.0), (40, 0.86), (75, 1.14)]  # turn about the barrel in degrees, size
+BONES = [f"{PREFIX}_{i}" for i in range(len(VIEWS) * len(VARIANTS))]  # those of the first person first
 FLASH_TIME = 0.05  # seconds
 # id: diameter in first / third person, in 1/16 block. In first person about 0.25 (pistols, SMGs), 0.32 (rifles) or 0.4
 # (snipers, shotguns) of the distance from the camera to the muzzle, so that it stays clear of the crosshair.
@@ -24,8 +29,14 @@ MUZZLES = {"glock17": ("main", (0, 20.35, -26), (0, 0, -1)), "ak47": ("bone", (-
 LENGTH, WIDTH = 1.1, 0.55  # of the two planes along the barrel; the round one across it has size 1
 TILE = 32
 
-ON_SHOT = [f"v.xbf_flash_until = q.life_time + {FLASH_TIME};", "v.xbf_flash_roll = math.random(0, 360);",
-           "v.xbf_flash_size = math.random(0.85, 1.15);"]
+
+
+def on_shot(view):
+    first = VIEWS.index(view) * len(VARIANTS)
+    return [f"v.xbf_flash_until = q.life_time + {FLASH_TIME};",
+            f"v.xbf_flash_kind = math.random_integer({first}, {first + len(VARIANTS) - 1});"]
+
+
 ACTIVE = "q.life_time < (v.xbf_flash_until ?? 0.0)"
 
 
@@ -43,31 +54,47 @@ def muzzle(gun, bone, forward):
     return bone["name"], [round(c, 3) for c in centre], [sign if i == axis else 0 for i in range(3)]
 
 
-def flash_bone(parent, point, direction):
-    """The flash with diameter 1: a round plane across the barrel and two crossed ones along it, drawn on both sides."""
-    side = [abs(direction[2]), 0, abs(direction[0])]
-    up = [0, 1, 0]
-    at = lambda f, s, u: [round(p + f * a + s * b + u * c, 4) for p, a, b, c in zip(point, direction, side, up)]
-    w = WIDTH / 2
-    planes = [
-        ([at(0.04, -0.5, -0.5), at(0.04, 0.5, -0.5), at(0.04, 0.5, 0.5), at(0.04, -0.5, 0.5)], 0),
-        ([at(0, -w, 0), at(LENGTH, -w, 0), at(LENGTH, w, 0), at(0, w, 0)], 4),
-        ([at(0, 0, -w), at(LENGTH, 0, -w), at(LENGTH, 0, w), at(0, 0, w)], 4),
-    ]
-    polys = []
-    for n, (_, uv) in enumerate(planes):
-        corners = [[n * 4 + i, 0, uv + i] for i in range(4)]
-        polys += [corners, corners[::-1]]
-    return {"name": BONE, "parent": parent, "pivot": list(point), "poly_mesh": {
-        "normalized_uvs": True, "positions": [p for corners, _ in planes for p in corners], "normals": [[0, 1, 0]],
-        "uvs": [[0, 0], [0.5, 0], [0.5, 1], [0, 1], [0.5, 0], [1, 0], [1, 1], [0.5, 1]], "polys": polys}}
+def flash_bones(parent, point, direction, sizes):
+    """The flash of every view and variant: a round plane across the barrel and two crossed ones along it, two-sided."""
+    side, up = [abs(direction[2]), 0, abs(direction[0])], [0, 1, 0]
+    bones = []
+    for n, (size, (turn, factor)) in enumerate((size, variant) for size in sizes for variant in VARIANTS):
+        c, s, k = math.cos(math.radians(turn)), math.sin(math.radians(turn)), size * factor
+        across = [[c * a + s * b for a, b in zip(side, up)], [c * b - s * a for a, b in zip(side, up)]]
+        at = lambda f, x, y: [p + k * (f * d + x * a + y * b) for p, d, a, b in zip(point, direction, *across)]
+        w = WIDTH / 2
+        planes = [([at(0.04, -0.5, -0.5), at(0.04, 0.5, -0.5), at(0.04, 0.5, 0.5), at(0.04, -0.5, 0.5)], 0),
+                  ([at(0, -w, 0), at(LENGTH, -w, 0), at(LENGTH, w, 0), at(0, w, 0)], 4),
+                  ([at(0, 0, -w), at(LENGTH, 0, -w), at(LENGTH, 0, w), at(0, 0, w)], 4)]
+        polys = []
+        for i, (_, uv) in enumerate(planes):
+            corners = [[i * 4 + j, 0, uv + j] for j in range(4)]
+            polys += [corners, corners[::-1]]
+        bones.append({"name": BONES[n], "parent": parent["name"], "pivot": parent["pivot"], "poly_mesh": {
+            "normalized_uvs": True, "positions": [[round(v, 4) for v in p] for corners, _ in planes for p in corners],
+            "normals": [[0, 1, 0]],
+            "uvs": [[0, 0], [0.5, 0], [0.5, 1], [0, 1], [0.5, 0], [1, 0], [1, 1], [0.5, 1]], "polys": polys}})
+    return bones
 
 
-def animation(size, direction):
-    """Size and turn of the flash, both different for every shot."""
-    roll = "v.xbf_flash_roll ?? 0.0"
-    scale = f"{round(size, 3)} * (v.xbf_flash_size ?? 1.0)"
-    return {"loop": True, "bones": {BONE: {"rotation": [roll, 0, 0] if direction[0] else [0, 0, roll], "scale": [scale] * 3}}}
+def flash_cubes(parent, point, direction, sizes, texture_size):
+    """The same for a model of cubes (glock17, muzzle towards -z), made of flat cubes: how the coordinates of a mesh relate
+    to those of cubes is not known for sure."""
+    assert list(direction) == [0, 0, -1]
+    half, x, y, z = texture_size / 2, *point
+    front, flame = {"uv": [0, 0], "uv_size": [half, texture_size]}, {"uv": [half, 0], "uv_size": [half, texture_size]}
+    mirrored = {"uv": [2 * half, 0], "uv_size": [-half, texture_size]}
+    bones = []
+    for n, (size, (turn, factor)) in enumerate((size, variant) for size in sizes for variant in VARIANTS):
+        k = size * factor
+        w, length = k * WIDTH, k * LENGTH
+        cube = lambda angle, origin, dims, faces: {"origin": [round(v, 4) for v in origin], "size": [round(v, 4) for v in dims],
+                                                   "pivot": list(point), "rotation": [0, 0, angle], "uv": faces}
+        along = lambda angle: cube(angle, [x, y - w / 2, z - length], [0, w, length], {"east": flame, "west": mirrored})
+        bones.append({"name": BONES[n], "parent": parent["name"], "pivot": parent["pivot"], "cubes": [
+            cube(turn, [x - k / 2, y - k / 2, z - 0.04 * k], [k, k, 0], {"north": front, "south": front}),
+            along(turn), along(turn + 90)]})
+    return bones
 
 
 RENDER_CONTROLLERS = {
@@ -75,11 +102,11 @@ RENDER_CONTROLLERS = {
     "render_controllers": {
         "controller.render.xbf_gun": {
             "geometry": "Geometry.default", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"],
-            "part_visibility": [{"*": True}, {BONE: False}],
+            "part_visibility": [{"*": True}, *({bone: False} for bone in BONES)],
         },
         "controller.render.xbf_muzzle_flash": {
             "geometry": "Geometry.default", "materials": [{"*": "Material.flash"}], "textures": ["Texture.flash"],
-            "part_visibility": [{"*": False}, {BONE: True}],
+            "part_visibility": [{"*": False}, *({bone: f"v.xbf_flash_kind == {i}"} for i, bone in enumerate(BONES))],
             "ignore_lighting": True,
         },
     },

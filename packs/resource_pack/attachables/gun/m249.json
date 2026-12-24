@@ -23,9 +23,7 @@
         "xbf_fire": "animation.xbf.m249.fire",
         "xbf_reload": "animation.xbf.m249.reload",
         "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
-        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp",
-        "xbf_flash_fpp": "animation.xbf.m249.flash_fpp",
-        "xbf_flash_tpp": "animation.xbf.m249.flash_tpp"
+        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp"
       },
       "scripts": {
         "pre_animation": [
@@ -56,12 +54,6 @@
           },
           {
             "xbf_gun_tpp": "!c.is_first_person"
-          },
-          {
-            "xbf_flash_fpp": "c.is_first_person"
-          },
-          {
-            "xbf_flash_tpp": "!c.is_first_person"
           }
         ]
       },
