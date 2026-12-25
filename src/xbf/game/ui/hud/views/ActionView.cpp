@@ -62,7 +62,7 @@ void updateTitle() {
 void updateSubtitle() {
     if (PhaseManager::getPhase().phaseId() != BombPlantPhaseEnum::Buying) return;
     auto text = cat(FC::Bold, FC::Yellow, L::translate("hud.buying.subtitle"));
-    HudDriver::pushSubtitle(MemberManager::getPlayers(), text, 2);
+    HudDriver::pushSubtitle(MemberManager::getPlayers({.is_alive = true}), text, 2);
 }
 } // namespace
 

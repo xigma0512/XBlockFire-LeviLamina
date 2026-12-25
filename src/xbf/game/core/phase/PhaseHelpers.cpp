@@ -14,6 +14,7 @@
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/game/core/players/TeammateView.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/LobbyInventory.h"
@@ -84,6 +85,15 @@ void playResultSound(TeamEnum winner, bool matchOver) {
         if (matchOver) Sound::playTo(lost ? "xblockfire.match_lose" : "xblockfire.match_win", *player);
         else Sound::playTo(lost ? "xblockfire.round_lose" : "xblockfire.round_win", *player);
     }
+}
+
+void closeLobbyMenus() {
+    for (auto* player : MemberManager::getPlayers()) xbf::closeAllForms(*player);
+}
+
+void letGoOfThrowable(Player& player) {
+    auto const* held = itemInUse(player);
+    if (held && ShopCatalogLookup::getThrowable(typeOf(*held))) stopUsingItem(player);
 }
 
 void giveDefusers() {

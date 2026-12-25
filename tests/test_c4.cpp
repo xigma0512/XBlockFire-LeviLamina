@@ -780,6 +780,30 @@ TEST("late shop: closed by using anything but the shop, by death and by the end 
     CHECK_EQ(fake::logged("E "), 0);
 }
 
+TEST("late shop: a grenade held since the buying phase does not count until the button is pressed again") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.buying", 20));
+    buy(cid, "smoke_grenade");
+    fake::select(cid, ShopCatalogLookup::getProduct("smoke_grenade")->slot);
+    fake::select(ann, 3);
+    fake::ticks(1 * SECOND);
+    fake::use(cid);
+    fake::use(ann);
+    CHECK(isUsingItem(cid));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    CHECK(!isUsingItem(cid));
+    CHECK(isUsingItem(ann)); // the C4 may be held on the way to the bomb site
+    fake::ticks(1 * SECOND);
+    CHECK(canBuy(cid));
+    CHECK_EQ(fake::countItems(cid, "xblockfire:smoke_grenade_item"), 1);
+    fake::use(cid);
+    CHECK(isUsingItem(cid));
+    CHECK(!canBuy(cid));
+}
+
 TEST("late shop: closed when the match is stopped") {
     for (auto stopped : {"bombplant.buying", "bombplant.action"}) {
         for (bool restart : {false, true}) {

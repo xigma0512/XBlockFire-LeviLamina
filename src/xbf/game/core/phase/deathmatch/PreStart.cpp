@@ -16,6 +16,7 @@
 namespace xbf::game {
 
 void DeathmatchPreStartPhase::on_entry() {
+    PhaseHelpers::closeLobbyMenus();
     PhaseHelpers::clearBattlefield();
     for (auto* player : MemberManager::getPlayers()) {
         auto team = MemberManager::getPlayerTeam(*player);

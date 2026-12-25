@@ -9,6 +9,7 @@
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
+#include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
 #include "xbf/game/core/players/TeammateView.h"
@@ -41,6 +42,7 @@ void DeathmatchActionPhase::on_entry() {
     for (auto* player : MemberManager::getPlayers()) {
         if (prop::isAlive(*player).value_or(false)) {
             xbf::setInputPermission(*player, "lateral_movement", true);
+            PhaseHelpers::letGoOfThrowable(*player);
             prop::setNative(*player, prop::kCanUseItem, true);
 
             openShop(xbf::idOf(*player));

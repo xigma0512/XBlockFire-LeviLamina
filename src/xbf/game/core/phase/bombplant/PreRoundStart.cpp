@@ -134,6 +134,7 @@ void PreRoundStartPhase::on_entry() {
 
     bool firstRound = variableNumber("attacker_score", 0) + variableNumber("defender_score", 0) == 0;
     if (firstRound) {
+        PhaseHelpers::closeLobbyMenus();
         PhaseHelpers::announceMap();
         MapLoading::start();
     }

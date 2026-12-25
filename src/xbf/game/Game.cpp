@@ -124,6 +124,7 @@ void shutdown() {
     PlayerChat::shutdown();
     TeammateView::shutdown();
     PlayerDeathHandler::shutdown();
+    for (auto* player : allPlayers()) setInputPermission(*player, "lateral_movement", true); // off in the freeze time
     PhaseManager::shutdown();
     LateShop::shutdown();
     C4Manager::shutdown();

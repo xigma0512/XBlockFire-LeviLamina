@@ -5,6 +5,7 @@
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
+#include "xbf/game/core/players/TeamSelection.h"
 
 #include <algorithm>
 
@@ -151,4 +152,24 @@ TEST("shop: the equipment is kept until a round has fewer points") {
     CHECK(!toldSo(cid)); // died in every round and keeps his
     CHECK_EQ(grenades(cid, "smoke_grenade"), 1);
     CHECK_EQ(points(cid), 7);
+}
+
+TEST("shop: only for those who fight, and only they are told how to open it") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    game.defender("Cid");
+    auto& dee = fake::join("Dee");
+    TeamSelection::apply(dee, TeamEnum::Spectator, false);
+    game.start();
+    CHECK(runUntil("bombplant.buying", 20));
+    auto& eve = fake::join("Eve"); // no team yet
+    fake::ticks(5);
+    auto isTold = [](fake::Actor const& player) { return player.subtitle.contains("羽毛"); };
+    CHECK(BombPlantShopRules::canBuy(ann));
+    CHECK(isTold(ann));
+    for (auto* watcher : {&dee, &eve}) {
+        CHECK(!BombPlantShopRules::canBuy(*watcher));
+        CHECK(gameroom().activeMode().shopClosedReason(*watcher) != nullptr);
+        CHECK(!isTold(*watcher));
+    }
 }

@@ -6,12 +6,14 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Variable.h"
 
 namespace xbf::game::BombPlantShopRules {
 
 bool canBuy(Player& player) {
-    return PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Buying || LateShop::isOpen(player);
+    return MemberManager::isFighting(player)
+        && (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Buying || LateShop::isOpen(player));
 }
 
 int pointLimit() {
