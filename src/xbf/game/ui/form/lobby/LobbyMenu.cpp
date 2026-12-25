@@ -8,6 +8,7 @@
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
@@ -274,6 +275,14 @@ void openBots(Player& viewer) {
              .detailColor = teamColor(team)}
         );
     }
+    bool active = BotBrain::isActive();
+    fixed.push_back(
+        {.name        = L::translate("menu.bots.active"),
+         .detail      = L::translate(active ? "menu.bots.active.on" : "menu.bots.active.off"),
+         .icon        = ICON_BOT,
+         .onClick     = adminClick([active](Player&) { return BotCommand::setBotsActive(!active); }, openBots, true),
+         .detailColor = active ? FC::Green : FC::Gray}
+    );
     if (!bots.empty()) {
         fixed.push_back(
             {L::translate("menu.bots.clear"),

@@ -4,6 +4,7 @@
 #include "xbf/game/combat/weapon/systems/grenade/handlers/GrenadeHandler.h"
 
 #include <memory>
+#include <string>
 
 namespace xbf::game {
 
@@ -16,6 +17,8 @@ void shutdown();
 
 std::shared_ptr<GrenadeHandler> getHandler(ActorId entityId);
 void                            removeHandler(ActorId entityId);
+// Ticks from an overhand throw to the effect, by shop product id; 0: when it lands, or it is no grenade.
+int                             fuseOf(std::string const& productId);
 void                            clearAll(); // removes the grenades in flight
 
 } // namespace GrenadeSystem

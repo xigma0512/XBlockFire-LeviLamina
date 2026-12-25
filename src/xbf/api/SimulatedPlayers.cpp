@@ -1,7 +1,11 @@
 #include "xbf/api/SimulatedPlayers.h"
 
+#include "xbf/api/Events.h"
+#include "xbf/api/Items.h"
+
 #include "mc/deps/core/math/Vec3.h"
 #include "mc/server/SimulatedPlayer.h"
+#include "mc/server/sim/LookDuration.h"
 #include "mc/world/actor/player/Player.h"
 
 namespace xbf {
@@ -20,5 +24,59 @@ bool respawnSimulated(Player& player) {
 void disconnectSimulated(Player& player) {
     if (isSimulated(player)) static_cast<SimulatedPlayer&>(player).simulateDisconnect();
 }
+
+namespace simulated {
+
+namespace {
+SimulatedPlayer* of(Player& player) { return isSimulated(player) ? static_cast<SimulatedPlayer*>(&player) : nullptr; }
+} // namespace
+
+void walkTo(Player& player, Vec3 const& target) {
+    if (auto* p = of(player)) p->simulateMoveToLocation(target, 1.0f, false);
+}
+
+void stopWalking(Player& player) {
+    if (auto* p = of(player)) p->simulateStopMoving();
+}
+
+void jump(Player& player) {
+    if (auto* p = of(player)) p->simulateJump();
+}
+
+void sneak(Player& player, bool on) {
+    if (auto* p = of(player)) p->setSneaking(on);
+}
+
+void lookAt(Player& player, Vec3 const& point) {
+    if (auto* p = of(player)) p->simulateLookAt(point, sim::LookDuration::Instant);
+}
+
+void selectSlot(Player& player, int slot) {
+    if (auto* p = of(player)) p->setSelectedSlot(slot);
+}
+
+void use(Player& player) {
+    auto* p = of(player);
+    if (!p || isEmpty(mainhandItem(player))) return;
+    // Comes from the packet of a client: the game does not call it here.
+    ItemStack       item = mainhandItem(player);
+    events::ItemUse event{player, item};
+    events::itemUse().emit(event);
+    if (!event.cancel) p->simulateUseItemInSlot(selectedSlot(player));
+}
+
+void release(Player& player) {
+    if (auto* p = of(player)) p->simulateStopUsingItem();
+}
+
+void drop(Player& player) {
+    if (auto* p = of(player)) p->simulateDropSelectedItem();
+}
+
+void attack(Player& player, Actor& target) {
+    if (auto* p = of(player)) p->simulateAttack(&target);
+}
+
+} // namespace simulated
 
 } // namespace xbf

@@ -209,6 +209,15 @@ def check_other_times():
     for name, length in draws.items():
         problems += differences("投擲物的舉起毫秒數", ("ItemRaise.cpp", raised), (name, round(length * 1000)))
 
+    flight = read(SRC / "combat/weapon/systems/grenade/GrenadeFlight.h")
+    speed, gravity = (float(re.search(rf"\b{name}\s*= ([\d.]+);", flight)[1]) for name in ("SPEED", "GRAVITY"))
+    for path in sorted((BEHAVIOR / "entities/grenades").glob("*.json")):
+        thrown = json.loads(read(path))["minecraft:entity"]["component_groups"]["overhand_throw"]["minecraft:projectile"]
+        problems += differences(
+            f"{path.stem} 的初速、重力與阻力", ("GrenadeFlight.h", (speed, gravity, 1)),
+            (path.name, (thrown["power"], thrown["gravity"], thrown["inertia"])),
+        )
+
     per_second = float(find(SRC / "combat/weapon/systems/gun/WeaponSettings.h", r"attacksPerSecond\s*= ([\d.]+);")[1])
     return problems + differences(
         "揮刀的間隔秒數", ("WeaponSettings.h", 1 / per_second), ("gen_rp.py 的 KNIFE_PERIOD", constant("gen_rp", "KNIFE_PERIOD"))

@@ -76,6 +76,7 @@ bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstO
 
     GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress);
     if (gunActor->config.fire.workedByHand) workBoltLater(idOf(player), gunActor);
+    if (!gunActor->config.fire.silenced) gameEvents::loudShot().emit(player);
     return true;
 }
 

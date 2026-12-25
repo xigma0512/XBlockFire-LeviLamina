@@ -107,6 +107,8 @@ Signal<MatchNoticeEvent const&>& matchNotice();
 
 Signal<PlayerHintEvent const&>& playerHint();
 Signal<ItemWaitEvent const&>&   itemWait();
+// A shot that is heard far away: not one of a silenced gun.
+Signal<Player&>& loudShot();
 // The player looks through the custom scope of a gun, or no longer.
 Signal<Player&, bool>& scopeChanged();
 // A dead player wants to choose from the list whom to watch.

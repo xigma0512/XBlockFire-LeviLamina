@@ -6,6 +6,7 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/game/combat/weapon/systems/grenade/GrenadeFlight.h"
 #include "xbf/game/combat/weapon/systems/grenade/handlers/Flashbang.h"
 #include "xbf/game/combat/weapon/systems/grenade/handlers/Fragmentation.h"
 #include "xbf/game/combat/weapon/systems/grenade/handlers/IncendiaryGrenade.h"
@@ -15,8 +16,6 @@
 #include "xbf/game/util/Property.h"
 
 #include <algorithm>
-#include <cmath>
-#include <numbers>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -87,22 +86,6 @@ bool jumpedJustNow(PlayerId const& player) {
     return jump != gLastJump.end() && scheduler().currentTick() - jump->second <= WINDOW;
 }
 
-// A grenade flies a little above the crosshair, clearly more in a jump, at the same speed. Less and less towards straight
-// up, so that a high throw stays one.
-void tiltUp(Actor& grenade, std::optional<PlayerId> const& thrower) {
-    constexpr double TILT = 5.0, JUMP_TILT = 15.0; // degrees, for a level throw
-    double           tilt = thrower && jumpedJustNow(*thrower) ? JUMP_TILT : TILT;
-
-    Vec3   v     = velocity(grenade);
-    double level = std::hypot(v.x, v.z), speed = math::length(v);
-    if (level < 1e-3) return;
-    constexpr double RIGHT_ANGLE = std::numbers::pi / 2;
-    double           pitch       = std::atan2(v.y, level);
-    pitch += tilt / 90.0 * (RIGHT_ANGLE - std::abs(pitch));
-    double flat = speed * std::cos(pitch) / level;
-    setVelocity(grenade, math::v3(v.x * flat, speed * std::sin(pitch), v.z * flat));
-}
-
 } // namespace
 
 void init() {
@@ -135,7 +118,7 @@ void init() {
         handler->ownerId  = findThrower(grenade, typeId);
         handler->overhand = isOverhand(grenade);
         gGrenades[id]     = handler;
-        tiltUp(grenade, handler->ownerId);
+        setVelocity(grenade, GrenadeFlight::tiltedUp(velocity(grenade), handler->ownerId && jumpedJustNow(*handler->ownerId)));
 
         // The thrower's spawn_entity fires set_overhand / set_underhand right after the spawn: read
         // grenade:throwing_type lazily one tick later, then arm the fuse.
@@ -164,6 +147,11 @@ void shutdown() {
 std::shared_ptr<GrenadeHandler> getHandler(ActorId entityId) {
     auto it = gGrenades.find(entityId);
     return it == gGrenades.end() ? nullptr : it->second;
+}
+
+int fuseOf(std::string const& productId) {
+    auto handler = createHandler("xblockfire:" + productId, ActorId{});
+    return handler ? handler->config().overhandFuse : 0;
 }
 
 void removeHandler(ActorId entityId) { gGrenades.erase(entityId); }

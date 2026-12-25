@@ -22,11 +22,20 @@
 namespace xbf::game::AreaEffectSystem {
 
 namespace {
-std::set<TaskId> gRunning;
+struct Smoke {
+    int                                      dimension;
+    std::shared_ptr<std::vector<Vec3> const> puffs;
+};
+
+std::set<TaskId>        gRunning;
+std::map<TaskId, Smoke> gSmokes;
+std::map<TaskId, std::pair<int, std::vector<Vec3>>> gFires; // dimension, ground
 
 void stop(TaskId task) {
     scheduler().clearRun(task);
     gRunning.erase(task);
+    gSmokes.erase(task);
+    gFires.erase(task);
 }
 
 // One block column of a fire: its ground burns.
@@ -309,6 +318,9 @@ void createFireArea(FireAreaOptions const& options) {
         1
     );
     gRunning.insert(state->taskId);
+    auto& fire = gFires[state->taskId];
+    fire.first = options.dimension;
+    for (auto const& column : state->columns) fire.second.push_back(math::v3(column.x + 0.5, column.ground, column.z + 0.5));
 }
 
 void createSmoke(int dimension, Vec3 const& origin, int duration) {
@@ -330,12 +342,36 @@ void createSmoke(int dimension, Vec3 const& origin, int duration) {
         ++*elapsed;
     });
     gRunning.insert(task);
+    gSmokes[task] = {dimension, puffs};
     scheduler().runTimeout([task] { stop(task); }, duration - FADE);
+}
+
+bool isSmokeBetween(int dimension, Vec3 const& a, Vec3 const& b) {
+    constexpr double RADIUS = 1.2; // of a puff
+    Vec3             way    = math::sub(b, a);
+    double           length = math::length(way);
+    way                     = math::normalize(way);
+    return std::ranges::any_of(gSmokes, [&](auto const& entry) {
+        auto const& [smokeDimension, puffs] = entry.second;
+        return smokeDimension == dimension && std::ranges::any_of(*puffs, [&](Vec3 const& puff) {
+            double along = std::clamp(math::dot(math::sub(puff, a), way), 0.0, length);
+            return math::distance(puff, math::add(a, math::scale(way, along))) < RADIUS;
+        });
+    });
+}
+
+std::vector<Vec3> burningPlaces(int dimension) {
+    std::vector<Vec3> places;
+    for (auto const& [task, fire] : gFires)
+        if (fire.first == dimension) places.insert(places.end(), fire.second.begin(), fire.second.end());
+    return places;
 }
 
 void clearAll() {
     for (auto task : gRunning) scheduler().clearRun(task);
     gRunning.clear();
+    gSmokes.clear();
+    gFires.clear();
 }
 
 } // namespace xbf::game::AreaEffectSystem

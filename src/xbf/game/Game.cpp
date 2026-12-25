@@ -22,6 +22,7 @@
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchMode.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/BlockLock.h"
 #include "xbf/game/core/players/PlayerDeathHandler.h"
@@ -72,6 +73,7 @@ void init() {
     TeammateView::init(); // before PlayerEntry: both listen to playerJoin
     PlayerEntry::init();
     BotManager::init(); // test bots (SimulatedPlayers)
+    BotBrain::init();
     SprintLock::init();
     BlockLock::init();
     PlayerPush::init();
@@ -106,6 +108,7 @@ void init() {
 
 void shutdown() {
     MatchRecorder::shutdown(); // first: the match as it is now
+    BotBrain::shutdown();
     BotManager::shutdown(); // before the rest: bots leave through the normal leave handlers while they still exist
     xray::shutdown();
     WorldSetup::shutdown();

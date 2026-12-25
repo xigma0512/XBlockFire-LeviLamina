@@ -4,6 +4,7 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
+#include "xbf/game/core/c4/BombSite.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/c4/HoldToUse.h"
 #include "xbf/game/core/c4/states/Idle.h"
@@ -19,7 +20,6 @@
 
 #include "mc/world/actor/player/Player.h"
 
-#include <cmath>
 #include <vector>
 
 namespace xbf::game {
@@ -45,15 +45,7 @@ constexpr double MAX_DRIFT = 2.5;
 
 } // namespace
 
-bool isOverBombSite(Player& player) {
-    int  dim = dimensionOf(player);
-    Vec3 loc = location(player);
-    int  x   = (int)std::floor(loc.x);
-    int  z   = (int)std::floor(loc.z);
-    for (double y = loc.y; y >= 0; y--)
-        if (blockTypeAt(dim, BlockPos{x, (int)std::floor(y), z}) == "minecraft:redstone_block") return true;
-    return false;
-}
+bool isOverBombSite(Player& player) { return isBombSite(dimensionOf(player), location(player)); }
 
 bool C4PlantingState::isPhaseForPlanting() {
     auto phaseId = PhaseManager::getPhase().phaseId();
