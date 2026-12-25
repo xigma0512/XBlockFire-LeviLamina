@@ -129,46 +129,45 @@ TEST("above the heads: spectators see the health of everybody alive, and who has
     auto& eve = fake::join("Eve");
     MemberManager::chooseTeam(eve, TeamEnum::Spectator);
     fake::ticks(30);
-    CHECK(eve.overhead.empty()); // the lobby
+    CHECK(eve.variants.empty()); // the lobby
     game.start();
     CHECK(runUntil("bombplant.action", 15 * SECOND));
     fake::ticks(5);
 
-    auto bar   = [](char const* color, int filled) { return color + std::string(filled, '|') + "§8" + std::string(20 - filled, '|'); };
-    auto above = [&](fake::Actor& target) { return eve.overhead[target.id]; };
-    auto c4    = std::string("§f\xEE\x88\x80 ");
-    CHECK_EQ(above(ann), c4 + bar("§a", 20));
-    CHECK_EQ(above(cid), bar("§a", 20));
+    constexpr int WITH_C4 = 1000;
+    auto above = [&](fake::Actor& target) { return eve.variants[target.id]; };
+    CHECK_EQ(above(ann), WITH_C4 + 100);
+    CHECK_EQ(above(cid), 100);
 
     cid.health = 20;
     fake::ticks(2);
-    CHECK_EQ(above(cid), bar("§e", 10));
-    cid.health = 0.5f; // alive: never an empty bar
+    CHECK_EQ(above(cid), 50);
+    cid.health = 0.5f; // of 40
     fake::ticks(2);
-    CHECK_EQ(above(cid), bar("§c", 1));
+    CHECK_EQ(above(cid), 2);
 
     C4Manager::dropFrom(ann);
     fake::ticks(2);
-    CHECK_EQ(above(ann), bar("§a", 20));
+    CHECK_EQ(above(ann), 100);
 
     shootDown(ann, cid);
     fake::ticks(2);
     CHECK(!MemberManager::isFighting(cid));
-    CHECK(!eve.overhead.contains(cid.id));
-    CHECK(eve.overhead.contains(dan.id));
-    for (auto* player : {&ann, &cid, &dan}) CHECK(player->overhead.empty()); // nor the dead
+    CHECK(!eve.variants.contains(cid.id));
+    CHECK(eve.variants.contains(dan.id));
+    for (auto* player : {&ann, &cid, &dan}) CHECK(player->variants.empty()); // nor the dead
 
     // In a team now: nothing stays.
     TeamSelection::apply(eve, TeamEnum::Attacker, false);
     fake::ticks(2);
-    CHECK(eve.overhead.empty());
+    CHECK(eve.variants.empty());
     TeamSelection::apply(cid, TeamEnum::Spectator, true);
     fake::ticks(2);
-    CHECK_EQ(cid.overhead.size(), 2u);
+    CHECK_EQ(cid.variants.size(), 2u);
 
     game.stop(false);
     fake::ticks(20);
-    CHECK(cid.overhead.empty());
+    CHECK(cid.variants.empty());
     CHECK_EQ(fake::logged("E "), 0);
 }
 
@@ -181,7 +180,7 @@ TEST("above the heads: nothing stays when the plugin is disabled") {
     game.start();
     CHECK(runUntil("bombplant.action", 15 * SECOND));
     fake::ticks(5);
-    CHECK_EQ(eve.overhead.size(), 2u);
+    CHECK_EQ(eve.variants.size(), 2u);
     fake::disable();
-    CHECK(eve.overhead.empty());
+    CHECK(eve.variants.empty());
 }

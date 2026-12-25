@@ -1,0 +1,32 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.xbf.tag": {
+      "loop": true,
+      "bones": {
+        "xbf_tag": {
+          "rotation": [
+            "query.camera_rotation(0)",
+            "query.camera_rotation(1) - query.body_y_rotation",
+            0
+          ],
+          "scale": "math.clamp(query.distance_from_camera / 10, 1, 8)"
+        },
+        "xbf_tag_health": {
+          "scale": [
+            "math.mod(query.variant, 1000) / 100",
+            1,
+            1
+          ]
+        },
+        "xbf_tag_lost": {
+          "scale": [
+            "1 - math.mod(query.variant, 1000) / 100",
+            1,
+            1
+          ]
+        }
+      }
+    }
+  }
+}

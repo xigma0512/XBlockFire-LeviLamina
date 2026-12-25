@@ -1,8 +1,8 @@
-"""Draw the icons used in texts (kill feed, above the heads for spectators) as font/glyph_E2.png: U+E200 C4, U+E201 explosion, U+E202 skull (headshot).
+"""Draw the icons used in texts (kill feed) as font/glyph_E2.png: U+E200 C4, U+E201 explosion, U+E202 skull (headshot).
 
 Usage (from the repository root): python tools/rp/gen_glyphs.py [resource_pack_dir]   (default: packs/resource_pack)
 A glyph page is a 16 x 16 grid of 16 px cells. Vanilla uses the pages E0 and E1; E2 is free. Bigger cells would be drawn
-bigger, not sharper. Own drawings, no external material. Requires Pillow. The codes are used in Glyphs.h.
+bigger, not sharper. Own drawings, no external material. Requires Pillow. The codes are used in PlayerDeathHandler.cpp.
 """
 import sys
 from pathlib import Path

@@ -22,9 +22,9 @@ void setBossBarText(Player& player, std::string const& text);
 // Changes the text of a bar that is there already; nothing happens when it is not.
 void changeBossBarText(Player& player, std::string const& text);
 
-// What this viewer alone sees above the target: the name, and this text below it, from afar and through walls. Empty = as
-// everybody else sees the target. The client forgets it when the target comes into view again: repeat it now and then.
-void setOverheadText(Player& viewer, Player& target, std::string const& text);
+// Molang query.variant of the target on this viewer's client alone, for the resource pack; 0 for everybody else. The client
+// forgets it when the target comes into view again: repeat it now and then.
+void setVariantFor(Player& viewer, Player& target, int variant);
 
 // ---- sound ----------------------------------------------------------------
 struct SoundOptions {

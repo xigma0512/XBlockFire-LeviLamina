@@ -7,15 +7,12 @@
 #include "xbf/api/Server.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
-#include "xbf/game/ui/hud/components/Glyphs.h"
-#include "xbf/game/util/FormatCode.h"
 
 #include "mc/world/actor/player/Player.h"
 
 #include <algorithm>
 #include <cmath>
 #include <map>
-#include <string>
 #include <utility>
 
 namespace xbf::game::SpectatorTags {
@@ -23,24 +20,18 @@ namespace xbf::game::SpectatorTags {
 namespace {
 constexpr int UPDATE_TICKS  = 2;
 constexpr int REFRESH_TICKS = 20; // sends everything again, for targets that have come into view
-constexpr int BAR_LENGTH    = 20; // one stroke = 2 health
+constexpr int WITH_C4       = 1000; // TAG_C4 in gen_rp.py; below it: the health in percent, 1-100
 
-using Tags = std::map<std::pair<PlayerId, PlayerId>, std::string>; // (viewer, target) -> text
+using Tags = std::map<std::pair<PlayerId, PlayerId>, int>; // (viewer, target) -> variant
 
 Tags          shown;
 TaskId        task        = kNoTask;
 std::uint64_t lastRefresh = 0;
 
-std::string healthBar(Player const& player) {
-    float share  = std::clamp(currentHealth(player) / std::max(1.0f, maxHealth(player)), 0.0f, 1.0f);
-    int   filled = (int)std::ceil(share * BAR_LENGTH);
-    auto  color  = share > 0.5f ? FC::Green : share > 0.25f ? FC::Yellow : FC::Red;
-    return cat(color, std::string(filled, '|'), FC::DarkGray, std::string(BAR_LENGTH - filled, '|'));
-}
-
-std::string tagOf(Player& player) {
-    auto icon = findItem(player, ItemIds::C4) ? cat(FC::White, Glyphs::C4, " ") : std::string();
-    return icon + healthBar(player);
+int tagOf(Player& player) {
+    float share = currentHealth(player) / std::max(1.0f, maxHealth(player));
+    int   tag   = std::clamp((int)std::ceil(share * 100), 1, 100);
+    return findItem(player, ItemIds::C4) ? tag + WITH_C4 : tag;
 }
 
 Tags wanted() {
@@ -50,25 +41,25 @@ Tags wanted() {
     if (viewers.empty()) return tags;
     for (auto* target : allPlayers()) {
         if (!MemberManager::isFighting(*target)) continue;
-        auto text = tagOf(*target);
-        for (auto* viewer : viewers) tags[{idOf(*viewer), idOf(*target)}] = text;
+        int tag = tagOf(*target);
+        for (auto* viewer : viewers) tags[{idOf(*viewer), idOf(*target)}] = tag;
     }
     return tags;
 }
 
-void send(std::pair<PlayerId, PlayerId> const& key, std::string const& text) {
+void send(std::pair<PlayerId, PlayerId> const& key, int tag) {
     auto* viewer = findPlayer(key.first);
     auto* target = findPlayer(key.second);
-    if (viewer && target) setOverheadText(*viewer, *target, text);
+    if (viewer && target) setVariantFor(*viewer, *target, tag);
 }
 
 void show(Tags tags, bool refresh) {
-    for (auto const& [key, text] : shown) {
-        if (!tags.contains(key)) send(key, "");
+    for (auto const& [key, tag] : shown) {
+        if (!tags.contains(key)) send(key, 0);
     }
-    for (auto const& [key, text] : tags) {
+    for (auto const& [key, tag] : tags) {
         auto old = shown.find(key);
-        if (refresh || old == shown.end() || old->second != text) send(key, text);
+        if (refresh || old == shown.end() || old->second != tag) send(key, tag);
     }
     shown = std::move(tags);
 }

@@ -673,6 +673,88 @@ for who, (silhouette, outline) in XRAY_COLORS.items():
     Image.new("RGBA", (64, 64), outline).save(tex_dir / f"{who}_outline.png")
 Image.new("RGBA", (32, 32), (255, 140, 30, 255)).save(tex_dir / "c4.png")
 
+# Spectator tags (SpectatorTags.cpp): a health bar and the C4 icon above the head, always there and through walls. Not a name
+# tag: the client shows those only while the crosshair is on the player, whatever the server says to a single viewer.
+# query.variant = the health in percent, 1-100, plus TAG_C4 with the C4; 0 = no tag, as for everybody who does not spectate.
+TAG_C4 = 1000
+TAG_HEALTH = f"math.mod(query.variant, {TAG_C4})"
+TAG_COLORS = {"high": (70, 225, 80), "medium": (255, 205, 40), "low": (240, 60, 45)}  # above 50 %, above 25 %, below
+TAG_Y = 40  # of the lower edge, in pixels of the model: the head ends at 32, the name is in between
+BAR_WIDTH, BAR_HEIGHT, BAR_FRAME = 16, 2, 0.5
+
+
+def tag_plane(x, y, width, height, u, v, size):
+    """A plane that is seen from both sides; `u`, `v`, `size`: the square of the texture on it."""
+    face = {"uv": [u, v], "uv_size": [size, size]}
+    return {"origin": [x, y, 0], "size": [width, height, 0], "uv": {"north": face, "south": face}}
+
+
+# Nothing lies on top of anything else: without depth the order would be left to chance. Plain colours are 4 x 4 squares, of
+# which only the middle is used.
+half, top = BAR_WIDTH / 2, TAG_Y + BAR_FRAME + BAR_HEIGHT
+frame_width = BAR_WIDTH + 2 * BAR_FRAME
+dump(RP / "models" / "entity" / "xbf_tag.geo.json", {
+    "format_version": "1.12.0",
+    "minecraft:geometry": [{
+        "description": {
+            "identifier": "geometry.xbf_tag",
+            "texture_width": 32, "texture_height": 32,
+            "visible_bounds_width": 12, "visible_bounds_height": 12, "visible_bounds_offset": [0, 3, 0],
+        },
+        "bones": [
+            {"name": "xbf_tag", "pivot": [0, TAG_Y, 0], "cubes": [
+                tag_plane(-half - BAR_FRAME, TAG_Y, frame_width, BAR_FRAME, 1, 17, 2),
+                tag_plane(-half - BAR_FRAME, top, frame_width, BAR_FRAME, 1, 17, 2),
+                tag_plane(-half - BAR_FRAME, TAG_Y + BAR_FRAME, BAR_FRAME, BAR_HEIGHT, 1, 17, 2),
+                tag_plane(half, TAG_Y + BAR_FRAME, BAR_FRAME, BAR_HEIGHT, 1, 17, 2),
+            ]},
+            # The viewer sees the back (+z), where +x is on the left: the bar gets shorter towards the left.
+            {"name": "xbf_tag_health", "parent": "xbf_tag", "pivot": [half, TAG_Y, 0],
+             "cubes": [tag_plane(-half, TAG_Y + BAR_FRAME, BAR_WIDTH, BAR_HEIGHT, 5, 17, 2)]},
+            {"name": "xbf_tag_lost", "parent": "xbf_tag", "pivot": [-half, TAG_Y, 0],
+             "cubes": [tag_plane(-half, TAG_Y + BAR_FRAME, BAR_WIDTH, BAR_HEIGHT, 9, 17, 2)]},
+            {"name": "xbf_tag_c4", "parent": "xbf_tag", "pivot": [0, TAG_Y, 0],
+             "cubes": [tag_plane(-4, top + BAR_FRAME + 0.5, 8, 8, 0, 0, 16)]},
+        ],
+    }],
+})
+tag_dir = RP / "textures" / "entity" / "xbf_tag"
+tag_dir.mkdir(parents=True, exist_ok=True)
+for name, color in TAG_COLORS.items():
+    tag = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    tag.paste(Image.open(RP / "font" / "glyph_E2.png").convert("RGBA").crop((0, 0, 16, 16)), (0, 0))  # C4, gen_glyphs.py
+    tag.paste((15, 15, 18, 255), (0, 16, 4, 20))
+    tag.paste((*color, 255), (4, 16, 8, 20))
+    tag.paste((60, 60, 66, 255), (8, 16, 12, 20))
+    tag.save(tag_dir / f"{name}.png")
+dump(RP / "render_controllers" / "xbf_tag.render_controllers.json", {
+    "format_version": "1.8.0",
+    "render_controllers": {
+        "controller.render.player.xbf_tag": {
+            "arrays": {"textures": {"Array.health": [f"Texture.xbf_tag_{name}" for name in TAG_COLORS]}},
+            "geometry": "Geometry.xbf_tag",
+            "materials": [{"*": "Material.xbf_xray_always"}],
+            "textures": [f"Array.health[{TAG_HEALTH} > 50 ? 0 : ({TAG_HEALTH} > 25 ? 1 : 2)]"],
+            "part_visibility": [{"*": True}, {"xbf_tag_c4": f"query.variant > {TAG_C4}"}],
+            "ignore_lighting": True,
+        },
+    },
+})
+dump(RP / "animations" / "xbf_tag.animation.json", {
+    "format_version": "1.10.0",
+    "animations": {
+        "animation.xbf.tag": {"loop": True, "bones": {
+            # As vanilla's animation.actor.billboard, without the turn of the body. As big on the screen from 10 to 80 blocks.
+            "xbf_tag": {
+                "rotation": ["query.camera_rotation(0)", "query.camera_rotation(1) - query.body_y_rotation", 0],
+                "scale": "math.clamp(query.distance_from_camera / 10, 1, 8)",
+            },
+            "xbf_tag_health": {"scale": [f"{TAG_HEALTH} / 100", 1, 1]},
+            "xbf_tag_lost": {"scale": [f"1 - {TAG_HEALTH} / 100", 1, 1]},
+        }},
+    },
+})
+
 # player.entity.json = vanilla 26.60 + the x-ray / outline additions
 player = json.loads((SCRATCH / "vp2660.json").read_text(encoding="utf-8"))
 desc = player["minecraft:client_entity"]["description"]
@@ -695,6 +777,13 @@ def marked(first):
 third_person = "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator"
 desc["render_controllers"].append({"controller.render.player.xbf_xray": f"{third_person} && {marked(1)}"})
 desc["render_controllers"].append({"controller.render.player.xbf_outline": f"{third_person} && {marked(2)}"})
+desc["geometry"]["xbf_tag"] = "geometry.xbf_tag"
+for name in TAG_COLORS:
+    desc["textures"][f"xbf_tag_{name}"] = f"textures/entity/xbf_tag/{name}"
+desc["animations"]["xbf_tag"] = "animation.xbf.tag"
+desc["scripts"]["animate"].append({"xbf_tag": "variable.xbf_in_world && query.variant > 0"})
+desc["render_controllers"].append(
+    {"controller.render.player.xbf_tag": f"{third_person} && variable.xbf_in_world && query.variant > 0"})
 desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{third_person} && variable.xbf_in_world && query.property('player:flash_glow') > 0"})
 
 # Client-predicted gun fire (see src/xbf/game/combat/weapon/systems/gun/FirePrediction.h): the shooter's own client

@@ -60,11 +60,12 @@
 - 每次檢測都重新計算每位觀看者應該看到的標記，和上次送出的比較：不該再看到的送 0，其餘有改變才送。因此換隊、陣亡、重生、回到大廳後，最多 `updateInterval` 就會更新。
 - 伺服器上真正的 `MarkVariant` 永遠是 0，所以敵方客戶端不會收到任何標記。
 
-**觀戰者的頭頂資訊**（`src/xbf/game/ui/hud/components/SpectatorTags.cpp`）：每位存活玩家（包括機器人）的名字下方有血條，攜帶 C4 的人在血條左邊多一個 C4 圖示。
+**觀戰者的頭頂資訊**（`src/xbf/game/ui/hud/components/SpectatorTags.cpp`）：每位存活玩家（包括機器人）頭上一直有血條，攜帶 C4 的人在血條上方多一個 C4 圖示，隔著牆也看得到。
 
-- 用名牌顯示：只對該觀戰者送出 `SetActorDataPacket`，設定名字下方的文字（`Score`）、一律顯示名牌（`NametagAlwaysShow`）與顯示距離（`NameplateRenderDistanceMax`，160 格）。伺服器上真正的值不變，所以場上與陣亡的玩家不會收到，名牌仍依行為包的 `nameable.always_show: false` 只在近距離看著對方時出現。
-- 血條共 20 格，每格 2 點血量；超過一半是綠色，超過四分之一是黃色，其餘是紅色。
+- 和標記一樣，只對該觀戰者送出 `SetActorDataPacket`，這裡用的是 `Variant`：剩餘血量的百分比（1–100），攜帶 C4 時加 1000。伺服器上真正的值永遠是 0，所以場上與陣亡的玩家不會收到。
 - 每 2 tick 檢查一次，有改變才送；每 20 tick 全部重送，處理玩家重新進入視距時被重置的情形。和 `xray.json` 無關。
+- 資源包用 `geometry.xbf_tag` 畫在頭上，動畫讓它面向鏡頭，並依距離放大，10–80 格之間在畫面上一樣大。超過一半是綠色，超過四分之一是黃色，其餘是紅色。
+- 不用名牌：行為包的 `nameable.always_show` 是 `false`（避免場上的玩家看到敵人的名字），只對觀戰者改送 `NametagAlwaysShow` 時，客戶端仍然要準心對著玩家才顯示。
 
 **資源包**依標記值選擇渲染方式：
 

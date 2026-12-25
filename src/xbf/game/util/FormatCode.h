@@ -9,7 +9,6 @@ namespace FC {
 inline constexpr const char* Black          = "§0";
 inline constexpr const char* Gold           = "§6";
 inline constexpr const char* Gray           = "§7";
-inline constexpr const char* DarkGray       = "§8";
 inline constexpr const char* Blue           = "§9";
 inline constexpr const char* Green          = "§a";
 inline constexpr const char* Aqua           = "§b";
