@@ -33,7 +33,7 @@ int grenades(fake::Actor& player, std::string const& id) { return fake::countIte
 
 // From the shop of one round to that of the next.
 void winRound(fake::Actor& winner, fake::Actor& loser) {
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     shootDown(winner, loser);
     CHECK(runUntil("bombplant.roundend", 20));
     CHECK(runUntil("bombplant.buying", 10 * SECOND));

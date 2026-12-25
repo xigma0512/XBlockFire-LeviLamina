@@ -1,6 +1,7 @@
 #include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
 
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
+#include "xbf/game/core/mode/bombplant/MatchRules.h"
 
 #include <algorithm>
 #include <array>
@@ -14,9 +15,9 @@ namespace {
 //   2: a rifle with light armor or a few throwables, or a cheaper primary with three throwables; no heavy armor
 //   3: rifle + heavy armor + 8 points of throwables; the AWP leaves 9 points (light armor and one or two throwables)
 //   4: M249 + heavy armor + 12 points of throwables, or AWP + heavy armor + 5 points of throwables
-// The deciding round (4:4) also gets the full limit.
+// Every round of the overtime gets the full limit.
 constexpr std::array<int, BombPlantConfig::SWITCH_SIDE_ROUNDS> POINT_LIMITS{10, 20, 33, 40};
-constexpr int DECIDER_POINT_LIMIT = POINT_LIMITS.back();
+constexpr int OVERTIME_POINT_LIMIT = POINT_LIMITS.back();
 }
 
 int getPointLimitForRound(int round) {
@@ -25,8 +26,7 @@ int getPointLimitForRound(int round) {
 }
 
 int getPointLimit(int attackerScore, int defenderScore) {
-    constexpr int kLast = BombPlantConfig::WINNING_SCORE - 1;
-    if (attackerScore == kLast && defenderScore == kLast) return DECIDER_POINT_LIMIT;
+    if (MatchRules::isOvertime(attackerScore, defenderScore)) return OVERTIME_POINT_LIMIT;
     return getPointLimitForRound((attackerScore + defenderScore) % BombPlantConfig::SWITCH_SIDE_ROUNDS + 1);
 }
 

@@ -23,7 +23,7 @@ namespace {
 // What can be in a notification. The resource pack takes the letters G..S out of it (TopBar.h).
 char const* const NOTICES[] = {
     "round.buying", "round.start", "round.end.win", "round.end.loss", "results.attacker_win", "results.defender_win",
-    "c4.planted.title", "game.switch_side.title", "game.decider.switch", "game.decider.keep", "match.loading",
+    "c4.planted.title", "game.switch_side.title", "game.overtime.title", "match.loading",
     "game.over.win", "game.over.loss", "game.over.spectator",
 };
 
@@ -223,12 +223,12 @@ TEST("top bar: a whole match of bomb plant") {
     CHECK(runUntil("bombplant.buying", 20));
     fake::ticks(5 * SECOND);
     CHECK(reads(king, "等待玩家載入地圖 2/3"));
-    CHECK_EQ(barOf(king).time, "00:10"); // does not run yet
+    CHECK_EQ(barOf(king).time, "00:20"); // does not run yet
     lion.mapLoaded = true;
     fake::ticks(5);
     CHECK(reads(king, "購買階段"));
     CHECK(!reads(king, "等待玩家載入地圖 2/3"));
-    fake::ticks(9 * SECOND);
+    fake::ticks(19 * SECOND);
     CHECK(reads(king, "購買階段")); // all the time
 
     // 1: shot
@@ -254,7 +254,7 @@ TEST("top bar: a whole match of bomb plant") {
     CHECK(reads(moss, "進攻方獲勝"));
 
     // 2: the C4 explodes
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::ticks(4 * SECOND);
     CHECK(barOf(king).notices.empty());
     CHECK(!barOf(king).planted);
@@ -267,7 +267,7 @@ TEST("top bar: a whole match of bomb plant") {
     CHECK_EQ(score("attacker"), 2);
 
     // 3: defused
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     plant(king);
     lion.pos = king.pos;
     fake::select(lion, 3);
@@ -281,7 +281,7 @@ TEST("top bar: a whole match of bomb plant") {
     CHECK(!barOf(king).planted);
 
     // 4: over by time
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::ticks(104 * SECOND);
     CHECK(!barOf(king).red);
     fake::ticks(2 * SECOND);
@@ -298,7 +298,14 @@ TEST("top bar: a whole match of bomb plant") {
     CHECK(!barOf(king).attacker);
     CHECK(barOf(lion).attacker);
     for (int round = 5; round <= 7; ++round) {
-        CHECK(runUntil("bombplant.action", 25 * SECOND));
+        if (round == 5) {
+            CHECK(runUntil("bombplant.buying", 10 * SECOND));
+            fake::ticks(5);
+            CHECK(reads(king, "攻守互換"));
+        }
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        fake::ticks(5);
+        CHECK(!reads(king, "攻守互換"));
         shootDown(king, lion);
         CHECK(runUntil(round < 7 ? "bombplant.roundend" : "bombplant.gameover", 20));
         fake::ticks(5);
@@ -314,10 +321,10 @@ TEST("top bar: a whole match of bomb plant") {
 
     CHECK_EQ(watch.wrong, "");
     CHECK(watch.bars > 3 * 200 * SECOND);
-    // Whatever else is shown has to go into NOTICES. The deciding round has its own test.
+    // Whatever else is shown has to go into NOTICES. The overtime has its own test.
     std::set<std::string> known;
     for (std::string key : NOTICES)
-        if (!key.starts_with("game.decider.")) known.insert(L::translate(key, 2, 3));
+        if (key != "game.overtime.title") known.insert(L::translate(key, 2, 3));
     CHECK_EQ(listed(watch.notices), listed(known));
     CHECK_EQ(fake::logged("E "), 0);
 }
@@ -368,24 +375,43 @@ TEST("top bar: a whole deathmatch, up to the sudden death") {
     CHECK_EQ(fake::logged("E "), 0);
 }
 
-TEST("top bar: the deciding round, and a match that is started over") {
+TEST("top bar: the tenth point of the overtime") {
     Game      game;
     EveryTick watch;
     auto&     king = game.attacker("KING_ROMP");
     game.defender("LION_HQS");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    setVariable("attacker_score", 9);
+    setVariable("defender_score", 9);
+    CHECK(runUntil("bombplant.gameover", 130 * SECOND));
+    fake::ticks(5);
+    CHECK_EQ(scoreFor(king), "9:10"); // the time was up
+    CHECK(reads(king, "遊戲失敗"));
+    CHECK_EQ(watch.wrong, "");
+}
+
+TEST("top bar: the overtime, and a match that is started over") {
+    Game      game;
+    EveryTick watch;
+    auto&     king = game.attacker("KING_ROMP");
+    game.defender("LION_HQS");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     setVariable("attacker_score", 4);
     setVariable("defender_score", 3);
     CHECK(runUntil("bombplant.roundend", 125 * SECOND));
     CHECK(runUntil("bombplant.buying", 10 * SECOND));
     fake::ticks(5);
     CHECK_EQ(scoreFor(king), "4:4");
-    CHECK(reads(king, "決勝局：抽籤結果攻守互換") != reads(king, "決勝局：抽籤結果攻守不變"));
+    CHECK(reads(king, "加時賽"));
+    CHECK(reads(king, "購買階段"));
+    fake::ticks(6 * SECOND);
+    CHECK(!reads(king, "加時賽"));
     CHECK(reads(king, "購買階段"));
 
     game.stop(true);
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::ticks(5);
     CHECK_EQ(scoreFor(king), "0:0");
     CHECK(reads(king, "回合開始"));
@@ -404,7 +430,7 @@ TEST("top bar: big teams and high scores keep every value at its place") {
         auto& lion = game.defender("LION_HQS");
         for (int i = 1; i <= 6; ++i) game.defender("PRISM" + std::to_string(i));
         game.start();
-        CHECK(runUntil(pips ? "bombplant.action" : "deathmatch.action", 15 * SECOND));
+        CHECK(runUntil(pips ? "bombplant.action" : "deathmatch.action", 30 * SECOND));
         fake::ticks(5);
         CHECK_EQ(barOf(lion).ownPips, pips ? "+++++++" : "");
         CHECK_EQ(barOf(lion).enemyPips, pips ? "++++++++++" : ""); // no more than ten
@@ -443,7 +469,7 @@ TEST("kill messages: weapon, head shot, and whom it is about") {
     auto& lion = game.defender("LION_HQS");
     auto& moss = game.defender("MOSS");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK_EQ(king.bossBar, "");
     shootDown(king, lion);
     CHECK_EQ(feedOf(king).lines.size(), 1u);
@@ -459,7 +485,7 @@ TEST("kill messages: the knife is an icon") {
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     DamageSystem::applyPlayerDamage(ann, cid, 1000, "knife");
     fake::ticks(2);
     CHECK_EQ(newest(ann).text, "§6Ann §f擊殺 §bCid §7(§f\xEE\x88\x83§7)");
@@ -472,7 +498,7 @@ TEST("kill messages: six lines, ten seconds each") {
     for (int i = 1; i <= 9; ++i) victims.push_back(&game.defender("Victim" + std::to_string(i)));
     auto& moss = spectator("MOSS");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
 
     std::map<std::string, int> visible; // victim -> ticks
     std::map<std::string, int> solid;   // before it fades

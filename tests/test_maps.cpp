@@ -34,7 +34,7 @@ int announced(fake::Actor const& player) {
 void playMatch(Game& game, std::string const& mode) {
     auto& other = game.defender("Cid");
     game.start();
-    CHECK(runUntil(mode + ".action", 15 * 20));
+    CHECK(runUntil(mode + ".action", 30 * 20));
     fake::leave(other);
     CHECK(runUntil(mode + ".gameover", 20));
 }
@@ -69,9 +69,9 @@ TEST("map rotation: the next map after every match, in both modes") {
         GameRoomFactory::createRoom(mode, 2);
         auto& cid = game.defender("Cid");
         game.start();
-        CHECK(runUntil(prefix + ".action", 15 * 20));
+        CHECK(runUntil(prefix + ".action", 30 * 20));
         game.stop(true);
-        CHECK(runUntil(prefix + ".action", 15 * 20));
+        CHECK(runUntil(prefix + ".action", 30 * 20));
         CHECK_EQ(map(), 2);
         game.stop(false);
         CHECK(runUntil(prefix + ".idle", 20));

@@ -28,7 +28,7 @@ struct Match {
 
     Match() {
         game.start();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         CHECK_EQ(fake::world().ground, 86.0);
         for (auto* player : {&ann, &bob, &cid}) player->pos = at(0, 0, 50); // out of the way
     }

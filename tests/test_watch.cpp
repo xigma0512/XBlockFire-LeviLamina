@@ -73,7 +73,7 @@ struct Round : Game {
     fake::Actor &ann = attacker("Ann"), &bob = attacker("Bob"), &cid = defender("Cid"), &dee = defender("Dee"), &eve = defender("Eve");
     Round() {
         start();
-        CHECK(runUntil("bombplant.action", 25 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         float x = 0;
         for (auto* player : {&ann, &bob, &cid, &dee, &eve}) player->pos = Vec3{x += 10, 86, 0};
     }
@@ -245,7 +245,7 @@ TEST("watching ends with the round, the match, an admin's order and the plugin")
              CHECK(runUntil("bombplant.buying", 15 * SECOND));
          }, true},
         {[](Round& g) { g.stop(false); fake::ticks(10); }, false},
-        {[](Round& g) { g.stop(true); CHECK(runUntil("bombplant.action", 25 * SECOND)); }, true},
+        {[](Round& g) { g.stop(true); CHECK(runUntil("bombplant.action", 30 * SECOND)); }, true},
         {[](Round& g) { // the match: a whole team leaves
              fake::leave(g.ann);
              fake::leave(g.bob);

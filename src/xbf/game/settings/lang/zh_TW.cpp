@@ -21,8 +21,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"game.wait_teams", "兩隊都需要有人才能開始"},
         {"game.wait_human", "只有機器人，需要真人加入才能開始"},
         {"game.switch_side.title", "攻守互換"},
-        {"game.decider.switch", "決勝局：抽籤結果攻守互換"},
-        {"game.decider.keep", "決勝局：抽籤結果攻守不變"},
+        {"game.overtime.title", "加時賽"},
 
         // Kill feed
         {"killfeed.kill", "%1 §f擊殺 %2"},

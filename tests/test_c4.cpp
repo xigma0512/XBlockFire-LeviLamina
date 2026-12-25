@@ -92,7 +92,7 @@ TEST("c4: planting takes 3.5 seconds without a break, and may begin by walking i
     CHECK_EQ(phase(), "bombplant.buying");
     CHECK(!canWalk(ann)); // a planting that ends would let her walk before the round begins
     fake::release(ann);
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(!isPlanted());
 
     // Beside the site: only a message. A use that is refused by the server makes the client walk in jerks.
@@ -130,7 +130,7 @@ TEST("c4: who has begun may slide a little: with a high ping the player stops la
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     Vec3 site = ann.pos;
     for (int x = -2; x <= 2; ++x) makeBombSite(math::add(site, Vec3{(float)x, 0, 0}));
 
@@ -170,7 +170,7 @@ TEST("c4: defusing takes 6 seconds beside it, for a living defender, also when a
     auto& cid = game.defender("Cid");
     auto& dee = game.defender("Dee");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     plant(ann);
     Vec3 c4 = only(EntityIds::PlantedC4).pos;
     kill(ann);
@@ -226,7 +226,7 @@ TEST("c4: who plants or defuses is not pushed, whoever stands in them is") {
     game.attacker("Bob");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     bool  annHasIt = fake::countItems(fake::of(*findPlayerByName("Ann")), ItemIds::C4) == 1;
     auto& planter  = fake::of(*findPlayerByName(annHasIt ? "Ann" : "Bob"));
     auto& mate     = fake::of(*findPlayerByName(annHasIt ? "Bob" : "Ann"));
@@ -267,7 +267,7 @@ TEST("c4: only one defender defuses at a time, the others wait and then need the
     auto& cid = game.defender("Cid");
     auto& dee = game.defender("Dee");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     plant(ann);
     Vec3 c4 = only(EntityIds::PlantedC4).pos;
 
@@ -313,7 +313,7 @@ TEST("c4: both begin in the same tick: one of them defuses") {
     auto& cid = game.defender("Cid");
     auto& dee = game.defender("Dee");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     plant(ann);
     cid.pos = dee.pos = only(EntityIds::PlantedC4).pos;
     for (auto* player : {&cid, &dee}) fake::select(*player, 3);
@@ -334,7 +334,7 @@ TEST("c4: the next one takes over when the first one dies, leaves or walks away"
         auto& cid = game.defender("Cid");
         auto& dee = game.defender("Dee");
         game.start();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         plant(ann);
         Vec3 c4 = only(EntityIds::PlantedC4).pos;
         cid.pos = dee.pos = c4;
@@ -362,7 +362,7 @@ TEST("c4: it explodes after 50 seconds, through walls, and the attackers win alt
     auto& cid = game.defender("Cid");
     auto& dee = game.defender("Dee");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     plant(fake::countItems(ann, ItemIds::C4) ? ann : bob);
     kill(ann);
     kill(bob);
@@ -382,7 +382,7 @@ TEST("c4: it explodes after 50 seconds, through walls, and the attackers win alt
     CHECK_EQ(score("attacker"), 1);
 
     // The next one goes off when the round has already been decided: no second point.
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::world().walls.clear();
     plant(fake::countItems(ann, ItemIds::C4) ? ann : bob);
     fake::ticks(48 * SECOND);
@@ -408,7 +408,7 @@ TEST("c4: one in every round, for a human before a bot") {
     auto& bot = *fake::ofType("minecraft:player").back();
     game.start();
     for (int round = 1; round <= 4; ++round) {
-        CHECK(runUntil("bombplant.action", 25 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         CHECK_EQ(c4Count(), 1);
         CHECK_EQ(fake::countItems(ann, ItemIds::C4), 1);
         // What the next round finds: a survivor with the C4, the C4 on the ground, a planted one.
@@ -449,7 +449,7 @@ TEST("c4: it stays with the dead, the disconnected and those who are moved to th
     auto& eve = game.attacker("Eve");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
 
     // Whoever has it goes to a place of their own.
     std::vector<fake::Actor*> attackers{&ann, &bob, &eve};
@@ -509,7 +509,7 @@ TEST("c4: Q throws it ahead, also while it is being planted") {
     auto& ann = game.attacker("Ann");
     game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     makeBombSite(ann.pos);
     for (bool planting : {false, true}) {
         fake::select(ann, 3);
@@ -541,7 +541,7 @@ TEST("c4: planting ends with the death or the connection of the player, and the 
         auto& cid = game.defender("Cid");
         auto& bob = game.attacker("Bob");
         game.start();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         auto& planter = fake::countItems(ann, ItemIds::C4) ? ann : bob;
         auto& other   = &planter == &ann ? bob : ann;
         other.pos     = math::add(other.pos, Vec3{50, 0, 0}); // not in the line of fire
@@ -579,7 +579,7 @@ TEST("c4: nothing is left when the plugin is disabled or the match is stopped wh
             auto& ann = game.attacker("Ann");
             auto& cid = game.defender("Cid");
             game.start();
-            CHECK(runUntil("bombplant.action", 15 * SECOND));
+            CHECK(runUntil("bombplant.action", 30 * SECOND));
             auto& busy = defusing ? cid : ann;
             if (defusing) {
                 plant(ann);
@@ -603,7 +603,7 @@ TEST("c4: nothing is left when the plugin is disabled or the match is stopped wh
             }
             fake::ticks(20); // the button is still held
             if (end == std::string("restart")) {
-                CHECK(runUntil("bombplant.action", 15 * SECOND));
+                CHECK(runUntil("bombplant.action", 30 * SECOND));
                 CHECK_EQ(fake::countItems(ann, ItemIds::C4), 1);
             } else {
                 CHECK(runUntil("bombplant.idle", 20));
@@ -629,7 +629,7 @@ TEST("late shop: 20 seconds after the round has begun, for who stays there") {
     game.start();
     CHECK(runUntil("bombplant.buying", 20));
     int closed = ann.formsClosed;
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     ann.pos    = math::add(ann.pos, Vec3{0.9f, 1.2f, 0}); // pushed by a teammate, and jumping
     fake::ticks(5 * SECOND);
     CHECK(canBuy(ann));
@@ -658,7 +658,7 @@ TEST("late shop: 20 seconds after the round has begun, for who stays there") {
     CHECK_EQ(shopItems(ann), 0);
 
     kill(ann);
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(canBuy(cid)); // the next round
     CHECK_EQ(shopItems(cid), 1);
     CHECK_EQ(fake::logged("E "), 0);
@@ -676,7 +676,7 @@ TEST("late shop: closed by using anything but the shop, by death and by the end 
     game.start();
     CHECK(runUntil("bombplant.buying", 20));
     buy(grenade, "smoke_grenade");
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::select(c4, 3);
     fake::select(gun, 1);
     fake::select(knife, 2);
@@ -707,7 +707,7 @@ TEST("late shop: closed by using anything but the shop, by death and by the end 
     CHECK_EQ(shopItems(shop), 0);
 
     // The planted C4 ends it, too.
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     plant(c4);
     CHECK(!canBuy(shop));
     CHECK_EQ(shopItems(shop), 0);
@@ -721,7 +721,7 @@ TEST("late shop: closed when the match is stopped") {
             auto& ann = game.attacker("Ann");
             game.defender("Cid");
             game.start();
-            CHECK(runUntil(stopped, 15 * SECOND));
+            CHECK(runUntil(stopped, 30 * SECOND));
             CHECK(canBuy(ann));
             int closed = ann.formsClosed;
             game.stop(restart);
@@ -733,7 +733,7 @@ TEST("late shop: closed when the match is stopped") {
             CHECK_EQ(shopItems(ann), restart ? 1 : 0);
             if (!restart) continue;
             buy(ann, "usp_s"); // the shop of the new match
-            CHECK(runUntil("bombplant.action", 15 * SECOND));
+            CHECK(runUntil("bombplant.action", 30 * SECOND));
             fake::ticks(19 * SECOND);
             CHECK(canBuy(ann));
             fake::ticks(1 * SECOND);
