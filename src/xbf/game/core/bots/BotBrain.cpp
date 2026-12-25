@@ -39,7 +39,7 @@ namespace {
 constexpr int    C4_SLOT        = 3; // the C4 or the defuser
 constexpr double EXPLORE_MS     = 2; // of each tick, until the map is known
 constexpr int    MAP_MARGIN     = 100; // blocks around the spawn points
-constexpr int    MAP_WAIT       = 200; // ticks of the fight: some corner of a map may never be loaded
+constexpr int    MAP_WAIT       = 200; // ticks of the first fight: some corner of a map may never be loaded
 constexpr double AT_C4          = 1.2; // near enough to defuse it
 constexpr double PICK_UP        = 2.5; // also from a crate it cannot climb
 constexpr double AROUND_SITE    = 10; // attackers, before and after they have planted
@@ -53,6 +53,9 @@ constexpr int    REPLAN         = 20;           // ticks, at least, from one way
 constexpr int    FINISHES       = 30;           // ticks left to plant or defuse: too late to defend itself
 constexpr int    LET_GO         = 30;           // ticks for a person to go on defusing
 constexpr double CLEARLY_NEARER = 6;            // to take over the way to the C4
+constexpr int    TRIES_C4       = 40;           // ticks beside it without getting near enough
+constexpr int    SKIPS_C4       = 100;          // then it is the turn of somebody else
+constexpr double STEPS_ASIDE    = 4;
 constexpr double HEARS_SHOTS    = 30;
 constexpr double CHECKS_NOISE   = 0.5;          // how often it goes there
 constexpr int    NEXT_CHECK     = 400;
@@ -67,7 +70,10 @@ struct Bot {
     std::uint64_t      replansAt = 0;
     std::uint64_t      looksAt   = 0; // when it turns to something else
     std::uint64_t      yieldsTo = 0, nextYield = 0; // lets a teammate go ahead
+    std::uint64_t      asideTo   = 0; // in a fight
     std::uint64_t      nextCheck = 0;
+    std::uint64_t      skipsC4   = 0;
+    int                triesC4   = 0;
     std::optional<int> plan; // the node it is going to, to notice another plan
     std::optional<int> post; // the bomb site it defends in this round
     std::optional<int> noise; // where it goes to have a look
@@ -81,7 +87,7 @@ bool                    gExplored = false;
 std::vector<int>        gBombSites; // nodes
 std::optional<int>      gSite;      // where the attackers go in this round
 std::string             gPhase;
-std::uint64_t           gPhaseBegan = 0;
+std::uint64_t           gMapWait = 0; // until this tick for the rest of the map; 0: nobody has fought yet
 std::optional<PlayerId> gRunner;    // the one bot that goes to pick up or defuse the C4
 std::uint64_t           gSearched = 0; // tick of the last search for a way: one per tick, they cost the most
 
@@ -117,6 +123,7 @@ void forgetMap() {
     gMap.reset();
     gBombSites.clear();
     gExplored = false;
+    gMapWait  = 0;
     gPhase.clear();
 }
 
@@ -202,12 +209,12 @@ bool yields(Player& player, Bot& bot) {
     return false;
 }
 
-// Two bots rest at the same place: one of them goes on.
+// Two bots stand at the same place: one of them goes on.
 bool isInTheWay(Player& player) {
     PlayerId id = idOf(player);
     return std::ranges::any_of(teammates(player), [&](Player* other) {
         auto it = gBots.find(idOf(*other));
-        return it != gBots.end() && it->first < id && !it->second.walk.isOnTheWay() && isTooClose(player, *other);
+        return it != gBots.end() && it->first < id && !it->second.walk.isWalking() && isTooClose(player, *other);
     });
 }
 
@@ -297,7 +304,7 @@ bool isPersonAt(Actor& c4) {
 }
 
 // The nearest bot that has nothing more urgent to do. The others cover it, and all of them cover a person.
-void chooseRunner() {
+void findRunner() {
     auto* c4 = C4Manager::entity();
     if (!c4) return gRunner.reset();
     if (auto work = C4Manager::getHandler().work()) {
@@ -317,7 +324,7 @@ void chooseRunner() {
     for (auto const& [id, bot] : gBots) {
         auto* player = findPlayer(id);
         if (!player || !MemberManager::isFighting(*player) || MemberManager::getPlayerTeam(*player) != team) continue;
-        if (bot.fight.hasEnemy() || now() < bot.retriesAt) continue;
+        if (bot.fight.hasEnemy() || now() < bot.retriesAt || now() < bot.skipsC4) continue;
         double distance = math::distance(location(*player), location(*c4));
         if (id == gRunner) distance -= CLEARLY_NEARER;
         if (best && distance >= bestDistance) continue;
@@ -325,6 +332,19 @@ void chooseRunner() {
         bestDistance = distance;
     }
     gRunner = best;
+}
+
+void chooseRunner() {
+    auto before = gRunner;
+    findRunner();
+    if (!before || before == gRunner) return;
+    auto it = gBots.find(*before);
+    if (it == gBots.end()) return;
+    Bot& bot = it->second; // does not go on to the C4 to rest there
+    if (auto* player = findPlayer(*before)) bot.walk.forget(*player);
+    bot.plan.reset();
+    bot.waitsTo = 0;
+    bot.triesC4 = 0;
 }
 
 void playDeathmatch(Player& player, Bot& bot) {
@@ -346,7 +366,14 @@ bool playBombPlant(Player& player, Bot& bot) {
     if (c4 && attacker != planted && idOf(player) == gRunner) { // to be picked up or defused
         Vec3 place = location(*c4);
         if (math::distance(location(player), place) > (planted ? AT_C4 : PICK_UP)) {
-            if (auto node = gMap->nearest(place); node && goTo(player, bot, *node)) simulated::walkTo(player, place);
+            auto node = gMap->nearest(place);
+            if (node && goTo(player, bot, *node)) simulated::walkTo(player, place);
+            bool isThere = node && math::distance(location(player), gMap->nodes()[*node].pos) < 1.5;
+            if (isThere) ++bot.triesC4;
+            if (!node || now() < bot.retriesAt || bot.triesC4 > TRIES_C4) {
+                bot.skipsC4 = now() + SKIPS_C4;
+                bot.triesC4 = 0;
+            }
             return false;
         }
         if (planted) return holdC4Item(player, bot);
@@ -354,7 +381,14 @@ bool playBombPlant(Player& player, Bot& bot) {
         simulated::attack(player, *c4);
         return false;
     }
-    if (!gExplored && now() < gPhaseBegan + MAP_WAIT) return false; // all of the bomb sites, to choose one
+    if (planted && c4) {
+        wander(player, bot, [&] { return freePlaceNear(player, location(*c4), attacker ? AROUND_SITE : AROUND_DEFUSER); });
+        return false;
+    }
+    if (!gExplored) { // all of the bomb sites, to choose one
+        if (gMapWait == 0) gMapWait = now() + MAP_WAIT;
+        if (now() < gMapWait) return false;
+    }
     if (gBombSites.empty()) {
         playDeathmatch(player, bot);
         return false;
@@ -363,9 +397,8 @@ bool playBombPlant(Player& player, Bot& bot) {
     if (attacker && !planted && carriesC4(player)) return goTo(player, bot, *gSite) && holdC4Item(player, bot);
 
     if (!attacker && !bot.post) bot.post = anyOf(gBombSites);
-    Vec3   middle = planted && c4 ? location(*c4) : gMap->nodes()[attacker ? *gSite : *bot.post].pos;
-    double radius = attacker ? AROUND_SITE : planted ? AROUND_DEFUSER : AROUND_POST;
-    wander(player, bot, [&] { return freePlaceNear(player, middle, radius); });
+    Vec3 site = gMap->nodes()[attacker ? *gSite : *bot.post].pos;
+    wander(player, bot, [&] { return freePlaceNear(player, site, attacker ? AROUND_SITE : AROUND_POST); });
     return false;
 }
 
@@ -390,6 +423,8 @@ void play(Player& player, Bot& bot) {
         auto place = bot.fight.tooFar(player);
         auto node  = place ? gMap->nearest(*place) : std::nullopt;
         if (node) goTo(player, bot, *node);
+        else if (bot.walk.isWalking() && now() < bot.asideTo) bot.walk.update(player, *gMap);
+        else if (isInTheWay(player) && findWay(player, bot, freePlaceNear(player, location(player), STEPS_ASIDE))) bot.asideTo = now() + 20, bot.walk.update(player, *gMap);
         else bot.walk.pause(player); // the spread is smaller for who stands
         return;
     }
@@ -437,8 +472,7 @@ void update() {
             bot.plan.reset();
             bot.noise.reset();
         }
-        gPhase      = phase;
-        gPhaseBegan = now();
+        gPhase = phase;
     }
     learnMap();
 

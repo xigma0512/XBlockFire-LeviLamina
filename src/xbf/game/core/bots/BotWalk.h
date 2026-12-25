@@ -24,6 +24,7 @@ public:
     void forget(Player& bot);
 
     [[nodiscard]] bool isOnTheWay() const { return mNext < mPath.size(); }
+    [[nodiscard]] bool isWalking() const { return mWalking; }
     // A place some steps further on, to look at. Feet.
     [[nodiscard]] std::optional<Vec3> ahead(NavGraph const& graph) const;
 
