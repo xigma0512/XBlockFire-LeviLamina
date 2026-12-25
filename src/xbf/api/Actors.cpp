@@ -15,6 +15,9 @@
 #include "mc/world/actor/ActorDefinitionIdentifier.h"
 #include "mc/world/actor/item/ItemActor.h"
 #include "mc/world/actor/player/AbilitiesIndex.h"
+#include "mc/world/actor/player/AbilitiesLayer.h"
+#include "mc/world/actor/player/Ability.h"
+#include "mc/world/actor/player/LayeredAbilities.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/state/ActorPropertyUtils.h"
 #include "mc/world/actor/state/PropertyComponent.h"
@@ -263,8 +266,11 @@ void restoreBlockUse(Player& player) {
 void setGameMode(Player& player, GameMode mode) { player.setPlayerGameType(static_cast<GameType>((int)mode)); }
 
 void setHovering(Player& player, bool hovering) {
-    player.setAbility(AbilitiesIndex::MayFly, hovering);
-    player.setAbility(AbilitiesIndex::Flying, hovering);
+    // Only what changes: this sends all abilities at once, also those that are off while the client is still loading. After
+    // a join they would stay off, and without "doors and switches" the drop key does nothing.
+    for (auto index : {AbilitiesIndex::MayFly, AbilitiesIndex::Flying}) {
+        if (player.getAbilities().getAbility(AbilitiesLayer::Base, index).mValue->mBoolVal != hovering) player.setAbility(index, hovering);
+    }
 }
 
 void resetLevel(Player& player) { player.resetPlayerLevel(); }
