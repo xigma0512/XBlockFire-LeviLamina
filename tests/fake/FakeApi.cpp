@@ -461,11 +461,6 @@ std::vector<Actor*> actorsOfType(int dimId, std::string const& type) {
         if (!actor->removed && (type.empty() || actor->type == type)) found.push_back(&actor->player());
     return found;
 }
-std::vector<Actor*> actorsNear(int dimId, Vec3 const& center, float maxDistance, std::string const& type) {
-    auto found = actorsOfType(dimId, type);
-    std::erase_if(found, [&](Actor* actor) { return math::distance(of(*actor).pos, center) > maxDistance; });
-    return found;
-}
 
 std::optional<PropertyValue> getProperty(Actor const& actor, std::string_view name) {
     auto const& props = of(actor).props;

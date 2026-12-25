@@ -58,8 +58,6 @@ void removeEntity(Actor& actor);
 // ---- queries ---------------------------------------------------------------
 // All actors of a type id in the given dimension (type empty = any).
 std::vector<Actor*> actorsOfType(int dimId, std::string const& type);
-// Script dimension.getEntities({location, maxDistance, type}).
-std::vector<Actor*> actorsNear(int dimId, Vec3 const& center, float maxDistance, std::string const& type = {});
 
 // ---- native (data-driven) actor properties ----------------------------------
 using PropertyValue = std::variant<int, float, bool, std::string>;

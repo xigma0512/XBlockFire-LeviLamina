@@ -43,6 +43,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"hud.waiting", "等待更多玩家加入遊戲 (%1/%2)"},
         {"hud.start_in", "遊戲將在 %1 秒後開始。"},
         {"hud.buying.subtitle", "<手持羽毛右鍵來打開商店>"},
+        {"hud.invincible", "無敵時間"},
         {"hud.watching", "正在觀看 %1"},
         {"hud.watching.nobody", "沒有存活的隊友，可以自由移動"},
         {"watch.previous", "上一位隊友"},

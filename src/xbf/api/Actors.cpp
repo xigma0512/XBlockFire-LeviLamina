@@ -125,14 +125,6 @@ std::vector<Actor*> actorsOfType(int dimId, std::string const& type) {
     return out;
 }
 
-std::vector<Actor*> actorsNear(int dimId, Vec3 const& center, float maxDistance, std::string const& type) {
-    std::vector<Actor*> out;
-    for (auto* a : actorsOfType(dimId, type)) {
-        if (a->getPosition().distanceTo(center) <= maxDistance) out.push_back(a);
-    }
-    return out;
-}
-
 // ---- properties -------------------------------------------------------------
 namespace {
 PropertyComponent* propsOf(Actor const& actor) {
