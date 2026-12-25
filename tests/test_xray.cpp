@@ -9,6 +9,10 @@
 #include "xbf/game/settings/Ids.h"
 #include "xbf/xray/TeamXray.h"
 
+#include <algorithm>
+#include <map>
+#include <vector>
+
 using namespace xbf;
 using namespace xbf::game;
 using namespace check;
@@ -161,8 +165,8 @@ TEST("above the heads: spectators see the health of everybody alive, and who has
     // In a team now: nothing of the other one stays.
     TeamSelection::apply(eve, TeamEnum::Attacker, false);
     fake::ticks(2);
-    CHECK_EQ(eve.variants.size(), 1u);
-    CHECK_EQ(above(ann), 100);
+    CHECK(&fake::of(*TeammateView::watchedBy(eve)) == &ann); // the only teammate: no tag either, see below
+    CHECK(eve.variants.empty());
     TeamSelection::apply(cid, TeamEnum::Spectator, true);
     fake::ticks(2);
     CHECK_EQ(cid.variants.size(), 2u);
@@ -180,31 +184,51 @@ TEST("above the heads: players see their teammates, never an enemy") {
     Game  game;
     auto& ann = game.attacker("Ann");
     auto& bob = game.attacker("Bob");
+    auto& gil = game.attacker("Gil");
     auto& cid = game.defender("Cid");
     auto& dan = game.defender("Dan");
+    auto& fay = game.defender("Fay");
     game.start();
     CHECK(runUntil("bombplant.action", 15 * SECOND));
     fake::ticks(5);
 
-    auto& carrier = fake::countItems(ann, ItemIds::C4) ? ann : bob;
-    auto& other   = &carrier == &ann ? bob : ann;
-    CHECK(other.variants == Variants{{carrier.id, WITH_C4 + 100}});
-    CHECK(carrier.variants == Variants{{other.id, 100}}); // not the own one
-    CHECK(cid.variants == Variants{{dan.id, 100}});
-    CHECK(dan.variants == Variants{{cid.id, 100}});
+    std::vector<fake::Actor*> attackers{&ann, &bob, &gil};
+    auto has     = [](fake::Actor* player) { return fake::countItems(*player, ItemIds::C4) > 0; };
+    auto carrier = *std::ranges::find_if(attackers, has);
+    auto checkAttackers = [&](int ofCarrier) {
+        for (auto* viewer : attackers) {
+            Variants expected; // not the own one
+            for (auto* target : attackers)
+                if (target != viewer) expected[target->id] = target == carrier ? ofCarrier : 100;
+            CHECK(viewer->variants == expected);
+        }
+    };
+    checkAttackers(WITH_C4 + 100);
+    CHECK(cid.variants == (Variants{{dan.id, 100}, {fay.id, 100}}));
+    CHECK(dan.variants == (Variants{{cid.id, 100}, {fay.id, 100}}));
 
-    C4Manager::dropFrom(carrier);
+    C4Manager::dropFrom(*carrier);
     dan.health = 10;
     fake::ticks(2);
-    CHECK(other.variants == Variants{{carrier.id, 100}});
-    CHECK(cid.variants == Variants{{dan.id, 25}});
+    checkAttackers(100);
+    CHECK(cid.variants == (Variants{{dan.id, 25}, {fay.id, 100}}));
 
     // The dead: gone for the teammates, who are still there for them. No enemy either.
     shootDown(ann, cid);
     fake::ticks(2);
     CHECK(!MemberManager::isFighting(cid));
-    CHECK(dan.variants.empty());
-    CHECK(cid.variants == Variants{{dan.id, 25}});
+    CHECK(dan.variants == Variants{{fay.id, 100}});
+
+    // Not above the head the dead look out of.
+    auto watched = [&] { return &fake::of(*TeammateView::watchedBy(cid)); };
+    CHECK(watched() == &dan || watched() == &fay);
+    auto& seen = watched() == &dan ? fay : dan;
+    CHECK(cid.variants == Variants{{seen.id, &seen == &dan ? 25 : 100}});
+    TeammateView::choose(cid, seen.id);
+    fake::ticks(3);
+    CHECK(watched() == &seen);
+    CHECK_EQ(cid.variants.size(), 1u);
+    CHECK(cid.variants.contains((&seen == &dan ? fay : dan).id));
 
     // Still connecting: nothing yet.
     fake::leave(bob);
@@ -214,18 +238,18 @@ TEST("above the heads: players see their teammates, never an enemy") {
     CHECK(again.variants.empty());
     events::playerJoin().emit(again);
     fake::ticks(2);
-    CHECK_EQ(again.variants.size(), 1u);
-    CHECK(again.variants.contains(ann.id));
+    auto& other = &fake::of(*TeammateView::watchedBy(again)) == &ann ? gil : ann;
+    CHECK(again.variants == Variants{{other.id, 100}});
 
     // The other team: only that one from now on.
     TeamSelection::apply(cid, TeamEnum::Attacker, true);
     fake::ticks(2);
-    CHECK(!cid.variants.contains(dan.id));
-    CHECK(cid.variants.contains(ann.id));
+    auto& left = watched() == &ann ? gil : ann;
+    CHECK(cid.variants == Variants{{left.id, 100}});
 
     game.stop(false);
     fake::ticks(20);
-    for (auto* player : {&ann, &again, &cid, &dan}) CHECK(player->variants.empty());
+    for (auto* player : {&ann, &again, &gil, &cid, &dan, &fay}) CHECK(player->variants.empty());
     CHECK_EQ(fake::logged("E "), 0);
 }
 

@@ -5,6 +5,7 @@
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
 
@@ -37,7 +38,8 @@ int tagOf(Player& player) {
 // `target` is in the fight.
 bool maySee(Player const& viewer, Player const& target) {
     if (MemberManager::isWatching(viewer)) return true;
-    return idOf(viewer) != idOf(target) && MemberManager::includePlayer(viewer)
+    if (idOf(viewer) == idOf(target) || TeammateView::watchedBy(viewer) == &target) return false; // the camera is in the head
+    return MemberManager::includePlayer(viewer)
         && MemberManager::getPlayerTeam(viewer) == MemberManager::getPlayerTeam(target);
 }
 
