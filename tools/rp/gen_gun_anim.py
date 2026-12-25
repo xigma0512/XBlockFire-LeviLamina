@@ -390,32 +390,20 @@ LOOKED = "v.xbf_look_from = -1.0;"
 
 
 # ---- the sway of whatever is in the hand (first person) ----
-# Breathing, and a little more while moving (v.xbf_run goes from 0 to 1). It is added to all other animations.
-def sway_script(owner):
-    """Before v.xbf_time is set: the time since the last frame is needed."""
-    return [
-        f"v.xbf_moving = {owner}q.modified_move_speed > 0.05;",
-        "v.xbf_run = (v.xbf_run ?? 0.0) + ((v.xbf_moving ? 1.0 : 0.0) - (v.xbf_run ?? 0.0)) * "
-        "math.clamp((q.life_time - (v.xbf_time ?? 0.0)) * 8.0, 0.0, 1.0);",
-    ]
-
-
+# Breathing, the same while moving. It is added to all other animations.
 def sway(bone, hold=None):
     """`hold`: the rotation that the bone already has, for an item without a bone of its own for the animations."""
-    breath, step = "math.sin(q.life_time * 95.0)", "math.sin(q.life_time * 400.0)"
-    drift, bounce = "math.sin(q.life_time * 61.0)", "math.cos(q.life_time * 800.0)"
-    run = "(v.xbf_run ?? 0.0)"
-    side = f"({drift} * 0.12 + {step} * {run} * 0.35)"
-    up = f"({breath} * 0.16 + ({bounce} * -0.16 - 0.3) * {run})"
+    breath, drift = "math.sin(q.life_time * 95.0)", "math.sin(q.life_time * 61.0)"
+    side, up = 0.12, 0.16
     # degrees about the axes of the hand
-    turns = {breath: (0.5, 0, 0.4), drift: (0, 0.6, 0), f"{step} * {run}": (0, 1.2, 1.0)}
+    turns = {breath: (0.5, 0, 0.4), drift: (0, 0.6, 0)}
     if hold:
         # small enough to add angles: what each turn changes about the rotation of the bone
         start = euler(rotation(hold))
         turns = {wave: [(b - a + 180) % 360 - 180 for a, b in zip(start, euler(mul(rotation(turn), rotation(hold))))]
                  for wave, turn in turns.items()}
     return {"loop": True, "bones": {bone: {
-        "position": [f"{side} * {r:.4f} + {up} * {u:.4f}" for r, u in zip(RIGHT, UP)],
+        "position": [f"{drift} * {side * r:.4f} + {breath} * {up * u:.4f}" for r, u in zip(RIGHT, UP)],
         "rotation": [" + ".join(f"{wave} * {turn[axis]:.3f}" for wave, turn in turns.items() if turn[axis]) for axis in range(3)]}}}
 
 
@@ -501,7 +489,6 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             # it does not go through "draw", so the shots of other guns fired meanwhile are dropped here
             *(["v.xbf_seen = (v.xbf_away > 0.4 || v.xbf_other) ? v.xbf_seq : v.xbf_seen;"] if gun == "awp" else []),
             *look(owner, "v.xbf_away"),
-            *sway_script(owner),
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
         ],
@@ -673,7 +660,6 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
             f"v.xbf_own_low = {owner}q.is_sneaking;",
             "v.xbf_low = v.xbf_does > 0.0 ? v.xbf_does > 2.0 : v.xbf_own_low;",
             "v.xbf_gap = v.xbf_other ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",  # see the guns
-            *sway_script(owner),
             "v.xbf_time = q.life_time;",
         ],
         "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
@@ -816,7 +802,6 @@ dump(RP / "attachables" / "knife" / "knife.json", {"format_version": "1.20.0", "
             f"v.xbf_next_b = v.xbf_last_a && v.xbf_since < {COMBO_SECONDS};",
             "v.xbf_gap = (v.xbf_other || (v.xbf_time ?? 0.0) > q.life_time) ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",  # it restarts on respawn
             *look(owner, "v.xbf_gap"),
-            *sway_script(owner),
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
         ],
@@ -879,7 +864,6 @@ for item, file, bone in (("c4", "c4.animations", "ALL"), ("defuser", "defuser.an
     desc = doc["minecraft:attachable"]["description"]
     desc["animations"]["xbf_sway"] = f"{SWAY}_{item}"
     desc["scripts"] = {
-        "pre_animation": [*sway_script("c.owning_entity->"), "v.xbf_time = q.life_time;"],
         "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"}, {"xbf_sway": "c.is_first_person"}],
     }
     dump(path, doc)
