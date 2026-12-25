@@ -331,8 +331,8 @@ TEST("top bar: a whole match of bomb plant") {
 
 TEST("top bar: a whole deathmatch, up to the sudden death") {
     Game game;
-    fake::world().ground = 80; // of map 3
-    GameRoomFactory::createRoom(GameModeEnum::Deathmatch, 3);
+    fake::world().ground = 73; // of map 2
+    GameRoomFactory::createRoom(GameModeEnum::Deathmatch, 2);
     fake::ticks(10);
     EveryTick watch;
     auto&     king = game.attacker("KING_ROMP");

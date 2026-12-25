@@ -238,6 +238,17 @@ TEST("bots find a way: they drop three blocks, but do not get up there again") {
     CHECK(room.way(math::v3(0.5, 91, 5.5), room.east).empty());
 }
 
+TEST("bots find a way: not through the floor into the hollow below it") {
+    Room room;
+    room.walls = {box(0, 88, 0, 10, 89, 10)}; // two blocks above the ground
+    Vec3 west = math::v3(0.5, 89, 5.5), east = math::v3(9.5, 89, 5.5);
+    CHECK(!room.way(west, east).empty());
+    CHECK(std::ranges::none_of(room.graph.nodes(), [](auto const& node) { return node.pos.y < 89; }));
+
+    room.walls = {box(0, 88, 0, 10, 89, 5), box(0, 88, 6, 10, 89, 10), box(0, 88, 5, 5, 89, 6)}; // open in the east
+    CHECK(!room.way(west, room.east).empty());
+}
+
 TEST("bots find a way: rather where no teammate goes, but also past them when there is no other") {
     Room room;
     room.walls = {box(5, 86, 0, 6, 90, 1), box(5, 86, 2, 6, 90, 8), box(5, 86, 9, 6, 90, 10)}; // two doors, at z = 1 and 8

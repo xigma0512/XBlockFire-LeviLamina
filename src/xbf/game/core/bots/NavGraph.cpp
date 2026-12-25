@@ -50,9 +50,10 @@ std::vector<double> floorsAt(std::vector<AABB> const& boxes, double x, double z,
     return floors;
 }
 
-// The whole body on the way from a to b, at the height of the higher one.
+// The whole body on the way from a to b, at the height of the higher one, and down from there.
 bool isWayFree(std::vector<AABB> const& boxes, Vec3 const& a, Vec3 const& b) {
     double y = std::max(a.y, b.y);
+    if (!isFree(boxes, b.x, b.z, b.y, y + HEIGHT)) return false;
     for (double t : {0.0, 0.25, 0.5, 0.75, 1.0}) {
         Vec3 at = math::lerp(a, b, t);
         if (!isFree(boxes, at.x, at.z, y, y + HEIGHT)) return false;
