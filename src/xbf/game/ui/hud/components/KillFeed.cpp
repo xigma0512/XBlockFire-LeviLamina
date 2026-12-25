@@ -5,6 +5,7 @@
 #include "xbf/api/Server.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/ui/hud/components/Glyphs.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 
@@ -19,10 +20,6 @@ constexpr size_t MAX_LINES  = 6; // FEED_LINES in tools/rp/gen_rp.py, which puts
 // The last 2.5 seconds of a line: it fades out in steps.
 constexpr int FADE_STEPS = 10;
 constexpr int STEP_TICKS = 5;
-// font/glyph_E2.png of the resource pack, drawn by tools/rp/gen_glyphs.py
-constexpr const char* C4_ICON        = "\xEE\x88\x80"; // \uE200
-constexpr const char* EXPLOSION_ICON = "\xEE\x88\x81"; // \uE201
-constexpr const char* HEADSHOT_ICON  = "\xEE\x88\x82"; // \uE202
 
 struct Line {
     std::string             text;
@@ -100,7 +97,7 @@ void pushKill(Player& deadPlayer, Player& attacker, DeathCountedEvent const& ev)
     auto line = &attacker == &deadPlayer ? L::translate("killfeed.suicide", coloredName(deadPlayer))
                                          : L::translate("killfeed.kill", coloredName(attacker), coloredName(deadPlayer));
     if (!ev.weapon.empty()) {
-        auto headshot = ev.headshot ? cat(" ", FC::White, HEADSHOT_ICON, FC::Gray) : std::string();
+        auto headshot = ev.headshot ? cat(" ", FC::White, Glyphs::HEADSHOT, FC::Gray) : std::string();
         line += cat(" ", FC::Gray, "(", weaponName(ev.weapon), headshot, ")");
     }
     push(line, idOf(deadPlayer), idOf(attacker));
@@ -113,7 +110,7 @@ void pushUncreditedDeath(Player& deadPlayer, std::string const& weapon) {
 
 // "victim (C4 explosion)": nobody is credited with the kills of the C4
 void pushC4Death(Player& deadPlayer) {
-    push(cat(coloredName(deadPlayer), " ", FC::Gray, "(", FC::White, C4_ICON, EXPLOSION_ICON, FC::Gray, ")"), idOf(deadPlayer));
+    push(cat(coloredName(deadPlayer), " ", FC::Gray, "(", FC::White, Glyphs::C4, Glyphs::EXPLOSION, FC::Gray, ")"), idOf(deadPlayer));
 }
 } // namespace
 

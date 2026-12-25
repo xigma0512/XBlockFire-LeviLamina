@@ -3,6 +3,7 @@
 #include "xbf/api/Server.h"
 
 #include "mc/deps/core/string/HashedString.h"
+#include "mc/entity/components/SynchedActorDataComponent.h"
 #include "mc/network/MinecraftPacketIds.h"
 #include "mc/network/MinecraftPackets.h"
 #include "mc/network/NetworkIdentifierWithSubId.h"
@@ -14,11 +15,14 @@
 #include "mc/network/packet/CameraShakePacketPayload.h"
 #include "mc/network/packet/ClientboundCloseFormPacket.h"
 #include "mc/network/packet/PlaySoundPacket.h"
+#include "mc/network/packet/SetActorDataPacket.h"
 #include "mc/network/packet/SetTitlePacket.h"
 #include "mc/network/packet/SpawnParticleEffectPacket.h"
 #include "mc/network/packet/StopSoundPacket.h"
 #include "mc/util/MolangScriptArg.h"
 #include "mc/util/MolangVariableMap.h"
+#include "mc/world/actor/ActorDataIDs.h"
+#include "mc/world/actor/DataItem.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/level/BlockPos.h"
 #include "mc/world/level/Level.h"
@@ -77,6 +81,36 @@ void setBossBarText(Player& player, std::string const& text) {
 }
 
 void changeBossBarText(Player& player, std::string const& text) { sendBossEvent(player, BossEventUpdateType::UpdateName, text); }
+
+namespace {
+// The value everybody else has; nullptr when the server has none.
+std::unique_ptr<DataItem> sharedData(Actor& actor, ActorDataIDs id) {
+    for (auto const& item : *actor.mEntityData->mData.get()->mData->mItemsArray) {
+        if (item && item->getId() == (ushort)id) return item->clone();
+    }
+    return nullptr;
+}
+} // namespace
+
+void setOverheadText(Player& viewer, Player& target, std::string const& text) {
+    constexpr float DISTANCE = 160; // as far as the x-ray (xray.json)
+    using enum ActorDataIDs;
+
+    auto pkt = std::static_pointer_cast<SetActorDataPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetActorData));
+    pkt->mId = target.getRuntimeID();
+    auto add = [&](std::unique_ptr<DataItem> item) { pkt->mPackedItems->push_back(std::move(item)); };
+    if (!text.empty()) {
+        // The behavior pack (nameable.always_show in player.json) hides the names of players nobody is looking at.
+        add(DataItem::create(NametagAlwaysShow, true));
+        add(DataItem::create(Score, std::string(text)));
+        add(DataItem::create(NameplateRenderDistanceMax, float{DISTANCE}));
+    } else {
+        for (auto id : {NametagAlwaysShow, Score, NameplateRenderDistanceMax}) {
+            if (auto item = sharedData(target, id)) add(std::move(item));
+        }
+    }
+    pkt->sendTo(viewer);
+}
 
 namespace {
 // One call for all: the packet is encoded once.

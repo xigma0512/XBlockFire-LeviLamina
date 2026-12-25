@@ -1,4 +1,4 @@
-// X-ray: who sees whom through the walls. How it is drawn and sent is not tested here.
+// Who sees whom through the walls, and what spectators see above the heads. How it is drawn and sent is not tested here.
 
 #include "GameTest.h"
 
@@ -119,4 +119,69 @@ TEST("x-ray: attackers and spectators see the C4") {
     CHECK_EQ(xrayExtras(ann), 1u);
     CHECK_EQ(xrayExtras(eve), 1u);
     CHECK_EQ(xrayExtras(cid), 0u);
+}
+
+TEST("above the heads: spectators see the health of everybody alive, and who has the C4") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    auto& dan = game.defender("Dan");
+    auto& eve = fake::join("Eve");
+    MemberManager::chooseTeam(eve, TeamEnum::Spectator);
+    fake::ticks(30);
+    CHECK(eve.overhead.empty()); // the lobby
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    fake::ticks(5);
+
+    auto bar   = [](char const* color, int filled) { return color + std::string(filled, '|') + "§8" + std::string(20 - filled, '|'); };
+    auto above = [&](fake::Actor& target) { return eve.overhead[target.id]; };
+    auto c4    = std::string("§f\xEE\x88\x80 ");
+    CHECK_EQ(above(ann), c4 + bar("§a", 20));
+    CHECK_EQ(above(cid), bar("§a", 20));
+
+    cid.health = 20;
+    fake::ticks(2);
+    CHECK_EQ(above(cid), bar("§e", 10));
+    cid.health = 0.5f; // alive: never an empty bar
+    fake::ticks(2);
+    CHECK_EQ(above(cid), bar("§c", 1));
+
+    C4Manager::dropFrom(ann);
+    fake::ticks(2);
+    CHECK_EQ(above(ann), bar("§a", 20));
+
+    shootDown(ann, cid);
+    fake::ticks(2);
+    CHECK(!MemberManager::isFighting(cid));
+    CHECK(!eve.overhead.contains(cid.id));
+    CHECK(eve.overhead.contains(dan.id));
+    for (auto* player : {&ann, &cid, &dan}) CHECK(player->overhead.empty()); // nor the dead
+
+    // In a team now: nothing stays.
+    TeamSelection::apply(eve, TeamEnum::Attacker, false);
+    fake::ticks(2);
+    CHECK(eve.overhead.empty());
+    TeamSelection::apply(cid, TeamEnum::Spectator, true);
+    fake::ticks(2);
+    CHECK_EQ(cid.overhead.size(), 2u);
+
+    game.stop(false);
+    fake::ticks(20);
+    CHECK(cid.overhead.empty());
+    CHECK_EQ(fake::logged("E "), 0);
+}
+
+TEST("above the heads: nothing stays when the plugin is disabled") {
+    Game  game;
+    game.attacker("Ann");
+    game.defender("Cid");
+    auto& eve = fake::join("Eve");
+    MemberManager::chooseTeam(eve, TeamEnum::Spectator);
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    fake::ticks(5);
+    CHECK_EQ(eve.overhead.size(), 2u);
+    fake::disable();
+    CHECK(eve.overhead.empty());
 }

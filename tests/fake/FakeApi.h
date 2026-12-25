@@ -65,6 +65,7 @@ struct Actor {
     std::map<std::string, bool> permissions; // as sent; missing = allowed
     std::vector<std::string>    messages, sounds;
     std::string                 actionBar, title, subtitle, bossBar;
+    std::map<xbf::PlayerId, std::string> overhead; // what this player sees above the others
     int                         formsClosed = 0;
 
     operator Player&() { return *reinterpret_cast<Player*>(this); }
