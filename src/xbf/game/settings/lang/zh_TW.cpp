@@ -11,6 +11,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"c4.planted.title", "C4已被安裝"},
         {"c4.defuse.no_range", "範圍內沒有 C4 可以拆除"},
         {"c4.defuse.not_defender", "只有防守方能夠拆除C4"},
+        {"c4.defuse.busy", "隊友正在拆除 C4"},
         {"c4.defuse.interrupted", "離開了 C4 的範圍，拆除中斷"},
         {"c4.planting.not_attacker", "只有進攻方能夠安裝C4"},
         {"c4.planting.outside_range", "此處無法安裝C4"},

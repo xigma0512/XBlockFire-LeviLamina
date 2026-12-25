@@ -6,7 +6,7 @@
 
 #include "mc/deps/core/math/Vec3.h"
 
-#include <map>
+#include <optional>
 
 namespace xbf::game {
 
@@ -33,7 +33,8 @@ private:
 
     SubscriptionId mItemUseSub = 0;
 
-    std::map<PlayerId, int> mDefusing; // everybody who is defusing: ticks left
+    std::optional<PlayerId> mDefuser; // one at a time, the others wait
+    int                     mDefuseTicksLeft = 0;
 };
 
 } // namespace xbf::game
