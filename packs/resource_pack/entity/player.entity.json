@@ -17,6 +17,10 @@
         "cape": "textures/entity/cape_invisible",
         "xbf_ally_xray": "textures/entity/xbf_xray/ally",
         "xbf_ally_outline": "textures/entity/xbf_xray/ally_outline",
+        "xbf_attacker_xray": "textures/entity/xbf_xray/attacker",
+        "xbf_attacker_outline": "textures/entity/xbf_xray/attacker_outline",
+        "xbf_defender_xray": "textures/entity/xbf_xray/defender",
+        "xbf_defender_outline": "textures/entity/xbf_xray/defender_outline",
         "xbf_flash_1": "textures/entity/xbf_flash/level_1",
         "xbf_flash_2": "textures/entity/xbf_flash/level_2",
         "xbf_flash_3": "textures/entity/xbf_flash/level_3",
@@ -197,10 +201,10 @@
           "controller.render.player.map": "variable.map_face_icon"
         },
         {
-          "controller.render.player.xbf_xray": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.mark_variant == 1"
+          "controller.render.player.xbf_xray": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && (query.mark_variant == 1 || query.mark_variant == 3 || query.mark_variant == 5)"
         },
         {
-          "controller.render.player.xbf_outline": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.mark_variant == 2"
+          "controller.render.player.xbf_outline": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && (query.mark_variant == 2 || query.mark_variant == 4 || query.mark_variant == 6)"
         },
         {
           "controller.render.player.xbf_flash": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && variable.xbf_in_world && query.property('player:flash_glow') > 0"

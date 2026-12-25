@@ -40,16 +40,30 @@
 - 隊友沒被擋住：綠色描邊（外框）。
 - 進攻方可以隔著牆看到 C4 的橘色外框（已安裝或掉在地上）。
 
+**觀戰者看得到雙方**所有存活的玩家：進攻方金色、防守方藍色，輪廓與描邊的規則和隊友相同，也看得到 C4 的外框。
+
+- 只有觀戰隊伍的人才算：選擇觀戰、中途加入，或被管理員移到觀戰。陣亡的玩家仍屬於原本的隊伍，只看得到存活的隊友，不能替隊友報敵人的位置。
+- 觀戰者一選隊伍，就只看得到那一隊，不必等到上場。
+- 還在載入的玩家不算觀戰者（`MemberManager::isWatching()`）：斷線重連的人可能會回到原本的隊伍。
+
 **伺服器端**（`src/xbf/xray/`）：
 
-- 每 2 tick（`updateInterval`）從每位觀看者的眼睛，對每位存活隊友的頭、胸、腳做射線檢測；超過 `maxDistance` 的隊友不標記。`mode` 設為 `always` 時不檢測，一律顯示輪廓。
-- 依結果**只對該觀看者**送出 `SetActorDataPacket`，設定隊友的 `MarkVariant`（1 = 被遮擋、2 = 看得到）。
+- 每 2 tick（`updateInterval`）從每位觀看者的眼睛，對每位看得到的存活玩家（隊友；觀戰者則是雙方）的頭、胸、腳做射線檢測；超過 `maxDistance` 的不標記。`mode` 設為 `always` 時不檢測，一律顯示輪廓。
+- 依結果**只對該觀看者**送出 `SetActorDataPacket`，設定對方的 `MarkVariant`。數值由 `TeamXray.h` 的 `markFor()` 決定，和 `gen_rp.py` 的 `XRAY_COLORS` 順序相同：
+
+  | | 被遮擋（輪廓） | 看得到（描邊） |
+  |---|---|---|
+  | 隊友 | 1 | 2 |
+  | 進攻方（觀戰者看） | 3 | 4 |
+  | 防守方（觀戰者看） | 5 | 6 |
+
+- 每次檢測都重新計算每位觀看者應該看到的標記，和上次送出的比較：不該再看到的送 0，其餘有改變才送。因此換隊、陣亡、重生、回到大廳後，最多 `updateInterval` 就會更新。
 - 伺服器上真正的 `MarkVariant` 永遠是 0，所以敵方客戶端不會收到任何標記。
 
 **資源包**依標記值選擇渲染方式：
 
-- `controller.render.player.xbf_xray`（標記 1）：使用 `depthFunc: Always`、不寫入深度的材質，疊畫綠色輪廓。
-- `controller.render.player.xbf_outline`（標記 2）：`geometry.xbf_outline` 是放大的玩家骨架，骨頭名稱與原版相同，所以會跟著動作擺動。用 `InvertCulling` 只畫背面，形成外框。
+- `controller.render.player.xbf_xray`（標記 1、3、5）：使用 `depthFunc: Always`、不寫入深度的材質，疊畫輪廓。顏色是貼圖，依標記值選擇。
+- `controller.render.player.xbf_outline`（標記 2、4、6）：`geometry.xbf_outline` 是放大的玩家骨架，骨頭名稱與原版相同，所以會跟著動作擺動。用 `InvertCulling` 只畫背面，形成外框。
 - C4 實體：`controller.render.xbf_c4_xray`（標記 1）和隊友輪廓用同一個材質，但畫的是 `geometry.xbf_*_c4_frame`：C4 外圍的 12 條邊框，因此隔牆只看到橘色外框，看不到 C4 本體。
 
 ## 低延遲射擊

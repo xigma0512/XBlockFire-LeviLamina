@@ -88,15 +88,15 @@ void init() {
             switch (MemberManager::getPlayerTeam(p)) {
             case TeamEnum::Attacker: return xray::Team::Attacker;
             case TeamEnum::Defender: return xray::Team::Defender;
-            default: return xray::Team::None;
+            default: return MemberManager::isWatching(p) ? xray::Team::Spectator : xray::Team::None;
             }
         },
         [](Player& p) { return prop::isAlive(p).value_or(false); },
-        // Attackers see the planted / dropped C4 through walls.
+        // Attackers and spectators see the planted / dropped C4 through walls.
         [](Player& viewer) {
             auto* c4   = C4Manager::entity();
-            bool  sees = c4 && MemberManager::includePlayer(viewer) && MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker
-                     && dimensionOf(*c4) == dimensionOf(viewer);
+            bool  sees = c4 && MemberManager::includePlayer(viewer) && dimensionOf(*c4) == dimensionOf(viewer)
+                     && (MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker || MemberManager::isWatching(viewer));
             return sees ? std::vector<Actor*>{c4} : std::vector<Actor*>{};
         }
     );

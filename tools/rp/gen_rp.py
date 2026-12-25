@@ -540,9 +540,16 @@ hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "top_ri
 
 # ---------------------------------------------------------------------------------------------------------------
 # 2. Team outline / x-ray
-#    mark 1 = teammate occluded -> green silhouette drawn through walls
-#    mark 2 = teammate visible  -> green inverted-hull outline
+#    odd marks  = occluded -> silhouette drawn through walls
+#    even marks = visible  -> inverted-hull outline
+#    1, 2 teammate   3, 4 attacker, for spectators   5, 6 defender, for spectators   (markFor() in TeamXray.h)
 # ---------------------------------------------------------------------------------------------------------------
+XRAY_COLORS = {  # in the order of the marks: silhouette, outline
+    "ally": ((60, 235, 90, 150), (70, 255, 100, 255)),
+    "attacker": ((255, 170, 0, 150), (255, 185, 30, 255)),
+    "defender": ((40, 170, 255, 150), (70, 195, 255, 255)),
+}
+XRAY_INDEX = "math.floor((query.mark_variant - 1) / 2)"
 FLASH_LEVELS = 4  # FlashGlow::LEVELS
 
 dump(RP / "materials" / "entity.material", {
@@ -571,15 +578,17 @@ dump(RP / "render_controllers" / "xbf_xray.render_controllers.json", {
     "format_version": "1.8.0",
     "render_controllers": {
         "controller.render.player.xbf_xray": {
+            "arrays": {"textures": {"Array.colors": [f"Texture.xbf_{who}_xray" for who in XRAY_COLORS]}},
             "geometry": "Geometry.default",
             "materials": [{"*": "Material.xbf_xray_always"}],
-            "textures": ["Texture.xbf_ally_xray"],
+            "textures": [f"Array.colors[{XRAY_INDEX}]"],
             "part_visibility": [{"*": True}],
         },
         "controller.render.player.xbf_outline": {
+            "arrays": {"textures": {"Array.colors": [f"Texture.xbf_{who}_outline" for who in XRAY_COLORS]}},
             "geometry": "Geometry.xbf_outline",
             "materials": [{"*": "Material.xbf_outline"}],
-            "textures": ["Texture.xbf_ally_outline"],
+            "textures": [f"Array.colors[{XRAY_INDEX}]"],
         },
         # flashed player (FlashGlow.cpp): one texture per brightness level, unaffected by the light of the place
         "controller.render.player.xbf_flash": {
@@ -589,7 +598,7 @@ dump(RP / "render_controllers" / "xbf_xray.render_controllers.json", {
             "textures": [f"Array.levels[math.clamp(query.property('player:flash_glow') - 1, 0, {FLASH_LEVELS - 1})]"],
             "ignore_lighting": True,
         },
-        # C4 seen through walls (attackers only): an orange frame around it, not the C4 itself
+        # C4 seen through walls (attackers and spectators): an orange frame around it, not the C4 itself
         "controller.render.xbf_c4_xray": {
             "geometry": "Geometry.xbf_frame",
             "materials": [{"*": "Material.xbf_xray"}],
@@ -659,8 +668,9 @@ for i in range(1, FLASH_LEVELS + 1):
 
 tex_dir = RP / "textures" / "entity" / "xbf_xray"
 tex_dir.mkdir(parents=True, exist_ok=True)
-Image.new("RGBA", (64, 64), (60, 235, 90, 150)).save(tex_dir / "ally.png")
-Image.new("RGBA", (64, 64), (70, 255, 100, 255)).save(tex_dir / "ally_outline.png")
+for who, (silhouette, outline) in XRAY_COLORS.items():
+    Image.new("RGBA", (64, 64), silhouette).save(tex_dir / f"{who}.png")
+    Image.new("RGBA", (64, 64), outline).save(tex_dir / f"{who}_outline.png")
 Image.new("RGBA", (32, 32), (255, 140, 30, 255)).save(tex_dir / "c4.png")
 
 # player.entity.json = vanilla 26.60 + the x-ray / outline additions
@@ -668,16 +678,23 @@ player = json.loads((SCRATCH / "vp2660.json").read_text(encoding="utf-8"))
 desc = player["minecraft:client_entity"]["description"]
 desc["materials"]["xbf_xray_always"] = "xbf_xray_always"
 desc["materials"]["xbf_outline"] = "xbf_outline"
-desc["textures"]["xbf_ally_xray"] = "textures/entity/xbf_xray/ally"
-desc["textures"]["xbf_ally_outline"] = "textures/entity/xbf_xray/ally_outline"
+for who in XRAY_COLORS:
+    desc["textures"][f"xbf_{who}_xray"] = f"textures/entity/xbf_xray/{who}"
+    desc["textures"][f"xbf_{who}_outline"] = f"textures/entity/xbf_xray/{who}_outline"
 desc["geometry"]["xbf_outline"] = "geometry.xbf_outline"
 desc["materials"]["xbf_flash"] = "xbf_flash"
 desc["geometry"]["xbf_flash"] = "geometry.xbf_flash"
 for i in range(1, FLASH_LEVELS + 1):
     desc["textures"][f"xbf_flash_{i}"] = f"textures/entity/xbf_flash/level_{i}"
+
+
+def marked(first):
+    return "(" + " || ".join(f"query.mark_variant == {first + 2 * i}" for i in range(len(XRAY_COLORS))) + ")"
+
+
 third_person = "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator"
-desc["render_controllers"].append({"controller.render.player.xbf_xray": f"{third_person} && query.mark_variant == 1"})
-desc["render_controllers"].append({"controller.render.player.xbf_outline": f"{third_person} && query.mark_variant == 2"})
+desc["render_controllers"].append({"controller.render.player.xbf_xray": f"{third_person} && {marked(1)}"})
+desc["render_controllers"].append({"controller.render.player.xbf_outline": f"{third_person} && {marked(2)}"})
 desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{third_person} && variable.xbf_in_world && query.property('player:flash_glow') > 0"})
 
 # Client-predicted gun fire (see src/xbf/game/combat/weapon/systems/gun/FirePrediction.h): the shooter's own client
