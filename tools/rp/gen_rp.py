@@ -744,10 +744,11 @@ dump(RP / "animations" / "xbf_tag.animation.json", {
     "format_version": "1.10.0",
     "animations": {
         "animation.xbf.tag": {"loop": True, "bones": {
-            # As vanilla's animation.actor.billboard, without the turn of the body. As big on the screen from 10 to 80 blocks.
+            # As vanilla's animation.actor.billboard, without the turn of the body. Grows with the
+            # distance, but slower: twice the size at 64 blocks, where it is still a quarter of what it is on the screen at 8.
             "xbf_tag": {
                 "rotation": ["query.camera_rotation(0)", "query.camera_rotation(1) - query.body_y_rotation", 0],
-                "scale": "math.clamp(query.distance_from_camera / 10, 1, 8)",
+                "scale": "math.clamp(math.sqrt(query.distance_from_camera / 16), 1, 3)",
             },
             "xbf_tag_health": {"scale": [f"{TAG_HEALTH} / 100", 1, 1]},
             "xbf_tag_lost": {"scale": [f"1 - {TAG_HEALTH} / 100", 1, 1]},

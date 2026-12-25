@@ -10,7 +10,7 @@
             "query.camera_rotation(1) - query.body_y_rotation",
             0
           ],
-          "scale": "math.clamp(query.distance_from_camera / 10, 1, 8)"
+          "scale": "math.clamp(math.sqrt(query.distance_from_camera / 16), 1, 3)"
         },
         "xbf_tag_health": {
           "scale": [
