@@ -26,6 +26,7 @@
 #include "xbf/game/core/players/BlockLock.h"
 #include "xbf/game/core/players/PlayerDeathHandler.h"
 #include "xbf/game/core/players/PlayerEntry.h"
+#include "xbf/game/core/players/PlayerPush.h"
 #include "xbf/game/core/players/SprintLock.h"
 #include "xbf/game/core/record/MatchRecorder.h"
 #include "xbf/game/player/MemberManager.h"
@@ -71,6 +72,7 @@ void init() {
     BotManager::init(); // test bots (SimulatedPlayers)
     SprintLock::init();
     BlockLock::init();
+    PlayerPush::init();
 
     // ---- world ----
     WorldSetup::init();
@@ -105,6 +107,7 @@ void shutdown() {
     BotManager::shutdown(); // before the rest: bots leave through the normal leave handlers while they still exist
     xray::shutdown();
     WorldSetup::shutdown();
+    PlayerPush::shutdown();
     BlockLock::shutdown();
     SprintLock::shutdown();
     PlayerEntry::shutdown();

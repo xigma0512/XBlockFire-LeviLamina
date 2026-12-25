@@ -31,6 +31,8 @@ namespace xbf {
 void                      setRotation(Actor& actor, Vec2 const& rot);
 Vec3 velocity(Actor const& actor);
 void                      setVelocity(Actor& actor, Vec3 const& v); // blocks / tick
+// Also for players, whose client moves them: it goes on with what it has pressed since.
+void                      addPlayerVelocity(Player& player, Vec3 const& change);
 [[nodiscard]] bool        isSneaking(Actor const& actor);
 [[nodiscard]] bool        isOnGround(Actor const& actor);
 [[nodiscard]] AABB        hitbox(Actor const& actor);
