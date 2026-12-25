@@ -2,10 +2,12 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
+#include "xbf/api/Items.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/FiringLog.h"
 #include "xbf/game/combat/weapon/systems/bullet/AimSync.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletSystem.h"
 #include "xbf/game/combat/weapon/systems/bullet/ShotSpread.h"
@@ -22,6 +24,7 @@
 #include "mc/world/actor/player/Player.h"
 
 #include <memory>
+#include <optional>
 
 namespace xbf::game::GunFireSystem {
 
@@ -64,6 +67,16 @@ void workBoltLater(PlayerId id, std::shared_ptr<GunActor> const& actor) {
     );
 }
 
+void shootBullets(Player& shooter, GunActor const& gun, BulletSystem::Shot const& shot, FiringLog::Fired const& fired) {
+    std::optional<BulletSystem::BulletHit> hit; // an enemy
+    for (int i = 0; i < gun.config.fire.bulletSpread; ++i) {
+        auto  bullet = BulletSystem::shoot(shooter, gun, shot);
+        auto* target = bullet ? findPlayer(bullet->target) : nullptr;
+        if (target && MemberManager::getPlayerTeam(*target) != MemberManager::getPlayerTeam(shooter)) hit = bullet;
+    }
+    FiringLog::shot(shooter, fired, shot.view, hit);
+}
+
 // Quietly, when a shot out of the scope has become accurate: as soon as the gun can fire, too.
 TaskId clickWhenAccurate(PlayerId id, std::shared_ptr<GunActor> const& actor) {
     auto const& rule = actor->config.triggerSpread;
@@ -90,10 +103,19 @@ bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstO
     int              number = gunActor->countShot();
     auto             spread = ShotSpread::of(player, *gunActor, number, scopedMs);
     auto             shot   = BulletSystem::prepare(player, spread.radians);
-    AimSync::aim(player, firstOfPress, [gunActor, shot](Player& shooter, Vec3 const& view, double waitedMs) mutable {
+    FiringLog::Fired fired{
+        .gun         = gunActor->config.id,
+        .spread      = spread,
+        .ruled       = gunActor->config.triggerSpread.has_value(),
+        .shotOfSpray = number,
+        .held        = isUsingItem(player),
+        .feet        = shot.feet,
+        .eye         = shot.eye,
+    };
+    AimSync::aim(player, firstOfPress, [gunActor, shot, fired](Player& shooter, Vec3 const& view, double waitedMs) mutable {
         shot.view     = view;
         shot.waitedMs = waitedMs;
-        for (int i = 0; i < gunActor->config.fire.bulletSpread; ++i) BulletSystem::shoot(shooter, *gunActor, shot);
+        shootBullets(shooter, *gunActor, shot, fired);
     });
 
     GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress, spread.wide());

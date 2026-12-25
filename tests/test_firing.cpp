@@ -1,4 +1,4 @@
-// The prototype "slower while firing" (AK47, UMP45, AWP): what a shot's spread depends on.
+// The prototype "slower while firing" (AK47, UMP45, AWP): what a shot's spread depends on, and the log of the test servers.
 
 #include "GameTest.h"
 
@@ -10,7 +10,10 @@
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/util/Property.h"
 
+#include "nlohmann/json.hpp"
+
 #include <cmath>
+#include <fstream>
 #include <algorithm>
 
 using namespace xbf;
@@ -81,6 +84,26 @@ struct Duel {
     bool nextIsWide() { return ShotSpread::of(ann, gun(), gun().sprayLength() + 1).wide(); }
     double nextSpread(int scopedMs = 0) { return ShotSpread::of(ann, gun(), gun().sprayLength() + 1, scopedMs).radians; }
 };
+
+std::vector<nlohmann::json> logLines(std::string const& type) {
+    std::vector<nlohmann::json> found;
+    std::error_code             none;
+    int                         files = 0;
+    for (auto const& entry : std::filesystem::directory_iterator(fake::dataFolder() / "firing", none)) {
+        ++files;
+        std::ifstream file(entry.path(), std::ios::binary);
+        for (std::string line; std::getline(file, line);) {
+            CHECK(!line.contains("Ann") && !line.contains("Cid") && !line.contains("xuid"));
+            auto json = nlohmann::json::parse(line, nullptr, false);
+            CHECK(json.is_object());
+            if (json.is_object() && json["type"] == type) found.push_back(json);
+        }
+    }
+    CHECK_EQ(files, 1);
+    return found;
+}
+
+bool near(double a, double b, double by = 0.02) { return std::abs(a - b) < by; }
 
 } // namespace
 
@@ -289,4 +312,88 @@ TEST("firing: Q while the trigger is held stops the AK47 and the UMP45, but the 
         fake::ticks(5);
         CHECK_EQ(duel.gun().ammo, gunConfig(gun).magazine.ammo);
     }
+}
+
+TEST("firing log: one line per shot of a real player") {
+    Duel  duel;
+    auto& ann = duel.ann;
+    duel.ready("ak47");
+    Vec3 aim = math::add(duel.cid.pos, Vec3{0, 1, 0});
+    fake::aimAt(ann, aim);
+    fake::ticks();
+    fake::use(ann);
+    for (int i = 0; i < 20; ++i) { // seven shots
+        fake::aimAt(ann, aim); // the client says it in every tick
+        duel.cid.pos.x += 0.1f; // 2 blocks a second, out of the line after a while
+        fake::ticks();
+    }
+    fake::release(ann);
+    fake::ticks(5);
+
+    auto shots = logLines("shot");
+    CHECK_EQ(shots.size(), 7u);
+    if (shots.size() != 7) return;
+    for (std::size_t i = 0; i < shots.size(); ++i) {
+        auto const& shot = shots[i];
+        CHECK_EQ(shot["gun"], "ak47");
+        CHECK_EQ(shot["shot"], (int)i + 1);
+        CHECK_EQ(shot["spread"], i < 5 ? "accurate" : "wide");
+        CHECK(i < 5 ? shot["reason"].is_null() : shot["reason"] == "spray");
+        CHECK_EQ(shot["held"], i > 0); // was it already, when the shot fell
+        CHECK(near(shot["distance"], 12, 0.2));
+        CHECK_EQ(shot["shooterSpeed"], 0.0);
+    }
+    CHECK_EQ(shots[0]["hit"], true);
+    CHECK_EQ(shots[6]["hit"], false); // 1.5 blocks beside him
+    CHECK(near(shots[6]["targetSpeed"], 2, 0.1));
+
+    // nobody near the crosshair
+    fake::ticks(SECOND);
+    fake::aimAt(ann, math::add(ann.pos, Vec3{0, 2, -10}));
+    fake::ticks(2);
+    fake::click(ann);
+    fake::ticks(5);
+    auto last = logLines("shot").back();
+    CHECK_EQ(last["hit"], false);
+    CHECK(last["distance"].is_null());
+    CHECK(last["targetSpeed"].is_null());
+
+    // not those of bots
+    auto count           = logLines("shot").size();
+    duel.cid.simulated   = true;
+    fake::click(duel.cid);
+    fake::ticks(5);
+    CHECK_EQ(logLines("shot").size(), count);
+}
+
+TEST("firing log: the walking speed with and without the trigger, from a straight walk") {
+    Duel  duel;
+    auto& ann = duel.ann;
+    duel.ready("ak47");
+    auto walk = [&](float perTick, int ticks) {
+        for (int i = 0; i < ticks; ++i) {
+            ann.pos.x += perTick;
+            fake::ticks();
+        }
+    };
+    walk(0.2f, 60);
+    fake::use(ann);
+    walk(0.15f, 60);
+    fake::release(ann);
+    fake::ticks(5);
+
+    auto lines = logLines("walk");
+    CHECK_EQ(lines.size(), 2u);
+    if (lines.size() != 2) return;
+    CHECK_EQ(lines[0]["gun"], "ak47");
+    CHECK_EQ(lines[0]["held"], false);
+    CHECK(near(lines[0]["speed"], 4));
+    CHECK(lines[0]["share"].is_null());
+    CHECK_EQ(lines[1]["held"], true);
+    CHECK(near(lines[1]["speed"], 3));
+    CHECK(near(lines[1]["share"], 0.75, 0.011));
+
+    // to and fro, as in a duel: says nothing about the speed
+    for (int i = 0; i < 20; ++i) walk(i % 2 ? 0.2f : -0.2f, 6);
+    CHECK_EQ(logLines("walk").size(), 2u);
 }
