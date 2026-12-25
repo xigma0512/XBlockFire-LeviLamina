@@ -11,8 +11,16 @@
 namespace xbf::game {
 
 namespace DamageSystem {
-// targetBox: the hitbox that was hit, which may be an older one (LagCompensation).
-void applyBulletDamage(Player& attacker, Player& target, GunActor const& gunActor, Vec3 const& hitLocation, AABB const& targetBox);
+// from: where the attacker stood when the trigger was pulled. targetBox: the hitbox that was hit, which may be an older
+// one (LagCompensation). The distance between the two counts.
+void applyBulletDamage(
+    Player&         attacker,
+    Player&         target,
+    GunActor const& gunActor,
+    Vec3 const&     from,
+    Vec3 const&     hitLocation,
+    AABB const&     targetBox
+);
 // Armor, health / death event, hit feedback. No damage between teammates.
 // weapon: id for the kill feed (see PlayerDiedEvent).
 void applyPlayerDamage(
