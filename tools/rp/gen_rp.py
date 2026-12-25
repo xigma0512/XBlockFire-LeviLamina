@@ -10,6 +10,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from spline import spline
+
 SCRATCH = Path(__file__).resolve().parent / "base"
 RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
 
@@ -856,7 +858,7 @@ dump(RP / "animation_controllers" / "xbf_predicted_fire.animation_controllers.js
 
 # Which slash: odd = a, even = b. A swing starts one only while it is fresh, so none is played twice or left over; the slash lasts
 # longer than that and shorter than the time between two swings.
-KNIFE_SLASH_SECONDS = 0.4
+KNIFE_SLASH_SECONDS = 0.7  # most of it is the way back, which the next swing may cut short
 knife_ready = f"{KNIFE_HELD} && !query.is_sleeping && variable.swim_amount <= 0.0"
 fresh_swing = "variable.xbf_swing_age >= 0.0 && variable.xbf_swing_age < 0.2 && math.mod(query.property('player:shot_seq'), 2.0)"
 knife_swings = {"slash_a": f"{fresh_swing} > 0.5", "slash_b": f"{fresh_swing} < 0.5"}
@@ -868,7 +870,7 @@ dump(RP / "animation_controllers" / "xbf_knife_arms.animation_controllers.json",
             "leave": {"animations": ["xbf_knife_hold"], "blend_transition": 0.15, "transitions": [{"default": "1"}]},  # a slower fade out
             "hold": {"animations": ["xbf_knife_hold"], "blend_transition": 0.03,  # this is the fade into a slash
                      "transitions": [{"leave": f"!({knife_ready})"}, *({name: when} for name, when in knife_swings.items())]},
-            **{name: {"animations": ["xbf_knife_hold", f"xbf_knife_{name}"], "blend_transition": 0.03, "transitions": [
+            **{name: {"animations": ["xbf_knife_hold", f"xbf_knife_{name}"], "blend_transition": 0.06, "transitions": [
                 {"leave": f"!({knife_ready})"}, *({other: when} for other, when in knife_swings.items() if other != name),
                 {"hold": f"query.state_time >= {KNIFE_SLASH_SECONDS}"}]} for name in knife_swings},
         }},
@@ -877,20 +879,29 @@ dump(RP / "animation_controllers" / "xbf_knife_arms.animation_controllers.json",
 # Arms as below at the grenades: x -90 = straight ahead, y below 0 = inwards. The item turns in the hand: x above 0 = the blade
 # points along the arm. The slashes are given like the pose they start from and written as the difference to it.
 KNIFE_POSE = {"rightArm": [-48, -14, 0], "leftArm": [-22, 14, 0], "rightItem": [0, 0, 0]}
+# (seconds, rightArm, leftArm, rightItem); the hand comes a little after the arm, the other arm swings against it.
 KNIFE_SLASHES = {
-    "slash_a": [(0.04, [-128, 34, 0], [10, 0, 0]), (0.08, [-88, -12, 0], [50, 0, 0]), (0.13, [-46, -58, 0], [55, 0, 0]),
-                (0.19, [-38, -64, 0], [45, 0, 0])],
-    "slash_b": [(0.04, [-52, -66, 0], [40, 0, 0]), (0.08, [-88, -14, 0], [55, 0, 0]), (0.13, [-116, 40, 0], [45, 0, 0]),
-                (0.19, [-122, 48, 0], [30, 0, 0])],
+    "slash_a": [(0.04, [-122, 32, 0], [-14, 8, 0], [4, 0, 0]), (0.08, [-90, -10, 0], [-6, 16, 0], [36, 0, 0]),
+                (0.13, [-50, -52, 0], [6, 24, 0], [62, 0, 0]), (0.19, [-36, -68, 0], [10, 26, 0], [54, 0, 0]),
+                (0.28, [-34, -67, 0], [8, 25, 0], [42, 0, 0]), (0.40, [-37, -58, 0], [0, 22, 0], [30, 0, 0]),
+                (0.51, [-42, -38, 0], [-11, 18, 0], [14, 0, 0]), (0.62, [-48.5, -13.5, 0], [-23, 13.5, 0], [-2, 0, 0])],
+    "slash_b": [(0.04, [-50, -62, 0], [-18, 20, 0], [30, 0, 0]), (0.08, [-86, -18, 0], [-28, 12, 0], [58, 0, 0]),
+                (0.13, [-114, 36, 0], [-40, 6, 0], [50, 0, 0]), (0.19, [-124, 52, 0], [-44, 4, 0], [30, 0, 0]),
+                (0.28, [-122, 51, 0], [-43, 4.5, 0], [24, 0, 0]), (0.40, [-110, 40, 0], [-39, 6.5, 0], [17, 0, 0]),
+                (0.51, [-82, 16, 0], [-31, 10.5, 0], [8, 0, 0]), (0.62, [-50, -12, 0], [-22.5, 13.8, 0], [-1, 0, 0])],
 }
 
 
 def knife_slash(keys):
-    def track(bone, column):
-        rest = KNIFE_POSE[bone]
-        return {"rotation": {"0.00": [0, 0, 0], **{f"{key[0]:.2f}": [a - b for a, b in zip(key[column], rest)] for key in keys},
-                             f"{KNIFE_SLASH_SECONDS:.2f}": [0, 0, 0]}}
-    return {"animation_length": KNIFE_SLASH_SECONDS, "bones": {"rightArm": track("rightArm", 1), "rightItem": track("rightItem", 2)}}
+    """The keys as differences to KNIFE_POSE, on a smooth curve through all of them."""
+    bones = list(KNIFE_POSE)
+    keys = [(0.0, *[0.0] * 9), *((t, *(a - b for bone, r in zip(bones, turns) for a, b in zip(r, KNIFE_POSE[bone]))) for t, *turns in keys),
+            (KNIFE_SLASH_SECONDS, *[0.0] * 9)]
+    frames = round(KNIFE_SLASH_SECONDS * 40)
+    at = [(i / frames * KNIFE_SLASH_SECONDS) for i in range(frames + 1)]
+    curve = [(f"{t:.3f}", [round(v, 2) + 0.0 for v in spline(keys, t)]) for t in at]
+    return {"animation_length": KNIFE_SLASH_SECONDS,
+            "bones": {bone: {"rotation": {t: v[i * 3:i * 3 + 3] for t, v in curve}} for i, bone in enumerate(bones)}}
 
 
 x, y, _ = KNIFE_POSE["rightArm"]

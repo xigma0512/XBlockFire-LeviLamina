@@ -217,8 +217,11 @@ def check_other_times():
     )
     slashes = {name: length for name, length in animations.items() if ".slash_" in name}
     slashes["gen_rp.py 的 KNIFE_SLASH_SECONDS"] = constant("gen_rp", "KNIFE_SLASH_SECONDS")
-    problems += [f"揮刀的動畫比間隔長：{name}（{length} 秒）" for name, length in slashes.items() if length >= 1 / per_second]
     combo = int(find(SRC / "combat/weapon/systems/knife/KnifeSystem.cpp", r"COMBO_MS = (\d+);")[1])
+    # 下一刀可以打斷收刀，但不能打斷揮砍本身；伺服器隔 COMBO_MS 才會再用同一種揮砍，之前一定要播完
+    problems += [f"揮刀的動畫太長：{name}（{length} 秒）" for name, length in slashes.items() if length * 1000 >= combo]
+    if constant("gen_gun_anim", "SLASH_SECONDS") >= 1 / per_second:
+        problems.append("揮砍本身（gen_gun_anim.py 的 SLASH_SECONDS）比揮刀的間隔長")
     return problems + differences(
         "揮刀從第一種重新開始的毫秒數", ("KnifeSystem.cpp", combo),
         ("gen_gun_anim.py 的 COMBO_SECONDS", round(constant("gen_gun_anim", "COMBO_SECONDS") * 1000)),

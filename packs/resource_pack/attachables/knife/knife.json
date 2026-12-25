@@ -44,6 +44,7 @@
           "v.xbf_last_a = v.xbf_late ? (v.xbf_seq_b ? 0.0 : 1.0) : (v.xbf_last_a ?? 0.0);",
           "v.xbf_next_b = v.xbf_last_a && v.xbf_since < 1.0;",
           "v.xbf_gap = ((v.xbf_time ?? 0.0) > q.life_time) ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",
+          "v.xbf_run = (v.xbf_run ?? 0.0) + ((v.xbf_moving ? 1.0 : 0.0) - (v.xbf_run ?? 0.0)) * math.min(v.xbf_gap * 8.0, 1.0);",
           "v.xbf_time = q.life_time;",
           "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
           "v.xbf_rest_from = (v.xbf_moving || v.xbf_using || v.xbf_gap > 0.4) ? q.life_time : (v.xbf_rest_from ?? q.life_time);"

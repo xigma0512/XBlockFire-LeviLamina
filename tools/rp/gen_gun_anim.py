@@ -28,6 +28,7 @@ from pathlib import Path
 from PIL import Image
 
 import muzzle_flash as flash
+from spline import spline
 
 RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
 
@@ -509,28 +510,47 @@ dump(RP / "animation_controllers" / "xbf_grenade_fpp.animation_controllers.json"
 })
 
 # ---- knife ----
-# The server hits the moment the swing starts, so there is no wind-up: the blade crosses the middle of the view about 0.07 s
-# after the press. Keys: (seconds, pose), on top of KNIFE_HOLD.
+# The server hits the moment the swing starts, so there is hardly a wind-up: the blade crosses the middle of the view about
+# 0.08 s after the press. The hand and the wrist have keys of their own and the wrist is a little later, both run through
+# their keys without stopping, and the way back is slow and goes a little too far. At the usual rate the next swing starts
+# before the knife is back, from the side where this one ended. Keys on top of KNIFE_HOLD:
+# hand (seconds, right, up, forward), wrist (seconds, pitch, yaw, roll).
 KNIFE_PERIOD = 0.5     # WeaponSettings knife.attacksPerSecond default: a press sooner after a swing is not predicted
 COMBO_SECONDS = 1.0    # KnifeSystem.cpp COMBO_MS: after a longer pause it starts with slash_a again
+SLASH_SECONDS = 0.3    # the cut itself, shorter than KNIFE_PERIOD; the rest of a slash is the way back
 INSPECT_AFTER = 8.0    # standing still without a swing
 KNIFE_SCALE = {"fpp": 0.85, "tpp": 0.75}
 KNIFE_HOLD = ((34, -24, 22), (0.0, 0.0, 0.0))        # pitch, yaw, roll; right, up, forward from KNIFE_GRIP
 KNIFE_GRIP = (-14.2, -10.6, -26.0)                    # where the grip is, along RIGHT / UP / FORWARD (the Deagle's grip)
 KNIFE_THIRD = {"rotation": [30, 0, 0], "position": [0, 22.6, -2.4]}  # blade at a right angle to the arm, a little down
-SLASHES = {
+STILL = (0, 0, 0)
+KNIFE_MOVES = {
+    # up from below with the blade down, then flipped forward; RAISE_MS in ItemRaise.cpp
+    "draw": (0.4, [(0, 3.0, -9.0, -3.0), (0.09, 1.6, -3.6, -0.6), (0.18, -0.3, 0.7, 0.6), (0.27, -0.1, 0.2, 0.1), (0.4, *STILL)],
+             [(0, -74, 26, -70), (0.09, -48, 18, -44), (0.19, 13, -6, 10), (0.27, 4, -2, 4), (0.34, -2, 1, -1), (0.4, *STILL)]),
     # upper right -> lower left
-    "slash_a": (0.42, [(0, *REST), (0.03, 12, 26, 14, 1.0, 3.2, 0.5), (0.07, -10, -20, -30, -6.5, 1.6, 3.5),
-                       (0.12, -48, -62, -58, -13.0, -4.5, 1.0), (0.18, -56, -72, -62, -14.0, -6.5, -0.5),
-                       (0.30, -22, -26, -22, -5.0, -4.0, -0.8), (0.42, *REST)]),
+    "slash_a": (0.75, [(0, *STILL), (0.03, 1.6, 2.8, -0.8), (0.075, -4.2, 2.6, 1.4), (0.12, -11.6, -2.0, 1.2), (0.17, -15.0, -4.8, 0.0),
+                       (0.26, -15.2, -5.8, -0.8), (0.38, -13.2, -5.4, -1.1), (0.5, -8.6, -3.9, -1.0), (0.62, -2.0, -1.1, -0.4),
+                       (0.685, 0.3, 0.2, 0.1), (0.75, *STILL)],
+                [(0, *STILL), (0.035, 10, 22, 12), (0.088, -10, -18, -28), (0.135, -44, -62, -58), (0.19, -58, -80, -68),
+                 (0.28, -56, -77, -66), (0.4, -45, -60, -55), (0.52, -25, -32, -33), (0.63, -5, -5, -8), (0.695, 2, 2, 2), (0.75, *STILL)]),
     # lower left -> upper right, back of the hand first
-    "slash_b": (0.42, [(0, *REST), (0.03, -30, -62, 60, -10.5, -2.0, 0.5), (0.07, -12, -16, 78, -5.0, 1.0, 3.5),
-                       (0.12, 14, 46, 84, 2.5, 4.6, 1.0), (0.18, 18, 56, 80, 3.6, 5.2, -0.5),
-                       (0.30, 4, 18, 26, 1.4, 1.2, -0.6), (0.42, *REST)]),
+    "slash_b": (0.75, [(0, *STILL), (0.035, -6.0, -1.8, -0.2), (0.08, -2.6, 1.0, 1.6), (0.125, 4.2, 4.8, 1.0), (0.18, 6.8, 6.6, -0.4),
+                       (0.27, 6.9, 6.5, -1.0), (0.39, 6.0, 5.6, -1.1), (0.5, 4.0, 3.8, -1.0), (0.62, 0.9, 0.8, -0.4),
+                       (0.685, -0.2, -0.2, 0.0), (0.75, *STILL)],
+                [(0, *STILL), (0.04, -14, -32, 36), (0.092, -6, 0, 72), (0.14, 16, 46, 86), (0.2, 23, 64, 80),
+                 (0.3, 22, 62, 77), (0.41, 18, 50, 63), (0.52, 10, 28, 36), (0.63, 2, 5, 7), (0.695, -1, -2, -2), (0.75, *STILL)]),
+    # one side of the blade, a turn about the blade (the fourth number), the other side
+    "inspect": (2.6, [(0, *STILL), (0.35, -3.2, 2.9, -1.0), (0.55, -3.5, 2.6, -1.0), (1.0, -3.9, 3.0, -1.1), (1.13, -3.7, 2.3, -0.9),
+                      (1.3, -3.2, 3.8, -1.0), (1.5, -3.6, 2.8, -1.0), (2.0, -3.9, 3.1, -1.0), (2.22, -1.6, 1.3, -0.5), (2.42, 0.1, -0.4, 0.1),
+                      (2.6, *STILL)],
+                [(0, *STILL, 0), (0.4, 24, -38, 46, 0), (0.6, 22, -34, 40, 0), (1.05, 26, -41, 51, -4), (1.17, 24, -38, 46, -18),
+                 (1.38, 17, -26, 34, 188), (1.55, 21, -33, 42, 174), (2.0, 25, -38, 48, 184), (2.26, 8, -10, 14, 22), (2.43, -4, 2, 5, -6),
+                 (2.6, *STILL, 0)]),
 }
-INSPECT = (2.6, [(0, *REST), (0.35, 22, -34, 40, -3.4, 2.6, -1.0), (0.95, 26, -40, 52, -3.8, 3.0, -1.0),
-                 (1.40, 22, -32, -118, -3.4, 2.8, -1.0), (1.95, 26, -36, -130, -3.6, 3.0, -1.0), (2.25, 10, -8, -30, -1.0, 0.6, -0.4),
-                 (2.42, -4, 2, 3, 0.1, -0.3, 0), (2.6, *REST)])
+SLASHES = {name: move for name, move in KNIFE_MOVES.items() if name.startswith("slash_")}
+for _, hand_keys, _ in SLASHES.values():
+    assert max(hand_keys, key=lambda key: abs(key[1]))[0] < SLASH_SECONDS, "the cut is longer than SLASH_SECONDS"
 
 
 def knife_hold(view):
@@ -545,14 +565,40 @@ def knife_hold(view):
             "scale": KNIFE_SCALE[view]}
 
 
-def knife_keys(length, keys):
-    a = animation([(t / length, *p) for t, *p in keys], length, 1 / 60)
-    # these turns are wide enough to pass 180 degrees: no jump by a whole turn between two keys
-    rotations = list(a["bones"]["xbf_anim"]["rotation"].values())
-    for before, r in zip(rotations, rotations[1:]):
-        r[:] = [round(v - 360 * round((v - b) / 360), 3) for v, b in zip(r, before)]
-        assert max(abs(v - b) for v, b in zip(r, before)) < 60, "a jump between two keys"
-    return a
+def knife_keys(length, hand, wrist):
+    blade = apply(turned_by(*KNIFE_HOLD[0]), FORWARD)
+    side = norm(cross(blade, UP))
+    across = side, cross(blade, side)  # the plane of a turn about the blade
+    rotations, positions = {}, {}
+    before = STILL
+    frames = round(length * 60)
+    for i in range(frames + 1):
+        t = i / frames * length
+        pitch, yaw, roll, *about = spline(wrist, t)
+        _, at = pose((*STILL, *spline(hand, t)))
+        r = euler(mul(turned_by(pitch, yaw, roll), turn(*across, *about))) if about else euler(turned_by(pitch, yaw, roll))
+        if i:
+            # these turns are wide enough to pass 180 degrees: no jump by a whole turn between two keys
+            r = [v - 360 * round((v - b) / 360) for v, b in zip(r, before)]
+            assert max(abs(v - b) for v, b in zip(r, before)) < 60, "a jump between two keys"
+        rotations[f"{t:.3f}"], positions[f"{t:.3f}"] = [round(v, 3) + 0.0 for v in r], at
+        before = r
+    assert max(map(abs, before)) < 1, "a whole turn too far at the end"
+    return {"animation_length": length, "bones": {"xbf_anim": {"rotation": rotations, "position": positions}}}
+
+
+def knife_idle():
+    """fpp_hold: breathing, and a wider sway while moving (v.xbf_run goes from 0 to 1)."""
+    hold = knife_hold("fpp")
+    breath, step = "math.sin(q.life_time * 95.0)", "math.sin(q.life_time * 400.0)"
+    drift, bounce = "math.sin(q.life_time * 61.0)", "math.cos(q.life_time * 800.0)"
+    run = "(v.xbf_run ?? 0.0)"
+    side = f"({drift} * 0.12 + {step} * {run} * 0.35)"
+    up = f"({breath} * 0.16 + ({bounce} * -0.16 - 0.3) * {run})"
+    return {"loop": True, "bones": {"knife": {
+        **hold, "position": [f"{at} {'-' if r < 0 else '+'} {abs(r):.4f} * {side} {'-' if u < 0 else '+'} {abs(u):.4f} * {up}"
+                             for at, r, u in zip(hold["position"], RIGHT, UP)]},
+        "xbf_anim": {"rotation": [f"{breath} * 0.5", f"{drift} * 0.6 + {step} * {run} * 1.2", f"{breath} * 0.4 + {step} * {run} * 1.0"]}}}
 
 
 path = RP / "models" / "entity" / "knife" / "knife.geo.json"
@@ -564,10 +610,9 @@ geo["bones"] = [{"name": "xbf_root", "pivot": [0, 0, 0], "binding": BINDING},
                 {"name": "xbf_anim", "parent": "xbf_root", "pivot": knife_hold("fpp")["position"]}, bone]
 dump(path, doc)
 dump(RP / "animations" / "xbf_knife.animation.json", {"format_version": "1.8.0", "animations": {
-    **{f"animation.xbf.knife.{view}_hold": {"loop": True, "bones": {"knife": knife_hold(view)}} for view in ("fpp", "tpp")},
-    "animation.xbf.knife.draw": animation(DRAW, 0.4),  # RAISE_MS in ItemRaise.cpp
-    **{f"animation.xbf.knife.{name}": knife_keys(*slash) for name, slash in SLASHES.items()},
-    "animation.xbf.knife.inspect": knife_keys(*INSPECT),
+    "animation.xbf.knife.fpp_hold": knife_idle(),
+    "animation.xbf.knife.tpp_hold": {"loop": True, "bones": {"knife": knife_hold("tpp")}},
+    **{f"animation.xbf.knife.{name}": knife_keys(*move) for name, move in KNIFE_MOVES.items()},
 }})
 
 owner = "c.owning_entity->"
@@ -578,7 +623,7 @@ dump(RP / "attachables" / "knife" / "knife.json", {"format_version": "1.20.0", "
     "geometry": {"default": "geometry.xbf_knife"},
     "animations": {
         **{name: f"animation.xbf.knife.{name}" for name in ("fpp_hold", "tpp_hold")},
-        **{f"xbf_{name}": f"animation.xbf.knife.{name}" for name in ("draw", *SLASHES, "inspect")},
+        **{f"xbf_{name}": f"animation.xbf.knife.{name}" for name in KNIFE_MOVES},
         "xbf_knife_fpp": "controller.animation.xbf.knife_fpp", "xbf_knife_tpp": "controller.animation.xbf.knife_tpp",
     },
     "scripts": {
@@ -603,6 +648,7 @@ dump(RP / "attachables" / "knife" / "knife.json", {"format_version": "1.20.0", "
             # the server's rule for the side of the next swing, for the predicted one
             f"v.xbf_next_b = v.xbf_last_a && v.xbf_since < {COMBO_SECONDS};",
             "v.xbf_gap = ((v.xbf_time ?? 0.0) > q.life_time) ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",  # it restarts on respawn
+            "v.xbf_run = (v.xbf_run ?? 0.0) + ((v.xbf_moving ? 1.0 : 0.0) - (v.xbf_run ?? 0.0)) * math.min(v.xbf_gap * 8.0, 1.0);",  # the sway of fpp_hold
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
             "v.xbf_rest_from = (v.xbf_moving || v.xbf_using || v.xbf_gap > 0.4) ? q.life_time : (v.xbf_rest_from ?? q.life_time);",
@@ -622,9 +668,9 @@ SWINGS = [{"press_b": f"{CAN_PRESS} && v.xbf_next_b"}, {"press_a": CAN_PRESS},
 def swing_state(side, predicted):
     begin = [f"v.xbf_last_a = {1.0 if side == 'a' else 0.0};", "v.xbf_swung = q.life_time;", "v.xbf_rest_from = q.life_time;"]
     begin += ["v.xbf_armed = 0.0;", "v.xbf_owed = v.xbf_owed + 1.0;", "v.xbf_owed_until = q.life_time + 0.6;"] if predicted else [SEEN]
-    own = ("press_" if predicted else "swing_") + side
-    return {"on_entry": begin, "animations": [f"xbf_slash_{side}"], "blend_transition": 0.03,
-            "transitions": [{"draw": REDRAW}, *(t for t in SWINGS if own not in t), {"hold": DONE}]}
+    own = ("press_" if predicted else "swing_") + side  # wanted again (after a wrong guess of the side): once through "hold"
+    return {"on_entry": begin, "animations": [f"xbf_slash_{side}"], "blend_transition": 0.06,
+            "transitions": [{"draw": REDRAW}, *({"hold": t[own]} if own in t else t for t in SWINGS), {"hold": DONE}]}
 
 
 # In third person: keep up with the server, and do not predict a press that is already being held when the view changes back.

@@ -72,13 +72,16 @@
           "animations": [
             "xbf_slash_a"
           ],
-          "blend_transition": 0.03,
+          "blend_transition": 0.06,
           "transitions": [
             {
               "draw": "v.xbf_gap > 0.4"
             },
             {
               "press_b": "v.xbf_using && v.xbf_armed && v.xbf_can_swing && v.xbf_next_b"
+            },
+            {
+              "hold": "v.xbf_using && v.xbf_armed && v.xbf_can_swing"
             },
             {
               "swing_b": "v.xbf_seq != v.xbf_seen && v.xbf_seq_b"
@@ -103,10 +106,13 @@
           "animations": [
             "xbf_slash_b"
           ],
-          "blend_transition": 0.03,
+          "blend_transition": 0.06,
           "transitions": [
             {
               "draw": "v.xbf_gap > 0.4"
+            },
+            {
+              "hold": "v.xbf_using && v.xbf_armed && v.xbf_can_swing && v.xbf_next_b"
             },
             {
               "press_a": "v.xbf_using && v.xbf_armed && v.xbf_can_swing"
@@ -132,7 +138,7 @@
           "animations": [
             "xbf_slash_a"
           ],
-          "blend_transition": 0.03,
+          "blend_transition": 0.06,
           "transitions": [
             {
               "draw": "v.xbf_gap > 0.4"
@@ -145,6 +151,9 @@
             },
             {
               "swing_b": "v.xbf_seq != v.xbf_seen && v.xbf_seq_b"
+            },
+            {
+              "hold": "v.xbf_seq != v.xbf_seen"
             },
             {
               "hold": "q.all_animations_finished"
@@ -161,7 +170,7 @@
           "animations": [
             "xbf_slash_b"
           ],
-          "blend_transition": 0.03,
+          "blend_transition": 0.06,
           "transitions": [
             {
               "draw": "v.xbf_gap > 0.4"
@@ -171,6 +180,9 @@
             },
             {
               "press_a": "v.xbf_using && v.xbf_armed && v.xbf_can_swing"
+            },
+            {
+              "hold": "v.xbf_seq != v.xbf_seen && v.xbf_seq_b"
             },
             {
               "swing_a": "v.xbf_seq != v.xbf_seen"
