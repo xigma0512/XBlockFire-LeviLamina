@@ -21,7 +21,8 @@
         "xbf_pull": "animation.xbf.incendiary_grenade.pull",
         "xbf_throw": "animation.xbf.incendiary_grenade.throw",
         "xbf_throw_low": "animation.xbf.incendiary_grenade.throw_low",
-        "xbf_grenade_fpp": "controller.animation.xbf.grenade_fpp"
+        "xbf_grenade_fpp": "controller.animation.xbf.grenade_fpp",
+        "xbf_sway": "animation.xbf.sway"
       },
       "scripts": {
         "pre_animation": [
@@ -49,6 +50,9 @@
           },
           {
             "xbf_grenade_fpp": "c.is_first_person"
+          },
+          {
+            "xbf_sway": "c.is_first_person"
           }
         ]
       },

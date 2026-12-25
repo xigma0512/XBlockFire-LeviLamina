@@ -24,6 +24,7 @@
         "xbf_inspect": "animation.xbf.sg200.inspect",
         "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
         "xbf_gun_tpp": "controller.animation.xbf.gun_tpp",
+        "xbf_sway": "animation.xbf.sway",
         "xbf_size": "animation.xbf.sg200.size"
       },
       "scripts": {
@@ -65,6 +66,9 @@
           },
           {
             "xbf_gun_tpp": "!c.is_first_person"
+          },
+          {
+            "xbf_sway": "c.is_first_person"
           },
           {
             "xbf_size": "c.is_first_person"

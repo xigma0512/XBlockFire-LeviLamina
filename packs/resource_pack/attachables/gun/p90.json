@@ -23,7 +23,8 @@
         "xbf_reload": "animation.xbf.p90.reload",
         "xbf_inspect": "animation.xbf.p90.inspect",
         "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
-        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp"
+        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp",
+        "xbf_sway": "animation.xbf.sway"
       },
       "scripts": {
         "pre_animation": [
@@ -64,6 +65,9 @@
           },
           {
             "xbf_gun_tpp": "!c.is_first_person"
+          },
+          {
+            "xbf_sway": "c.is_first_person"
           }
         ]
       },
