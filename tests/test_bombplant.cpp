@@ -517,6 +517,33 @@ TEST("match: overtime from 4:4 on, the sides change every round, two points ahea
     }
 }
 
+TEST("match: in the overtime, an admin names the team of now, and who comes back is told the next side") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& bob = game.attacker("Bob");
+    auto& cid = game.defender("Cid");
+    auto& dee = game.defender("Dee");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    setVariable("attacker_score", 4);
+    setVariable("defender_score", 4);
+
+    CHECK(adminMoves(ann, Attacker) == TeamSelection::TeamChange::Stays);
+    CHECK(adminMoves(bob, Defender) == TeamSelection::TeamChange::NextLife);
+    CHECK(wasTold(bob, "調到現在的防守方"));
+    fake::leave(dee);
+    fake::ticks(5);
+    auto& again = fake::join("Dee");
+    CHECK(wasTold(again, "你已回到進攻方，下一回合上場"));
+    playRound(Attacker);
+
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    CHECK(fights(ann, Defender)); // with the same team as before, on the other side
+    CHECK(fights(bob, Attacker)); // with Cid and Dee
+    CHECK(fights(cid, Attacker));
+    CHECK(fights(again, Attacker));
+}
+
 TEST("round: time counts more than a team that has left, and that more than the dead") {
     // The last defender dies in the last tick, or one tick earlier.
     for (bool inTime : {false, true}) {

@@ -81,11 +81,13 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"command.unknown_team", "未知的隊伍名稱"},
         // an admin moves somebody who is fighting: told to the player
         {"command.moved.next_round", "管理員把你調到%1，下一回合生效"},
+        {"command.moved.next_round_overtime", "管理員把你調到現在的%1，下一回合生效，之後和他們一起攻守互換"},
         {"command.moved.next_respawn", "管理員把你調到%1，下次重生時生效"},
         {"command.moved.stays", "管理員讓你留在%1"},
         // the answer to the admin; %1 = names
         {"command.admin_team.now", "%1 已設為%2"},
         {"command.admin_team.next_round", "%1 下一回合換到%2"},
+        {"command.admin_team.next_round_overtime", "%1 下一回合換到現在的%2，之後和他們一起攻守互換"},
         {"command.admin_team.next_respawn", "%1 下次重生時換到%2"},
         {"command.admin_team.stays", "%1 留在%2"},
         {"command.admin_team.next_match", "%1 設為%2，下一場比賽生效"},
