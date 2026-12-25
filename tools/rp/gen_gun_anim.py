@@ -60,7 +60,10 @@ FIRST_PERSON = {
     "ump45": (11.5, 2.6), "mdr": (12.6, 2.4), "ak47": (14.6, 2.0), "m4a4": (14.4, 2.0), "m249": (15.6, 2.0),
     "sg200": (12.0, 2.4), "sawed_off": (9.8, 4.0), "ssg08": (17.0, 1.8), "awp": (18.0, 1.8),
 }
-BARREL = (6.2, -2.4)     # where the end of the barrel is seen: right, up
+# Where the end of the barrel is seen: right, up. Low enough for the middle of what is on the screen to be about as low as the
+# P90's: a small gun that is wholly on the screen looks as if it floats.
+BARREL = (6.2, -3.2)
+HIGHER = {"deagle": 0.4, "usp_s": 0.4}  # these would be lower than the P90 there
 INSPECT_AT = (2.6, -1.2)  # the same for the centre of an inspected gun
 ON_SCREEN = (0.88, 0.63)  # right, up at distance 1 with a margin: field of view 70 up and down, 4:3 (wider ones see more)
 NOT_THE_GUN = ("rightarm", "leftarm", "muzzleflash", "scope")  # bones of the glock17's model, not drawn
@@ -108,7 +111,7 @@ _up = [-0.62, -0.63, -0.46]
 UP = norm([u - dot(_up, FORWARD) * f for u, f in zip(_up, FORWARD)])
 RIGHT = [-c for c in cross(FORWARD, UP)]  # geometry files are mirrored (rightArm at x = -5), hence the minus
 # The origin of the hand for the first-person camera (right, up, forward): right and forward follow from the arm's pose in
-# gen_rp.py (animation.xbf.first_person_hand), up is about right.
+# gen_rp.py (animation.xbf.first_person_hand). A screenshot of the game agrees within about 1.
 HAND_AT = (20.48, 5.4, 33.13)
 
 
@@ -332,7 +335,8 @@ def fitted(points, gun):
     back, front = min(v[2] for v in view), max(v[2] for v in view)
     scale = length / (front - back)
     tip = middle([p for p, v in zip(points, view) if v[2] > front - 0.02 * (front - back)])
-    move = in_hand([a - b for a, b in zip((*BARREL, near + length), seen(tip))])
+    right, up = BARREL
+    move = in_hand([a - b for a, b in zip((right, up + HIGHER.get(gun, 0), near + length), seen(tip))])
     tip, move, scale = [[round(c, 3) for c in tip], [round(c, 3) for c in move], round(scale, 4)]
     return tip, {"position": move, "scale": scale}, [[(c - t) * scale + t + o for c, t, o in zip(p, tip, move)] for p in points]
 

@@ -19,7 +19,7 @@
         {
           "name": "xbf_anim",
           "parent": "xbf_root",
-          "pivot": [-9.866, 28.558, -8.808]
+          "pivot": [-9.375, 29.07, -8.439]
         },
         {
           "name": "xbf_size",
