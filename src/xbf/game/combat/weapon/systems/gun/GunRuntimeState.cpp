@@ -39,6 +39,11 @@ void GunRuntimeState::setPendingReleaseFire(PlayerId playerId, std::shared_ptr<G
     mPlayers[playerId].pendingReleaseFire = {std::move(actor), preciseClock::nowMs(), scopeTask};
 }
 
+bool GunRuntimeState::hasPendingReleaseFire(PlayerId playerId, GunActor const& gun) const {
+    auto const* state = find(playerId);
+    return state && state->pendingReleaseFire.gun.get() == &gun;
+}
+
 void GunRuntimeState::clearPendingReleaseFire(PlayerId playerId) { consumePendingReleaseFire(playerId); }
 
 GunRuntimeState::ReleaseFire GunRuntimeState::consumePendingReleaseFire(PlayerId playerId) {

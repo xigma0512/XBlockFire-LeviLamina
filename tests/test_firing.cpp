@@ -263,6 +263,16 @@ TEST("firing: the AWP is accurate after half a second in the scope, and clicks t
     CHECK_EQ(std::ranges::count(ann.sounds, "random.click"), 1);
     fake::release(ann);
 
+    // the client sends the use again while it is held: the scope has been open all the time
+    fake::ticks(2 * SECOND);
+    int before = ann.shakes;
+    fake::use(ann);
+    fake::ticks(8);
+    fake::use(ann);
+    fake::ticks(4);
+    fake::release(ann);
+    CHECK_EQ(ann.shakes, before);
+
     // put away in the scope
     fake::ticks(2 * SECOND);
     ann.sounds.clear();

@@ -38,6 +38,7 @@ public:
         TaskId                    scopeTask = kNoTask;
     };
     void        setPendingReleaseFire(PlayerId playerId, std::shared_ptr<GunActor> actor, TaskId scopeTask);
+    [[nodiscard]] bool hasPendingReleaseFire(PlayerId playerId, GunActor const& gun) const;
     void        clearPendingReleaseFire(PlayerId playerId);
     ReleaseFire consumePendingReleaseFire(PlayerId playerId); // without a gun: none
 

@@ -191,8 +191,10 @@ void pullTrigger(Player& player, std::shared_ptr<GunActor> const& actor) {
     case FireModeEnum::FullyAuto: fullAutoFire(player, actor); break;
     case FireModeEnum::Burst: burstFire(player, actor); break;
     case FireModeEnum::SemiAuto:
-        if (!actor->config.fire.releaseToFire) singleFire(player, actor);
-        else gunRuntimeState().setPendingReleaseFire(idOf(player), actor, clickWhenAccurate(idOf(player), actor));
+        if (!actor->config.fire.releaseToFire) return singleFire(player, actor);
+        // Sent again while it is held: the scope has been open since the first time.
+        if (isUsingItem(player) && gunRuntimeState().hasPendingReleaseFire(idOf(player), *actor)) return;
+        gunRuntimeState().setPendingReleaseFire(idOf(player), actor, clickWhenAccurate(idOf(player), actor));
         break;
     }
 }
