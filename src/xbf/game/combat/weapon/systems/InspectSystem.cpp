@@ -24,7 +24,7 @@
 namespace xbf::game::InspectSystem {
 
 namespace {
-// Clicks closer together than this are one: a press on a block or a player arrives more than once, and a held button goes on.
+// Clicks closer together than this are one press: it may arrive more than once, and a held button goes on.
 constexpr int SAME_PRESS_MS = 500;
 
 Subs                                       gSubs;
@@ -48,7 +48,7 @@ void init() {
         if (first || now - last->second >= SAME_PRESS_MS) gPressed.insert(id);
         last->second = now;
     });
-    // At the end of the tick: the click may have picked up a gun or the C4, which is then being raised.
+    // At the end of the tick, when it is known what else the click did.
     gSubs.add(events::tick(), [] {
         for (PlayerId id : gPressed) {
             auto* player = findPlayer(id);
@@ -61,6 +61,11 @@ void init() {
         gLastClick.erase(idOf(player));
         gPressed.erase(idOf(player));
     });
+}
+
+void clickUsed(Player& player) {
+    gLastClick[idOf(player)] = preciseClock::nowMs();
+    gPressed.erase(idOf(player));
 }
 
 void shutdown() {

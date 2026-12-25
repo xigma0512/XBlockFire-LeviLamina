@@ -18,6 +18,7 @@ inline constexpr const char* kInspectSeq     = "player:inspect_seq"; // changes 
 inline constexpr const char* kFlashGlow      = "player:flash_glow"; // see FlashGlow.h
 inline constexpr const char* kCanUseItem     = "player:can_use_item";
 inline constexpr const char* kItemRaised     = "player:item_raised"; // see ItemRaise.h
+inline constexpr const char* kView           = "player:view"; // see TeammateView.h
 inline constexpr const char* kGrenadeThrowingType = "grenade:throwing_type";
 
 // Alive in the current round; nullopt when never set (joined during a match).
@@ -27,6 +28,10 @@ void                setAlive(Player const& player, bool alive);
 // 'item:uuid' lives on the ItemStack.
 std::optional<std::string> itemUuid(ItemStack const& item);
 void                       setItemUuid(ItemStack& item, std::string const& uuid);
+
+// A picture of what somebody else holds, in the hand of the dead who watch them (TeammateView.h): it does nothing.
+bool isShownItem(ItemStack const& item);
+void markShownItem(ItemStack& item);
 
 // ---- native (data-driven) entity properties; thin aliases of the platform getters/setters ----
 inline std::optional<std::string> nativeString(Actor const& actor, char const* name) { return getPropertyString(actor, name); }

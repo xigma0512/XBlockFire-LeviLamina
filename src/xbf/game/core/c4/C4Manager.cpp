@@ -12,6 +12,7 @@
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
+#include "xbf/game/util/Property.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -50,9 +51,15 @@ void bury(std::shared_ptr<IC4StateHandler> handler) {
     }
 }
 
+// Not the picture in the hand of somebody who watches the carrier.
+bool carriesC4(Player& player) {
+    auto slot = findItem(player, ItemIds::C4);
+    return slot && (*slot == kNotInInventory || !prop::isShownItem(getSlot(player, *slot)));
+}
+
 // The carrier disconnects: the C4 stays where they stood.
 void dropFromLeaver(Player& player) {
-    if (!findItem(player, ItemIds::C4)) return;
+    if (!carriesC4(player)) return;
     clearItemType(player, ItemIds::C4); // it is saved with the player
     // Next tick: not at all when the server is stopping.
     scheduler().run([where = location(player), phase = std::string(PhaseManager::getPhase().phaseId())] {
@@ -67,7 +74,7 @@ void dropFromLeaver(Player& player) {
 
 // Nothing to defuse unless the C4 is planted; C4PlantedState answers then.
 void answerDefuser(events::ItemUse& ev) {
-    if (typeOf(ev.item) != ItemIds::Defuser || (gHandler && gHandler->stateTag() == C4StateEnum::Planted)) return;
+    if (typeOf(ev.item) != ItemIds::Defuser || prop::isShownItem(ev.item) || (gHandler && gHandler->stateTag() == C4StateEnum::Planted)) return;
     gameEvents::playerHint().emit({ev.player, cat(FC::Red, L::translate("c4.defuse.no_range")), 40});
 }
 
@@ -113,7 +120,7 @@ void updateState(std::unique_ptr<IC4StateHandler> newState) {
 }
 
 void dropFrom(Player& player, std::optional<Vec3> const& spot) {
-    if (!findItem(player, ItemIds::C4)) return;
+    if (!carriesC4(player)) return;
     clearItemType(player, ItemIds::C4);
     updateState(std::make_unique<C4DroppedState>(location(player), spot));
 }

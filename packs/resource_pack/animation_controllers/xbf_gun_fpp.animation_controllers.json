@@ -62,7 +62,7 @@
               "shot_a": "v.xbf_seq != v.xbf_seen"
             },
             {
-              "hold": "q.all_animations_finished || v.xbf_using || v.xbf_away > 0.25"
+              "hold": "q.all_animations_finished || v.xbf_using || v.xbf_other || v.xbf_away > 0.25"
             }
           ]
         },

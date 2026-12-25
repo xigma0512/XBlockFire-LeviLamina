@@ -5,6 +5,7 @@
 #include "xbf/api/Server.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/world/MapRegister.h"
 
@@ -49,11 +50,13 @@ char direction(float yaw) {
 }
 
 std::string build(Player& viewer) {
+    auto*       watched = TeammateView::watchedBy(viewer);
+    auto&       self    = watched ? *watched : viewer; // whose map it is
     int         mapId = gameroom().gameMapId();
     auto const& area  = MapRegister::getMap(mapId).minimap;
     auto        team  = MemberManager::getPlayerTeam(viewer);
-    int         dim   = dimensionOf(viewer);
-    Vec3        here  = location(viewer);
+    int         dim   = dimensionOf(self);
+    Vec3        here  = location(self);
 
     if (area.blocksPerCell <= 0) {
         std::string none = "S";
@@ -62,12 +65,12 @@ std::string build(Player& viewer) {
     }
 
     std::string out(1, (char)('G' + mapId));
-    out += marker(direction(rotation(viewer).y), here, area);
+    out += marker(direction(rotation(self).y), here, area);
 
     std::vector<Vec3> mates;
     if (team != TeamEnum::Spectator) {
         for (auto* mate : MemberManager::getPlayers({.team = team, .is_alive = true})) {
-            if (mate != &viewer && dimensionOf(*mate) == dim) mates.push_back(location(*mate));
+            if (mate != &self && dimensionOf(*mate) == dim) mates.push_back(location(*mate));
         }
     }
     if (mates.size() > (size_t)TEAMMATES) { // a full slot list keeps the nearest ones

@@ -21,16 +21,24 @@
         "xbf_draw": "animation.xbf.awp.draw",
         "xbf_fire": "animation.xbf.awp.fire",
         "xbf_reload": "animation.xbf.awp.reload",
-        "xbf_inspect": "animation.xbf.gun.inspect",
+        "xbf_inspect": "animation.xbf.awp.inspect",
         "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
-        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp"
+        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp",
+        "xbf_size": "animation.xbf.awp.size",
+        "xbf_scope_hide": "animation.xbf.scope_hide"
       },
       "scripts": {
         "pre_animation": [
           "v.xbf_seq = c.owning_entity->q.property('player:shot_seq');",
           "v.xbf_reloading = c.owning_entity->q.property('player:state.reload') == 'reloading';",
           "v.xbf_can_fire = c.owning_entity->q.property('player:predict_gun') == 'awp';",
-          "v.xbf_using = c.owning_entity->q.is_using_item;",
+          "v.xbf_view = c.owning_entity->q.property('player:view');",
+          "v.xbf_who = v.xbf_view > 4.0 ? 2.0 : (v.xbf_view > 0.0 ? 1.0 : 0.0);",
+          "v.xbf_other = v.xbf_who != (v.xbf_was ?? v.xbf_who);",
+          "v.xbf_was = v.xbf_who;",
+          "v.xbf_does = v.xbf_view > 4.0 ? (v.xbf_view - 4.0) : v.xbf_view;",
+          "v.xbf_own_use = c.owning_entity->q.is_using_item;",
+          "v.xbf_using = v.xbf_does > 0.0 ? (v.xbf_does == 2.0 || v.xbf_does == 4.0) : v.xbf_own_use;",
           "v.xbf_armed = v.xbf_using ? ((v.xbf_armed ?? 0.0) && v.xbf_can_fire) : 1.0;",
           "v.xbf_seen = v.xbf_seen ?? v.xbf_seq;",
           "v.xbf_owed = (q.life_time < (v.xbf_owed_until ?? 0.0)) ? (v.xbf_owed ?? 0.0) : 0.0;",
@@ -39,9 +47,9 @@
           "v.xbf_owed = v.xbf_late ? (v.xbf_owed - 1.0) : v.xbf_owed;",
           "v.xbf_gap = 0.0;",
           "v.xbf_away = q.life_time - (v.xbf_time ?? 0.0);",
-          "v.xbf_seen = (v.xbf_away > 0.4) ? v.xbf_seq : v.xbf_seen;",
+          "v.xbf_seen = (v.xbf_away > 0.4 || v.xbf_other) ? v.xbf_seq : v.xbf_seen;",
           "v.xbf_look_seq = c.owning_entity->q.property('player:inspect_seq');",
-          "v.xbf_look_from = (v.xbf_away <= 0.4 && v.xbf_look_seq != (v.xbf_look_seen ?? v.xbf_look_seq)) ? q.life_time : (v.xbf_look_from ?? -1.0);",
+          "v.xbf_look_from = (v.xbf_away <= 0.4 && !v.xbf_other && v.xbf_look_seq != (v.xbf_look_seen ?? v.xbf_look_seq)) ? q.life_time : (v.xbf_look_from ?? -1.0);",
           "v.xbf_look_seen = v.xbf_look_seq;",
           "v.xbf_look = !v.xbf_using && q.life_time >= v.xbf_look_from && q.life_time < v.xbf_look_from + 0.15;",
           "v.xbf_time = q.life_time;",
@@ -59,6 +67,12 @@
           },
           {
             "xbf_gun_tpp": "!c.is_first_person"
+          },
+          {
+            "xbf_size": "c.is_first_person"
+          },
+          {
+            "xbf_scope_hide": "c.is_first_person && v.xbf_view > 0.0 && v.xbf_using && !v.xbf_reloading && c.owning_entity->q.property('player:can_use_item')"
           }
         ]
       },

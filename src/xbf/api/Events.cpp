@@ -21,7 +21,6 @@
 #include "ll/api/utils/ErrorUtils.h"
 #include "ll/api/memory/Hook.h"
 
-#include "mc/entity/components/PlayerBlockActionData.h"
 #include "mc/entity/components_json_legacy/ProjectileComponent.h"
 #include "mc/network/NetworkIdentifier.h"
 #include "mc/network/ServerNetworkHandler.h"
@@ -31,7 +30,6 @@
 #include "mc/network/packet/ItemStackRequestPacket.h"
 #include "mc/network/packet/MobEquipmentPacket.h"
 #include "mc/network/packet/PlayerActionPacket.h"
-#include "mc/network/packet/PlayerActionType.h"
 #include "mc/network/packet/PlayerAuthInputPacket.h"
 #include "mc/server/ServerPlayer.h"
 #include "mc/world/actor/Actor.h"
@@ -48,7 +46,6 @@
 #include "mc/world/level/block/actor/BlockActorType.h"
 #include "mc/world/phys/HitResult.h"
 
-#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -96,6 +93,7 @@ std::atomic<bool>         gInstalled = false; // the tick does nothing while fal
 ProjectileHitBlockHandler gProjectileHandler;
 PlayerDropHandler         gDropHandler;
 PlayerPickUpHandler       gPickUpHandler;
+PlayerSwingHandler        gSwingHandler;
 std::vector<std::function<void()>> gAfterPacket;
 
 std::vector<ll::event::ListenerPtr> gListeners;
@@ -310,6 +308,7 @@ void watchPlayerProperty(std::string const& name) {
 void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler) { gProjectileHandler = std::move(handler); }
 void setPlayerDropHandler(PlayerDropHandler handler) { gDropHandler = std::move(handler); }
 void setPlayerPickUpHandler(PlayerPickUpHandler handler) { gPickUpHandler = std::move(handler); }
+void setPlayerSwingHandler(PlayerSwingHandler handler) { gSwingHandler = std::move(handler); }
 void runAfterPacket(std::function<void()> fn) { gAfterPacket.push_back(std::move(fn)); }
 void flushAfterPacket() {
     while (!gAfterPacket.empty()) {
@@ -392,11 +391,13 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     using namespace xbf;
     Vec2 rot  = *packet.mRot;
     bool jump = packet.mInputData->contains(PlayerAuthInputPacket::InputData::StartJumping);
-    // A click on nothing, and one on a block. The second may come without a swing where the block cannot be broken.
-    bool left = packet.mInputData->contains(PlayerAuthInputPacket::InputData::MissedSwing)
-             || std::ranges::any_of(*packet.mPlayerBlockActions->mActions, [](PlayerBlockActionData const& action) {
-                    return action.mPlayerActionType == PlayerActionType::StartDestroyBlock;
-                });
+    auto& input = const_cast<PlayerAuthInputPacket&>(packet).mInputData.get();
+    if (events::gInstalled && events::gSwingHandler && input.contains(PlayerAuthInputPacket::InputData::MissedSwing)) {
+        auto* swinging = events::playerOf(source, packet.mSenderSubId);
+        if (swinging && events::gSwingHandler(*swinging)) {
+            input.mContainer.set((std::size_t)PlayerAuthInputPacket::InputData::MissedSwing, false);
+        }
+    }
     origin(source, packet);
     events::flushAfterPacket();
     if (!events::gInstalled) return;
@@ -404,10 +405,10 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     if (!player) return;
     events::authInput().emit(*player, rot);
     if (jump) events::playerJump().emit(*player);
-    if (left) events::leftClick().emit(*player);
 }
 
-// The client says why the arm swings. Item use, building and the drop key are not left clicks.
+// The client says why the arm swings: Attack for every left click, whether on nothing, on a block or on a player. Item use,
+// building and the drop key are something else.
 LL_AUTO_TYPE_INSTANCE_HOOK(
     XbfPlayerSwingHook,
     HookPriority::Normal,
@@ -418,7 +419,8 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     HandSlot         handSlot
 ) {
     using namespace xbf;
-    if (events::gInstalled && (swingSource == ActorSwingSource::Attack || swingSource == ActorSwingSource::Mine))
+    if (events::gInstalled && (swingSource == ActorSwingSource::Attack || swingSource == ActorSwingSource::Mine)
+        && !(events::gSwingHandler && events::gSwingHandler(*this)))
         events::leftClick().emit(*this);
     return origin(swingSource, handSlot);
 }
@@ -596,7 +598,8 @@ void install() {
     }));
 
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerAttackEvent>([](ll::event::PlayerAttackEvent& ev) {
-        playerAttack().emit(ev.self(), ev.target());
+        if (gSwingHandler && gSwingHandler(ev.self())) ev.cancel();
+        else playerAttack().emit(ev.self(), ev.target());
     }));
 }
 

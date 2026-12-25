@@ -1,5 +1,6 @@
 #include "xbf/api/Output.h"
 
+#include "xbf/api/Actors.h"
 #include "xbf/api/Server.h"
 
 #include "mc/deps/core/string/HashedString.h"
@@ -13,12 +14,16 @@
 #include "mc/network/packet/CameraShakePacket.h"
 #include "mc/network/packet/CameraShakePacketPayload.h"
 #include "mc/network/packet/ClientboundCloseFormPacket.h"
+#include "mc/network/packet/MovePlayerPacket.h"
 #include "mc/network/packet/PlaySoundPacket.h"
+#include "mc/network/packet/SetActorDataPacket.h"
 #include "mc/network/packet/SetTitlePacket.h"
 #include "mc/network/packet/SpawnParticleEffectPacket.h"
 #include "mc/network/packet/StopSoundPacket.h"
 #include "mc/util/MolangScriptArg.h"
 #include "mc/util/MolangVariableMap.h"
+#include "mc/world/actor/ActorDataIDs.h"
+#include "mc/world/actor/DataItem.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/level/BlockPos.h"
 #include "mc/world/level/Level.h"
@@ -77,6 +82,13 @@ void setBossBarText(Player& player, std::string const& text) {
 }
 
 void changeBossBarText(Player& player, std::string const& text) { sendBossEvent(player, BossEventUpdateType::UpdateName, text); }
+
+void setVariantFor(Player& viewer, Player& target, int variant) {
+    auto pkt = std::static_pointer_cast<SetActorDataPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetActorData));
+    pkt->mId = target.getRuntimeID();
+    pkt->mPackedItems->emplace_back(DataItem::create(ActorDataIDs::Variant, variant));
+    pkt->sendTo(viewer);
+}
 
 namespace {
 // One call for all: the packet is encoded once.
@@ -208,6 +220,29 @@ void closeAllForms(Player& player) {
     // ClientboundCloseFormPacket is registered as packet id ClientboundCloseScreen (310).
     auto pkt = MinecraftPackets::createPacket(MinecraftPacketIds::ClientboundCloseScreen);
     if (pkt) pkt->sendTo(player);
+}
+
+void movePlayerView(Player& player, Vec3 const& pos, Vec2 const& rot) {
+    using PositionMode = PlayerPositionModeComponent::PositionMode;
+    auto pkt = std::static_pointer_cast<MovePlayerPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::MovePlayer));
+    // Teleport: with Normal the client walks there, and its own physics get in the way.
+    static_cast<MovePlayerPacketPayload&>(*pkt) = MovePlayerPacketPayload(player, PositionMode::Teleport, 0, 1);
+    Vec3 at = pos;
+    at.y += player.getPosition().y - location(player).y; // the packet counts from the eyes
+    pkt->mPos      = at;
+    pkt->mRot      = rot;
+    pkt->mYHeadRot = rot.y;
+    pkt->sendTo(player);
+}
+
+void setBodyShown(Player& viewer, Player& target, bool shown) {
+    constexpr ushort SCALE = 38; // "Reserved" in ActorDataIDs
+    auto pkt = std::static_pointer_cast<SetActorDataPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetActorData));
+    pkt->mId = target.getRuntimeID();
+    pkt->mPackedItems->emplace_back(DataItem::create(SCALE, shown ? 1.0f : 0.01f));
+    // The name would be as large as ever.
+    pkt->mPackedItems->emplace_back(DataItem::create(ActorDataIDs::Name, shown ? std::string(target.getNameTag()) : std::string()));
+    pkt->sendTo(viewer);
 }
 
 } // namespace xbf

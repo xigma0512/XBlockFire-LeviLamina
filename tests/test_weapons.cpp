@@ -225,6 +225,33 @@ TEST("a gun from the ground is raised") {
     CHECK_EQ(prop::nativeInt(ann, prop::kInspectSeq).value_or(0), looks); // the click took the gun, and did not inspect it
 }
 
+TEST("a click that picks up a gun does not inspect the knife in hand") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.defender("Dee"); // the round goes on
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    shootDown(ann, cid);
+    auto guns = fake::ofType("xblockfire:dropped_gun");
+    CHECK_EQ(guns.size(), 1u);
+    fake::select(ann, KNIFE);
+    fake::ticks(2 * SECOND);
+
+    auto looks  = [&] { return prop::nativeInt(ann, prop::kInspectSeq).value_or(0); };
+    int  before = looks();
+    fake::attack(ann, *guns[0]);
+    fake::ticks(2);
+    CHECK_EQ(guns[0]->removed, true);
+    fake::leftClick(ann); // the same press
+    fake::ticks(2);
+    CHECK_EQ(looks(), before);
+    fake::ticks(1 * SECOND);
+    fake::leftClick(ann);
+    fake::ticks(2);
+    CHECK_EQ(looks(), (before + 1) % 4);
+}
+
 TEST("every gun: clicking is not faster than the fire rate, and holding is exactly as fast") {
     Range range;
     auto& ann = range.ann;

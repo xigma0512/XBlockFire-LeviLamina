@@ -28,6 +28,7 @@
 #include "xbf/game/core/players/PlayerEntry.h"
 #include "xbf/game/core/players/PlayerPush.h"
 #include "xbf/game/core/players/SprintLock.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/core/record/MatchRecorder.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/PlayerChat.h"
@@ -68,6 +69,7 @@ void init() {
     // ---- player ----
     PlayerDeathHandler::init();
     PlayerChat::init();
+    TeammateView::init(); // before PlayerEntry: both listen to playerJoin
     PlayerEntry::init();
     BotManager::init(); // test bots (SimulatedPlayers)
     SprintLock::init();
@@ -88,15 +90,15 @@ void init() {
             switch (MemberManager::getPlayerTeam(p)) {
             case TeamEnum::Attacker: return xray::Team::Attacker;
             case TeamEnum::Defender: return xray::Team::Defender;
-            default: return xray::Team::None;
+            default: return MemberManager::isWatching(p) ? xray::Team::Spectator : xray::Team::None;
             }
         },
         [](Player& p) { return prop::isAlive(p).value_or(false); },
-        // Attackers see the planted / dropped C4 through walls.
+        // Attackers and spectators see the planted / dropped C4 through walls.
         [](Player& viewer) {
             auto* c4   = C4Manager::entity();
-            bool  sees = c4 && MemberManager::includePlayer(viewer) && MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker
-                     && dimensionOf(*c4) == dimensionOf(viewer);
+            bool  sees = c4 && MemberManager::includePlayer(viewer) && dimensionOf(*c4) == dimensionOf(viewer)
+                     && (MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker || MemberManager::isWatching(viewer));
             return sees ? std::vector<Actor*>{c4} : std::vector<Actor*>{};
         }
     );
@@ -112,6 +114,7 @@ void shutdown() {
     SprintLock::shutdown();
     PlayerEntry::shutdown();
     PlayerChat::shutdown();
+    TeammateView::shutdown();
     PlayerDeathHandler::shutdown();
     PhaseManager::shutdown();
     LateShop::shutdown();

@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
+#include "xbf/game/combat/weapon/systems/InspectSystem.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/c4/states/Idle.h"
@@ -76,6 +77,7 @@ void C4DroppedState::attemptToPickup(Player& player) {
 
     setSlot(player, 3, makeItem(ItemIds::C4));
     if (selectedSlot(player) == 3) ItemRaise::itemChanged(player);
+    InspectSystem::clickUsed(player);
 
     auto attackers = MemberManager::getPlayers(PlayerOptions{.team = TeamEnum::Attacker});
 

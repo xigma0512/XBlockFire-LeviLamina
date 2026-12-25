@@ -24,6 +24,7 @@ struct Member {
     std::optional<TeamEnum> chosen;                     // outlives the match
     std::optional<TeamEnum> pending;                    // where an admin moves the player with the next life
     bool                    played = false;             // has been in one of the two teams of this match
+    bool                    joined = false;             // add() was called: not one registered while connecting
 };
 
 std::unordered_map<PlayerId, Member>    members; // online
@@ -78,6 +79,7 @@ void add(Player const& player) {
     if (!decided) member = left.empty() ? Member{} : std::move(left.mapped());
     else if (!left.empty()) member.played = true;
     member.identity = std::move(identity);
+    member.joined   = true;
 }
 
 void remove(PlayerId id) {
@@ -98,6 +100,11 @@ bool isFighting(Player const& player) {
     if (!prop::isAlive(player).value_or(false)) return false;
     auto it = members.find(idOf(player));
     return it != members.end() && it->second.team != TeamEnum::Spectator;
+}
+
+bool isWatching(Player const& player) {
+    auto it = members.find(idOf(player));
+    return it != members.end() && it->second.joined && it->second.team == TeamEnum::Spectator;
 }
 
 std::vector<Player*> getPlayers(PlayerOptions const& options) {

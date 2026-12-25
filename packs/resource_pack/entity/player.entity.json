@@ -17,16 +17,24 @@
         "cape": "textures/entity/cape_invisible",
         "xbf_ally_xray": "textures/entity/xbf_xray/ally",
         "xbf_ally_outline": "textures/entity/xbf_xray/ally_outline",
+        "xbf_attacker_xray": "textures/entity/xbf_xray/attacker",
+        "xbf_attacker_outline": "textures/entity/xbf_xray/attacker_outline",
+        "xbf_defender_xray": "textures/entity/xbf_xray/defender",
+        "xbf_defender_outline": "textures/entity/xbf_xray/defender_outline",
         "xbf_flash_1": "textures/entity/xbf_flash/level_1",
         "xbf_flash_2": "textures/entity/xbf_flash/level_2",
         "xbf_flash_3": "textures/entity/xbf_flash/level_3",
-        "xbf_flash_4": "textures/entity/xbf_flash/level_4"
+        "xbf_flash_4": "textures/entity/xbf_flash/level_4",
+        "xbf_tag_high": "textures/entity/xbf_tag/high",
+        "xbf_tag_medium": "textures/entity/xbf_tag/medium",
+        "xbf_tag_low": "textures/entity/xbf_tag/low"
       },
       "geometry": {
         "default": "geometry.humanoid.custom",
         "cape": "geometry.cape",
         "xbf_outline": "geometry.xbf_outline",
-        "xbf_flash": "geometry.xbf_flash"
+        "xbf_flash": "geometry.xbf_flash",
+        "xbf_tag": "geometry.xbf_tag"
       },
       "scripts": {
         "scale": "0.9375",
@@ -80,6 +88,9 @@
         ],
         "animate": [
           "root",
+          {
+            "xbf_tag": "variable.xbf_in_world && query.variant > 0"
+          },
           {
             "xbf_predicted_fire": "variable.xbf_in_world && query.is_local_player"
           },
@@ -179,6 +190,7 @@
         "third_person_melee_spear_hold": "animation.humanoid.melee_spear_hold",
         "third_person_melee_spear_attack": "animation.player.melee_spear_attack",
         "third_person_melee_spear_controller": "controller.animation.player.melee_spear",
+        "xbf_tag": "animation.xbf.tag",
         "xbf_predicted_fire": "controller.animation.xbf.predicted_fire",
         "xbf_knife_controller": "controller.animation.xbf.knife_arms",
         "xbf_knife_hold": "animation.xbf.knife_hold",
@@ -212,10 +224,13 @@
           "controller.render.player.map": "variable.map_face_icon"
         },
         {
-          "controller.render.player.xbf_xray": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.mark_variant == 1"
+          "controller.render.player.xbf_xray": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && (query.mark_variant == 1 || query.mark_variant == 3 || query.mark_variant == 5)"
         },
         {
-          "controller.render.player.xbf_outline": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.mark_variant == 2"
+          "controller.render.player.xbf_outline": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && (query.mark_variant == 2 || query.mark_variant == 4 || query.mark_variant == 6)"
+        },
+        {
+          "controller.render.player.xbf_tag": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && variable.xbf_in_world && query.variant > 0"
         },
         {
           "controller.render.player.xbf_flash": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && variable.xbf_in_world && query.property('player:flash_glow') > 0"

@@ -55,6 +55,12 @@
                     "type": "bool",
                     "default": false
                 },
+                "player:view": {
+                    "client_sync": true,
+                    "type": "int",
+                    "range": [0, 8],
+                    "default": 0
+                },
                 "player:shot_seq": {
                     "client_sync": true,
                     "type": "int",

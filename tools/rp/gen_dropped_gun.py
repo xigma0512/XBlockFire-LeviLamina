@@ -25,11 +25,11 @@ for g, (roll, cx, cy, cz, hw) in G.items():
     t = (-cx, hw - cy, -cz)
     sh = lambda v: [round(v[i] + t[i], 4) for i in range(3)]
     # without what gen_gun_anim.py adds: the wrappers of the first-person animations
-    bones = [b for b in geo['bones'] if b['name'] not in DROP.get(g, ()) and b['name'] not in ('xbf_root', 'xbf_anim')]
+    bones = [b for b in geo['bones'] if b['name'] not in DROP.get(g, ()) and b['name'] not in ('xbf_root', 'xbf_anim', 'xbf_size')]
     for b in bones:
         b.pop('binding', None)
         b['pivot'] = sh(b['pivot'])
-        if b.get('parent') in (None, 'xbf_anim'):
+        if b.get('parent') in (None, 'xbf_anim', 'xbf_size'):
             b['parent'] = 'xbf_tilt'
         if 'poly_mesh' in b:
             b['poly_mesh']['positions'] = [sh(p) for p in b['poly_mesh']['positions']]

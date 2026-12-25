@@ -5,6 +5,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MatchStats.h"
@@ -109,6 +110,7 @@ void init() {
 
     dieSub = events::playerDie().subscribe([](Player& dead, Actor* killer) {
         if (!MemberManager::includePlayer(dead)) return;
+        if (TeammateView::isActive(dead)) return; // nobody dies twice in one life
         PlayerId deadId = idOf(dead);
 
         std::optional<ActorId> attacker;

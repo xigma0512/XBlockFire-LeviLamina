@@ -13,6 +13,7 @@
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/LobbyInventory.h"
@@ -102,6 +103,7 @@ void clearBattlefield() {
 }
 
 void disarm(Player& player) {
+    TeammateView::stop(player);
     PlayerInventory::clear(player);
     TeamArmor::remove(player);
     xbf::setInputPermission(player, "lateral_movement", true); // off in the freeze time

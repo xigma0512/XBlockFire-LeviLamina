@@ -69,7 +69,7 @@ Signal<Actor&, Actor*, float>& actorHurt();
 Signal<Player&, Actor&>& playerAttack();
 
 // The attack button of a living player's client: on nothing, on a block or on an actor (then playerAttack comes as well, before
-// or after it). Several times for one press, and again and again while it is held on a block. Not for using, building or
+// or after it). May come more than once for one press, and goes on while it is held on a block. Not for using, building or
 // dropping an item, which swing the arm too.
 Signal<Player&>& leftClick();
 
@@ -103,6 +103,10 @@ void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler);
 // The item has usually already left the player's container by then; the handler must give it back if it wants.
 using PlayerDropHandler = std::function<bool(Player& player, ItemStack const& item)>;
 void setPlayerDropHandler(PlayerDropHandler handler);
+
+// Return true for a player whose hits and swings in the air do nothing: not even the sound that others hear.
+using PlayerSwingHandler = std::function<bool(Player& player)>;
+void setPlayerSwingHandler(PlayerSwingHandler handler);
 
 // Runs `fn` right after the client packet being handled now (inventory transaction, item stack request, player
 // action or auth input) has been fully applied, i.e. still before entities tick; at the latest on the next tick.

@@ -19,13 +19,14 @@ VIEWS = ("fpp", "tpp")
 VARIANTS = [(0, 1.0), (40, 0.86), (75, 1.14)]  # turn about the barrel in degrees, size
 BONES = [f"{PREFIX}_{i}" for i in range(len(VIEWS) * len(VARIANTS))]  # those of the first person first
 FLASH_TIME = 0.05  # seconds
-# id: diameter in first / third person, in 1/16 block. In first person about 0.25 (pistols, SMGs), 0.32 (rifles) or 0.4
-# (snipers, shotguns) of the distance from the camera to the muzzle, so that it stays clear of the crosshair.
+# id: diameter in first / third person, in 1/16 block. In first person about 0.22 (pistols, SMGs), 0.28 (rifles) or 0.35
+# (snipers, shotguns) of the distance from the camera to the muzzle (FIRST_PERSON and HAND_AT in gen_gun_anim.py), so that it
+# stays clear of the crosshair.
 # Left out = no flash (silenced).
 SIZES = {
-    "glock17": (11.5, 5), "deagle": (3.8, 7), "ak47": (4.5, 7), "m4a4": (8, 6), "p90": (3.8, 5), "awp": (12, 11),
-    "sg200": (4.5, 9), "ump45": (2.7, 5), "skorpion": (3.2, 5), "mdr": (4, 6), "m249": (5.7, 8), "ssg08": (7.8, 9),
-    "sawed_off": (5.7, 10),
+    "glock17": (3, 5), "deagle": (2.9, 7), "ak47": (5.1, 7), "m4a4": (4.9, 6), "p90": (3.8, 5), "awp": (7.3, 11),
+    "sg200": (5.4, 9), "ump45": (3.4, 5), "skorpion": (3, 5), "mdr": (4.6, 6), "m249": (5.3, 8), "ssg08": (6.9, 9),
+    "sawed_off": (5.4, 10),
 }
 # bone, muzzle, direction of the guns that cannot be measured: a cube model, a front sight as far forward as the barrel
 MUZZLES = {"glock17": ("main", (0, 20.35, -26), (0, 0, -1)), "ak47": ("bone", (-6.77, 2.705, 0), (-1, 0, 0))}
