@@ -370,7 +370,7 @@ bool playBombPlant(Player& player, Bot& bot) {
             if (node && goTo(player, bot, *node)) simulated::walkTo(player, place);
             bool isThere = node && math::distance(location(player), gMap->nodes()[*node].pos) < 1.5;
             if (isThere) ++bot.triesC4;
-            if (!node || now() < bot.retriesAt || bot.triesC4 > TRIES_C4) {
+            if ((!node && gExplored) || now() < bot.retriesAt || bot.triesC4 > TRIES_C4) {
                 bot.skipsC4 = now() + SKIPS_C4;
                 bot.triesC4 = 0;
             }
@@ -382,7 +382,7 @@ bool playBombPlant(Player& player, Bot& bot) {
         return false;
     }
     if (planted && c4) {
-        wander(player, bot, [&] { return freePlaceNear(player, location(*c4), attacker ? AROUND_SITE : AROUND_DEFUSER); });
+        if (gExplored || gMap->nearest(location(*c4))) wander(player, bot, [&] { return freePlaceNear(player, location(*c4), attacker ? AROUND_SITE : AROUND_DEFUSER); });
         return false;
     }
     if (!gExplored) { // all of the bomb sites, to choose one
@@ -424,8 +424,11 @@ void play(Player& player, Bot& bot) {
         auto node  = place ? gMap->nearest(*place) : std::nullopt;
         if (node) goTo(player, bot, *node);
         else if (bot.walk.isWalking() && now() < bot.asideTo) bot.walk.update(player, *gMap);
-        else if (isInTheWay(player) && findWay(player, bot, freePlaceNear(player, location(player), STEPS_ASIDE))) bot.asideTo = now() + 20, bot.walk.update(player, *gMap);
-        else bot.walk.pause(player); // the spread is smaller for who stands
+        else if (isInTheWay(player) && findWay(player, bot, freePlaceNear(player, location(player), STEPS_ASIDE))) {
+            bot.plan.reset(); // does not rest there after the fight
+            bot.asideTo = now() + 20;
+            bot.walk.update(player, *gMap);
+        } else bot.walk.pause(player); // the spread is smaller for who stands
         return;
     }
     if (finishes) return;

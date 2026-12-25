@@ -465,6 +465,35 @@ TEST("bots send the nearest one to the C4, but not one that has to fight") {
     }
 }
 
+TEST("bots go on to the C4 after a fight in which they stood in each other") {
+    for (int time = 0; time < 8; ++time) {
+        Match match;
+        auto& ann = match.attacker("Ann");
+        fake::Actor* bots[] = {&match.bot(TeamEnum::Defender), &match.bot(TeamEnum::Defender)};
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        ann.pos = UNDERGROUND;
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        match.learnMap();
+        for (auto* bot : bots) CHECK(!LoadoutManager::setPrimaryFree(*bot, "ak47"));
+        auto& c4 = match.plant(ann, 175, 5, [&] {
+            for (auto* bot : bots) bot->pos = math::v3(130.5, 86, 5.5);
+        });
+        fake::ticks(10);
+        for (auto* bot : bots) bot->pos = math::v3(132.5, 86, 5.5);
+        ann.pos = math::v3(140.5, 86, 5.5);
+        for (int i = 0; i < 2 * SECOND; ++i) ann.health = 1000, fake::ticks();
+        CHECK(math::distance(bots[0]->pos, bots[1]->pos) > 0.9);
+        ann.pos = UNDERGROUND;
+        int rests = 0; // on the way
+        for (int i = 0; i < 10 * SECOND; ++i) {
+            fake::ticks();
+            for (auto* bot : bots) rests += !bot->walksTo && math::distance(bot->pos, c4.pos) > 12;
+        }
+        CHECK(rests < 40);
+    }
+}
+
 TEST("bots do not stay for ever below a C4 that they cannot reach") {
     Match match;
     auto& ann = match.attacker("Ann");
