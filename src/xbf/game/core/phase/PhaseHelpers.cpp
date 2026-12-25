@@ -13,6 +13,7 @@
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
+#include "xbf/game/core/players/BodyPlacement.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/media/Chat.h"
@@ -123,7 +124,7 @@ void disarm(Player& player) {
 
 void spectate(Player& player) {
     auto const& spawns = MapRegister::getMap(gameroom().gameMapId()).positions.spawns.Spectator;
-    if (!spawns.empty()) xbf::teleport(player, spawns.front().toVec3());
+    if (!spawns.empty()) BodyPlacement::put(player, spawns.front().toVec3());
     xbf::setGameMode(player, xbf::GameMode::Spectator);
     prop::setAlive(player, false);
 }
@@ -144,7 +145,7 @@ void resetForLobby(Player& player) {
 
 void returnToLobby(Player& player) {
     resetForLobby(player);
-    xbf::teleport(player, xbf::defaultSpawnLocation());
+    BodyPlacement::put(player, xbf::defaultSpawnLocation());
 }
 
 void returnPlayersToLobby() {

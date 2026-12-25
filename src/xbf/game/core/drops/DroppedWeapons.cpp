@@ -165,15 +165,14 @@ void shutdown() {
     events::setPlayerPickUpHandler({});
 }
 
-void dropOnDeath(Player& deadPlayer, std::optional<Vec3> const& gunSpot) {
+void dropOnDeath(Player& deadPlayer, Vec3 const& place, std::optional<Vec3> const& gunSpot) {
     auto hotbar = HotbarManager::getPlayerHotbar(deadPlayer);
-    Vec3 pos    = location(deadPlayer);
 
     // one gun: the primary, else the secondary
     for (int slot : {0, 1}) {
         if (GunSlotGuard::homeSlot(hotbar.items[slot])) {
             // it lies on the ground now, and is not lost with the inventory
-            if (dropGun(hotbar.items[slot], pos, (float)(math::random() * 360 - 180), gunSpot)) clearSlot(deadPlayer, slot);
+            if (dropGun(hotbar.items[slot], place, (float)(math::random() * 360 - 180), gunSpot)) clearSlot(deadPlayer, slot);
             break;
         }
     }
@@ -183,7 +182,7 @@ void dropOnDeath(Player& deadPlayer, std::optional<Vec3> const& gunSpot) {
         if (isEmpty(item) || !ShopCatalogLookup::getThrowable(typeOf(item))) continue;
         ItemStack copy = item;
         setLockMode(copy, ItemLockMode::None);
-        if (Actor* entity = spawnItem(0, copy, pos, 10)) gGround[actorIdOf(*entity)] = Ground{};
+        if (Actor* entity = spawnItem(0, copy, place, 10)) gGround[actorIdOf(*entity)] = Ground{};
     }
 }
 

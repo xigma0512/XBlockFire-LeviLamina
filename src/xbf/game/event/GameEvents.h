@@ -4,6 +4,8 @@
 #include "xbf/api/Signal.h"
 #include "xbf/game/player/TeamEnum.h"
 
+#include "mc/deps/core/math/Vec3.h"
+
 #include <optional>
 #include <string>
 
@@ -12,6 +14,13 @@ namespace xbf::game {
 // What the game tells whoever wants to know, above all the UI: core, combat and player do not include anything of ui/.
 // Everything is delivered at once, in the order of subscription. The references are only good until the listener returns.
 
+// A weapon has hurt an enemy, also when it kills: this comes before the death.
+struct PlayerHurtEvent {
+    Player& victim;
+    Player& attacker;
+    bool    direct; // a bullet or the knife. Not fire or an explosion: they do not tell where the attacker is
+};
+
 // Lethal damage; PlayerDeathHandler carries out the death. Players/entities are referenced by id (resolve with
 // xbf::findPlayer / xbf::findActor at handling time; either may no longer exist).
 struct PlayerDiedEvent {
@@ -19,6 +28,7 @@ struct PlayerDiedEvent {
     std::optional<ActorId>  attacker; // any entity (player, projectile owner, grenade...). Consumers keep Players only.
     bool                    headshot = false; // the last hit was a bullet to the head
     std::string             weapon;           // shop product id, "knife" or "c4" (no attacker); empty when unknown
+    std::optional<Vec3>     place;            // when the body may be somewhere else by now
 };
 
 // The death has been counted.
@@ -27,6 +37,7 @@ struct DeathCountedEvent {
     Player*            attacker; // also a teammate or the dead player; nullptr: nobody
     bool               headshot;
     std::string const& weapon; // as above
+    Vec3 const&        place;
 };
 
 enum class RoundEndReason {
@@ -84,6 +95,7 @@ struct ItemWaitEvent {
 };
 
 namespace gameEvents {
+Signal<PlayerHurtEvent const&>&   playerHurt();
 Signal<PlayerDiedEvent const&>&   playerDied();
 Signal<DeathCountedEvent const&>& deathCounted();
 

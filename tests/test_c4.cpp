@@ -570,6 +570,22 @@ TEST("c4: moved to another slot it goes back, and nothing that comes in the same
     CHECK_EQ(fake::logged("E "), 0);
 }
 
+TEST("c4: it lies where the carrier died, also when the body is back at the world spawn before the death counts") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    game.attacker("Bob");
+    game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    auto& carrier = fake::countItems(ann, ItemIds::C4) > 0 ? ann : fake::of(*findPlayerByName("Bob"));
+    Vec3  where = carrier.pos = math::add(carrier.pos, Vec3{30, 0, 0});
+    fake::hurt(carrier, nullptr, 1000);
+    fake::respawn(carrier); // without a death screen it is this quick
+    fake::ticks(2 * SECOND);
+    CHECK_EQ(math::distance(only(EntityIds::DroppedC4).pos, where), 0);
+    CHECK_EQ(math::distance(only("xblockfire:dropped_gun").pos, where), 0);
+}
+
 TEST("c4: Q throws it ahead, also while it is being planted") {
     Game  game;
     auto& ann = game.attacker("Ann");

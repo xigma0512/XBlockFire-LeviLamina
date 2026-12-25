@@ -5,8 +5,10 @@
 
 #include "xbf/game/combat/weapon/config/gun/GunConfigs.h"
 #include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
+#include "xbf/game/util/Lifetime.h"
 
 #include <cmath>
 
@@ -287,4 +289,44 @@ TEST("deathmatch: nothing hurts right after the respawn") {
     ann.pos = at(20);
     cid.pos = at(20, 1.2f);
     CHECK_EQ(stab(ann, cid), 11); // light armor
+}
+
+TEST("damage that takes the last bit of health kills") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& bob = game.attacker("Bob");
+    auto& cid = game.defender("Cid");
+    auto& dee = game.defender("Dee");
+    auto& eve = game.defender("Eve");
+    game.start();
+    CHECK(runUntil("bombplant.buying", 20));
+    LoadoutManager::addThrowable(ann, "fragmentation");
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    ann.pos = at(0);
+    bob.pos = dee.pos = eve.pos = at(40);
+    cid.pos = at(0, 5);
+    take(ann, 1);
+    std::string weapons; // the engine would not know them
+    Subs        subs;
+    subs.add(gameEvents::deathCounted(), [&](DeathCountedEvent const& ev) { weapons += ev.weapon + " "; });
+    int body = gunConfig("glock17").damage.near.body;
+    cid.maxHealth = (float)body + 1; // shot() fills it up
+    CHECK_EQ(shot(ann, cid, 1.2f), body);
+    CHECK(MemberManager::isFighting(cid));
+    cid.maxHealth = (float)body;
+    shot(ann, cid, 1.2f);
+    CHECK(!MemberManager::isFighting(cid));
+
+    auto& grenade = throwGrenade(ann, "fragmentation"); // 20 damage at 2.2 blocks
+    ann.pos       = at(40);
+    dee.pos       = at(0, -2.2f);
+    eve.pos       = at(2.2f);
+    dee.health    = 21;
+    eve.health    = 20;
+    grenade.pos   = MIDDLE;
+    fake::ticks(3 * SECOND);
+    CHECK(MemberManager::isFighting(dee));
+    CHECK(!MemberManager::isFighting(eve));
+    CHECK_EQ(weapons, "glock17 fragmentation ");
+    subs.clear();
 }

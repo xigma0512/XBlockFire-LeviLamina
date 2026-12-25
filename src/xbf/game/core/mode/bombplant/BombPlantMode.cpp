@@ -55,10 +55,10 @@ void BombPlantMode::prepareMatch() {
     initializeVariable();
 }
 
-void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/) {
-    auto spots = DropScatter::findSpots(location(deadPlayer), 2);
-    C4Manager::dropFrom(deadPlayer, spots[0]); // before the inventory is cleared
-    DroppedWeapons::dropOnDeath(deadPlayer, spots[1]);
+void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/, Vec3 const& place) {
+    auto spots = DropScatter::findSpots(place, 2);
+    C4Manager::dropFrom(deadPlayer, place, spots[0]); // before the inventory is cleared
+    DroppedWeapons::dropOnDeath(deadPlayer, place, spots[1]);
     PlayerInventory::clear(deadPlayer);
     TeammateView::start(deadPlayer);
 }

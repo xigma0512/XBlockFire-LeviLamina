@@ -18,6 +18,11 @@ char const* toString(RoundEndReason reason) {
 
 namespace xbf::game::gameEvents {
 
+Signal<PlayerHurtEvent const&>& playerHurt() {
+    static Signal<PlayerHurtEvent const&> s;
+    return s;
+}
+
 Signal<PlayerDiedEvent const&>& playerDied() {
     static Signal<PlayerDiedEvent const&> s;
     return s;

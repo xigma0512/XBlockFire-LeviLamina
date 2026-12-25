@@ -9,6 +9,8 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Action.h"
+#include "xbf/game/core/players/BodyPlacement.h"
+#include "xbf/game/core/players/PlayerDeathHandler.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Property.h"
@@ -16,6 +18,7 @@
 namespace xbf::game {
 
 void DeathmatchPreStartPhase::on_entry() {
+    PlayerDeathHandler::finishRound();
     PhaseHelpers::closeLobbyMenus();
     PhaseHelpers::clearBattlefield();
     for (auto* player : MemberManager::getPlayers()) {
@@ -26,13 +29,12 @@ void DeathmatchPreStartPhase::on_entry() {
             continue;
         }
 
-        xbf::teleport(*player, DeathmatchSpawn::randomSpawn(team).toVec3());
+        BodyPlacement::put(*player, DeathmatchSpawn::randomSpawn(team).toVec3());
         xbf::setGameMode(*player, xbf::GameMode::Adventure);
         xbf::setInputPermission(*player, "lateral_movement", false);
         prop::setAlive(*player, true);
         prop::setNative(*player, prop::kCanUseItem, false);
         gameroom().activeMode().applyLoadout(*player);
-        xbf::resetHealthToMax(*player);
     }
 
     PhaseHelpers::announceMap();

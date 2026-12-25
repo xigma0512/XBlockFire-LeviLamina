@@ -170,6 +170,126 @@ TEST("deathmatch: back after 5 seconds with everything, and grenades only then")
     CHECK_EQ(fake::logged("E "), 0);
 }
 
+TEST("deathmatch: no shop for the dead, and a grenade held since the start has to be pressed again") {
+    Deathmatch game;
+    auto&      ann = game.attacker("Ann");
+    auto&      cid = game.defender("Cid");
+    game.setMode(GameModeEnum::Deathmatch);
+    game.start();
+    CHECK(runUntil("deathmatch.pre_start", 20));
+    fake::select(ann, findItem(ann, std::string(FRAG) + "_item").value_or(4));
+    fake::ticks(1 * SECOND);
+    fake::use(ann);
+    CHECK(isUsingItem(ann));
+    CHECK(runUntil("deathmatch.action", 15 * SECOND));
+    CHECK(!isUsingItem(ann));
+    fake::ticks(6 * SECOND);
+    ann.pos = place(0);
+    CHECK(gameroom().activeMode().shopClosedReason(cid) == nullptr);
+    kill(ann, cid);
+    CHECK(gameroom().activeMode().shopClosedReason(cid) != nullptr); // the ten seconds are not over
+}
+
+TEST("deathmatch: a team that leaves loses") {
+    for (bool attackersLeave : {false, true}) {
+        Deathmatch game;
+        auto&      ann = game.attacker("Ann");
+        auto&      cid = game.defender("Cid");
+        game.begin();
+        fake::leave(attackersLeave ? ann : cid);
+        CHECK(runUntil("deathmatch.gameover", 1 * SECOND));
+        CHECK(fake::heard(attackersLeave ? cid : ann, "xblockfire.match_win"));
+    }
+}
+
+TEST("a fall is the kill of the enemy who hit last, for ten seconds") {
+    Deathmatch game;
+    auto&      ann = game.attacker("Ann");
+    auto&      bob = game.attacker("Bob");
+    auto&      cid = game.defender("Cid");
+    auto&      dee = game.defender("Dee");
+    game.begin();
+    ann.pos = place(0);
+    bob.pos = place(3);
+    auto hit = [](fake::Actor& shooter, fake::Actor& victim) {
+        aimToKill(shooter, victim);
+        victim.health = victim.maxHealth;
+        fake::click(shooter);
+        fake::ticks(3);
+        CHECK(fights(victim) && victim.health < victim.maxHealth);
+    };
+    auto burn = [](fake::Actor& thrower, fake::Actor& victim) {
+        victim.pos = place(1);
+        burnAt(throwGrenade(thrower, FIRE), victim.pos);
+        fake::ticks(2 * SECOND);
+        CHECK(fights(victim) && victim.health < victim.maxHealth);
+        victim.pos = place(2);
+    };
+    auto fall = [](fake::Actor& victim) {
+        fake::hurt(victim, nullptr, 1000);
+        fake::ticks(10);
+        fake::respawn(victim);
+        CHECK(!fights(victim));
+        CHECK(isRespawnTime(ticksUntilBack(victim) + 5));
+        CHECK(isAtSpawnOf(TeamEnum::Defender, victim));
+        fake::ticks(6 * SECOND); // not invincible any more
+    };
+    auto kills = [](fake::Actor& player) { return MatchStats::get(player.name).kills; };
+
+    hit(bob, cid);
+    hit(ann, cid);
+    fall(cid);
+    CHECK_EQ(kills(ann), 1);
+    CHECK_EQ(kills(bob), 0);
+    CHECK_EQ(score("attacker"), 1);
+    burn(bob, cid);
+    fall(cid);
+    CHECK_EQ(kills(bob), 1);
+    CHECK_EQ(score("attacker"), 2);
+
+    fall(cid); // nothing of the life before
+    hit(ann, cid);
+    burn(dee, cid); // a teammate does not take it from the enemy
+    fall(cid);
+    CHECK_EQ(kills(ann), 2);
+    hit(ann, cid);
+    fake::ticks(10 * SECOND);
+    fall(cid);
+    CHECK_EQ(kills(ann), 2);
+    CHECK_EQ(kills(bob), 1);
+    CHECK_EQ(kills(dee), 0);
+    CHECK_EQ(score("attacker"), 3);
+    CHECK_EQ(MatchStats::get("Cid").deaths, 5);
+}
+
+TEST("deathmatch: who is back sooner than the death counts is out of the fight at once") {
+    Deathmatch game;
+    game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.begin();
+    fake::hurt(cid, nullptr, 1000);
+    fake::respawn(cid);
+    fake::ticks();
+    CHECK(!fights(cid));
+    CHECK_EQ(MatchStats::get("Cid").deaths, 1);
+    fake::ticks(10);
+    CHECK_EQ(MatchStats::get("Cid").deaths, 1);
+}
+
+TEST("deathmatch: a body that comes back only after the respawn is put where the player should be") {
+    Deathmatch game;
+    game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.begin();
+    fake::hurt(cid, nullptr, 1000);
+    fake::ticks(6 * SECOND);
+    CHECK(fights(cid));
+    fake::respawn(cid);
+    fake::ticks(2);
+    CHECK(isAtSpawnOf(TeamEnum::Defender, cid));
+    CHECK_EQ(cid.health, 40.0f);
+}
+
 TEST("deathmatch: leaving, watching or being moved while waiting for the respawn") {
     Deathmatch game;
     auto&      ann = game.attacker("Ann");
@@ -316,6 +436,7 @@ TEST("deathmatch: a draw goes on until the next kill of an enemy") {
     CHECK_EQ(score("defender"), 1);
 
     fake::respawn(ann);
+    fake::ticks();
     cid.pos = place(1);
     kill(cid, ann);
     CHECK(runUntil("deathmatch.gameover", 10));

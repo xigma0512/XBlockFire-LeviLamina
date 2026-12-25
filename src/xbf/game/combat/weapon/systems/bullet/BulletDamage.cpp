@@ -77,6 +77,7 @@ void applyPlayerDamage(
     int damage = combatRules().applyArmor(target, rawDamage);
 
     MatchStats::addDamage(attacker, target, damage);
+    gameEvents::playerHurt().emit({target, attacker, true});
     float current = currentHealth(target);
     if (current - damage > 0) {
         setHealth(target, current - (float)damage);

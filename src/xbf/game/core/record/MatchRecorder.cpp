@@ -62,9 +62,9 @@ Json describe(Player const& player) {
     return {{"id", numberOf(player)}, {"team", toString(MemberManager::getPlayerTeam(player))}, {"bot", isSimulated(player)}};
 }
 
-Json describeWithPosition(Player const& player) {
+Json describeAt(Player const& player, Vec3 const& place) {
     auto json   = describe(player);
-    json["pos"] = position(location(player));
+    json["pos"] = position(place);
     return json;
 }
 
@@ -167,11 +167,11 @@ void onDeath(DeathCountedEvent const& ev) {
     kill["distance"] = nullptr;
     kill["killer"]   = nullptr;
     if (ev.attacker) {
-        kill["killer"] = describeWithPosition(*ev.attacker);
+        kill["killer"] = describeAt(*ev.attacker, location(*ev.attacker));
         if (dimensionOf(*ev.attacker) == dimensionOf(ev.dead))
-            kill["distance"] = rounded(xbf::math::distance(location(*ev.attacker), location(ev.dead)));
+            kill["distance"] = rounded(xbf::math::distance(location(*ev.attacker), ev.place));
     }
-    kill["victim"]         = describeWithPosition(ev.dead);
+    kill["victim"]         = describeAt(ev.dead, ev.place);
     kill["victim"]["item"] = itemInHand(ev.dead);
     // The fight goes on for a while after the decision. A deathmatch has no event for it.
     bool decided = gRecord->decided
@@ -192,7 +192,7 @@ void onRoundDecided(RoundDecidedEvent const& ev) {
 void writeC4(char const* type, Player& player) {
     if (!gRecord) return;
     auto event      = line(type);
-    event["player"] = describeWithPosition(player);
+    event["player"] = describeAt(player, location(player));
     write(event);
 }
 } // namespace

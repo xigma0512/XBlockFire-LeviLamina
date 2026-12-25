@@ -61,10 +61,6 @@ Signal<Player&>& playerLeave();
 // killer = damaging entity (may be nullptr).
 Signal<Player&, Actor*>& playerDie();
 
-// Fires only when damage was actually applied.
-// attacker = damaging entity (nullptr for environmental damage).
-Signal<Actor&, Actor*, float>& actorHurt();
-
 // Player melee hits (fires even when a damage_sensor negates damage).
 Signal<Player&, Actor&>& playerAttack();
 

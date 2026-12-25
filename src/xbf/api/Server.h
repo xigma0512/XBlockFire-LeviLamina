@@ -50,6 +50,8 @@ std::string  blockTypeAt(int dimId, BlockPos const& pos); // e.g. "minecraft:sto
 
 // Runs a command as the server console (permission Internal). Returns true on success.
 bool runCommand(std::string const& command);
+// Whether the dead respawn at once, without the death screen (game rule doImmediateRespawn, saved with the world).
+void setImmediateRespawn(bool on);
 // Quotes a player name for use as a command target, e.g. "\"Some Name\"".
 std::string target(Player const& player);
 

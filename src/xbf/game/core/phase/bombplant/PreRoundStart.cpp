@@ -17,6 +17,8 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Buying.h"
+#include "xbf/game/core/players/BodyPlacement.h"
+#include "xbf/game/core/players/PlayerDeathHandler.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
@@ -49,8 +51,6 @@ void initializePlayers() {
 
         xbf::setGameMode(*player, xbf::GameMode::Adventure);
 
-        xbf::resetHealthToMax(*player);
-
         xbf::removeTag(*player, "attacker");
         xbf::removeTag(*player, "defender");
         xbf::addTag(*player, team == TeamEnum::Attacker ? "attacker" : "defender");
@@ -78,7 +78,7 @@ void teleportPlayers() {
 
         int  idx        = nextSpawnIndex[(int)team]++ % (int)spawns->size();
         auto const& pos = (*spawns)[(size_t)idx];
-        xbf::teleport(*player, pos.toVec3());
+        BodyPlacement::put(*player, pos.toVec3());
     }
 }
 
@@ -122,6 +122,7 @@ void resetPlayerInventory() {
 } // namespace
 
 void PreRoundStartPhase::on_entry() {
+    PlayerDeathHandler::finishRound();
     MatchStats::startRound();
     for (auto* player : MemberManager::getPlayers()) TeammateView::stop(*player); // before they get their equipment
     PhaseHelpers::clearBattlefield();

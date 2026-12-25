@@ -20,9 +20,9 @@ namespace xbf::game::DroppedWeapons {
 void init();
 void shutdown();
 
-// Before the dead player's inventory is cleared. The gun is thrown to `gunSpot` (DropScatter.h). The drops stay until
-// clearAll().
-void dropOnDeath(Player& deadPlayer, std::optional<Vec3> const& gunSpot);
+// Before the dead player's inventory is cleared. `place`: of the death. The gun is thrown from there to `gunSpot`
+// (DropScatter.h). The drops stay until clearAll().
+void dropOnDeath(Player& deadPlayer, Vec3 const& place, std::optional<Vec3> const& gunSpot);
 
 // Removes every ground weapon (round reset, game over, room close).
 void clearAll();

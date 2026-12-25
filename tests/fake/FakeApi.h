@@ -57,6 +57,7 @@ struct Actor {
     std::optional<int> ping        = 30;
     xbf::GameMode      mode        = xbf::GameMode::Adventure;
     int                xp          = 0;
+    float              food        = 20;
 
     std::array<ItemStack, 36> inventory;
     std::array<ItemStack, 4>  armor;
@@ -94,6 +95,7 @@ struct World {
     double                                              loadedToX = 1e9; // and only west of it
     std::map<std::array<int, 3>, std::string>           blocks; // for blockTypeAt(); no shape
     Vec3                                                spawn{0, 86, 0};
+    bool                                                immediateRespawn = false; // only noted: a test calls respawn()
     std::map<std::string, std::function<void(void*)>>   configs; // file name -> changes the config
     std::map<std::string, std::any>                     data;    // file name -> what was saved
     std::vector<std::string>                            sidebar;
