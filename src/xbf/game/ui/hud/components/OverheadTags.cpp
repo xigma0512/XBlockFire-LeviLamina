@@ -1,10 +1,11 @@
-#include "xbf/game/ui/hud/components/SpectatorTags.h"
+#include "xbf/game/ui/hud/components/OverheadTags.h"
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
 
@@ -15,7 +16,7 @@
 #include <map>
 #include <utility>
 
-namespace xbf::game::SpectatorTags {
+namespace xbf::game::OverheadTags {
 
 namespace {
 constexpr int UPDATE_TICKS  = 2;
@@ -34,15 +35,23 @@ int tagOf(Player& player) {
     return findItem(player, ItemIds::C4) ? tag + WITH_C4 : tag;
 }
 
+// `target` is in the fight.
+bool maySee(Player const& viewer, Player const& target) {
+    if (MemberManager::isWatching(viewer)) return true;
+    if (idOf(viewer) == idOf(target) || TeammateView::watchedBy(viewer) == &target) return false; // the camera is in the head
+    return MemberManager::includePlayer(viewer)
+        && MemberManager::getPlayerTeam(viewer) == MemberManager::getPlayerTeam(target);
+}
+
 Tags wanted() {
-    Tags                 tags;
-    std::vector<Player*> viewers = allPlayers();
-    std::erase_if(viewers, [](Player* player) { return !MemberManager::isWatching(*player); });
-    if (viewers.empty()) return tags;
-    for (auto* target : allPlayers()) {
+    Tags tags;
+    auto players = allPlayers();
+    for (auto* target : players) {
         if (!MemberManager::isFighting(*target)) continue;
         int tag = tagOf(*target);
-        for (auto* viewer : viewers) tags[{idOf(*viewer), idOf(*target)}] = tag;
+        for (auto* viewer : players) {
+            if (maySee(*viewer, *target)) tags[{idOf(*viewer), idOf(*target)}] = tag;
+        }
     }
     return tags;
 }
@@ -80,4 +89,4 @@ void shutdown() {
     show({}, false);
 }
 
-} // namespace xbf::game::SpectatorTags
+} // namespace xbf::game::OverheadTags

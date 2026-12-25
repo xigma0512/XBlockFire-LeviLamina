@@ -12,6 +12,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/Combat.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
+#include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/command/CommandRegistry.h"
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/GameRoom.h"
@@ -22,6 +23,7 @@
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchMode.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/BlockLock.h"
 #include "xbf/game/core/players/PlayerDeathHandler.h"
@@ -72,6 +74,7 @@ void init() {
     TeammateView::init(); // before PlayerEntry: both listen to playerJoin
     PlayerEntry::init();
     BotManager::init(); // test bots (SimulatedPlayers)
+    BotBrain::init();
     SprintLock::init();
     BlockLock::init();
     PlayerPush::init();
@@ -100,12 +103,17 @@ void init() {
             bool  sees = c4 && MemberManager::includePlayer(viewer) && dimensionOf(*c4) == dimensionOf(viewer)
                      && (MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker || MemberManager::isWatching(viewer));
             return sees ? std::vector<Actor*>{c4} : std::vector<Actor*>{};
+        },
+        // Whom a viewer may see is also seen in and behind smoke, as if behind a wall.
+        [](Player& viewer, Vec3 const& from, Vec3 const& to) {
+            return AreaEffectSystem::isSmokeBetween(dimensionOf(viewer), from, to);
         }
     );
 }
 
 void shutdown() {
     MatchRecorder::shutdown(); // first: the match as it is now
+    BotBrain::shutdown();
     BotManager::shutdown(); // before the rest: bots leave through the normal leave handlers while they still exist
     xray::shutdown();
     WorldSetup::shutdown();

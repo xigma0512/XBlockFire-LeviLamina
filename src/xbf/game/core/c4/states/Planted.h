@@ -6,7 +6,7 @@
 
 #include "mc/deps/core/math/Vec3.h"
 
-#include <map>
+#include <optional>
 
 namespace xbf::game {
 
@@ -16,6 +16,7 @@ public:
 
     [[nodiscard]] C4StateEnum           stateTag() const override { return C4StateEnum::Planted; }
     [[nodiscard]] std::optional<ActorId> entityId() const override { return mEntity; }
+    [[nodiscard]] std::optional<C4Work> work() const override;
 
     void on_entry() override;
     void on_running() override;
@@ -33,7 +34,8 @@ private:
 
     SubscriptionId mItemUseSub = 0;
 
-    std::map<PlayerId, int> mDefusing; // everybody who is defusing: ticks left
+    std::optional<PlayerId> mDefuser; // one at a time, the others wait
+    int                     mDefuseTicksLeft = 0;
 };
 
 } // namespace xbf::game

@@ -198,9 +198,10 @@ TEST("c4: defusing takes 6 seconds beside it, for a living defender, also when a
 
     cid.pos = c4; // from the beginning
     fake::ticks(3 * SECOND);
-    dee.pos = c4; // the second one needs the whole time as well
+    dee.pos = c4; // the next one needs the whole time as well
     hold(dee, ItemIds::Defuser);
     fake::ticks(1 * SECOND);
+    CHECK(canWalk(dee));
     kill(cid);
     CHECK(canWalk(cid));
     CHECK(!canWalk(dee));
@@ -217,6 +218,100 @@ TEST("c4: defusing takes 6 seconds beside it, for a living defender, also when a
     CHECK_EQ(MatchStats::get("Dee").defuses, 1);
     CHECK_EQ(MatchStats::get("Cid").defuses, 0);
     CHECK_EQ(fake::logged("E "), 0);
+}
+
+TEST("c4: only one defender defuses at a time, the others wait and then need the whole time") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    auto& dee = game.defender("Dee");
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    plant(ann);
+    Vec3 c4 = only(EntityIds::PlantedC4).pos;
+
+    cid.pos = dee.pos = c4;
+    hold(cid, ItemIds::Defuser);
+    fake::ticks(1 * SECOND);
+    hold(dee, ItemIds::Defuser);
+    fake::ticks(2);
+    CHECK(!canWalk(cid));
+    CHECK(canWalk(dee));
+    CHECK(reads(dee, "c4.defuse.busy"));
+    CHECK(!reads(cid, "c4.defuse.busy"));
+
+    // Whoever waits does not disturb the first one.
+    fake::release(dee);
+    fake::ticks(2);
+    fake::use(dee);
+    fake::ticks(1 * SECOND);
+    CHECK(!canWalk(cid));
+    CHECK(canWalk(dee));
+
+    // The first one lets go: the next one begins at once, from the beginning, and the first one has to wait now.
+    fake::release(cid);
+    fake::ticks(2);
+    CHECK(canWalk(cid));
+    CHECK(!canWalk(dee));
+    fake::use(cid);
+    fake::ticks(2);
+    CHECK(canWalk(cid));
+    CHECK(reads(cid, "c4.defuse.busy"));
+    CHECK(!reads(dee, "c4.defuse.busy"));
+    int ticks = ticksUntil(10 * SECOND, [] { return !isPlanted(); });
+    CHECK(ticks >= 6 * SECOND - 5);
+    CHECK(ticks <= 6 * SECOND);
+    CHECK_EQ(MatchStats::get("Dee").defuses, 1);
+    CHECK_EQ(MatchStats::get("Cid").defuses, 0);
+    CHECK(canWalk(dee));
+}
+
+TEST("c4: both begin in the same tick: one of them defuses") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    auto& dee = game.defender("Dee");
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    plant(ann);
+    cid.pos = dee.pos = only(EntityIds::PlantedC4).pos;
+    for (auto* player : {&cid, &dee}) fake::select(*player, 3);
+    fake::ticks(1 * SECOND);
+    for (auto* player : {&cid, &dee}) fake::use(*player);
+    fake::ticks(2);
+    CHECK(canWalk(cid) != canWalk(dee));
+    CHECK(runUntil("bombplant.roundend", 7 * SECOND));
+    CHECK_EQ(MatchStats::get("Cid").defuses + MatchStats::get("Dee").defuses, 1);
+    CHECK(canWalk(cid));
+    CHECK(canWalk(dee));
+}
+
+TEST("c4: the next one takes over when the first one dies, leaves or walks away") {
+    for (int how = 0; how < 3; ++how) {
+        Game  game;
+        auto& ann = game.attacker("Ann");
+        auto& cid = game.defender("Cid");
+        auto& dee = game.defender("Dee");
+        game.start();
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        plant(ann);
+        Vec3 c4 = only(EntityIds::PlantedC4).pos;
+        cid.pos = dee.pos = c4;
+        hold(cid, ItemIds::Defuser);
+        fake::ticks(3 * SECOND);
+        hold(dee, ItemIds::Defuser);
+        fake::ticks(2);
+        CHECK(canWalk(dee));
+        if (how == 0) kill(cid);
+        else if (how == 1) fake::leave(cid);
+        else cid.pos = math::add(c4, Vec3{4, 0, 0});
+        fake::ticks(2);
+        CHECK(!canWalk(dee));
+        fake::ticks(4 * SECOND); // the time of the first one does not count
+        CHECK(isPlanted());
+        CHECK(runUntil("bombplant.roundend", 3 * SECOND));
+        CHECK_EQ(MatchStats::get("Dee").defuses, 1);
+    }
 }
 
 TEST("c4: it explodes after 50 seconds, through walls, and the attackers win although they are dead") {

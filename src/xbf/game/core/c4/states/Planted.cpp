@@ -120,14 +120,19 @@ void C4PlantedState::on_exit() {
     if (mItemUseSub) events::itemUse().unsubscribe(mItemUseSub);
     mItemUseSub = 0;
 
-    for (auto const& [id, ticksLeft] : mDefusing) HoldToUse::stop(id);
-    mDefusing.clear();
+    if (mDefuser) HoldToUse::stop(*mDefuser);
+    mDefuser.reset();
 
     if (mEntity) {
         if (auto* entity = findActor(*mEntity)) {
             if (isValid(entity)) removeEntity(*entity);
         }
     }
+}
+
+std::optional<C4Work> C4PlantedState::work() const {
+    if (!mDefuser) return std::nullopt;
+    return C4Work{*mDefuser, mDefuseTicksLeft};
 }
 
 Actor* C4PlantedState::c4() const {
@@ -138,31 +143,33 @@ Actor* C4PlantedState::c4() const {
 bool C4PlantedState::updateDefusing() {
     for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Defender})) {
         PlayerId id = idOf(*player);
-        if (mDefusing.contains(id) || !HoldToUse::isHolding(*player, ItemIds::Defuser)) continue;
+        if (mDefuser == id || !HoldToUse::isHolding(*player, ItemIds::Defuser)) continue;
         if (!canDefuse(c4(), *player, DEFUSE_RANGE)) continue;
-        mDefusing[id] = DEFUSING_TIME;
+        if (mDefuser) { // takes over when the other one stops
+            gameEvents::playerHint().emit({*player, cat(FC::Yellow, L::translate("c4.defuse.busy")), 2});
+            continue;
+        }
+        mDefuser         = id;
+        mDefuseTicksLeft = DEFUSING_TIME;
         HoldToUse::start(*player);
         Sound::playAt(C4_DEFUSING_SOUND_ID, dimensionOf(*player), location(*player), 5);
     }
+    if (!mDefuser) return false;
 
-    for (auto it = mDefusing.begin(); it != mDefusing.end();) {
-        auto& [id, ticksLeft] = *it;
-        auto* player  = findPlayer(id);
-        bool  holding = player && HoldToUse::isHolding(*player, ItemIds::Defuser);
-        if (holding && canDefuse(c4(), *player, DEFUSE_MAX_RANGE)) {
-            if (--ticksLeft <= 0) {
-                completeDefusing(*player);
-                return true;
-            }
-            gameEvents::playerHint().emit({*player, progressBar(DEFUSING_TIME, ticksLeft, 30), 2});
-            ++it;
-            continue;
+    auto* player  = findPlayer(*mDefuser);
+    bool  holding = player && HoldToUse::isHolding(*player, ItemIds::Defuser);
+    if (holding && canDefuse(c4(), *player, DEFUSE_MAX_RANGE)) {
+        if (--mDefuseTicksLeft <= 0) {
+            completeDefusing(*player);
+            return true;
         }
-        if (holding && isLivingDefender(*player))
-            gameEvents::playerHint().emit({*player, cat(FC::Red, L::translate("c4.defuse.interrupted")), 40});
-        HoldToUse::stop(id);
-        it = mDefusing.erase(it);
+        gameEvents::playerHint().emit({*player, progressBar(DEFUSING_TIME, mDefuseTicksLeft, 30), 2});
+        return false;
     }
+    if (holding && isLivingDefender(*player))
+        gameEvents::playerHint().emit({*player, cat(FC::Red, L::translate("c4.defuse.interrupted")), 40});
+    HoldToUse::stop(*mDefuser);
+    mDefuser.reset();
     return false;
 }
 

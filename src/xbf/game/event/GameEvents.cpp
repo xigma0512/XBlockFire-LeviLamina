@@ -83,6 +83,11 @@ Signal<ItemWaitEvent const&>& itemWait() {
     return s;
 }
 
+Signal<Player&>& loudShot() {
+    static Signal<Player&> s;
+    return s;
+}
+
 Signal<Player&, bool>& scopeChanged() {
     static Signal<Player&, bool> s;
     return s;

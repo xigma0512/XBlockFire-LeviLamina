@@ -1,0 +1,265 @@
+#include "xbf/game/core/bots/BotFight.h"
+
+#include "xbf/api/Actors.h"
+#include "xbf/api/Items.h"
+#include "xbf/api/Math.h"
+#include "xbf/api/Raycast.h"
+#include "xbf/api/Scheduler.h"
+#include "xbf/api/SimulatedPlayers.h"
+#include "xbf/game/combat/InvincibilitySystem.h"
+#include "xbf/game/combat/area_effect/AreaEffectSystem.h"
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
+#include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
+#include "xbf/game/player/MemberManager.h"
+#include "xbf/game/util/Property.h"
+
+#include "mc/world/actor/player/Player.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace xbf::game {
+
+namespace {
+// How good it is. A match against bots shall be winnable for a new player.
+constexpr int    LOOK_INTERVAL  = 3;    // ticks
+constexpr double VIEW_COSINE    = 0.34; // 70 degrees to each side
+constexpr double SEES_IN_SMOKE  = 3;    // blocks
+constexpr double HEARS          = 4;    // blocks, also behind its back
+constexpr int    REACTION       = 9;    // ticks, up to twice as long
+constexpr double MISS_FIRST     = 0.07; // blocks per block of distance, right after it has seen the enemy
+constexpr double MISS_LATER     = 0.022;
+constexpr int    AIM_TIME       = 40;   // ticks between the two
+constexpr int    AIM_INTERVAL   = 7;    // it aims anew
+constexpr double AT_HEAD        = 0.2;  // how often, when it sees the chest too
+constexpr double CHEST          = 0.7;  // between the feet and the head
+constexpr int    SUSPECTS       = 60;   // ticks
+constexpr int    LISTENS        = 40;
+constexpr double HEARS_WRONG    = 0.15; // blocks per block of distance
+constexpr double CROUCHES_FROM  = 6;    // blocks: closer it rather stays quick
+constexpr double CROUCH_LOWERS  = 0.35; // its eyes
+constexpr int    CROUCHES_AFTER = 4;    // ticks
+constexpr double BLIND_MISS     = 1.5;  // blocks to each side: from so far somebody can defuse
+constexpr int    LOST_FROM = 6, LOST_TO = 60; // ticks after it has lost sight
+constexpr int    ALARM          = 30;   // ticks
+constexpr int    NEXT_ALARM     = 90;   // who stands in a fire is hurt all the time
+
+constexpr int PRIMARY = 0, SECONDARY = 1; // slots
+
+std::uint64_t now() { return scheduler().currentTick(); }
+int           between(int from, int to) { return from + (int)(math::random() * (to - from + 1)); }
+
+std::shared_ptr<GunActor> gunIn(Player& bot, int slot) { return ActorManager::getActor(getSlot(bot, slot)); }
+
+// How near it wants to be, blocks.
+double reachOf(GunActor const& gun) {
+    if (gun.config.fire.bulletSpread > 1) return 8;
+    if (gun.config.fire.releaseToFire) return 100;
+    auto const* product = ShopCatalogLookup::getProduct(gun.config.id);
+    return product && product->category == ShopCategoryId::Primary && product->role != GunRole::Near ? 40 : 20;
+}
+
+// Rather the pistol than reloading in front of the enemy.
+int slotToShoot(Player& bot) {
+    auto primary = gunIn(bot, PRIMARY), secondary = gunIn(bot, SECONDARY);
+    return primary && (primary->ammo > 0 || !secondary || secondary->ammo == 0) ? PRIMARY : SECONDARY;
+}
+
+bool isBlinded(Player& bot) { return prop::nativeInt(bot, prop::kFlashGlow).value_or(0) >= 2; }
+
+bool canSee(Player& bot, Player& enemy) {
+    Vec3   eye = headLocation(bot), head = headLocation(enemy);
+    Vec3   way      = math::sub(head, eye);
+    double distance = math::length(way);
+    if (distance > HEARS && math::dot(math::normalize(way), viewDirection(bot)) < VIEW_COSINE) return false;
+    Vec3 chest = math::add(location(enemy), math::v3(0, 1, 0));
+    int  dim   = dimensionOf(bot);
+    if (distance > SEES_IN_SMOKE && AreaEffectSystem::isSmokeBetween(dim, eye, head)) return false;
+    return !isLineBlocked(dim, eye, head) || !isLineBlocked(dim, eye, chest);
+}
+} // namespace
+
+Player* BotFight::findEnemy(Player& bot) const {
+    Player* best         = nullptr;
+    double  bestDistance = 0;
+    auto    team         = MemberManager::getPlayerTeam(bot);
+    if (isBlinded(bot)) return nullptr;
+    for (auto* other : MemberManager::getPlayers({.is_alive = true})) {
+        if (!MemberManager::isFighting(*other) || MemberManager::getPlayerTeam(*other) == team) continue;
+        if (dimensionOf(*other) != dimensionOf(bot) || InvincibilitySystem::isInvincible(*other)) continue;
+        double distance = math::distance(location(bot), location(*other));
+        if ((best && distance >= bestDistance) || !canSee(bot, *other)) continue;
+        best         = other;
+        bestDistance = distance;
+    }
+    return best;
+}
+
+bool BotFight::update(Player& bot, bool mayCrouch) {
+    if (now() % LOOK_INTERVAL == std::hash<PlayerId>{}(idOf(bot)) % LOOK_INTERVAL) {
+        auto* enemy = findEnemy(bot);
+        if (enemy) mLastSeen = location(*enemy);
+        if (enemy && mEnemy != idOf(*enemy)) {
+            mEnemy     = idOf(*enemy);
+            mSince     = now();
+            mNextPress = now() + between(REACTION, 2 * REACTION);
+        } else if (!enemy && mEnemy) {
+            auto* gone = findPlayer(*mEnemy);
+            mLostAt    = gone && MemberManager::isFighting(*gone) ? now() : 0; // or dead
+            mLost      = mEnemy;
+            mEnemy.reset();
+        }
+    }
+    auto* enemy = mEnemy ? findPlayer(*mEnemy) : nullptr;
+    if (!enemy || !MemberManager::isFighting(*enemy)) {
+        if (mEnemy) mLostAt = 0; // dead
+        mEnemy.reset();
+        if (!mBlindly) releaseTrigger(bot);
+        mBlindly = false;
+        if (now() >= mStandsUp && isSneaking(bot)) simulated::sneak(bot, false);
+        return false;
+    }
+    mBlindly    = false;
+    mSuspect    = mLastSeen;
+    mSuspectEnd = now() + SUSPECTS;
+    aim(bot, *enemy);
+    crouch(bot, *enemy, mayCrouch);
+    shoot(bot, math::distance(location(bot), location(*enemy)));
+    return true;
+}
+
+bool BotFight::shootBlindly(Player& bot, Vec3 const& feet) {
+    Vec3   chest    = math::add(feet, math::v3(0, 1, 0));
+    double distance = math::distance(location(bot), feet);
+    auto   gun      = gunIn(bot, slotToShoot(bot));
+    if (!gun || isBlinded(bot) || isLineBlocked(dimensionOf(bot), headLocation(bot), chest) || distance > reachOf(*gun)) return false;
+    if (now() % AIM_INTERVAL == 0) mMiss = math::v3((math::random() * 2 - 1) * BLIND_MISS, (math::random() - 0.5) * 0.8, (math::random() * 2 - 1) * BLIND_MISS);
+    simulated::lookAt(bot, math::add(chest, mMiss));
+    mBlindly = true;
+    shoot(bot, distance);
+    return true;
+}
+
+void BotFight::aim(Player& bot, Player& enemy) {
+    auto seen  = (int)(now() - mSince);
+    Vec3 feet  = location(enemy);
+    Vec3 head  = headLocation(enemy);
+    Vec3 chest = math::lerp(feet, head, CHEST);
+    if (seen % AIM_INTERVAL == 0) {
+        mMiss   = math::normalize(math::v3(math::random() - 0.5, (math::random() - 0.5) * 0.6, math::random() - 0.5));
+        mMiss   = math::scale(mMiss, math::random());
+        mAtHead = math::random() < AT_HEAD || isLineBlocked(dimensionOf(bot), headLocation(bot), chest);
+    }
+    double distance = math::distance(location(bot), feet);
+    double miss     = MISS_FIRST + (MISS_LATER - MISS_FIRST) * std::min(1.0, (double)seen / AIM_TIME);
+    simulated::lookAt(bot, math::add(mAtHead ? head : chest, math::scale(mMiss, miss * distance)));
+}
+
+void BotFight::shoot(Player& bot, double distance) {
+    if (isUsingItem(bot)) {
+        if (mPressed && now() < mRelease) return;
+        // The trigger, or what it had in the hand: the C4, the defuser or a grenade, which it does not throw then.
+        if (!mPressed) simulated::selectSlot(bot, PRIMARY);
+        simulated::release(bot);
+        mPressed = false;
+        return;
+    }
+    if (gunRuntimeState().isReloading(idOf(bot))) return;
+
+    int  slot = slotToShoot(bot);
+    auto gun  = gunIn(bot, slot);
+    if (!gun) return;
+    if (selectedSlot(bot) != slot) return simulated::selectSlot(bot, slot);
+    if (gun->ammo == 0) return simulated::drop(bot); // reloads
+    if (now() < mNextPress || !GunRaiseSystem::isRaised(bot) || gun->fireCooldownLeft() > 0) return;
+
+    if (distance > 1.5 * reachOf(*gun)) return;
+    int    hold     = 1;
+    int    pause    = between(3, 8);
+    if (gun->config.fire.releaseToFire) hold = between(10, 18); // looks through the scope
+    else if (gun->config.fire.mode == FireModeEnum::FullyAuto) {
+        hold  = distance < 8 ? between(12, 20) : distance < 25 ? between(5, 10) : between(2, 4);
+        pause = between(6, 12);
+    }
+    simulated::use(bot);
+    mPressed   = true;
+    mRelease   = now() + hold;
+    mNextPress = mRelease + pause;
+}
+
+// The spread is smaller, and there is less of it to hit. Not where it could not see over something then.
+void BotFight::crouch(Player& bot, Player& enemy, bool mayCrouch) {
+    auto   gun      = ActorManager::getActor(mainhandItem(bot));
+    double distance = math::distance(location(bot), location(enemy));
+    bool   shall    = mayCrouch && gun && gun->config.fire.bulletSpread <= 1 && distance > CROUCHES_FROM && distance <= reachOf(*gun);
+    mStandsUp       = now() + between(8, 20); // after the fight
+    if (isSneaking(bot)) {
+        if (!shall) simulated::sneak(bot, false);
+        return;
+    }
+    if (!shall || now() < mSince + CROUCHES_AFTER || now() < mNextCrouch) return;
+    Vec3 eyes = math::sub(headLocation(bot), math::v3(0, CROUCH_LOWERS, 0));
+    if (isLineBlocked(dimensionOf(bot), eyes, headLocation(enemy))) mNextCrouch = now() + 20;
+    else simulated::sneak(bot, true);
+}
+
+std::optional<Vec3> BotFight::tooFar(Player& bot) const {
+    auto const* enemy = mEnemy ? findPlayer(*mEnemy) : nullptr;
+    auto        gun   = ActorManager::getActor(mainhandItem(bot));
+    if (!enemy || !gun || math::distance(location(bot), location(*enemy)) <= reachOf(*gun)) return std::nullopt;
+    return location(*enemy);
+}
+
+void BotFight::releaseTrigger(Player& bot) {
+    if (mPressed && isUsingItem(bot)) simulated::release(bot);
+    mPressed = false;
+}
+
+void BotFight::stop(Player& bot) {
+    releaseTrigger(bot);
+    if (isSneaking(bot)) simulated::sneak(bot, false);
+}
+
+std::optional<Vec3> BotFight::lost() const {
+    if (mEnemy || mLostAt == 0 || now() < mLostAt + LOST_FROM || now() > mLostAt + LOST_TO) return std::nullopt;
+    auto* gone = mLost ? findPlayer(*mLost) : nullptr;
+    if (!gone || !MemberManager::isFighting(*gone)) return std::nullopt; // somebody else has killed them
+    return mLastSeen;
+}
+
+void BotFight::hurtFrom(Vec3 const& place) {
+    mSuspect    = place;
+    mSuspectEnd = now() + SUSPECTS;
+    if (mEnemy || now() < mNextAlarm) return;
+    mAlarmEnd  = now() + ALARM;
+    mNextAlarm = now() + NEXT_ALARM;
+}
+
+bool BotFight::isAlarmed() const { return !mEnemy && now() < mAlarmEnd; }
+
+void BotFight::hears(Player& bot, Vec3 const& place) {
+    if (mEnemy || now() < mSuspectEnd) return;
+    double wrong = HEARS_WRONG * math::distance(location(bot), place);
+    mSuspect     = math::add(place, math::scale(math::v3(math::random() * 2 - 1, 0, math::random() * 2 - 1), wrong));
+    mSuspectEnd  = now() + LISTENS;
+}
+
+std::optional<Vec3> BotFight::suspect() const {
+    if (now() >= mSuspectEnd) return std::nullopt;
+    return mSuspect;
+}
+
+void BotFight::prepare(Player& bot) {
+    if (gunRuntimeState().isReloading(idOf(bot))) return;
+    for (int slot : {PRIMARY, SECONDARY}) {
+        auto gun = gunIn(bot, slot);
+        if (!gun) continue;
+        if (selectedSlot(bot) != slot) return simulated::selectSlot(bot, slot);
+        if (gun->ammo * 2 <= gun->config.magazine.ammo && GunRaiseSystem::isRaised(bot)) simulated::drop(bot);
+        return;
+    }
+}
+
+} // namespace xbf::game

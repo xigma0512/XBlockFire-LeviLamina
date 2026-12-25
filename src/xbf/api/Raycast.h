@@ -28,4 +28,7 @@ bool isLineBlocked(int dimId, Vec3 const& a, Vec3 const& b);
 // The solid parts of all blocks between `min` and `max`: a block that is not full has smaller boxes, stairs have several.
 [[nodiscard]] std::vector<AABB> solidBoxes(int dimId, Vec3 const& min, Vec3 const& max);
 
+// The chunks within `radius` blocks. Blocks of others look like air.
+[[nodiscard]] bool areChunksLoaded(int dimId, BlockPos const& pos, int radius);
+
 } // namespace xbf

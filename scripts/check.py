@@ -211,6 +211,15 @@ def check_other_times():
     for name, length in draws.items():
         problems += differences("投擲物與刀的舉起毫秒數", ("ItemRaise.cpp", raised), (name, round(length * 1000)))
 
+    flight = read(SRC / "combat/weapon/systems/grenade/GrenadeFlight.h")
+    speed, gravity = (float(re.search(rf"\b{name}\s*= ([\d.]+);", flight)[1]) for name in ("SPEED", "GRAVITY"))
+    for path in sorted((BEHAVIOR / "entities/grenades").glob("*.json")):
+        thrown = json.loads(read(path))["minecraft:entity"]["component_groups"]["overhand_throw"]["minecraft:projectile"]
+        problems += differences(
+            f"{path.stem} 的初速、重力與阻力", ("GrenadeFlight.h", (speed, gravity, 1)),
+            (path.name, (thrown["power"], thrown["gravity"], thrown["inertia"])),
+        )
+
     per_second = float(find(SRC / "combat/weapon/systems/gun/WeaponSettings.h", r"attacksPerSecond\s*= ([\d.]+);")[1])
     problems += differences(
         "揮刀的間隔秒數", ("WeaponSettings.h", 1 / per_second), ("gen_gun_anim.py 的 KNIFE_PERIOD", constant("gen_gun_anim", "KNIFE_PERIOD"))
@@ -228,9 +237,9 @@ def check_other_times():
     )
 
 
-def check_spectator_tags():
-    plugin = int(find(SRC / "ui/hud/components/SpectatorTags.cpp", r"WITH_C4\s*=\s*(\d+)")[1])
-    return differences("攜帶 C4 的標記", ("SpectatorTags.cpp", plugin), ("gen_rp.py 的 TAG_C4", constant("gen_rp", "TAG_C4")))
+def check_overhead_tags():
+    plugin = int(find(SRC / "ui/hud/components/OverheadTags.cpp", r"WITH_C4\s*=\s*(\d+)")[1])
+    return differences("攜帶 C4 的標記", ("OverheadTags.cpp", plugin), ("gen_rp.py 的 TAG_C4", constant("gen_rp", "TAG_C4")))
 
 
 def git(*args):
@@ -328,7 +337,7 @@ def main():
         "槍的清單與順序": check_gun_lists,
         "槍的時間與射擊模式": check_gun_times,
         "C4、投擲物與刀的時間": check_other_times,
-        "觀戰者的頭頂資訊": check_spectator_tags,
+        "頭頂資訊": check_overhead_tags,
         "包的版本": lambda: check_versions(skipped),
         "產生的檔案": lambda: check_generated(skipped),
     }

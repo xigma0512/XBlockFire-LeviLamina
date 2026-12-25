@@ -52,4 +52,9 @@ std::vector<AABB> solidBoxes(int dimId, Vec3 const& min, Vec3 const& max) {
     return boxes;
 }
 
+bool areChunksLoaded(int dimId, BlockPos const& pos, int radius) {
+    auto* bs = blockSource(dimId);
+    return bs && bs->hasChunksAt(pos, radius, false);
+}
+
 } // namespace xbf

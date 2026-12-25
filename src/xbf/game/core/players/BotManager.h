@@ -11,9 +11,9 @@
 
 namespace xbf::game::BotManager {
 
-// Test bots: simulated players with no behaviour. They are real Player objects, so they join the room,
-// take a team, appear on the scoreboard, can be damaged / killed and respawn automatically like a player who
-// pressed the respawn button. Bots are removed when the mod is disabled.
+// Test bots: simulated players, which play by themselves only while BotBrain is active. They are real Player objects, so
+// they join the room, take a team, appear on the scoreboard, can be damaged / killed and respawn automatically like a
+// player who pressed the respawn button. Bots are removed when the mod is disabled.
 
 void init();
 void shutdown();

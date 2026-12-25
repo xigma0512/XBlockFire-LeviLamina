@@ -94,7 +94,8 @@ XBlockFire 的設定分成兩種：
 | 煙霧的持續時間（`SmokeGrenade.cpp`） | `gen_sounds.py` 的 `smoke_explode()`（長度，淡出到煙霧消失前） |
 | 刀的預設攻擊頻率（`WeaponSettings.h`） | `gen_gun_anim.py` 的 `KNIFE_PERIOD`（只影響客戶端預測第一刀）。動畫由伺服器的每一刀觸發，揮砍本身約 0.3 秒，之後是收刀，預設的頻率下就會被下一刀打斷；在 `weapon.json` 調到每刀短於 0.3 秒時，揮砍本身也會被打斷 |
 | 揮刀從第一種重新開始的時間（`KnifeSystem.cpp` 的 `COMBO_MS`） | `gen_gun_anim.py` 的 `COMBO_SECONDS` |
-| 觀戰者頭頂資訊裡代表 C4 的數值（`SpectatorTags.cpp` 的 `WITH_C4`） | `gen_rp.py` 的 `TAG_C4` |
+| 頭頂資訊裡代表 C4 的數值（`OverheadTags.cpp` 的 `WITH_C4`） | `gen_rp.py` 的 `TAG_C4` |
+| 投擲物上手的 `power`、`gravity`（行為包 `entities/grenades/*.json`） | `GrenadeFlight.h` 的 `SPEED`、`GRAVITY`（機器人用來預測落點） |
 
 `tools/rp/` 的腳本改完要[重新產生](DEVELOPMENT.md#資源包產生工具)，行為包與資源包有改動要[提高版本](DEVELOPMENT.md#更新行為包或資源包時)。
 
@@ -134,7 +135,7 @@ XBlockFire 的設定分成兩種：
 | 燃燒手雷 | 落地即燃燒 | 沿地面擴散最多 3 格，可以跨過 1 格的高低差，牆與樓板擋得住；持續 7 秒，站在火上每 0.5 秒 5 傷害 |
 | C4 爆炸 | 安裝後 50 秒 | 半徑 20 格，傷害 999 到 40，牆擋不住 |
 
-丟出的力道在行為包 `entities/grenades/*.json` 的 `power`：上手 1.4、下手（蹲下）0.5。四個檔案要一起改。出手比準星高的角度是 `GrenadeSystem.cpp` 的 `TILT`（平常）與 `JUMP_TILT`（跳投），第一次反彈彈起的比例是 `GrenadeBounce.cpp` 的 `FIRST_REBOUND`。煙霧的大小在 `AreaEffectSystem.cpp` 的 `smokePuffs()`。
+丟出的力道在行為包 `entities/grenades/*.json` 的 `power`：上手 1.4、下手（蹲下）0.5。四個檔案要一起改，上手的還有 `GrenadeFlight.h` 的 `SPEED`。出手比準星高的角度是 `GrenadeFlight.cpp` 的 `TILT`（平常）與 `JUMP_TILT`（跳投），第一次反彈彈起的比例是同一個檔案的 `FIRST_REBOUND`。煙霧的大小在 `AreaEffectSystem.cpp` 的 `smokePuffs()`。
 
 破片手雷與燃燒手雷也會傷害自己和隊友。拆除 C4 需要 6 秒，要在 1.5 格以內開始。
 

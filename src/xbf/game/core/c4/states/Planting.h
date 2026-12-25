@@ -17,6 +17,7 @@ public:
     static bool isPhaseForPlanting();
 
     [[nodiscard]] C4StateEnum stateTag() const override { return C4StateEnum::Planting; }
+    [[nodiscard]] std::optional<C4Work> work() const override { return C4Work{mSource, mTicksLeft}; }
 
     void on_entry() override;
     void on_running() override;

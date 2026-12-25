@@ -1,6 +1,7 @@
 #pragma once
 
 #include "xbf/api/Server.h"
+#include "xbf/game/combat/weapon/systems/grenade/GrenadeFlight.h"
 
 #include "mc/deps/core/math/Vec3.h"
 
@@ -27,7 +28,7 @@ public:
     bool overhand = true;
     int  bounces  = 0;
 
-    [[nodiscard]] double             bounceFactor() const { return overhand ? 0.6 : 0.2; }
+    [[nodiscard]] double             bounceFactor() const { return overhand ? GrenadeFlight::OVERHAND_BOUNCE : GrenadeFlight::UNDERHAND_BOUNCE; }
     [[nodiscard]] GrenadeConfig const& config() const { return mConfig; }
 
     // Explode sound, then handler + entity removal 3 ticks later. Subclasses call this at the END of their execute().
