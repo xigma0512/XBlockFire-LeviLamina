@@ -1,5 +1,7 @@
 #pragma once
 
+class Player;
+
 namespace xbf::game {
 
 // The scope of guns with `customScope` (SSG 08): the vanilla spyglass, which the AWP is made of, exists only once.
@@ -13,6 +15,9 @@ namespace ScopeSystem {
 
 void init();
 void shutdown();
+
+// The viewer holds nothing of their own but sees what `mate` sees through the scope, the AWP's too; nullptr: the end.
+void watch(Player& viewer, Player const* mate);
 
 } // namespace ScopeSystem
 

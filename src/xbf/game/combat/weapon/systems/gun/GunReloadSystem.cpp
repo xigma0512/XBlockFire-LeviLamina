@@ -56,11 +56,11 @@ void startReload(Player& player, std::shared_ptr<GunActor> const& actor) {
 
     gunRuntimeState().stopFiring(id);
 
-    TaskId progressTaskId = scheduler().runInterval([id, startMs, reloadTime] {
-        if (auto* p = findPlayer(id)) setActionBar(*p, progressBar(reloadTime, (double)(preciseClock::nowMs() - startMs), 30));
+    TaskId progressTaskId = scheduler().runInterval([id] {
+        if (auto* p = findPlayer(id)) setActionBar(*p, progress(*p));
     });
     TaskId timeoutTaskId = preciseClock::scheduler().runTimeout([id, actor] { finishReload(id, *actor); }, preciseClock::steps(reloadTime));
-    gunRuntimeState().setReloadSession(id, ReloadSession{timeoutTaskId, progressTaskId, "xblockfire.reload." + actor->config.id});
+    gunRuntimeState().setReloadSession(id, ReloadSession{timeoutTaskId, progressTaskId, "xblockfire.reload." + actor->config.id, startMs, reloadTime});
 
     setReloadState(player, GunReloadState::Reloading);
     GunAnimations::playGunReloadAnimation(player, *actor);
@@ -140,6 +140,11 @@ void init() {
 void shutdown() {
     events::setPlayerDropHandler({});
     gSubs.clear();
+}
+
+std::string progress(Player const& player) {
+    auto const* session = gunRuntimeState().reloadSession(idOf(player));
+    return session ? progressBar(session->duration, (double)(preciseClock::nowMs() - session->startMs), 30) : std::string{};
 }
 
 bool cancel(Player& player) {

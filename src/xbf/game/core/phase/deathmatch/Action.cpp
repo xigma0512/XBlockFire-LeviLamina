@@ -11,6 +11,7 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/media/Sound.h"
@@ -166,6 +167,7 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     auto team = MemberManager::getPlayerTeam(*player);
     if (team != TeamEnum::Attacker && team != TeamEnum::Defender) return;
 
+    TeammateView::stop(*player);
     xbf::teleport(*player, DeathmatchSpawn::randomSpawn(team).toVec3());
     xbf::setGameMode(*player, xbf::GameMode::Adventure);
     xbf::setInputPermission(*player, "lateral_movement", true);

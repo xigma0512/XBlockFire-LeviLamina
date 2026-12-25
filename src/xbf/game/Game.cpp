@@ -29,6 +29,7 @@
 #include "xbf/game/core/players/PlayerEntry.h"
 #include "xbf/game/core/players/PlayerPush.h"
 #include "xbf/game/core/players/SprintLock.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/core/record/MatchRecorder.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/PlayerChat.h"
@@ -69,6 +70,7 @@ void init() {
     // ---- player ----
     PlayerDeathHandler::init();
     PlayerChat::init();
+    TeammateView::init(); // before PlayerEntry: both listen to playerJoin
     PlayerEntry::init();
     BotManager::init(); // test bots (SimulatedPlayers)
     BotBrain::init();
@@ -115,6 +117,7 @@ void shutdown() {
     SprintLock::shutdown();
     PlayerEntry::shutdown();
     PlayerChat::shutdown();
+    TeammateView::shutdown();
     PlayerDeathHandler::shutdown();
     PhaseManager::shutdown();
     LateShop::shutdown();

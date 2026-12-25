@@ -15,6 +15,7 @@
 
 #include "mc/world/actor/player/Player.h"
 
+#include <unordered_map>
 #include <unordered_set>
 
 namespace xbf::game::ScopeSystem {
@@ -30,11 +31,16 @@ Subs                         gSubs;
 std::unordered_set<PlayerId> gScoped;
 std::unordered_set<PlayerId> gZoomed; // longer than scoped after a death: commands do not reach the dead
 std::unordered_set<PlayerId> gNoCrosshair;
+std::unordered_map<PlayerId, PlayerId> gWatched; // viewer -> mate
 
-bool isScoping(Player& player, GunActor const* gun) {
-    if (!gun || !gun->config.fire.customScope || !isUsingItem(player)) return false;
+bool isAimingWith(Player& player, GunActor const* gun) {
+    if (!gun || !gun->config.fire.releaseToFire || !isUsingItem(player)) return false;
     if (!prop::nativeBool(player, prop::kCanUseItem).value_or(false)) return false;
     return !gunRuntimeState().isReloading(idOf(player));
+}
+
+bool isScoping(Player& player, GunActor const* gun) {
+    return gun && gun->config.fire.customScope && isAimingWith(player, gun);
 }
 
 // Sniper rifles (the guns that fire on release) are aimed through the scope only. The overlay of a custom scope has its
@@ -52,10 +58,14 @@ void update() {
     for (auto* player : allPlayers()) {
         PlayerId    id       = idOf(*player);
         bool        living   = hasLivingBody(*player);
-        auto const* handItem = living ? getPlayerHandItem(*player) : nullptr;
+        auto        watched  = gWatched.find(id);
+        auto*       holder   = watched == gWatched.end() ? player : findPlayer(watched->second);
+        auto const* handItem = living && holder && hasLivingBody(*holder) ? getPlayerHandItem(*holder) : nullptr;
         auto        gun      = handItem ? ActorManager::getActor(*handItem) : nullptr;
 
-        bool scoping = isScoping(*player, gun.get());
+        // Who only watches has no spyglass either: the overlay for both, with its own reticle.
+        bool own     = holder == player;
+        bool scoping = own ? isScoping(*player, gun.get()) : holder && isAimingWith(*holder, gun.get());
         if (changed(gScoped, id, scoping)) gameEvents::scopeChanged().emit(*player, scoping);
 
         if (!living) continue; // the rest are commands: after the respawn
@@ -63,7 +73,7 @@ void update() {
             if (scoping) cameraFov(*player, kFov, kEaseTime);
             else clearCameraFov(*player);
         }
-        if (bool hide = hidesCrosshair(*player, gun.get()); changed(gNoCrosshair, id, hide)) {
+        if (bool hide = own ? hidesCrosshair(*player, gun.get()) : gun && gun->config.fire.releaseToFire; changed(gNoCrosshair, id, hide)) {
             if (hide) hideHudElements(*player, {CROSSHAIR});
             else showHudElement(*player, CROSSHAIR);
         }
@@ -77,6 +87,7 @@ void init() {
         gScoped.erase(idOf(player));
         gZoomed.erase(idOf(player));
         gNoCrosshair.erase(idOf(player));
+        gWatched.erase(idOf(player));
     });
 }
 
@@ -93,6 +104,12 @@ void shutdown() {
     gScoped.clear();
     gZoomed.clear();
     gNoCrosshair.clear();
+    gWatched.clear();
+}
+
+void watch(Player& viewer, Player const* mate) {
+    if (mate) gWatched[idOf(viewer)] = idOf(*mate);
+    else gWatched.erase(idOf(viewer));
 }
 
 } // namespace xbf::game::ScopeSystem

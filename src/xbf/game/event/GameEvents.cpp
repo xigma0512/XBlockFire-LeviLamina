@@ -93,4 +93,9 @@ Signal<Player&, bool>& scopeChanged() {
     return s;
 }
 
+Signal<Player&>& teammateListRequested() {
+    static Signal<Player&> signal;
+    return signal;
+}
+
 } // namespace xbf::game::gameEvents

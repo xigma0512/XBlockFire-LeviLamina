@@ -39,6 +39,7 @@ void                      addPlayerVelocity(Player& player, Vec3 const& change);
 // The player who shot or threw this projectile, when the game knows.
 [[nodiscard]] std::optional<PlayerId> playerOwnerOf(Actor const& projectile);
 void                      teleport(Actor& actor, Vec3 const& pos); // keeps the dimension and the rotation
+void                      teleport(Actor& actor, Vec3 const& pos, Vec2 const& rot);
 
 bool addTag(Actor& actor, std::string const& tag);
 bool removeTag(Actor& actor, std::string const& tag);
@@ -96,6 +97,8 @@ void addSlowness(Actor& actor, int durationTicks); // level 1, without particles
 enum class GameMode { Survival = 0, Creative = 1, Adventure = 2, Spectator = 6 };
 [[nodiscard]] GameMode gameModeOf(Player const& player);
 void                   setGameMode(Player& player, GameMode mode);
+// Hovers where it is, also in adventure mode; false also takes the ability to fly. Not for spectators, who always fly.
+void                   setHovering(Player& player, bool hovering);
 // Gives back the abilities a development version of 1.0.3 took away during a match (tags, saved with the player).
 void                   restoreBlockUse(Player& player);
 // XP

@@ -4,6 +4,7 @@
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/GunActor.h"
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -12,9 +13,11 @@
 namespace xbf::game {
 
 struct ReloadSession {
-    TaskId      timeoutTaskId;  // preciseClock::scheduler()
-    TaskId      progressTaskId; // scheduler()
-    std::string reloadSound;
+    TaskId       timeoutTaskId;  // preciseClock::scheduler()
+    TaskId       progressTaskId; // scheduler()
+    std::string  reloadSound;
+    std::int64_t startMs  = 0; // preciseClock::nowMs()
+    int          duration = 0; // ms
 };
 
 // What the gun in a player's hand is doing. The tasks run on the precise clock, except the reload's progress bar.
@@ -36,6 +39,7 @@ public:
     // Reload. player:state.reload follows a tick later: only animations and the behavior pack go by it.
     // cancelReload and completeReload return the session that ended. `taskId` starts a reload that was asked for too early.
     [[nodiscard]] bool           isReloading(PlayerId playerId) const;
+    ReloadSession const*         reloadSession(PlayerId playerId) const; // nullptr: none is running
     void                         setPendingReload(PlayerId playerId, TaskId taskId);
     void                         setReloadSession(PlayerId playerId, ReloadSession session);
     std::optional<ReloadSession> cancelReload(PlayerId playerId);

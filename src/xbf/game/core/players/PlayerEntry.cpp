@@ -7,6 +7,7 @@
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/LobbyInventory.h"
@@ -65,6 +66,8 @@ void enter(Player& player) {
         PhaseHelpers::disarm(player);
         setupLobbyPlayer(player);
         PhaseHelpers::spectate(player);
+        // Coming back does not show more than staying would have.
+        if (MemberManager::getPlayerTeam(player) != TeamEnum::Spectator) TeammateView::start(player);
         sendMessage(player, cat(FC::Yellow, joinHint(player)));
     } else if (isSimulated(player)) {
         PhaseHelpers::resetForLobby(player); // a bot stays where it was put

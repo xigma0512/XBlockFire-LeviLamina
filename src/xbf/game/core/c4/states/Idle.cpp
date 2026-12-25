@@ -14,6 +14,7 @@
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
+#include "xbf/game/util/Property.h"
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/Actor.h"
@@ -40,7 +41,7 @@ void C4IdleState::on_entry() {
 
     // Only the message: the use itself is never cancelled (HoldToUse.h).
     mItemUseSub = events::itemUse().subscribe([](events::ItemUse& ev) {
-        if (typeOf(ev.item) != ItemIds::C4 || !MemberManager::includePlayer(ev.player)) return;
+        if (typeOf(ev.item) != ItemIds::C4 || prop::isShownItem(ev.item) || !MemberManager::includePlayer(ev.player)) return;
         if (auto const* reason = refusal(ev.player))
             gameEvents::playerHint().emit({ev.player, cat(FC::Red, L::translate(reason)), 40});
     });
