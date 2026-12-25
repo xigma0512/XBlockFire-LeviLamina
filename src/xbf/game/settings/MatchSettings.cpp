@@ -25,7 +25,7 @@ void checkRotation() {
 void load() {
     loadConfigFile(gConfig, "match.json");
     gConfig.autoStartPlayers = std::clamp(gConfig.autoStartPlayers, 2, 20);
-    gConfig.playerPush       = std::clamp(gConfig.playerPush, 0.0f, 0.2f);
+    gConfig.playerPush       = std::clamp(gConfig.playerPush, 0.0f, 0.5f);
     checkRotation();
     xbf::logger().info("Match: starts by itself with {} players, map rotation [{}], player push {}", gConfig.autoStartPlayers, fmt::join(gConfig.mapRotation, ", "), gConfig.playerPush);
 }

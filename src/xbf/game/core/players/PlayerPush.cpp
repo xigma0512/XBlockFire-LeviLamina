@@ -15,7 +15,7 @@
 namespace xbf::game::PlayerPush {
 
 namespace {
-constexpr float MIN_DISTANCE = 0.01f; // closer than this there is no direction
+constexpr float MIN_DISTANCE = 0.01f; // closer than this they are at the same spot
 
 Subs gSubs;
 
@@ -33,10 +33,15 @@ bool overlap(AABB const& a, AABB const& b) {
 }
 
 // Entity.push() of Java Edition: what `b` gets, `a` gets the opposite. Weaker the closer they are, never upwards.
+// Java leaves two at the same spot (one spawn point) as they are; here they get a direction.
 Vec3 pushFrom(Vec3 const& a, Vec3 const& b, float strength) {
     float x = b.x - a.x, z = b.z - a.z;
     float distance = std::max(std::abs(x), std::abs(z));
-    if (distance < MIN_DISTANCE) return Vec3{0, 0, 0};
+    if (distance < MIN_DISTANCE) {
+        x        = MIN_DISTANCE;
+        z        = 0;
+        distance = MIN_DISTANCE;
+    }
     float root  = std::sqrt(distance);
     float scale = std::min(1.0f / root, 1.0f) / root * strength;
     return Vec3{x * scale, 0, z * scale};
