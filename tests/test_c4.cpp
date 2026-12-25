@@ -220,6 +220,47 @@ TEST("c4: defusing takes 6 seconds beside it, for a living defender, also when a
     CHECK_EQ(fake::logged("E "), 0);
 }
 
+TEST("c4: who plants or defuses is not pushed, whoever stands in them is") {
+    Game  game;
+    game.attacker("Ann");
+    game.attacker("Bob");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    bool  annHasIt = fake::countItems(fake::of(*findPlayerByName("Ann")), ItemIds::C4) == 1;
+    auto& planter  = fake::of(*findPlayerByName(annHasIt ? "Ann" : "Bob"));
+    auto& mate     = fake::of(*findPlayerByName(annHasIt ? "Bob" : "Ann"));
+    // One tick with the other one in the player.
+    auto isPushed = [](fake::Actor& player, fake::Actor& other) {
+        other.pos       = math::add(player.pos, Vec3{0.3f, 0, 0});
+        player.velocity = other.velocity = Vec3{0, 0, 0};
+        fake::ticks();
+        CHECK(other.velocity.x > 0);
+        other.pos = math::add(player.pos, Vec3{5, 0, 0});
+        return player.velocity.x != 0;
+    };
+
+    CHECK(isPushed(planter, mate));
+    makeBombSite(planter.pos);
+    hold(planter, ItemIds::C4);
+    fake::ticks(5);
+    CHECK(!isPushed(planter, mate));
+    CHECK(!isPushed(planter, cid));
+    fake::release(planter); // gives up
+    fake::ticks(2);
+    CHECK(isPushed(planter, mate));
+    plant(planter);
+    CHECK(isPushed(planter, mate));
+
+    cid.pos = only(EntityIds::PlantedC4).pos;
+    hold(cid, ItemIds::Defuser);
+    fake::ticks(5);
+    CHECK(!isPushed(cid, mate));
+    fake::release(cid);
+    fake::ticks(2);
+    CHECK(isPushed(cid, mate));
+}
+
 TEST("c4: only one defender defuses at a time, the others wait and then need the whole time") {
     Game  game;
     auto& ann = game.attacker("Ann");
