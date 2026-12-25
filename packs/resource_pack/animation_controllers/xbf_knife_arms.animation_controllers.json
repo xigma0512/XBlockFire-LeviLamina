@@ -12,14 +12,25 @@
             }
           ]
         },
-        "hold": {
+        "leave": {
           "animations": [
             "xbf_knife_hold"
           ],
           "blend_transition": 0.15,
           "transitions": [
             {
-              "default": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && !query.is_sleeping && variable.swim_amount <= 0.0)"
+              "default": "1"
+            }
+          ]
+        },
+        "hold": {
+          "animations": [
+            "xbf_knife_hold"
+          ],
+          "blend_transition": 0.03,
+          "transitions": [
+            {
+              "leave": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && !query.is_sleeping && variable.swim_amount <= 0.0)"
             },
             {
               "slash_a": "variable.xbf_swing_age >= 0.0 && variable.xbf_swing_age < 0.2 && math.mod(query.property('player:shot_seq'), 2.0) > 0.5"
@@ -37,7 +48,7 @@
           "blend_transition": 0.03,
           "transitions": [
             {
-              "default": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && !query.is_sleeping && variable.swim_amount <= 0.0)"
+              "leave": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && !query.is_sleeping && variable.swim_amount <= 0.0)"
             },
             {
               "slash_b": "variable.xbf_swing_age >= 0.0 && variable.xbf_swing_age < 0.2 && math.mod(query.property('player:shot_seq'), 2.0) < 0.5"
@@ -55,7 +66,7 @@
           "blend_transition": 0.03,
           "transitions": [
             {
-              "default": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && !query.is_sleeping && variable.swim_amount <= 0.0)"
+              "leave": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && !query.is_sleeping && variable.swim_amount <= 0.0)"
             },
             {
               "slash_a": "variable.xbf_swing_age >= 0.0 && variable.xbf_swing_age < 0.2 && math.mod(query.property('player:shot_seq'), 2.0) > 0.5"

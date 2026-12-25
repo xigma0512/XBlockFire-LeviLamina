@@ -591,16 +591,18 @@ dump(RP / "attachables" / "knife" / "knife.json", {"format_version": "1.20.0", "
             "v.xbf_swung = ((v.xbf_swung ?? -10.0) > q.life_time) ? -10.0 : (v.xbf_swung ?? -10.0);",
             "v.xbf_since = q.life_time - v.xbf_swung;",
             f"v.xbf_can_swing = v.xbf_can_use && v.xbf_raised && v.xbf_since >= {KNIFE_PERIOD};",
+            "v.xbf_seq_b = math.mod(v.xbf_seq, 2.0) < 0.5;",
             "v.xbf_armed = v.xbf_using ? ((v.xbf_armed ?? 0.0) && v.xbf_can_swing) : 1.0;",
-            "v.xbf_seen = v.xbf_seen ?? v.xbf_seq;",
-            "v.xbf_owed = (q.life_time < (v.xbf_owed_until ?? 0.0)) ? (v.xbf_owed ?? 0.0) : 0.0;",
+            # counts of the weapon before; a swing held through the raise comes after it and stays to be shown
+            "v.xbf_seen = v.xbf_raised ? (v.xbf_seen ?? v.xbf_seq) : v.xbf_seq;",
+            "v.xbf_owed = (v.xbf_raised && q.life_time < (v.xbf_owed_until ?? 0.0)) ? (v.xbf_owed ?? 0.0) : 0.0;",
             "v.xbf_late = v.xbf_owed > 0.0 && v.xbf_seq != v.xbf_seen;",
             "v.xbf_seen = v.xbf_late ? v.xbf_seq : v.xbf_seen;",
             "v.xbf_owed = v.xbf_late ? (v.xbf_owed - 1.0) : v.xbf_owed;",
+            "v.xbf_last_a = v.xbf_late ? (v.xbf_seq_b ? 0.0 : 1.0) : (v.xbf_last_a ?? 0.0);",  # a wrong guess costs one swing
             # the server's rule for the side of the next swing, for the predicted one
-            f"v.xbf_next_b = (v.xbf_last_a ?? 0.0) && v.xbf_since < {COMBO_SECONDS};",
-            "v.xbf_seq_b = math.mod(v.xbf_seq, 2.0) < 0.5;",
-            "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",
+            f"v.xbf_next_b = v.xbf_last_a && v.xbf_since < {COMBO_SECONDS};",
+            "v.xbf_gap = ((v.xbf_time ?? 0.0) > q.life_time) ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",  # it restarts on respawn
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
             "v.xbf_rest_from = (v.xbf_moving || v.xbf_using || v.xbf_gap > 0.4) ? q.life_time : (v.xbf_rest_from ?? q.life_time);",
@@ -625,26 +627,32 @@ def swing_state(side, predicted):
             "transitions": [{"draw": REDRAW}, *(t for t in SWINGS if own not in t), {"hold": DONE}]}
 
 
+# In third person: keep up with the server, and do not predict a press that is already being held when the view changes back.
+KNIFE_AWAY = ["v.xbf_swung = (v.xbf_seq != v.xbf_seen) ? q.life_time : v.xbf_swung;",
+              "v.xbf_last_a = (v.xbf_seq != v.xbf_seen) ? (v.xbf_seq_b ? 0.0 : 1.0) : v.xbf_last_a;",
+              "v.xbf_armed = v.xbf_using ? 0.0 : 1.0;", SEEN, "v.xbf_third = 1.0;", "v.xbf_rest_from = q.life_time;"]
 dump(RP / "animation_controllers" / "xbf_knife_fpp.animation_controllers.json", {
     "format_version": "1.10.0",
     "animation_controllers": {
         "controller.animation.xbf.knife_fpp": {
             "initial_state": "draw",
             "states": {
-                "draw": {"on_entry": [SEEN], "on_exit": [SEEN], "animations": ["xbf_draw"], "blend_transition": 0.05,
-                         "transitions": [{"hold": f"{DONE} || v.xbf_third"}]},
+                # two of them, so that a draw that was cut short starts again
+                **{cur: {"on_entry": ["v.xbf_seen = v.xbf_third ? v.xbf_seen : v.xbf_seq;"], "animations": ["xbf_draw"],
+                         "blend_transition": 0.05, "transitions": [{nxt: REDRAW}, {"hold": f"{DONE} || v.xbf_third"}]}
+                   for cur, nxt in (("draw", "draw2"), ("draw2", "draw"))},
                 "hold": {"transitions": [{"draw": REDRAW}, *SWINGS, {"inspect": f"q.life_time - v.xbf_rest_from > {INSPECT_AFTER}"}]},
                 **{f"{kind}_{side}": swing_state(side, kind == "press") for kind in ("press", "swing") for side in "ab"},
                 # once: "rested" waits for the next move or swing
                 "inspect": {"animations": ["xbf_inspect"], "blend_transition": 0.1,
                             "transitions": [{"draw": REDRAW}, *SWINGS, {"rested": DONE}]},
-                "rested": {"transitions": [{"draw": REDRAW}, *SWINGS, {"hold": "q.life_time - v.xbf_rest_from < 1.0"}]},
+                "rested": {"transitions": [{"draw": REDRAW}, *SWINGS, {"hold": f"q.life_time - v.xbf_rest_from < {INSPECT_AFTER}"}]},
             },
         },
         # keeps the counters current, like the one of the guns
         "controller.animation.xbf.knife_tpp": {
             "initial_state": "a",
-            "states": {cur: {"on_entry": [SEEN, "v.xbf_third = 1.0;", "v.xbf_rest_from = q.life_time;"], "transitions": [{nxt: "1"}]}
+            "states": {cur: {"on_entry": KNIFE_AWAY, "transitions": [{nxt: "1"}]}
                        for cur, nxt in (("a", "b"), ("b", "a"))},
         },
     },

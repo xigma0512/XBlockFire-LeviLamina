@@ -737,11 +737,20 @@ kick_size = "5.0"
 for size, guns in KICKS.items():
     kick_size = holding(*guns) + f" ? {size}.0 : ({kick_size})"
 desc["scripts"]["initialize"] += ["variable.xbf_shot_seen = -1.0;", "variable.xbf_shot_time = -10.0;", "variable.xbf_swing_time = -10.0;",
-                                 "variable.xbf_swing_age = 10.0;", "variable.xbf_kick = 0.0;"]
+                                 "variable.xbf_swing_age = 10.0;", "variable.xbf_kick = 0.0;",
+                                 "variable.xbf_knife_was = 0.0;", "variable.xbf_swap_time = -10.0;"]
 desc["scripts"]["pre_animation"] += [
     "variable.xbf_in_world ? {",
-    "variable.xbf_shot_new = variable.xbf_shot_seen >= 0.0 && query.property('player:shot_seq') != variable.xbf_shot_seen;",
-    f"variable.xbf_swing_new = variable.xbf_shot_new && {KNIFE_HELD};",  # the knife counts its swings the same way
+    # A count that comes right after switching between the knife and something else belongs to the weapon before; both need longer to raise.
+    f"variable.xbf_knife_now = {KNIFE_HELD};",
+    # not in the first frame of a player (xbf_shot_seen is still -1); the life time restarts on respawn
+    "variable.xbf_swap_new = variable.xbf_shot_seen >= 0.0 && variable.xbf_knife_now != variable.xbf_knife_was;",
+    "variable.xbf_swap_time = variable.xbf_swap_new ? query.life_time : (variable.xbf_swap_time > query.life_time ? -10.0 : variable.xbf_swap_time);",
+    "variable.xbf_swing_time = (variable.xbf_swap_new || variable.xbf_swing_time > query.life_time) ? -10.0 : variable.xbf_swing_time;",
+    "variable.xbf_knife_was = variable.xbf_knife_now;",
+    "variable.xbf_shot_new = variable.xbf_shot_seen >= 0.0 && query.property('player:shot_seq') != variable.xbf_shot_seen "
+    "&& query.life_time - variable.xbf_swap_time > 0.3;",
+    "variable.xbf_swing_new = variable.xbf_shot_new && variable.xbf_knife_now;",  # the knife counts its swings the same way
     "variable.xbf_shot_time = (variable.xbf_shot_new && !variable.xbf_swing_new) ? query.life_time : variable.xbf_shot_time;",
     "variable.xbf_swing_time = variable.xbf_swing_new ? query.life_time : variable.xbf_swing_time;",
     "variable.xbf_swing_age = query.life_time - variable.xbf_swing_time;",
@@ -856,10 +865,11 @@ dump(RP / "animation_controllers" / "xbf_knife_arms.animation_controllers.json",
     "animation_controllers": {
         "controller.animation.xbf.knife_arms": {"initial_state": "default", "states": {
             "default": {"blend_transition": 0.15, "transitions": [{"hold": knife_ready}]},
-            "hold": {"animations": ["xbf_knife_hold"], "blend_transition": 0.15,
-                     "transitions": [{"default": f"!({knife_ready})"}, *({name: when} for name, when in knife_swings.items())]},
+            "leave": {"animations": ["xbf_knife_hold"], "blend_transition": 0.15, "transitions": [{"default": "1"}]},  # a slower fade out
+            "hold": {"animations": ["xbf_knife_hold"], "blend_transition": 0.03,  # this is the fade into a slash
+                     "transitions": [{"leave": f"!({knife_ready})"}, *({name: when} for name, when in knife_swings.items())]},
             **{name: {"animations": ["xbf_knife_hold", f"xbf_knife_{name}"], "blend_transition": 0.03, "transitions": [
-                {"default": f"!({knife_ready})"}, *({other: when} for other, when in knife_swings.items() if other != name),
+                {"leave": f"!({knife_ready})"}, *({other: when} for other, when in knife_swings.items() if other != name),
                 {"hold": f"query.state_time >= {KNIFE_SLASH_SECONDS}"}]} for name in knife_swings},
         }},
     },
