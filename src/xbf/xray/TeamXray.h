@@ -6,6 +6,7 @@
 
 class Actor;
 class Player;
+class Vec3;
 
 namespace xbf::xray {
 
@@ -19,7 +20,8 @@ namespace xbf::xray {
 // Extra targets (e.g. the C4 for attackers) get mark 1 and are drawn through walls by their own render controller.
 //
 // Modes (config/xray.json "mode"):
-//   "los"     (default) server-side line of sight picks silhouette (occluded) or outline (visible).
+//   "los"     (default) server-side line of sight picks silhouette (occluded) or outline (visible). Blocks are in the way,
+//             and what `hidden` of init() adds for a viewer: the outline has a depth test, so smoke covers it.
 //   "always"  silhouette always, drawn on top of everything.
 
 enum class Team { None, Defender, Attacker, Spectator };
@@ -44,14 +46,18 @@ struct Config {
     float       maxDistance     = 160;  // targets farther than this are not marked
 };
 
+using HiddenTest = std::function<bool(Player& viewer, Vec3 const& from, Vec3 const& to)>;
+
 // team: which side a player is on. The dead keep their team. Spectator = sees both teams, is not seen;
 //       None = neither sees nor is seen
 // alive: whether a player is alive in the current round (the dead are not marked)
+// hidden: whether something else than a block is between two points for this viewer
 // extra: additional actors this viewer (not None) sees through walls (mark 1), e.g. the C4 for attackers. May be empty.
 void init(
     std::function<Team(Player&)>                team,
     std::function<bool(Player&)>                alive,
-    std::function<std::vector<Actor*>(Player&)> extra = {}
+    std::function<std::vector<Actor*>(Player&)> extra = {},
+    HiddenTest                                  hidden = {}
 );
 void shutdown();
 

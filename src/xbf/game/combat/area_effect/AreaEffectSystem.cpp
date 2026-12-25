@@ -28,13 +28,12 @@ struct Smoke {
 };
 
 std::set<TaskId>        gRunning;
-std::map<TaskId, Smoke> gSmokes;
+std::map<TaskId, Smoke> gSmokes; // also while the last puffs fade
 std::map<TaskId, std::pair<int, std::vector<Vec3>>> gFires; // dimension, ground
 
 void stop(TaskId task) {
     scheduler().clearRun(task);
     gRunning.erase(task);
-    gSmokes.erase(task);
     gFires.erase(task);
 }
 
@@ -344,6 +343,7 @@ void createSmoke(int dimension, Vec3 const& origin, int duration) {
     gRunning.insert(task);
     gSmokes[task] = {dimension, puffs};
     scheduler().runTimeout([task] { stop(task); }, duration - FADE);
+    scheduler().runTimeout([task] { gSmokes.erase(task); }, duration);
 }
 
 bool isSmokeBetween(int dimension, Vec3 const& a, Vec3 const& b) {

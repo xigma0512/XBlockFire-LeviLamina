@@ -25,6 +25,7 @@ Config                                      gConfig;
 std::function<Team(Player&)>                gTeam;
 std::function<bool(Player&)>                gAlive;
 std::function<std::vector<Actor*>(Player&)> gExtra;
+HiddenTest                                  gHidden;
 TaskId                                      gTask        = kNoTask;
 std::uint64_t                               gLastRefresh = 0;
 
@@ -43,7 +44,7 @@ void sendMark(Player& viewer, Actor& target, int mark) {
     pkt->sendTo(viewer);
 }
 
-// True if every sample point of the target is hidden from the viewer's eye by solid blocks.
+// True if every sample point of the target is hidden from the viewer's eye, by solid blocks or `hidden` of init().
 bool fullyOccluded(Player& viewer, Player& target) {
     int  dim  = dimensionOf(viewer);
     Vec3 eye  = headLocation(viewer);
@@ -51,7 +52,7 @@ bool fullyOccluded(Player& viewer, Player& target) {
     Vec3 head = headLocation(target);
     Vec3 samples[] = {head, math::v3(feet.x, (feet.y + head.y) * 0.5, feet.z), math::v3(feet.x, feet.y + 0.2, feet.z)};
     for (auto const& p : samples) {
-        if (!isLineBlocked(dim, eye, p)) return false;
+        if (!isLineBlocked(dim, eye, p) && !(gHidden && gHidden(viewer, eye, p))) return false;
     }
     return true;
 }
@@ -144,11 +145,13 @@ void loadConfig() {
 void init(
     std::function<Team(Player&)>                team,
     std::function<bool(Player&)>                alive,
-    std::function<std::vector<Actor*>(Player&)> extra
+    std::function<std::vector<Actor*>(Player&)> extra,
+    HiddenTest                                  hidden
 ) {
-    gTeam  = std::move(team);
-    gAlive = std::move(alive);
-    gExtra = std::move(extra);
+    gTeam   = std::move(team);
+    gAlive  = std::move(alive);
+    gExtra  = std::move(extra);
+    gHidden = std::move(hidden);
     loadConfig();
     gTask = scheduler().runInterval(update, std::max(1, gConfig.updateInterval));
 }
@@ -165,9 +168,10 @@ void shutdown() {
     scheduler().clearRun(gTask);
     gTask = kNoTask;
     gShown.clear();
-    gTeam  = {};
-    gAlive = {};
-    gExtra = {};
+    gTeam   = {};
+    gAlive  = {};
+    gExtra  = {};
+    gHidden = {};
 }
 
 } // namespace xbf::xray

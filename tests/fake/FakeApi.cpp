@@ -249,6 +249,7 @@ void leave(Actor& player) {
     gSlotLeft.erase(player.id);
     gPropValues.erase(player.id);
     gAlive.erase(player.id);
+    for (auto const& actor : world().actors) actor->variants.erase(player.id); // gone on every client
 }
 
 void select(Actor& player, int slot) {
