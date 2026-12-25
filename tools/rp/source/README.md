@@ -27,7 +27,7 @@
 - 授權：CC BY 4.0，http://creativecommons.org/licenses/by/4.0/ ；作者標示見同資料夾的 `license.txt`
 - `gen_guns.py` 的 `load_gltf()` 把共平面的三角形併成四邊形（3,091 → 1,712 面），外形不變
 
-M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與圖示也由該腳本產生。
+M249 與刀是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與圖示也由該腳本產生。
 
 ## 音效（`gen_sounds.py`）
 
@@ -86,7 +86,7 @@ M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與�
 - 名稱：Impact Sounds、Interface Sounds
 - 作者：Kenney（https://kenney.nl/assets/impact-sounds 、https://kenney.nl/assets/interface-sounds ）；下載自 GitHub 上的鏡像 `Boyquotes/kenney-impact-sounds-for-godot` 與 `Calinou/kenney-interface-sounds`
 - 授權：CC0 1.0（公眾領域）
-- 檔名與原始檔案相同，改成小寫加底線（例如 `impactMetal_medium_004` → `impact_metal_medium_004`）。使用 `impact_{glass,generic,plate}_*` 與 `click_001`。
+- 檔名與原始檔案相同，改成小寫加底線（例如 `impactMetal_medium_004` → `impact_metal_medium_004`）。使用 `impact_{glass,generic,mining,plate}_*` 與 `click_001`。
 
 ### `rpg/`：投擲物的拉保險與丟出聲
 

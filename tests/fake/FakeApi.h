@@ -2,6 +2,7 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Items.h"
+#include "xbf/api/Output.h"
 #include "xbf/api/Raycast.h"
 
 #include "mc/world/actor/player/Player.h"
@@ -79,6 +80,12 @@ struct Actor {
     Player& player() { return *this; }
 };
 
+struct Particle {
+    std::string       id;
+    Vec3              at;
+    xbf::MolangFloats vars;
+};
+
 struct World {
     std::vector<std::unique_ptr<Actor>>                 actors; // also those that are gone
     double                                              ground = 86; // of map 0
@@ -90,6 +97,7 @@ struct World {
     std::map<std::string, std::function<void(void*)>>   configs; // file name -> changes the config
     std::map<std::string, std::any>                     data;    // file name -> what was saved
     std::vector<std::string>                            sidebar;
+    std::vector<Particle>                               particles; // every one so far
     std::vector<std::string>                            log; // "E ...", "W ...", "I ..."
 };
 World& world();
@@ -120,7 +128,8 @@ void   use(Actor& player);     // begins to use the item in the hand
 void   release(Actor& player); // and ends it
 void   click(Actor& player);   // both
 void   drop(Actor& player);    // drop key
-bool   attack(Actor& player, ::Actor& target);
+bool   attack(Actor& player, ::Actor& target); // left click on something
+void   leftClick(Actor& player);               // on nothing, or on a block
 void   pickUp(Actor& player, ::Actor& itemEntity);
 bool   chat(Actor& player, std::string const& text); // false = cancelled
 void   respawn(Actor& player);

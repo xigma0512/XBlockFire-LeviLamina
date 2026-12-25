@@ -1,10 +1,13 @@
-"""Generate the first-person animations of the guns (draw / fire / reload), their muzzle flash and the grenades (draw / pull the pin / throw).
+"""Generate the first-person animations of the guns (draw / fire / reload / inspect), their muzzle flash, the grenades (draw / pull the pin /
+throw) and the knife (draw / slash / inspect).
 
 Usage (from the repository root): python tools/rp/gen_gun_anim.py [resource_pack_dir]   (default: packs/resource_pack)
 
 How it works
   - Every held-gun geometry gets two wrapper bones: xbf_root (carries the `binding` to the hand) > xbf_anim > the gun.
     The hold pose stays on the gun's own bone; these animations only move xbf_anim, so they add to any hold pose.
+  - Between xbf_anim and the gun, xbf_size makes the gun smaller in first person only (FIRST_PERSON). The inspect of every gun
+    is made for its size, and the script stops when a gun would leave the screen.
   - In first person the hand bone is rotated against the camera by a constant. FORWARD / UP below are the camera axes
     in that space, measured from the barrels and sights of all guns in their fpp_hold pose (they agree within ~4 deg).
     Key poses are written in camera terms (pitch up, yaw right, roll right, move right / up / forward).
@@ -14,8 +17,12 @@ How it works
   - The muzzle flash (muzzle_flash.py) adds bones to the gun, shown in first and third person.
   - Grenades work the same way (controller.animation.xbf.grenade_fpp), driven by the use of the item: held = the pin is out,
     released = thrown. The third-person arms are in gen_rp.py.
+  - The knife (controller.animation.xbf.knife_fpp) counts its swings with player:shot_seq like the guns: odd = slash_a, even =
+    slash_b (KnifeSystem.cpp). The first swing of a press is predicted.
+  - Guns and the knife are inspected on a left click: player:inspect_seq (InspectSystem.cpp), see look().
 The script is idempotent. Run it again after gen_item_models.py. Run gen_dropped_gun.py afterwards.
 """
+import itertools
 import json
 import math
 import re
@@ -25,6 +32,7 @@ from pathlib import Path
 from PIL import Image
 
 import muzzle_flash as flash
+from spline import spline
 
 RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
 
@@ -45,6 +53,20 @@ GUNS = {
     "sawed_off": ("bone", 12, 40, 6, "double"),
     "usp_s": ("bone", 7, 28, 3.2, "pistol"),
 }
+# Size in first person, with the P90 (as it was modelled) as the measure: length of the gun and distance from its near end to
+# the camera, in 1/16 block. Not to scale: a gun that is much longer in reality is a little longer here.
+FIRST_PERSON = {
+    "glock17": (6.8, 5.0), "deagle": (6.8, 4.8), "usp_s": (9.6, 4.6), "skorpion": (7.2, 5.0),
+    "ump45": (11.5, 2.6), "mdr": (12.6, 2.4), "ak47": (14.6, 2.0), "m4a4": (14.4, 2.0), "m249": (15.6, 2.0),
+    "sg200": (12.0, 2.4), "sawed_off": (9.8, 4.0), "ssg08": (17.0, 1.8), "awp": (18.0, 1.8),
+}
+# Where the end of the barrel is seen: right, up. Low enough for the middle of what is on the screen to be about as low as the
+# P90's: a small gun that is wholly on the screen looks as if it floats.
+BARREL = (6.2, -3.2)
+HIGHER = {"deagle": 0.4, "usp_s": 0.4}  # these would be lower than the P90 there
+INSPECT_AT = (2.6, -1.2)  # the same for the centre of an inspected gun
+ON_SCREEN = (0.88, 0.63)  # right, up at distance 1 with a margin: field of view 70 up and down, 4:3 (wider ones see more)
+NOT_THE_GUN = ("rightarm", "leftarm", "muzzleflash", "scope")  # bones of the glock17's model, not drawn
 SCOPED = {"ssg08"}  # customScope in GunConfigs.cpp: the gun is hidden behind the scope overlay
 # player:view (core/players/TeammateView.cpp): 0 = the player's own hand. The dead see what a teammate does with the item: 1 =
 # nothing, 2 = uses it, 3 = sneaks, 4 = both; 5-8 the same for the next teammate. v.xbf_other: for one frame, when these
@@ -58,7 +80,7 @@ VIEW = [
     "v.xbf_own_use = c.owning_entity->q.is_using_item;",
     "v.xbf_using = v.xbf_does > 0.0 ? (v.xbf_does == 2.0 || v.xbf_does == 4.0) : v.xbf_own_use;",
 ]
-WRAPPERS = ("xbf_root", "xbf_anim")
+WRAPPERS = ("xbf_root", "xbf_anim", "xbf_size")
 BINDING = "q.item_slot_to_bone_name(c.item_slot)"
 
 
@@ -88,6 +110,9 @@ FORWARD = norm([0.72, -0.69, 0.0])
 _up = [-0.62, -0.63, -0.46]
 UP = norm([u - dot(_up, FORWARD) * f for u, f in zip(_up, FORWARD)])
 RIGHT = [-c for c in cross(FORWARD, UP)]  # geometry files are mirrored (rightArm at x = -5), hence the minus
+# The origin of the hand for the first-person camera (right, up, forward): right and forward follow from the arm's pose in
+# gen_rp.py (animation.xbf.first_person_hand). A screenshot of the game agrees within about 1.
+HAND_AT = (20.48, 5.4, 33.13)
 
 
 def turn(a, b, deg):
@@ -113,6 +138,7 @@ def rotation(r):
 
 # ---- camera-space key poses: (time 0..1, pitch, yaw, roll, right, up, forward) ----
 REST = (0, 0, 0, 0, 0, 0)
+STILL = (0, 0, 0)
 DRAW = [(0.0, -40, 14, 18, 1.0, -6.5, -2), (0.4, -7, 3, 4, 0.2, -1.1, -0.4), (0.72, 4, -1, -1, 0, 0.35, 0.1), (1.0, *REST)]
 
 
@@ -185,6 +211,14 @@ FIRE = {
 }
 
 
+# Left click: the left side of the gun, then the right one, as (length, way keys, wrist keys). The way: how much of it to the
+# place in front of the camera the centre of the gun has gone, and (right, up, forward) on top of that.
+INSPECT = (3.0, [(0, 0, *STILL), (0.32, 0.55, 0, 0.5, 0), (0.62, 1, *STILL), (1.28, 1, -0.2, 0.15, 0), (1.62, 1, 0.2, -0.3, 0.3),
+                 (2.0, 1, -1.2, 0, 0), (2.48, 1, -1.0, 0.15, 0), (2.76, 0.35, 0, -0.1, 0), (3.0, 0, *STILL)],
+           [(0, *STILL), (0.36, 13, 24, -14), (0.68, 20, 42, -26), (1.3, 22, 46, -29), (1.68, 24, 2, 14),
+            (2.02, 20, -40, 44), (2.5, 19, -43, 47), (2.8, 6, -13, 15), (3.0, *STILL)])
+
+
 def sample(keys, t):
     for a, b in zip(keys, keys[1:]):
         if t <= b[0]:
@@ -194,24 +228,49 @@ def sample(keys, t):
     return list(keys[-1][1:])
 
 
+def turned_by(pitch, yaw, roll):
+    return mul(turn(FORWARD, UP, pitch), mul(turn(FORWARD, RIGHT, yaw), turn(UP, RIGHT, roll)))
+
+
 def pose(p):
     """Camera-space pose -> (bone rotation, bone position)."""
     pitch, yaw, roll, dx, dy, dz = p
-    m = mul(turn(FORWARD, UP, pitch), mul(turn(FORWARD, RIGHT, yaw), turn(UP, RIGHT, roll)))
+    m = turned_by(pitch, yaw, roll)
     pos = [dx * r + dy * u + dz * f for r, u, f in zip(RIGHT, UP, FORWARD)]
     return [round(v, 3) + 0.0 for v in euler(m)], [round(v, 3) + 0.0 for v in pos]
 
 
-def animation(keys, length):
+def animation(keys, length, step=0.05):
     # Sampled densely: the camera axes are oblique to the bone's, so interpolating sparse Euler keys would wobble.
     # Key times are included exactly so sharp hits (recoil, magazine) keep their peak.
-    n = max(4, math.ceil(length / 0.05))
+    n = max(4, math.ceil(length / step))
     times = sorted({round(i / n * length, 3) for i in range(n + 1)} | {round(k[0] * length, 3) for k in keys})
     rot, pos = {}, {}
     for t in times:
         r, p = pose(sample(keys, t / length))
         rot[f"{t:.3f}"], pos[f"{t:.3f}"] = r, p
     return {"animation_length": round(length, 3), "bones": {"xbf_anim": {"rotation": rot, "position": pos}}}
+
+
+def smooth(length, hand, wrist, across, fps=60):
+    """The hand and the wrist run through keys of their own without stopping: (seconds, right, up, forward) and (seconds, pitch,
+    yaw, roll[, turn in the plane `across`]). For the knife."""
+    rotations, positions = {}, {}
+    before = STILL
+    frames = round(length * fps)
+    for i in range(frames + 1):
+        t = i / frames * length
+        pitch, yaw, roll, *about = spline(wrist, t)
+        _, at = pose((*STILL, *spline(hand, t)))
+        r = euler(mul(turned_by(pitch, yaw, roll), turn(*across, *about))) if about else euler(turned_by(pitch, yaw, roll))
+        if i:
+            # these turns are wide enough to pass 180 degrees: no jump by a whole turn between two keys
+            r = [v - 360 * round((v - b) / 360) for v, b in zip(r, before)]
+            assert max(abs(v - b) for v, b in zip(r, before)) < 60, "a jump between two keys"
+        rotations[f"{t:.3f}"], positions[f"{t:.3f}"] = [round(v, 3) + 0.0 for v in r], at
+        before = r
+    assert max(map(abs, before)) < 1, "a whole turn too far at the end"
+    return {"animation_length": length, "bones": {"xbf_anim": {"rotation": rotations, "position": positions}}}
 
 
 def load(path):
@@ -231,21 +290,103 @@ def hold_file(gun):
     return next((RP / "animations" / "gun").glob(f"{gun}.anim*.json"))
 
 
-def grip_pivot(geo, gun, bone_name):
-    """Point the gun turns about: its centre in the fpp_hold pose, moved back towards the grip."""
-    bone = next(b for b in geo["bones"] if b["name"] == bone_name)
-    if "poly_mesh" not in bone:
-        return [-9.5, 28.8, -8.9]  # glock17 (cube model): the deagle's, held in the same place
+def held_points(bones, gun, bone_name):
+    """The points of the gun in its fpp_hold pose."""
     hold = load(hold_file(gun))["animations"][f"animation.{gun}.fpp_hold"]["bones"][bone_name]
-    m = rotation([a + b for a, b in zip(bone.get("rotation", [0, 0, 0]), hold["rotation"])])
-    s, piv = hold.get("scale", 1), bone["pivot"]
-    pts = [apply(m, [(c - p) * s for c, p in zip(v, piv)]) for v in bone["poly_mesh"]["positions"]]
-    pts = [[c + p + o for c, p, o in zip(v, piv, hold["position"])] for v in pts]
-    centre = [sum(v[i] for v in pts) / len(pts) for i in range(3)]
-    along = [dot(v, FORWARD) for v in pts]
-    back = (max(along) - min(along)) * 0.2
-    return [round(c - back * f, 3) for c, f in zip(centre, FORWARD)]
+    by_name = {b["name"]: b for b in bones}
+    points = []
+    for bone in bones:
+        own = list(bone.get("poly_mesh", {}).get("positions", []))
+        if bone["name"] not in NOT_THE_GUN:
+            for cube in bone.get("cubes", []):
+                corners = [[o + s * k for o, s, k in zip(cube["origin"], cube["size"], ks)] for ks in itertools.product((0, 1), repeat=3)]
+                if "rotation" in cube:
+                    m, piv = rotation(cube["rotation"]), cube["pivot"]
+                    corners = [[c + p for c, p in zip(apply(m, [a - b for a, b in zip(v, piv)]), piv)] for v in corners]
+                own += corners
+        while own and bone:
+            pose = hold if bone["name"] == bone_name else {}
+            m = rotation([a + b for a, b in zip(bone.get("rotation", STILL), pose.get("rotation", STILL))])
+            s, piv, at = pose.get("scale", 1), bone["pivot"], pose.get("position", STILL)
+            own = [[c + p + o for c, p, o in zip(apply(m, [(a - b) * s for a, b in zip(v, piv)]), piv, at)] for v in own]
+            bone = by_name.get(bone.get("parent"))
+        points += own
+    return points
 
+
+def seen(point):
+    """A point in the hand as the first-person camera sees it: right, up, forward."""
+    return [dot(point, axis) + at for axis, at in zip((RIGHT, UP, FORWARD), HAND_AT)]
+
+
+def in_hand(offset):
+    """The other way round, for a direction."""
+    return [offset[0] * r + offset[1] * u + offset[2] * f for r, u, f in zip(RIGHT, UP, FORWARD)]
+
+
+def middle(points):
+    return [(min(axis) + max(axis)) / 2 for axis in zip(*points)]
+
+
+def fitted(points, gun):
+    """FIRST_PERSON as a pose of the bone xbf_size, and the points in it: the end of the barrel goes to its place."""
+    length, near = FIRST_PERSON[gun]
+    view = [seen(p) for p in points]
+    back, front = min(v[2] for v in view), max(v[2] for v in view)
+    scale = length / (front - back)
+    tip = middle([p for p, v in zip(points, view) if v[2] > front - 0.02 * (front - back)])
+    right, up = BARREL
+    move = in_hand([a - b for a, b in zip((right, up + HIGHER.get(gun, 0), near + length), seen(tip))])
+    tip, move, scale = [[round(c, 3) for c in tip], [round(c, 3) for c in move], round(scale, 4)]
+    return tip, {"position": move, "scale": scale}, [[(c - t) * scale + t + o for c, t, o in zip(p, tip, move)] for p in points]
+
+
+def grip_pivot(points):
+    """Point the gun turns about: its centre in the hand, moved back towards the grip."""
+    along = [dot(p, FORWARD) for p in points]
+    back = (max(along) - min(along)) * 0.2
+    return [round(sum(axis) / len(points) - back * f, 3) for axis, f in zip(zip(*points), FORWARD)]
+
+
+def inspect(points, pivot, gun, fps=30):
+    """INSPECT for one gun: it turns about its centre, which goes to a place far enough away to see all of the gun."""
+    length, way, wrist = INSPECT
+    centre = middle(points)
+    start = seen(centre)
+    size = max(seen(p)[2] for p in points) - min(seen(p)[2] for p in points)
+    place = (INSPECT_AT[0], INSPECT_AT[1], 5.0 + 0.6 * size)
+    arm = [c - p for c, p in zip(centre, pivot)]
+    rotations, positions = {}, {}
+    frames = round(length * fps)
+    for i in range(frames + 1):
+        t = i / frames * length
+        done, *extra = spline(way, t)
+        m = turned_by(*spline(wrist, t))
+        move = in_hand([(a - b) * done + e for a, b, e in zip(place, start, extra)])
+        # the bone turns about the grip: what that does to the centre is taken back
+        at = [a + b - c for a, b, c in zip(arm, move, apply(m, arm))]
+        rotations[f"{t:.3f}"], positions[f"{t:.3f}"] = [round(v, 3) + 0.0 for v in euler(m)], [round(v, 3) + 0.0 for v in at]
+        view = [seen([a + b + c for a, b, c in zip(apply(m, [c - p for c, p in zip(q, pivot)]), pivot, at)]) for q in points]
+        assert min(v[2] for v in view) > 0.9, f"{gun}: inspected too close to the camera at {t:.2f}"
+        if 0.6 <= t <= 1.3 or 2.0 <= t <= 2.5:  # the two sides
+            assert all(abs(v[i]) < ON_SCREEN[i] * v[2] for v in view for i in (0, 1)), f"{gun}: leaves the screen at {t:.2f}"
+    return {"animation_length": length, "bones": {"xbf_anim": {"rotation": rotations, "position": positions}}}
+
+
+def look(owner, away):
+    """v.xbf_look: a left click a moment ago (player:inspect_seq, InspectSystem.cpp), for guns and the knife alike. It is the
+    property of the player who owns the item, so whoever watches through these eyes sees it too. Not kept for later: what
+    comes while the weapon is busy is over soon. After a switch, also of the teammate who is watched (VIEW), only new ones
+    count."""
+    return [
+        f"v.xbf_look_seq = {owner}q.property('player:inspect_seq');",
+        f"v.xbf_look_from = ({away} <= 0.4 && !v.xbf_other && v.xbf_look_seq != (v.xbf_look_seen ?? v.xbf_look_seq)) ? q.life_time : (v.xbf_look_from ?? -1.0);",
+        "v.xbf_look_seen = v.xbf_look_seq;",
+        "v.xbf_look = !v.xbf_using && q.life_time >= v.xbf_look_from && q.life_time < v.xbf_look_from + 0.15;",
+    ]
+
+
+LOOKED = "v.xbf_look_from = -1.0;"
 
 animations = {}
 for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
@@ -259,20 +400,27 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
         if b.get("parent") in WRAPPERS:
             del b["parent"]
         b.pop("binding", None)
-    pivot = grip_pivot({"bones": bones}, gun, bone_name)
+    points = held_points(bones, gun, bone_name)
+    size = []
+    if gun in FIRST_PERSON:
+        tip, fit, points = fitted(points, gun)
+        size = [{"name": "xbf_size", "parent": "xbf_anim", "pivot": tip}]
+        animations[f"animation.xbf.{gun}.size"] = {"loop": True, "bones": {"xbf_size": fit}}
+    pivot = grip_pivot(points)
     for b in bones:
         if "parent" not in b:
-            b["parent"] = "xbf_anim"
+            b["parent"] = "xbf_size" if size else "xbf_anim"
     geo["bones"] = [{"name": "xbf_root", "pivot": [0, 0, 0], "binding": BINDING},
-                    {"name": "xbf_anim", "parent": "xbf_root", "pivot": pivot}] + bones
+                    {"name": "xbf_anim", "parent": "xbf_root", "pivot": pivot}, *size] + bones
     lit = gun in flash.SIZES
     if lit:
         held = next(b for b in bones if b["name"] == bone_name)
         poses = [load(hold_file(gun))["animations"][f"animation.{gun}.{view}_hold"]["bones"][bone_name] for view in flash.VIEWS]
         hold = rotation([a + b for a, b in zip(held.get("rotation", [0, 0, 0]), poses[0]["rotation"])])
         with Image.open(RP / "textures" / "models" / "gun" / f"{gun}.png") as own:
-            flash.add(geo, gun, held, [dot(column, FORWARD) for column in zip(*hold)], [pose.get("scale", 1) for pose in poses],
-                      own.width)
+            scales = [pose.get("scale", 1) for pose in poses]
+            scales[0] *= fit["scale"] if size else 1
+            flash.add(geo, gun, held, [dot(column, FORWARD) for column in zip(*hold)], scales, own.width)
             held_dir = RP / "textures" / "models" / "gun_held"
             held_dir.mkdir(parents=True, exist_ok=True)
             flash.held_texture(own).save(held_dir / f"{gun}.png", optimize=True)
@@ -285,6 +433,7 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
     animations[f"animation.xbf.{gun}.draw"] = animation(DRAW, raise_t / 20)
     animations[f"animation.xbf.{gun}.reload"] = animation(RELOAD[style], reload_t / 20)
     animations[f"animation.xbf.{gun}.fire"] = animation(fire_keys, fire_len)
+    animations[f"animation.xbf.{gun}.inspect"] = inspect(points, pivot, gun)
 
     # 3. attachable
     path = RP / "attachables" / "gun" / f"{gun}.json"
@@ -293,7 +442,7 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
     desc["animations"] = {
         "fpp_hold": f"animation.{gun}.fpp_hold", "tpp_hold": f"animation.{gun}.tpp_hold",
         "xbf_draw": f"animation.xbf.{gun}.draw", "xbf_fire": f"animation.xbf.{gun}.fire",
-        "xbf_reload": f"animation.xbf.{gun}.reload", "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
+        "xbf_reload": f"animation.xbf.{gun}.reload", "xbf_inspect": f"animation.xbf.{gun}.inspect", "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
         "xbf_gun_tpp": "controller.animation.xbf.gun_tpp",
     }
     owner = "c.owning_entity->"
@@ -317,12 +466,16 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             "v.xbf_away = q.life_time - (v.xbf_time ?? 0.0);",
             # it does not go through "draw", so the shots of other guns fired meanwhile are dropped here
             *(["v.xbf_seen = (v.xbf_away > 0.4 || v.xbf_other) ? v.xbf_seq : v.xbf_seen;"] if gun == "awp" else []),
+            *look(owner, "v.xbf_away"),
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
         ],
         "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
                     {"xbf_gun_fpp": "c.is_first_person"}, {"xbf_gun_tpp": "!c.is_first_person"}],
     }
+    if size:
+        desc["animations"]["xbf_size"] = f"animation.xbf.{gun}.size"
+        desc["scripts"]["animate"].append({"xbf_size": "c.is_first_person"})
     # the attachable may come from a gun with a flash (gen_guns.py), so both cases set everything
     desc["materials"].pop("flash", None)
     desc["textures"].pop("flash", None)
@@ -362,7 +515,13 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
                 # the previous gun, and the server does not start a reload before the gun is raised.
                 "draw": {"on_entry": [SEEN], "on_exit": [SEEN], "animations": ["xbf_draw"], "blend_transition": 0.05,
                          "transitions": [{"hold": f"{DONE} || v.xbf_third"}]},
-                "hold": {"transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT}]},
+                "hold": {"transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT},
+                                         {"inspect": "v.xbf_look"}]},
+                # Everything else comes first and ends it, also a trigger or a scope that only the server knows about, and
+                # the time that the AWP was hidden by its scope.
+                "inspect": {"on_entry": [LOOKED], "animations": ["xbf_inspect"], "blend_transition": 0.1,
+                            "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT},
+                                            {"hold": f"{DONE} || v.xbf_using || v.xbf_other || v.xbf_away > 0.25"}]},
                 # first shot of a press, predicted
                 "press": {"on_entry": [*flash.on_shot("fpp"), "v.xbf_armed = 0.0;", "v.xbf_owed = v.xbf_owed + 1.0;",
                                        "v.xbf_owed_until = q.life_time + 0.6;"],
@@ -514,6 +673,177 @@ dump(RP / "animation_controllers" / "xbf_grenade_fpp.animation_controllers.json"
                 **{throw: {"animations": [f"xbf_{throw}"], "blend_transition": 0.05,
                            "transitions": [{"draw": f"{REDRAW} || {DONE}"}]} for throw in THROWS},
             },
+        },
+    },
+})
+
+# ---- knife ----
+# The server hits the moment the swing starts, so there is hardly a wind-up: the blade crosses the middle of the view about
+# 0.08 s after the press. The hand and the wrist have keys of their own and the wrist is a little later, both run through
+# their keys without stopping, and the way back is slow and goes a little too far. At the usual rate the next swing starts
+# before the knife is back, from the side where this one ended. Keys on top of KNIFE_HOLD:
+# hand (seconds, right, up, forward), wrist (seconds, pitch, yaw, roll).
+KNIFE_PERIOD = 0.5     # WeaponSettings knife.attacksPerSecond default: a press sooner after a swing is not predicted
+COMBO_SECONDS = 1.0    # KnifeSystem.cpp COMBO_MS: after a longer pause it starts with slash_a again
+SLASH_SECONDS = 0.3    # the cut itself, shorter than KNIFE_PERIOD; the rest of a slash is the way back
+KNIFE_SCALE = {"fpp": 0.85, "tpp": 0.75}
+KNIFE_HOLD = ((34, -24, 22), (0.0, 0.0, 0.0))        # pitch, yaw, roll; right, up, forward from KNIFE_GRIP
+KNIFE_GRIP = (-14.2, -10.6, -26.0)                    # where the grip is, along RIGHT / UP / FORWARD (the Deagle's grip)
+KNIFE_THIRD = {"rotation": [30, 0, 0], "position": [0, 22.6, -2.4]}  # blade at a right angle to the arm, a little down
+KNIFE_MOVES = {
+    # up from below with the blade down, then flipped forward; RAISE_MS in ItemRaise.cpp
+    "draw": (0.4, [(0, 3.0, -9.0, -3.0), (0.09, 1.6, -3.6, -0.6), (0.18, -0.3, 0.7, 0.6), (0.27, -0.1, 0.2, 0.1), (0.4, *STILL)],
+             [(0, -74, 26, -70), (0.09, -48, 18, -44), (0.19, 13, -6, 10), (0.27, 4, -2, 4), (0.34, -2, 1, -1), (0.4, *STILL)]),
+    # upper right -> lower left
+    "slash_a": (0.75, [(0, *STILL), (0.03, 1.6, 2.8, -0.8), (0.075, -4.2, 2.6, 1.4), (0.12, -11.6, -2.0, 1.2), (0.17, -15.0, -4.8, 0.0),
+                       (0.26, -15.2, -5.8, -0.8), (0.38, -13.2, -5.4, -1.1), (0.5, -8.6, -3.9, -1.0), (0.62, -2.0, -1.1, -0.4),
+                       (0.685, 0.3, 0.2, 0.1), (0.75, *STILL)],
+                [(0, *STILL), (0.035, 10, 22, 12), (0.088, -10, -18, -28), (0.135, -44, -62, -58), (0.19, -58, -80, -68),
+                 (0.28, -56, -77, -66), (0.4, -45, -60, -55), (0.52, -25, -32, -33), (0.63, -5, -5, -8), (0.695, 2, 2, 2), (0.75, *STILL)]),
+    # lower left -> upper right, back of the hand first
+    "slash_b": (0.75, [(0, *STILL), (0.035, -6.0, -1.8, -0.2), (0.08, -2.6, 1.0, 1.6), (0.125, 4.2, 4.8, 1.0), (0.18, 6.8, 6.6, -0.4),
+                       (0.27, 6.9, 6.5, -1.0), (0.39, 6.0, 5.6, -1.1), (0.5, 4.0, 3.8, -1.0), (0.62, 0.9, 0.8, -0.4),
+                       (0.685, -0.2, -0.2, 0.0), (0.75, *STILL)],
+                [(0, *STILL), (0.04, -14, -32, 36), (0.092, -6, 0, 72), (0.14, 16, 46, 86), (0.2, 23, 64, 80),
+                 (0.3, 22, 62, 77), (0.41, 18, 50, 63), (0.52, 10, 28, 36), (0.63, 2, 5, 7), (0.695, -1, -2, -2), (0.75, *STILL)]),
+    # one side of the blade, a turn about the blade (the fourth number), the other side
+    "inspect": (2.6, [(0, *STILL), (0.35, -3.2, 2.9, -1.0), (0.55, -3.5, 2.6, -1.0), (1.0, -3.9, 3.0, -1.1), (1.13, -3.7, 2.3, -0.9),
+                      (1.3, -3.2, 3.8, -1.0), (1.5, -3.6, 2.8, -1.0), (2.0, -3.9, 3.1, -1.0), (2.22, -1.6, 1.3, -0.5), (2.42, 0.1, -0.4, 0.1),
+                      (2.6, *STILL)],
+                [(0, *STILL, 0), (0.4, 24, -38, 46, 0), (0.6, 22, -34, 40, 0), (1.05, 26, -41, 51, -4), (1.17, 24, -38, 46, -18),
+                 (1.38, 17, -26, 34, 188), (1.55, 21, -33, 42, 174), (2.0, 25, -38, 48, 184), (2.26, 8, -10, 14, 22), (2.43, -4, 2, 5, -6),
+                 (2.6, *STILL, 0)]),
+}
+SLASHES = {name: move for name, move in KNIFE_MOVES.items() if name.startswith("slash_")}
+for _, hand_keys, _ in SLASHES.values():
+    assert max(hand_keys, key=lambda key: abs(key[1]))[0] < SLASH_SECONDS, "the cut is longer than SLASH_SECONDS"
+
+
+def knife_hold(view):
+    """The knife lies along -z with the edge down and the right side at -x (gen_guns.py)."""
+    if view == "tpp":
+        return {**KNIFE_THIRD, "scale": KNIFE_SCALE[view]}
+    angles, offset = KNIFE_HOLD
+    axes = [[-r, u, -f] for r, u, f in zip(RIGHT, UP, FORWARD)]
+    at = [g + o for g, o in zip(KNIFE_GRIP, offset)]
+    return {"rotation": [round(v, 3) for v in euler(mul(turned_by(*angles), axes))],
+            "position": [round(at[0] * r + at[1] * u + at[2] * f, 3) for r, u, f in zip(RIGHT, UP, FORWARD)],
+            "scale": KNIFE_SCALE[view]}
+
+
+def knife_idle():
+    """fpp_hold: breathing, and a wider sway while moving (v.xbf_run goes from 0 to 1)."""
+    hold = knife_hold("fpp")
+    breath, step = "math.sin(q.life_time * 95.0)", "math.sin(q.life_time * 400.0)"
+    drift, bounce = "math.sin(q.life_time * 61.0)", "math.cos(q.life_time * 800.0)"
+    run = "(v.xbf_run ?? 0.0)"
+    side = f"({drift} * 0.12 + {step} * {run} * 0.35)"
+    up = f"({breath} * 0.16 + ({bounce} * -0.16 - 0.3) * {run})"
+    return {"loop": True, "bones": {"knife": {
+        **hold, "position": [f"{at} {'-' if r < 0 else '+'} {abs(r):.4f} * {side} {'-' if u < 0 else '+'} {abs(u):.4f} * {up}"
+                             for at, r, u in zip(hold["position"], RIGHT, UP)]},
+        "xbf_anim": {"rotation": [f"{breath} * 0.5", f"{drift} * 0.6 + {step} * {run} * 1.2", f"{breath} * 0.4 + {step} * {run} * 1.0"]}}}
+
+
+path = RP / "models" / "entity" / "knife" / "knife.geo.json"
+doc = load(path)
+geo = doc["minecraft:geometry"][0]
+bone = next(b for b in geo["bones"] if b["name"] == "knife")
+bone["parent"] = WRAPPERS[1]
+geo["bones"] = [{"name": "xbf_root", "pivot": [0, 0, 0], "binding": BINDING},
+                {"name": "xbf_anim", "parent": "xbf_root", "pivot": knife_hold("fpp")["position"]}, bone]
+dump(path, doc)
+blade = apply(turned_by(*KNIFE_HOLD[0]), FORWARD)
+side = norm(cross(blade, UP))
+dump(RP / "animations" / "xbf_knife.animation.json", {"format_version": "1.8.0", "animations": {
+    "animation.xbf.knife.fpp_hold": knife_idle(),
+    "animation.xbf.knife.tpp_hold": {"loop": True, "bones": {"knife": knife_hold("tpp")}},
+    **{f"animation.xbf.knife.{name}": smooth(*move, across=(side, cross(blade, side))) for name, move in KNIFE_MOVES.items()},
+}})
+
+owner = "c.owning_entity->"
+dump(RP / "attachables" / "knife" / "knife.json", {"format_version": "1.20.0", "minecraft:attachable": {"description": {
+    "identifier": "xblockfire:knife",
+    "materials": {"default": "entity_alphatest", "enchanted": "entity_alphatest_glint"},
+    "textures": {"default": "textures/models/knife/knife", "enchanted": "textures/misc/enchanted_item_glint"},
+    "geometry": {"default": "geometry.xbf_knife"},
+    "animations": {
+        **{name: f"animation.xbf.knife.{name}" for name in ("fpp_hold", "tpp_hold")},
+        **{f"xbf_{name}": f"animation.xbf.knife.{name}" for name in KNIFE_MOVES},
+        "xbf_knife_fpp": "controller.animation.xbf.knife_fpp", "xbf_knife_tpp": "controller.animation.xbf.knife_tpp",
+    },
+    "scripts": {
+        "pre_animation": [  # as for the guns, see there
+            f"v.xbf_seq = {owner}q.property('player:shot_seq');",
+            f"v.xbf_can_use = {owner}q.property('player:can_use_item');",
+            f"v.xbf_raised = {owner}q.property('player:item_raised');",
+            *VIEW,
+            f"v.xbf_moving = {owner}q.modified_move_speed > 0.05;",
+            "v.xbf_swung = ((v.xbf_swung ?? -10.0) > q.life_time) ? -10.0 : (v.xbf_swung ?? -10.0);",
+            "v.xbf_since = q.life_time - v.xbf_swung;",
+            f"v.xbf_can_swing = v.xbf_view < 1.0 && v.xbf_can_use && v.xbf_raised && v.xbf_since >= {KNIFE_PERIOD};",
+            "v.xbf_seq_b = math.mod(v.xbf_seq, 2.0) < 0.5;",
+            "v.xbf_armed = v.xbf_using ? ((v.xbf_armed ?? 0.0) && v.xbf_can_swing) : 1.0;",
+            # counts of the weapon before; a swing held through the raise comes after it and stays to be shown
+            "v.xbf_seen = v.xbf_raised ? (v.xbf_seen ?? v.xbf_seq) : v.xbf_seq;",
+            "v.xbf_owed = (v.xbf_raised && q.life_time < (v.xbf_owed_until ?? 0.0)) ? (v.xbf_owed ?? 0.0) : 0.0;",
+            "v.xbf_late = v.xbf_owed > 0.0 && v.xbf_seq != v.xbf_seen;",
+            "v.xbf_seen = v.xbf_late ? v.xbf_seq : v.xbf_seen;",
+            "v.xbf_owed = v.xbf_late ? (v.xbf_owed - 1.0) : v.xbf_owed;",
+            "v.xbf_last_a = v.xbf_late ? (v.xbf_seq_b ? 0.0 : 1.0) : (v.xbf_last_a ?? 0.0);",  # a wrong guess costs one swing
+            # the server's rule for the side of the next swing, for the predicted one
+            f"v.xbf_next_b = v.xbf_last_a && v.xbf_since < {COMBO_SECONDS};",
+            "v.xbf_gap = (v.xbf_other || (v.xbf_time ?? 0.0) > q.life_time) ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",  # it restarts on respawn
+            *look(owner, "v.xbf_gap"),
+            "v.xbf_run = (v.xbf_run ?? 0.0) + ((v.xbf_moving ? 1.0 : 0.0) - (v.xbf_run ?? 0.0)) * math.min(v.xbf_gap * 8.0, 1.0);",  # the sway of fpp_hold
+            "v.xbf_time = q.life_time;",
+            "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
+        ],
+        "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
+                    {"xbf_knife_fpp": "c.is_first_person"}, {"xbf_knife_tpp": "!c.is_first_person"}],
+    },
+    "render_controllers": ["controller.render.item_default"],
+}}})
+
+# A swing goes to its own state, and from there to the other one: "p" = predicted, "s" = counted by the server.
+CAN_PRESS = "v.xbf_using && v.xbf_armed && v.xbf_can_swing"
+SWINGS = [{"press_b": f"{CAN_PRESS} && v.xbf_next_b"}, {"press_a": CAN_PRESS},
+          {"swing_b": f"{SHOT} && v.xbf_seq_b"}, {"swing_a": SHOT}]
+
+
+def swing_state(side, predicted):
+    begin = [f"v.xbf_last_a = {1.0 if side == 'a' else 0.0};", "v.xbf_swung = q.life_time;"]
+    begin += ["v.xbf_armed = 0.0;", "v.xbf_owed = v.xbf_owed + 1.0;", "v.xbf_owed_until = q.life_time + 0.6;"] if predicted else [SEEN]
+    own = ("press_" if predicted else "swing_") + side  # wanted again (after a wrong guess of the side): once through "hold"
+    return {"on_entry": begin, "animations": [f"xbf_slash_{side}"], "blend_transition": 0.06,
+            "transitions": [{"draw": REDRAW}, *({"hold": t[own]} if own in t else t for t in SWINGS), {"hold": DONE}]}
+
+
+# In third person: keep up with the server, and do not predict a press that is already being held when the view changes back.
+KNIFE_AWAY = ["v.xbf_swung = (v.xbf_seq != v.xbf_seen) ? q.life_time : v.xbf_swung;",
+              "v.xbf_last_a = (v.xbf_seq != v.xbf_seen) ? (v.xbf_seq_b ? 0.0 : 1.0) : v.xbf_last_a;",
+              "v.xbf_armed = v.xbf_using ? 0.0 : 1.0;", SEEN, "v.xbf_third = 1.0;"]
+dump(RP / "animation_controllers" / "xbf_knife_fpp.animation_controllers.json", {
+    "format_version": "1.10.0",
+    "animation_controllers": {
+        "controller.animation.xbf.knife_fpp": {
+            "initial_state": "draw",
+            "states": {
+                # two of them, so that a draw that was cut short starts again
+                **{cur: {"on_entry": ["v.xbf_seen = v.xbf_third ? v.xbf_seen : v.xbf_seq;"], "animations": ["xbf_draw"],
+                         "blend_transition": 0.05, "transitions": [{nxt: REDRAW}, {"hold": f"{DONE} || v.xbf_third"}]}
+                   for cur, nxt in (("draw", "draw2"), ("draw2", "draw"))},
+                "hold": {"transitions": [{"draw": REDRAW}, *SWINGS, {"inspect": "v.xbf_look"}]},
+                **{f"{kind}_{side}": swing_state(side, kind == "press") for kind in ("press", "swing") for side in "ab"},
+                "inspect": {"on_entry": [LOOKED], "animations": ["xbf_inspect"], "blend_transition": 0.1,  # as for the guns
+                            "transitions": [{"draw": REDRAW}, *SWINGS, {"hold": f"{DONE} || v.xbf_using"}]},
+            },
+        },
+        # keeps the counters current, like the one of the guns
+        "controller.animation.xbf.knife_tpp": {
+            "initial_state": "a",
+            "states": {cur: {"on_entry": KNIFE_AWAY, "transitions": [{nxt: "1"}]}
+                       for cur, nxt in (("a", "b"), ("b", "a"))},
         },
     },
 })

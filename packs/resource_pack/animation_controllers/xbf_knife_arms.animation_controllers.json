@@ -1,0 +1,82 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.xbf.knife_arms": {
+      "initial_state": "default",
+      "states": {
+        "default": {
+          "blend_transition": 0.15,
+          "transitions": [
+            {
+              "hold": "query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && !query.is_sleeping && variable.swim_amount <= 0.0"
+            }
+          ]
+        },
+        "leave": {
+          "animations": [
+            "xbf_knife_hold"
+          ],
+          "blend_transition": 0.15,
+          "transitions": [
+            {
+              "default": "1"
+            }
+          ]
+        },
+        "hold": {
+          "animations": [
+            "xbf_knife_hold"
+          ],
+          "blend_transition": 0.03,
+          "transitions": [
+            {
+              "leave": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && !query.is_sleeping && variable.swim_amount <= 0.0)"
+            },
+            {
+              "slash_a": "variable.xbf_swing_age >= 0.0 && variable.xbf_swing_age < 0.2 && math.mod(query.property('player:shot_seq'), 2.0) > 0.5"
+            },
+            {
+              "slash_b": "variable.xbf_swing_age >= 0.0 && variable.xbf_swing_age < 0.2 && math.mod(query.property('player:shot_seq'), 2.0) < 0.5"
+            }
+          ]
+        },
+        "slash_a": {
+          "animations": [
+            "xbf_knife_hold",
+            "xbf_knife_slash_a"
+          ],
+          "blend_transition": 0.06,
+          "transitions": [
+            {
+              "leave": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && !query.is_sleeping && variable.swim_amount <= 0.0)"
+            },
+            {
+              "slash_b": "variable.xbf_swing_age >= 0.0 && variable.xbf_swing_age < 0.2 && math.mod(query.property('player:shot_seq'), 2.0) < 0.5"
+            },
+            {
+              "hold": "query.state_time >= 0.7"
+            }
+          ]
+        },
+        "slash_b": {
+          "animations": [
+            "xbf_knife_hold",
+            "xbf_knife_slash_b"
+          ],
+          "blend_transition": 0.06,
+          "transitions": [
+            {
+              "leave": "!(query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && !query.is_sleeping && variable.swim_amount <= 0.0)"
+            },
+            {
+              "slash_a": "variable.xbf_swing_age >= 0.0 && variable.xbf_swing_age < 0.2 && math.mod(query.property('player:shot_seq'), 2.0) > 0.5"
+            },
+            {
+              "hold": "query.state_time >= 0.7"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

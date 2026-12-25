@@ -25,7 +25,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"game.decider.keep", "決勝局：抽籤結果攻守不變"},
 
         // Kill feed
-        {"killfeed.knife", "刀"},
         {"killfeed.kill", "%1 §f擊殺 %2"},
         {"killfeed.suicide", "%1 §7被自己的投擲物擊殺"},
 

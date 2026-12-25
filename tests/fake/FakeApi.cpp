@@ -289,8 +289,13 @@ void drop(Actor& player) {
 
 bool attack(Actor& player, ::Actor& target) {
     if (gSwingHandler && gSwingHandler(player)) return false;
+    xbf::events::leftClick().emit(player);
     xbf::events::playerAttack().emit(player, target);
     return true;
+}
+
+void leftClick(Actor& player) {
+    if (!gSwingHandler || !gSwingHandler(player)) xbf::events::leftClick().emit(player);
 }
 
 void pickUp(Actor& player, ::Actor& itemEntity) {
@@ -625,7 +630,7 @@ void playSoundAt(int dimId, std::string const& id, Vec3 const& at, float volume,
     playSoundFor(playersInDimension(dimId), id, at, volume, pitch);
 }
 void stopSound(Player&, std::string const&) {}
-void spawnParticle(int, std::string const&, Vec3 const&, MolangFloats const&) {}
+void spawnParticle(int, std::string const& id, Vec3 const& at, MolangFloats const& vars) { fake::world().particles.push_back({id, at, vars}); }
 void spawnParticleFor(std::vector<Player*> const&, std::string const&, Vec3 const&, MolangFloats const&) {}
 void closeAllForms(Player& player) { ++of(player).formsClosed; }
 void cameraShake(Player&, float, float, bool) {}
@@ -804,6 +809,7 @@ XBF_SIGNAL(playerLeave, Player&)
 XBF_SIGNAL(playerDie, Player&, Actor*)
 XBF_SIGNAL(actorHurt, Actor&, Actor*, float)
 XBF_SIGNAL(playerAttack, Player&, Actor&)
+XBF_SIGNAL(leftClick, Player&)
 XBF_SIGNAL(actorSpawn, Actor&)
 XBF_SIGNAL(actorRemoved, ActorId, std::string const&)
 XBF_SIGNAL(hotbarSlotChange, Player&, int, int)

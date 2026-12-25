@@ -67,6 +67,29 @@
             "category": "block"
         },
 
+        // on a block
+        "xblockfire.bullet_wall": {
+            "sounds": [
+                { "name": "sounds/impact/bullet_wall_1" },
+                { "name": "sounds/impact/bullet_wall_2" },
+                { "name": "sounds/impact/bullet_wall_3" },
+                { "name": "sounds/impact/bullet_wall_4" },
+                { "name": "sounds/impact/bullet_wall_5" }
+            ],
+            "category": "block",
+            "max_distance": 16
+        },
+        "xblockfire.knife_wall": {
+            "sounds": [
+                { "name": "sounds/impact/knife_wall_1" },
+                { "name": "sounds/impact/knife_wall_2" },
+                { "name": "sounds/impact/knife_wall_3" },
+                { "name": "sounds/impact/knife_wall_4" }
+            ],
+            "category": "block",
+            "max_distance": 16
+        },
+
         // c4
         "xblockfire.c4_planted": {
             "sounds": [

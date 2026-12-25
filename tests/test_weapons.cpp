@@ -8,11 +8,13 @@
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
+#include "xbf/game/util/Property.h"
 
 #include "xbf/api/PreciseClock.h"
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -211,6 +213,7 @@ TEST("a gun from the ground is raised") {
 
     auto shots = [&] { return std::ranges::count(dee.sounds, "xblockfire.fire.glock17.3d"); };
     auto before = shots();
+    int  looks  = prop::nativeInt(ann, prop::kInspectSeq).value_or(0);
     fake::attack(ann, *guns[0]);
     for (int ms = 0; ms < 350; ms += TICK_MS) {
         fake::click(ann);
@@ -219,6 +222,34 @@ TEST("a gun from the ground is raised") {
     CHECK_EQ(shots() - before, 0);
     fake::click(ann);
     CHECK_EQ(shots() - before, 1);
+    CHECK_EQ(prop::nativeInt(ann, prop::kInspectSeq).value_or(0), looks); // the click took the gun, and did not inspect it
+}
+
+TEST("a click that picks up a gun does not inspect the knife in hand") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.defender("Dee"); // the round goes on
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    shootDown(ann, cid);
+    auto guns = fake::ofType("xblockfire:dropped_gun");
+    CHECK_EQ(guns.size(), 1u);
+    fake::select(ann, KNIFE);
+    fake::ticks(2 * SECOND);
+
+    auto looks  = [&] { return prop::nativeInt(ann, prop::kInspectSeq).value_or(0); };
+    int  before = looks();
+    fake::attack(ann, *guns[0]);
+    fake::ticks(2);
+    CHECK_EQ(guns[0]->removed, true);
+    fake::leftClick(ann); // the same press
+    fake::ticks(2);
+    CHECK_EQ(looks(), before);
+    fake::ticks(1 * SECOND);
+    fake::leftClick(ann);
+    fake::ticks(2);
+    CHECK_EQ(looks(), (before + 1) % 4);
 }
 
 TEST("every gun: clicking is not faster than the fire rate, and holding is exactly as fast") {
@@ -387,6 +418,47 @@ TEST("the item in the hand sets the speed, whatever else changes it") {
     CHECK(near(ann.speed, 0.1 * 0.92));
 }
 
+TEST("the knife: every swing is one step of shot_seq, odd and even in turn, and odd again after a pause") {
+    Range range;
+    auto& ann  = range.ann;
+    auto  seq  = [&] { return prop::nativeInt(ann, prop::kShotSeq).value_or(0); };
+    int   last = 0;
+    // "a" / "b" for every swing in these ticks
+    auto swings = [&](int ticks) {
+        std::string sides;
+        for (; ticks > 0; --ticks) {
+            fake::ticks();
+            if (seq() == last) continue;
+            last   = seq();
+            sides += last % 2 == 1 ? "a" : "b";
+        }
+        return sides;
+    };
+    range.ready("glock17");
+    fake::click(ann); // leaves an odd number behind or an even one: the first slash does not depend on it
+    fake::ticks();
+    fake::select(ann, KNIFE);
+    last = seq();
+    fake::use(ann); // still being raised
+    CHECK_EQ(swings(6), "");
+    fake::release(ann);
+    CHECK_EQ(swings(1 * SECOND), "");
+
+    fake::use(ann);
+    CHECK_EQ(swings(3 * SECOND + 5), "abababa"); // at once, then every half second
+    fake::release(ann);
+    CHECK_EQ(swings(2 * SECOND), "");
+    for (int i = 0; i < 2; ++i) {
+        fake::click(ann);
+        CHECK_EQ(swings(SECOND + SECOND / 4), "a"); // a pause before each: the first slash again
+    }
+    // put away in the middle of a hold: no swing is left over for the next item
+    fake::use(ann);
+    CHECK_EQ(swings(SECOND / 4), "a");
+    fake::select(ann, SECONDARY);
+    CHECK_EQ(swings(1 * SECOND), "");
+}
+
 TEST("weapon.json: values out of range are corrected") {
     using WeaponSettings::Config;
     struct Case {
@@ -426,4 +498,164 @@ TEST("weapon.json: values out of range are corrected") {
         CHECK_EQ(now.knife.range, used.knife.range);
         CHECK_EQ(now.knife.attacksPerSecond, used.knife.attacksPerSecond);
     }
+}
+
+TEST("left click inspects the gun or the knife in hand, and never while it is busy") {
+    Range range;
+    auto& ann = range.ann;
+    auto  seq = [&](fake::Actor& player) { return prop::nativeInt(player, prop::kInspectSeq).value_or(0); };
+    // whether a left click now shows the weapon
+    auto inspects = [&](fake::Actor& player) {
+        fake::ticks(1 * SECOND); // the clicks before are over
+        int before = seq(player);
+        fake::leftClick(player);
+        fake::ticks(2);
+        return seq(player) != before;
+    };
+    for (std::string gun : {"glock17", "ak47", "awp", "sg200"}) {
+        range.ready(gun);
+        CHECK(inspects(ann));
+        CHECK(inspects(ann)); // again
+    }
+    fake::select(ann, KNIFE);
+    CHECK(inspects(ann));
+
+    // the button held on a block: a click again and again, for the game, but one for the player
+    fake::ticks(1 * SECOND);
+    int before = seq(ann);
+    for (int i = 0; i < 2 * SECOND; ++i) {
+        fake::leftClick(ann);
+        fake::ticks();
+    }
+    CHECK_EQ(seq(ann), (before + 1) % 4);
+
+    // using it, or raising it
+    range.ready("ak47");
+    fake::use(ann);
+    CHECK(!inspects(ann));
+    fake::release(ann);
+    CHECK(inspects(ann));
+    fake::select(ann, KNIFE);
+    before = seq(ann);
+    fake::leftClick(ann);
+    fake::ticks(2);
+    CHECK_EQ(seq(ann), before);
+
+    // reloading: neither shown nor in the way
+    range.ready("m249");
+    fake::click(ann);
+    fake::ticks(1 * SECOND);
+    fake::drop(ann);
+    CHECK(!inspects(ann));
+    CHECK_EQ(prop::nativeString(ann, prop::kStateReload).value_or(""), "reloading");
+    fake::ticks(5 * SECOND);
+    CHECK(inspects(ann));
+    range.clear();
+    fake::use(ann); // a shot does not wait for it
+    fake::release(ann);
+    CHECK_EQ(range.shots().size(), 1u);
+
+    // nothing to look at: a grenade, an empty hand
+    fake::select(ann, 3);
+    CHECK(!inspects(ann));
+    fake::select(ann, 8);
+    CHECK(!inspects(ann));
+
+    // the dead watch others: their own clicks show nothing
+    range.ready("ak47");
+    fake::hurt(ann, nullptr, 1000);
+    CHECK(!inspects(ann));
+}
+
+namespace {
+int count(std::string const& particle) {
+    return (int)std::ranges::count(fake::world().particles, particle, &fake::Particle::id);
+}
+int timesHeard(fake::Actor const& player, std::string const& sound) { return (int)std::ranges::count(player.sounds, sound); }
+} // namespace
+
+TEST("the knife leaves a mark on the block it reaches, along the cut, and not when somebody is hit or in between") {
+    Range range;
+    auto& ann = range.ann;
+    auto& cid = range.cid;
+    auto  eye = [&] { return headLocation(ann); };
+    fake::select(ann, KNIFE);
+    fake::ticks(2 * SECOND);
+    ann.rot = {0, 0}; // looks along +z
+    fake::ticks();
+
+    auto swing = [&] {
+        fake::ticks(1 * SECOND);
+        fake::world().particles.clear();
+        ann.sounds.clear();
+        fake::click(ann);
+        fake::ticks();
+        return std::pair{count("xblockfire:knife_mark_xy"), timesHeard(ann, "xblockfire.knife_wall")};
+    };
+    using Result = std::pair<int, int>;
+    CHECK(swing() == (Result{0, 0})); // air
+
+    auto wall = [&](double distance) {
+        Vec3 e = eye();
+        fake::world().walls = {AABB{math::v3(e.x - 3, e.y - 3, e.z + distance), math::v3(e.x + 3, e.y + 3, e.z + distance + 1)}};
+    };
+    double reach = WeaponSettings::get().knife.range;
+    wall(reach + 0.05);
+    CHECK(swing() == (Result{0, 0}));
+    wall(reach - 0.05);
+    CHECK(swing() == (Result{1, 1}));
+
+    // on the wall, a little off its surface, and slanting like the cut: from the upper right to the lower left
+    auto const& mark = *std::ranges::find(fake::world().particles, "xblockfire:knife_mark_xy", &fake::Particle::id);
+    std::map<std::string, float> vars(mark.vars.begin(), mark.vars.end());
+    double front = eye().z + reach - 0.05;
+    CHECK(mark.at.z < front && mark.at.z > front - 0.05);
+    CHECK(std::abs(vars["variable.dz"]) < 1e-3);
+    // looking along +z the right side is -x
+    CHECK(vars["variable.dx"] * vars["variable.dy"] < 0);
+
+    // an enemy in front of the wall is hit: no mark, no sound of the wall
+    cid.pos = math::add(ann.pos, Vec3{0, 0, 0.9f});
+    fake::ticks();
+    CHECK(swing() == (Result{0, 0}));
+}
+
+TEST("bullets on a wall: heard near the hole only, once for all pellets, and not more than about ten times a second") {
+    Range range;
+    auto& ann = range.ann;
+    auto& cid = range.cid;
+    Vec3  far = math::add(ann.pos, Vec3{0, 0, 40});
+    fake::world().walls = {AABB{math::v3(far.x - 20, far.y - 20, far.z), math::v3(far.x + 20, far.y + 20, far.z + 1)}};
+    constexpr const char* SOUND = "xblockfire.bullet_wall";
+    auto shoot = [&](std::string const& gun, int ticks) {
+        range.ready(gun);
+        ann.rot = {0, 0};
+        fake::ticks(2);
+        ann.sounds.clear();
+        cid.sounds.clear();
+        fake::use(ann);
+        fake::ticks(ticks);
+        fake::release(ann);
+        fake::ticks(2);
+    };
+    cid.pos = math::add(far, Vec3{3, 0, -4});
+    shoot("sg200", 1);
+    CHECK_EQ(timesHeard(ann, SOUND), 0);
+    CHECK_EQ(timesHeard(cid, SOUND), 1);
+    shoot("p90", 2 * SECOND);
+    CHECK_EQ(timesHeard(ann, SOUND), 0);
+    int often = timesHeard(cid, SOUND);
+    CHECK(often >= 10 && often <= 22);
+
+    cid.pos = math::add(far, Vec3{0, 0, -20}); // too far from the hole
+    shoot("glock17", 1);
+    CHECK_EQ(timesHeard(cid, SOUND), 0);
+    fake::world().walls.clear(); // into the sky
+    ann.rot = {-90, 0};
+    cid.pos = math::add(ann.pos, Vec3{3, 0, 0});
+    fake::ticks(2);
+    cid.sounds.clear();
+    fake::click(ann);
+    fake::ticks(2);
+    CHECK_EQ(timesHeard(cid, SOUND), 0);
 }

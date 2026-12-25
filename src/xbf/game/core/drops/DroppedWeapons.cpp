@@ -7,6 +7,7 @@
 #include "xbf/api/Output.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/InspectSystem.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
@@ -116,6 +117,7 @@ void tryPickupGun(Player& player, ActorId entityId) {
     despawn(entityId, false);
     hotbar.items[*home] = gunItem;
     HotbarManager::sendHotbar(player, hotbar); // also unlocks the gun for the drop key reload
+    InspectSystem::clickUsed(player);
 
     if (selectedSlot(player) == *home) GunRaiseSystem::startRaise(player, *actor);
     else GunAnimations::playGunRaiseAnimation(player, *actor);

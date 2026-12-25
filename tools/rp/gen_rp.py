@@ -1,4 +1,4 @@
-"""Generate the XBlockFire resource-pack changes (HUD top bar, team outline/x-ray, C4 x-ray, predicted fire, knife swing).
+"""Generate the XBlockFire resource-pack changes (HUD top bar, team outline/x-ray, C4 x-ray, predicted fire, arms in third person).
 
 Usage (from the repository root): python tools/rp/gen_rp.py [resource_pack_dir]   (default: packs/resource_pack)
 Inputs: tools/rp/base/vp2660.json (vanilla 26.60 player.entity.json), tools/rp/base/hud_resolved.json (vanilla 26.60
@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+
+from spline import spline
 
 SCRATCH = Path(__file__).resolve().parent / "base"
 RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
@@ -816,13 +818,14 @@ desc["animations"]["xbf_predicted_fire"] = "controller.animation.xbf.predicted_f
 # (MCPE-186553: 1.0 for the paper doll and the inventory).
 desc["scripts"]["animate"].append(
     {"xbf_predicted_fire": "variable.xbf_in_world && query.is_local_player"})
-# Knife swing (src/xbf/game/combat/weapon/systems/knife/KnifeSystem.h): right click attacks; the arm swings on every
-# client that sees the knife in use (query.is_using_item is synced for other players too), so no server round trip.
-# The server's hit / miss sound follows. Two alternating states: a state cannot transition to itself.
-KNIFE_PERIOD = 0.5  # WeaponSettings knife.attacksPerSecond default
-desc["animations"]["xbf_knife_swing_controller"] = "controller.animation.xbf.knife_swing"
-desc["animations"]["xbf_knife_swing"] = "animation.xbf.knife_swing"
-desc["scripts"]["animate"].append({"xbf_knife_swing_controller": "!variable.map_face_icon"})
+# Third person: the arms of a player with a knife, and one slash per swing (player:shot_seq, KnifeSystem.cpp). First person:
+# gen_gun_anim.py. Late in the list, as it replaces the pose built before it.
+KNIFE_HELD = "query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife')"
+desc["animations"]["xbf_knife_controller"] = "controller.animation.xbf.knife_arms"
+for name in ("knife_hold", "knife_slash_a", "knife_slash_b"):
+    desc["animations"][f"xbf_{name}"] = f"animation.xbf.{name}"
+desc["scripts"]["animate"].append(
+    {"xbf_knife_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"})
 # Third person: both arms level while a gun is held, following the view up and down. The guns' tpp_hold poses lie along the
 # arm with the sights towards its front, so they need nothing. Last in the list, as it replaces the pose built before it.
 desc["animations"]["xbf_gun_hold_controller"] = "controller.animation.xbf.gun_hold"
@@ -842,11 +845,24 @@ KICKS = {13: ("awp", "ssg08", "sg200", "sawed_off"), 8: ("glock17", "deagle", "u
 kick_size = "5.0"
 for size, guns in KICKS.items():
     kick_size = holding(*guns) + f" ? {size}.0 : ({kick_size})"
-desc["scripts"]["initialize"] += ["variable.xbf_shot_seen = -1.0;", "variable.xbf_shot_time = -10.0;", "variable.xbf_kick = 0.0;"]
+desc["scripts"]["initialize"] += ["variable.xbf_shot_seen = -1.0;", "variable.xbf_shot_time = -10.0;", "variable.xbf_swing_time = -10.0;",
+                                 "variable.xbf_swing_age = 10.0;", "variable.xbf_kick = 0.0;",
+                                 "variable.xbf_knife_was = 0.0;", "variable.xbf_swap_time = -10.0;"]
 desc["scripts"]["pre_animation"] += [
     "variable.xbf_in_world ? {",
-    "variable.xbf_shot_time = (variable.xbf_shot_seen >= 0.0 && query.property('player:shot_seq') != variable.xbf_shot_seen) "
-    "? query.life_time : variable.xbf_shot_time;",
+    # A count that comes right after switching between the knife and something else belongs to the weapon before; both need longer to raise.
+    f"variable.xbf_knife_now = {KNIFE_HELD};",
+    # not in the first frame of a player (xbf_shot_seen is still -1); the life time restarts on respawn
+    "variable.xbf_swap_new = variable.xbf_shot_seen >= 0.0 && variable.xbf_knife_now != variable.xbf_knife_was;",
+    "variable.xbf_swap_time = variable.xbf_swap_new ? query.life_time : (variable.xbf_swap_time > query.life_time ? -10.0 : variable.xbf_swap_time);",
+    "variable.xbf_swing_time = (variable.xbf_swap_new || variable.xbf_swing_time > query.life_time) ? -10.0 : variable.xbf_swing_time;",
+    "variable.xbf_knife_was = variable.xbf_knife_now;",
+    "variable.xbf_shot_new = variable.xbf_shot_seen >= 0.0 && query.property('player:shot_seq') != variable.xbf_shot_seen "
+    "&& query.life_time - variable.xbf_swap_time > 0.3;",
+    "variable.xbf_swing_new = variable.xbf_shot_new && variable.xbf_knife_now;",  # the knife counts its swings the same way
+    "variable.xbf_shot_time = (variable.xbf_shot_new && !variable.xbf_swing_new) ? query.life_time : variable.xbf_shot_time;",
+    "variable.xbf_swing_time = variable.xbf_swing_new ? query.life_time : variable.xbf_swing_time;",
+    "variable.xbf_swing_age = query.life_time - variable.xbf_swing_time;",
     "variable.xbf_shot_seen = query.property('player:shot_seq');",
     "variable.xbf_shot_age = query.life_time - variable.xbf_shot_time;",
     f"variable.xbf_kick_size = {kick_size};",
@@ -856,7 +872,7 @@ desc["scripts"]["pre_animation"] += [
 ]
 # No vanilla arm swing: the client swings on every click, use and drop (Q), whatever is held. variable.attack_time (written by
 # the engine each frame) drives all of these animations and the values derived from it below, so it is zeroed first. The
-# knife has its own swing (see above).
+# knife has its own slashes (see above).
 desc["scripts"]["pre_animation"].insert(0, "variable.attack_time = 0.0;")
 # Not the paper doll, the inventory or the map: some of those have no player behind them, and the queries about items and
 # properties are errors there.
@@ -947,36 +963,65 @@ dump(RP / "animation_controllers" / "xbf_predicted_fire.animation_controllers.js
     },
 })
 
-# player:view: the dead see a teammate's knife in their own hand, see VIEW in gen_gun_anim.py. Only a real player has
-# the property: see xbf_in_world.
-view = "(variable.xbf_in_world ? query.property('player:view') : 0.0)"
-view_uses = " || ".join(f"{view} == {n}.0" for n in (2, 4, 6, 8))
-knife_use = (f"({view} > 0.0 ? ({view_uses}) : query.is_using_item) "
-             "&& query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') "
-             "&& query.property('player:can_use_item') && query.property('player:item_raised')")
-knife_states = {"default": {"transitions": [{"swing_a": knife_use}]}}
-for cur, nxt in (("swing_a", "swing_b"), ("swing_b", "swing_a")):
-    knife_states[cur] = {
-        "animations": ["xbf_knife_swing"],
-        "transitions": [
-            {nxt: f"query.state_time >= {KNIFE_PERIOD} && ({knife_use})"},
-            {"default": f"query.state_time >= {KNIFE_PERIOD} && !({knife_use})"},
-        ],
-    }
-dump(RP / "animation_controllers" / "xbf_knife_swing.animation_controllers.json", {
+# Which slash: odd = a, even = b. A swing starts one only while it is fresh, so none is played twice or left over; the slash lasts
+# longer than that and shorter than the time between two swings.
+KNIFE_SLASH_SECONDS = 0.7  # most of it is the way back, which the next swing may cut short
+knife_ready = f"{KNIFE_HELD} && !query.is_sleeping && variable.swim_amount <= 0.0"
+fresh_swing = "variable.xbf_swing_age >= 0.0 && variable.xbf_swing_age < 0.2 && math.mod(query.property('player:shot_seq'), 2.0)"
+knife_swings = {"slash_a": f"{fresh_swing} > 0.5", "slash_b": f"{fresh_swing} < 0.5"}
+dump(RP / "animation_controllers" / "xbf_knife_arms.animation_controllers.json", {
     "format_version": "1.10.0",
     "animation_controllers": {
-        "controller.animation.xbf.knife_swing": {"initial_state": "default", "states": knife_states},
+        "controller.animation.xbf.knife_arms": {"initial_state": "default", "states": {
+            "default": {"blend_transition": 0.15, "transitions": [{"hold": knife_ready}]},
+            "leave": {"animations": ["xbf_knife_hold"], "blend_transition": 0.15, "transitions": [{"default": "1"}]},  # a slower fade out
+            "hold": {"animations": ["xbf_knife_hold"], "blend_transition": 0.03,  # this is the fade into a slash
+                     "transitions": [{"leave": f"!({knife_ready})"}, *({name: when} for name, when in knife_swings.items())]},
+            **{name: {"animations": ["xbf_knife_hold", f"xbf_knife_{name}"], "blend_transition": 0.06, "transitions": [
+                {"leave": f"!({knife_ready})"}, *({other: when} for other, when in knife_swings.items() if other != name),
+                {"hold": f"query.state_time >= {KNIFE_SLASH_SECONDS}"}]} for name in knife_swings},
+        }},
     },
 })
-dump(RP / "animations" / "xbf_knife_swing.animation.json", {
+# Arms as below at the grenades: x -90 = straight ahead, y below 0 = inwards. The item turns in the hand: x above 0 = the blade
+# points along the arm. The slashes are given like the pose they start from and written as the difference to it.
+KNIFE_POSE = {"rightArm": [-48, -14, 0], "leftArm": [-22, 14, 0], "rightItem": [0, 0, 0]}
+# (seconds, rightArm, leftArm, rightItem); the hand comes a little after the arm, the other arm swings against it.
+KNIFE_SLASHES = {
+    "slash_a": [(0.04, [-122, 32, 0], [-14, 8, 0], [4, 0, 0]), (0.08, [-90, -10, 0], [-6, 16, 0], [36, 0, 0]),
+                (0.13, [-50, -52, 0], [6, 24, 0], [62, 0, 0]), (0.19, [-36, -68, 0], [10, 26, 0], [54, 0, 0]),
+                (0.28, [-34, -67, 0], [8, 25, 0], [42, 0, 0]), (0.40, [-37, -58, 0], [0, 22, 0], [30, 0, 0]),
+                (0.51, [-42, -38, 0], [-11, 18, 0], [14, 0, 0]), (0.62, [-48.5, -13.5, 0], [-23, 13.5, 0], [-2, 0, 0])],
+    "slash_b": [(0.04, [-50, -62, 0], [-18, 20, 0], [30, 0, 0]), (0.08, [-86, -18, 0], [-28, 12, 0], [58, 0, 0]),
+                (0.13, [-114, 36, 0], [-40, 6, 0], [50, 0, 0]), (0.19, [-124, 52, 0], [-44, 4, 0], [30, 0, 0]),
+                (0.28, [-122, 51, 0], [-43, 4.5, 0], [24, 0, 0]), (0.40, [-110, 40, 0], [-39, 6.5, 0], [17, 0, 0]),
+                (0.51, [-82, 16, 0], [-31, 10.5, 0], [8, 0, 0]), (0.62, [-50, -12, 0], [-22.5, 13.8, 0], [-1, 0, 0])],
+}
+
+
+def knife_slash(keys):
+    """The keys as differences to KNIFE_POSE, on a smooth curve through all of them."""
+    bones = list(KNIFE_POSE)
+    keys = [(0.0, *[0.0] * 9), *((t, *(a - b for bone, r in zip(bones, turns) for a, b in zip(r, KNIFE_POSE[bone]))) for t, *turns in keys),
+            (KNIFE_SLASH_SECONDS, *[0.0] * 9)]
+    frames = round(KNIFE_SLASH_SECONDS * 40)
+    at = [(i / frames * KNIFE_SLASH_SECONDS) for i in range(frames + 1)]
+    curve = [(f"{t:.3f}", [round(v, 2) + 0.0 for v in spline(keys, t)]) for t in at]
+    return {"animation_length": KNIFE_SLASH_SECONDS,
+            "bones": {bone: {"rotation": {t: v[i * 3:i * 3 + 3] for t, v in curve}} for i, bone in enumerate(bones)}}
+
+
+x, y, _ = KNIFE_POSE["rightArm"]
+dump(RP / "animations" / "xbf_knife_arms.animation.json", {
     "format_version": "1.8.0",
     "animations": {
-        "animation.xbf.knife_swing": {
-            "animation_length": 0.25,
-            "bones": {"rightArm": {"rotation": {
-                "0.0": [0, 0, 0], "0.05": [-40, 10, 15], "0.14": [25, -10, -15], "0.25": [0, 0, 0]}}},
-        },
+        # the right arm as for the guns, following most of the view up and down; the left one goes on swinging with the steps
+        "animation.xbf.knife_hold": {"loop": True, "bones": {
+            "rightArm": {"rotation": [f"{x}.0 + query.target_x_rotation * 0.7 - query.is_sneaking * 28.0 - this",
+                                      f"{y}.0 + query.target_y_rotation - this", "-this"]},
+            "leftArm": {"rotation": KNIFE_POSE["leftArm"]},
+        }},
+        **{f"animation.xbf.knife_{name}": knife_slash(keys) for name, keys in KNIFE_SLASHES.items()},
     },
 })
 

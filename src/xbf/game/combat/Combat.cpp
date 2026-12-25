@@ -1,7 +1,9 @@
 #include "xbf/game/combat/Combat.h"
 
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/InspectSystem.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
+#include "xbf/game/combat/weapon/systems/WallSounds.h"
 #include "xbf/game/combat/weapon/systems/bullet/AimSync.h"
 #include "xbf/game/combat/weapon/systems/bullet/LagCompensation.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
@@ -37,9 +39,13 @@ void init(CombatRules const& rules) {
     GunSlotGuard::init();
     ItemRaise::init();
     KnifeSystem::init();
+    InspectSystem::init();
+    WallSounds::init();
 }
 
 void shutdown() {
+    WallSounds::shutdown();
+    InspectSystem::shutdown();
     KnifeSystem::shutdown();
     ItemRaise::shutdown();
     GunSlotGuard::shutdown();

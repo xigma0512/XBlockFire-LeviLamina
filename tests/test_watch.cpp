@@ -310,6 +310,27 @@ TEST("watching: the dead still on the death screen are taken along when they pre
     CHECK(sees(game.cid, game.dee));
 }
 
+TEST("watching: the teammate's inspect is seen, and the own left click does nothing") {
+    Round game;
+    auto  looks = [](fake::Actor& player) { return prop::nativeInt(player, prop::kInspectSeq).value_or(0); };
+    kill(game.cid);
+    fake::select(game.dee, 1);
+    fake::ticks(3 * SECOND); // everything is raised
+    CHECK(sees(game.cid, game.dee));
+    int before = looks(game.dee);
+    fake::leftClick(game.dee);
+    fake::ticks(2);
+    CHECK_EQ(looks(game.dee), (before + 1) % 4);
+    CHECK_EQ(looks(game.cid), looks(game.dee));
+
+    fake::ticks(1 * SECOND);
+    fake::leftClick(game.cid);
+    CHECK(!fake::attack(game.cid, game.ann));
+    fake::ticks(2);
+    CHECK_EQ(looks(game.cid), looks(game.dee));
+    CHECK_EQ(looks(game.dee), (before + 1) % 4);
+}
+
 TEST("watching: the hand shows what the teammate holds and does") {
     Round game;
     kill(game.cid);
@@ -326,7 +347,8 @@ TEST("watching: the hand shows what the teammate holds and does") {
     fake::use(game.dee);
     fake::ticks(1);
     CHECK_EQ(typeOf(game.cid.inventory[HAND]), ItemIds::Knife);
-    CHECK_EQ(prop::nativeInt(game.cid, prop::kShotSeq).value_or(0), 7);
+    CHECK_EQ(prop::nativeInt(game.dee, prop::kShotSeq).value_or(0), 9); // the first swing: the next odd number
+    CHECK_EQ(prop::nativeInt(game.cid, prop::kShotSeq).value_or(0), 9);
     CHECK(prop::nativeString(game.cid, prop::kStateReload) == "reloading");
     CHECK_EQ(prop::nativeInt(game.cid, prop::kView).value_or(0) % 4, 2);
     game.dee.sneaking = true;

@@ -35,6 +35,7 @@
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/ActorDamageSource.h"
 #include "mc/world/actor/ActorHurtResult.h"
+#include "mc/world/actor/ActorSwingSource.h"
 #include "mc/world/actor/HurtParameters.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/player/PlayerItemInUse.h"
@@ -76,6 +77,7 @@ XBF_SIGNAL(playerLeave, Player&)
 XBF_SIGNAL(playerDie, Player&, Actor*)
 XBF_SIGNAL(actorHurt, Actor&, Actor*, float)
 XBF_SIGNAL(playerAttack, Player&, Actor&)
+XBF_SIGNAL(leftClick, Player&)
 XBF_SIGNAL(actorSpawn, Actor&)
 XBF_SIGNAL(actorRemoved, ActorId, std::string const&)
 XBF_SIGNAL(hotbarSlotChange, Player&, int, int)
@@ -403,6 +405,24 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     if (!player) return;
     events::authInput().emit(*player, rot);
     if (jump) events::playerJump().emit(*player);
+}
+
+// The client says why the arm swings: Attack for every left click, whether on nothing, on a block or on a player. Item use,
+// building and the drop key are something else.
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfPlayerSwingHook,
+    HookPriority::Normal,
+    ServerPlayer,
+    &ServerPlayer::$swing,
+    bool,
+    ActorSwingSource swingSource,
+    HandSlot         handSlot
+) {
+    using namespace xbf;
+    if (events::gInstalled && (swingSource == ActorSwingSource::Attack || swingSource == ActorSwingSource::Mine)
+        && !(events::gSwingHandler && events::gSwingHandler(*this)))
+        events::leftClick().emit(*this);
+    return origin(swingSource, handSlot);
 }
 
 // The server's own log only says that a player is gone, not why.
