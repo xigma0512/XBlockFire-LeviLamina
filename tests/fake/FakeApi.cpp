@@ -398,6 +398,7 @@ Vec2 rotation(Actor const& actor) { return of(actor).rot; }
 void setRotation(Actor& actor, Vec2 const& rot) { of(actor).rot = rot; }
 Vec3 velocity(Actor const& actor) { return of(actor).velocity; }
 void setVelocity(Actor& actor, Vec3 const& v) { of(actor).velocity = v; }
+void addPlayerVelocity(Player& player, Vec3 const& change) { of(player).velocity = math::add(of(player).velocity, change); }
 bool isSneaking(Actor const& actor) { return of(actor).sneaking; }
 bool isOnGround(Actor const& actor) { return of(actor).onGround; }
 AABB hitbox(Actor const& actor) {
