@@ -29,10 +29,10 @@ XBlockFire 的設定分成兩種：
 |---|---|---|
 | `enabled` | `true` | 是否啟用隊伍透視 |
 | `mode` | `"los"` | `los`：伺服器判斷視線遮擋，被擋住顯示輪廓、看得到時顯示描邊（建議）。`always`：一律疊畫輪廓。區分大小寫，填其他值會在記錄中警告並使用 `los` |
-| `outline` | `true` | `los` 模式下，是否替看得到的隊友顯示描邊 |
+| `outline` | `true` | `los` 模式下，是否替看得到的玩家顯示描邊 |
 | `updateInterval` | `2` | 遮擋檢測的間隔（tick） |
-| `refreshInterval` | `20` | 重送標記的間隔（tick），處理隊友重新進入視距時標記被重置的情形 |
-| `maxDistance` | `160` | 超過這個距離的隊友不標記（格） |
+| `refreshInterval` | `20` | 重送標記的間隔（tick），處理玩家重新進入視距時標記被重置的情形 |
+| `maxDistance` | `160` | 超過這個距離的玩家不標記（格）。觀戰者也適用 |
 
 運作原理見[技術說明 · 隊伍透視與描邊](TECHNICAL.md#隊伍透視與描邊)。
 
@@ -93,6 +93,7 @@ XBlockFire 的設定分成兩種：
 | 投擲物的舉起時間（`ItemRaise.cpp`） | `gen_gun_anim.py` 投擲物的 `draw` 長度 |
 | 煙霧的持續時間（`SmokeGrenade.cpp`） | `gen_sounds.py` 的 `smoke_explode()`（長度，淡出到煙霧消失前） |
 | 刀的攻擊頻率（`weapon.json`） | 揮刀動畫固定每 0.5 秒一次（`gen_rp.py` 的 `KNIFE_PERIOD`） |
+| 觀戰者頭頂資訊裡代表 C4 的數值（`SpectatorTags.cpp` 的 `WITH_C4`） | `gen_rp.py` 的 `TAG_C4` |
 
 `tools/rp/` 的腳本改完要[重新產生](DEVELOPMENT.md#資源包產生工具)，行為包與資源包有改動要[提高版本](DEVELOPMENT.md#更新行為包或資源包時)。
 

@@ -83,6 +83,13 @@ void setBossBarText(Player& player, std::string const& text) {
 
 void changeBossBarText(Player& player, std::string const& text) { sendBossEvent(player, BossEventUpdateType::UpdateName, text); }
 
+void setVariantFor(Player& viewer, Player& target, int variant) {
+    auto pkt = std::static_pointer_cast<SetActorDataPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetActorData));
+    pkt->mId = target.getRuntimeID();
+    pkt->mPackedItems->emplace_back(DataItem::create(ActorDataIDs::Variant, variant));
+    pkt->sendTo(viewer);
+}
+
 namespace {
 // One call for all: the packet is encoded once.
 void sendToAll(std::vector<Player*> const& players, Packet& packet) {
