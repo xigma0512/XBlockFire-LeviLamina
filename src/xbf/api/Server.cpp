@@ -117,6 +117,8 @@ bool runCommand(std::string const& command) {
     return out.mSuccessCount > 0;
 }
 
+void setImmediateRespawn(bool on) { runCommand(on ? "gamerule doimmediaterespawn true" : "gamerule doimmediaterespawn false"); }
+
 std::string target(Player const& player) {
     std::string name = player.getRealName();
     std::string escaped;

@@ -3,7 +3,10 @@
 #include "GameTest.h"
 
 #include "xbf/api/Raycast.h"
+#include "xbf/game/combat/weapon/config/gun/GunConfigs.h"
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/drops/DropScatter.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Property.h"
@@ -74,14 +77,16 @@ TEST("lag compensation: a bullet hits where the shooter saw the target, up to th
         bool               enabled;
         int                maxRewindMs;
         double             rewindMs; // docs/CONFIGURATION.md: ping + 140, at most maxRewindMs, which is at most 500
+        bool               bot = false;
     };
-    for (auto const& [ping, enabled, maxRewindMs, rewindMs] : {
+    for (auto const& [ping, enabled, maxRewindMs, rewindMs, bot] : {
              Case{30,           true,  250,   170},
              Case{85,           true,  250,   225},
              Case{std::nullopt, true,  250,   140},
              Case{900,          true,  250,   250},
              Case{900,          true,  10000, 500},
              Case{30,           false, 250,   0  },
+             Case{std::nullopt, true,  250,   0,  true}, // sees everybody where they are
     }) {
         Match match;
         auto& [game, ann, bob, cid] = match;
@@ -90,8 +95,9 @@ TEST("lag compensation: a bullet hits where the shooter saw the target, up to th
             config.lagCompensation.maxRewindMs = maxRewindMs;
         });
         WeaponSettings::load();
-        ann.ping = ping;
-        ann.pos  = at(0, 0, 0);
+        ann.ping      = ping;
+        ann.simulated = bot;
+        ann.pos       = at(0, 0, 0);
         raisePistol(ann);
 
         constexpr double SPEED = 1.5, HALF_WIDTH = 0.3; // so fast that the ticks before and after are both a miss
@@ -103,6 +109,27 @@ TEST("lag compensation: a bullet hits where the shooter saw the target, up to th
             }
             CHECK_EQ(hits(ann, cid, at(offset, 1, 8 - HALF_WIDTH)), std::abs(offset) < HALF_WIDTH);
         }
+    }
+}
+
+TEST("lag compensation: the damage is that of the distance the shooter saw") {
+    Match match;
+    auto& [game, ann, bob, cid] = match;
+    ann.pos  = at(0, 0, 0);
+    ann.ping = 60; // 200 ms, four ticks
+    raisePistol(ann);
+    auto const& damage = gunConfig("glock17").damage;
+    struct Case {
+        double seen, speed; // blocks, per tick: away from Ann or towards her
+        int    expected;
+    };
+    for (auto const& [seen, speed, expected] : {Case{6.5, 0.4, damage.near.body}, Case{7.5, -0.4, damage.medium.body}}) {
+        for (int ticksAgo = 20; ticksAgo >= 0; --ticksAgo) {
+            cid.pos = at(0, 0, seen + (4 - ticksAgo) * speed);
+            fake::ticks();
+        }
+        CHECK(hits(ann, cid, at(0, 1, seen - 0.3)));
+        CHECK_EQ(damageOf(cid), expected);
     }
 }
 
@@ -349,4 +376,73 @@ TEST("drops: the gun and the C4 of a dead player stay in the room and do not lie
     }
     CHECK(math::distance(gun.pos, bomb.pos) >= 0.8);
     CHECK_EQ(fake::logged("E "), 0);
+}
+
+TEST("drops: one gun and every grenade, for the living, as long as there is room") {
+    Match match;
+    auto& [game, ann, bob, cid] = match;
+    auto kill = [](fake::Actor& player) {
+        fake::hurt(player, nullptr, 1000);
+        fake::ticks(10);
+        fake::respawn(player);
+    };
+    auto onGround = [](std::string const& id) {
+        int amount = 0;
+        for (auto* entity : fake::ofType("minecraft:item"))
+            if (typeOf(*entity->dropped) == "xblockfire:" + id + "_item") amount += amountOf(*entity->dropped);
+        return amount;
+    };
+    auto pickUp = [](fake::Actor& player, std::string const& id) {
+        for (auto* entity : fake::ofType("minecraft:item"))
+            if (typeOf(*entity->dropped) == "xblockfire:" + id + "_item") return fake::pickUp(player, *entity);
+    };
+    auto carries = [](fake::Actor& player, std::string const& id) { return fake::countItems(player, "xblockfire:" + id + "_item"); };
+
+    CHECK(!LoadoutManager::setPrimaryFree(bob, "ak47"));
+    for (auto id : {"flashbang", "flashbang", "smoke_grenade", "incendiary_grenade"}) LoadoutManager::addThrowable(bob, id);
+    for (auto id : {"flashbang", "fragmentation"}) LoadoutManager::addThrowable(ann, id);
+    kill(bob);
+    auto guns = fake::ofType("xblockfire:dropped_gun");
+    CHECK_EQ(guns.size(), 1u);
+    CHECK_EQ(getPropertyInt(*guns[0], "xblockfire:gun_index").value_or(0), 3); // the AK47, not the pistol
+    CHECK_EQ(onGround("flashbang"), 2);
+    CHECK_EQ(onGround("smoke_grenade") + onGround("incendiary_grenade"), 2);
+
+    // Two flashbangs at most, and four grenades.
+    pickUp(ann, "flashbang");
+    CHECK_EQ(carries(ann, "flashbang"), 2);
+    CHECK_EQ(onGround("flashbang"), 1);
+    pickUp(ann, "flashbang");
+    CHECK_EQ(carries(ann, "flashbang"), 2);
+    pickUp(ann, "smoke_grenade");
+    CHECK_EQ(carries(ann, "smoke_grenade"), 1);
+    CHECK_EQ(onGround("smoke_grenade"), 0);
+    pickUp(ann, "incendiary_grenade");
+    CHECK_EQ(carries(ann, "incendiary_grenade"), 0);
+    CHECK_EQ(onGround("incendiary_grenade"), 1);
+
+    // Not in the middle of a reload.
+    fake::select(ann, 1);
+    fake::ticks(1 * SECOND);
+    ActorManager::getActor(ann.inventory[1])->ammo = 1;
+    fake::drop(ann);
+    fake::ticks(2);
+    fake::attack(ann, *guns[0]);
+    CHECK(isEmpty(ann.inventory[0]));
+    CHECK(!guns[0]->removed);
+    fake::ticks(4 * SECOND);
+    fake::attack(ann, *guns[0]);
+    CHECK_EQ(typeOf(ann.inventory[0]), "xblockfire:ak47");
+    CHECK(fake::ofType("xblockfire:dropped_gun").empty());
+
+    // Whoever has no primary drops the pistol, and cannot pick up anything any more.
+    kill(cid);
+    guns = fake::ofType("xblockfire:dropped_gun");
+    CHECK_EQ(guns.size(), 1u);
+    CHECK_EQ(getPropertyInt(*guns[0], "xblockfire:gun_index").value_or(0), 1);
+    pickUp(cid, "incendiary_grenade");
+    CHECK_EQ(carries(cid, "incendiary_grenade"), 0);
+    CHECK_EQ(onGround("incendiary_grenade"), 1);
+    fake::attack(cid, *guns[0]);
+    CHECK(!guns[0]->removed);
 }

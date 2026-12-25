@@ -27,6 +27,7 @@
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/BlockLock.h"
 #include "xbf/game/core/players/PlayerDeathHandler.h"
+#include "xbf/game/core/players/BodyPlacement.h"
 #include "xbf/game/core/players/PlayerEntry.h"
 #include "xbf/game/core/players/PlayerPush.h"
 #include "xbf/game/core/players/SprintLock.h"
@@ -70,6 +71,7 @@ void init() {
 
     // ---- player ----
     PlayerDeathHandler::init();
+    BodyPlacement::init();
     PlayerChat::init();
     TeammateView::init(); // before PlayerEntry: both listen to playerJoin
     PlayerEntry::init();
@@ -124,6 +126,8 @@ void shutdown() {
     PlayerChat::shutdown();
     TeammateView::shutdown();
     PlayerDeathHandler::shutdown();
+    BodyPlacement::shutdown();
+    for (auto* player : allPlayers()) setInputPermission(*player, "lateral_movement", true); // off in the freeze time
     PhaseManager::shutdown();
     LateShop::shutdown();
     C4Manager::shutdown();

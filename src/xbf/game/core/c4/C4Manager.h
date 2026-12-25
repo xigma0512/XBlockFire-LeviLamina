@@ -23,9 +23,10 @@ void shutdown();
 
 void updateState(std::unique_ptr<IC4StateHandler> newState);
 IC4StateHandler& getHandler();
-// The carrier leaves the fight: the C4 stays where they stand, or is thrown to `spot` (DropScatter.h). Nothing when the
-// player does not carry it.
-void dropFrom(Player& player, std::optional<Vec3> const& spot = std::nullopt);
+// The carrier leaves the fight: the C4 stays where they stand. Nothing when the player does not carry it.
+void dropFrom(Player& player);
+// The same for somebody who died at `place`: it is thrown from there to `spot` (DropScatter.h).
+void dropFrom(Player& player, Vec3 const& place, std::optional<Vec3> const& spot);
 // The dropped or planted C4; nullptr while it is carried.
 Actor* entity();
 

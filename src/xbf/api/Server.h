@@ -39,7 +39,7 @@ Player* findPlayer(PlayerId id);
 Player* findPlayerByName(std::string const& name);
 Actor*  findActor(ActorId id);
 
-// All online, fully joined players, simulated ones included.
+// Everybody on the server: also simulated players, and those whose client is still loading (no playerJoin yet).
 std::vector<Player*> allPlayers();
 
 // Players in the given dimension id (0 = overworld).
@@ -50,6 +50,8 @@ std::string  blockTypeAt(int dimId, BlockPos const& pos); // e.g. "minecraft:sto
 
 // Runs a command as the server console (permission Internal). Returns true on success.
 bool runCommand(std::string const& command);
+// Whether the dead respawn at once, without the death screen (game rule doImmediateRespawn, saved with the world).
+void setImmediateRespawn(bool on);
 // Quotes a player name for use as a command target, e.g. "\"Some Name\"".
 std::string target(Player const& player);
 

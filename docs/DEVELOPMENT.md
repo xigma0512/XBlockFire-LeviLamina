@@ -200,6 +200,7 @@ TEST("deathmatch: a kill counts and the dead come back") {
 | `test_c4`、`test_shop`、`test_chat`、`test_hud` | 安裝與拆除、購買規則、聊天過濾、計分列與擊殺訊息 |
 | `test_bots` | 機器人的尋路、視線、聽覺、蹲下、投擲物、避火、購買、安裝與拆除、掩護、選點、支援隊友、不重疊 |
 | `test_push` | 玩家互相推擠 |
+| `test_watch` | 陣亡後看隊友視角 |
 | `test_xray` | 透視與頭頂資訊：誰看得到誰 |
 | `test_lobby`、`test_maps`、`test_records`、`test_pure` | 自動開始、地圖輪替、比賽紀錄、不需要世界的計算 |
 
@@ -212,14 +213,17 @@ TEST("deathmatch: a kill counts and the dead come back") {
 ### 一致性檢查
 
 ```bash
-python scripts/check.py      # 約 10 秒，不會改到儲存庫
+python scripts/check.py      # 約 20 秒，不會改到儲存庫
 ```
 
 - 分層、地上槍枝的順序、行為包與資源包的版本（包含「改了內容卻沒有提高版本」）。
 - 插件與包兩邊都有的舉槍、換彈、射速與 C4 時間，以及頭頂資訊的標記，見[要一起修改的地方](CONFIGURATION.md#要一起修改的地方)。
+- 包的內容：每個 JSON 都讀得懂，用到的圖示、貼圖、模型、材質、動畫、渲染控制器、粒子與音效都存在，也沒有留下用不到的舊檔案。用到新的原版資源時，要把名稱加進 `check.py` 的 `VANILLA`。
 - `tools/rp/` 產生的檔案是最新的：在暫存目錄重新產生後比對。
 
 最後一行會列出沒檢查的項目。小地圖需要世界存檔、音效需要錄音，所以固定不檢查；沒有 numpy 時還會略過 `gen_guns` 與 `gen_grenade_particles`。
+
+推送與開 pull request 時，GitHub Actions（`.github/workflows/check.yml`）會自動執行 `check.py` 與 `scripts/` 的測試，不包含建置。
 
 ### 測試機器人
 
@@ -259,7 +263,7 @@ python scripts/smoke_test.py build/smoke-server                          # 部�
 
 ```bash
 python scripts/match_summary.py <伺服器目錄>/mods/xblockfire/data/matches --version 1.0.3
-python -m unittest discover scripts      # 摘要腳本的測試
+python -m unittest discover scripts      # 腳本的測試
 ```
 
 列出每把武器的擊殺數、爆頭率與距離，以及每張地圖的攻守勝率、獲勝原因與安裝率。可以用 `--mode`、`--map`、`--version`、`--since`、`--until` 篩選。有機器人的回合預設不計。
@@ -273,15 +277,15 @@ python -m unittest discover scripts      # 摘要腳本的測試
 | 分支 | 用途 | 從哪裡建立 | 合併到 |
 |---|---|---|---|
 | `main` | 只放最新的正式版，不直接在上面開發 | | |
-| `dev/<版本>` | 下一個版本的內容，例如 `dev/1.0.3`；從這裡建置與測試 | `main` | `main`（發布時） |
+| `dev/<版本>` | 下一個版本的內容，例如 `dev/1.0.4`；從這裡建置與測試 | `main` | `main`（發布時） |
 | `feat/<名稱>`、`fix/<名稱>` 等 | 一個新功能或一項修正，例如 `feat/spectator-camera` | 目標版本的 `dev/<版本>` | 同一個 `dev/<版本>` |
 
 名稱開頭與 commit 的 `type` 相同，後面用英文小寫與連字號。開發一項功能：
 
 ```bash
-git switch dev/1.0.3 && git switch -c feat/<名稱>
+git switch dev/<版本> && git switch -c feat/<名稱>
 # 開發、建置、測試、提交
-git switch dev/1.0.3 && git merge --no-ff feat/<名稱> -m "merge: <功能說明>"
+git switch dev/<版本> && git merge --no-ff feat/<名稱> -m "merge: <功能說明>"
 git branch -d feat/<名稱>
 ```
 

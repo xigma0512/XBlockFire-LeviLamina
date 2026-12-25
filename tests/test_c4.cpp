@@ -2,6 +2,7 @@
 
 #include "GameTest.h"
 
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/TeamSelection.h"
@@ -504,6 +505,87 @@ TEST("c4: it stays with the dead, the disconnected and those who are moved to th
     CHECK_EQ(fake::logged("E "), 0);
 }
 
+TEST("c4: moved to another slot it goes back, and nothing that comes in the same tick takes its place") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.defender("Dee"); // the round goes on
+    game.start();
+    auto moveTo = [&](int slot) {
+        if (typeOf(ann.inventory[3]) == ItemIds::C4) std::swap(ann.inventory[3], ann.inventory[slot]);
+    };
+    auto isBack = [&] { return typeOf(ann.inventory[3]) == ItemIds::C4 && c4Count() == 1; };
+
+    CHECK(runUntil("bombplant.preroundstart", 20));
+    for (int i = 0; i < 20 && phase() != "bombplant.buying"; ++i) moveTo(8), fake::ticks(); // where the shop comes
+    CHECK_EQ(phase(), "bombplant.buying");
+    fake::ticks();
+    CHECK(isBack());
+    CHECK_EQ(shopItems(ann), 1);
+
+    for (int slot : {0, 1, 2, 4, 7, 8, 20}) {
+        moveTo(slot);
+        fake::ticks();
+        CHECK(isBack());
+    }
+    CHECK_EQ(fake::countItems(ann, "xblockfire:glock17"), 1);
+    CHECK_EQ(typeOf(ann.inventory[2]), ItemIds::Knife);
+
+    moveTo(0);
+    CHECK(!LoadoutManager::setPrimaryFree(ann, "ump45"));
+    fake::ticks();
+    CHECK(isBack());
+    CHECK_EQ(typeOf(ann.inventory[0]), "xblockfire:ump45");
+    moveTo(1);
+    CHECK(!LoadoutManager::setSecondaryFree(ann, "deagle"));
+    fake::ticks();
+    CHECK(isBack());
+    CHECK_EQ(typeOf(ann.inventory[1]), "xblockfire:deagle");
+    for (auto id : {"flashbang", "smoke_grenade", "fragmentation"}) {
+        auto const& product = *ShopCatalogLookup::getProduct(id);
+        moveTo(product.slot);
+        LoadoutManager::addThrowable(ann, id);
+        fake::ticks();
+        CHECK(isBack());
+        CHECK_EQ(typeOf(ann.inventory[product.slot]), product.itemStackTypeId);
+    }
+
+    // From the ground.
+    CHECK(!LoadoutManager::setPrimaryFree(cid, "ak47"));
+    LoadoutManager::addThrowable(cid, "incendiary_grenade");
+    LoadoutManager::clearPrimary(ann);
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    kill(cid);
+    moveTo(0);
+    fake::attack(ann, only("xblockfire:dropped_gun"));
+    fake::ticks(2);
+    CHECK(isBack());
+    CHECK_EQ(typeOf(ann.inventory[0]), "xblockfire:ak47");
+    auto const& fire = *ShopCatalogLookup::getProduct("incendiary_grenade");
+    moveTo(fire.slot);
+    fake::pickUp(ann, only("minecraft:item"));
+    fake::ticks(2);
+    CHECK(isBack());
+    CHECK_EQ(typeOf(ann.inventory[fire.slot]), fire.itemStackTypeId);
+    CHECK_EQ(fake::logged("E "), 0);
+}
+
+TEST("c4: it lies where the carrier died, also when the body is back at the world spawn before the death counts") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    game.attacker("Bob");
+    game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    auto& carrier = fake::countItems(ann, ItemIds::C4) > 0 ? ann : fake::of(*findPlayerByName("Bob"));
+    Vec3  where = carrier.pos = math::add(carrier.pos, Vec3{30, 0, 0});
+    fake::hurt(carrier, nullptr, 1000);
+    fake::respawn(carrier); // without a death screen it is this quick
+    fake::ticks(2 * SECOND);
+    CHECK_EQ(math::distance(only(EntityIds::DroppedC4).pos, where), 0);
+    CHECK_EQ(math::distance(only("xblockfire:dropped_gun").pos, where), 0);
+}
+
 TEST("c4: Q throws it ahead, also while it is being planted") {
     Game  game;
     auto& ann = game.attacker("Ann");
@@ -712,6 +794,30 @@ TEST("late shop: closed by using anything but the shop, by death and by the end 
     CHECK(!canBuy(shop));
     CHECK_EQ(shopItems(shop), 0);
     CHECK_EQ(fake::logged("E "), 0);
+}
+
+TEST("late shop: a grenade held since the buying phase does not count until the button is pressed again") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.buying", 20));
+    buy(cid, "smoke_grenade");
+    fake::select(cid, ShopCatalogLookup::getProduct("smoke_grenade")->slot);
+    fake::select(ann, 3);
+    fake::ticks(1 * SECOND);
+    fake::use(cid);
+    fake::use(ann);
+    CHECK(isUsingItem(cid));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    CHECK(!isUsingItem(cid));
+    CHECK(isUsingItem(ann)); // the C4 may be held on the way to the bomb site
+    fake::ticks(1 * SECOND);
+    CHECK(canBuy(cid));
+    CHECK_EQ(fake::countItems(cid, "xblockfire:smoke_grenade_item"), 1);
+    fake::use(cid);
+    CHECK(isUsingItem(cid));
+    CHECK(!canBuy(cid));
 }
 
 TEST("late shop: closed when the match is stopped") {

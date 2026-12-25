@@ -2,6 +2,7 @@
 
 #include "xbf/api/Items.h"
 #include "xbf/game/settings/Ids.h"
+#include "xbf/game/util/Lang.h"
 
 namespace xbf::game {
 
@@ -10,7 +11,7 @@ void setupLobbyPlayer(Player& player) {
 
     auto menuItem = makeItem(ItemSpec{
         .type     = ItemIds::LobbyMenu,
-        .nameTag  = std::string("Game Menu"),
+        .nameTag  = L::translate("menu.title"),
         .lockMode = ItemLockMode::LockInSlot, // cannot be moved or dropped
     });
     setSlot(player, LOBBY_MENU_SLOT, menuItem);

@@ -109,3 +109,59 @@ TEST("match.json: limits, and the defaults again when the setting is gone") {
     reload();
     CHECK_EQ(MatchSettings::get().autoStartPlayers, 10);
 }
+
+TEST("the lobby menu is closed when the match starts, and other rounds do not close anything") {
+    for (auto [mode, first] : {std::pair{GameModeEnum::BombPlant, "bombplant.buying"}, std::pair{GameModeEnum::Deathmatch, "deathmatch.pre_start"}}) {
+        Game  game;
+        auto& ann = game.attacker("Ann");
+        auto& cid = game.defender("Cid");
+        auto& dee = fake::join("Dee");
+        TeamSelection::apply(dee, TeamEnum::Spectator, false);
+        game.setMode(mode);
+        for (auto* player : {&ann, &cid, &dee}) player->formsClosed = 0;
+        game.start();
+        CHECK(runUntil(first, 20));
+        for (auto* player : {&ann, &cid, &dee}) CHECK(player->formsClosed > 0);
+        if (mode != GameModeEnum::BombPlant) continue;
+
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        shootDown(ann, cid);
+        CHECK(runUntil("bombplant.roundend", 20));
+        for (auto* player : {&ann, &cid, &dee}) player->formsClosed = 0;
+        CHECK(runUntil("bombplant.buying", 10 * SECOND));
+        for (auto* player : {&ann, &cid, &dee}) CHECK_EQ(player->formsClosed, 0);
+    }
+}
+
+TEST("the world: no death screen, and nobody can sprint in a match") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    game.defender("Cid");
+    CHECK(fake::world().immediateRespawn);
+    ann.food = 3;
+    fake::ticks(1 * SECOND);
+    CHECK_EQ(ann.food, 20.0f);
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    CHECK_EQ(ann.food, 6.0f); // sprinting needs more
+    ann.food = 20;
+    fake::ticks(1 * SECOND);
+    CHECK_EQ(ann.food, 6.0f);
+    game.stop(false);
+    fake::ticks(2 * SECOND);
+    CHECK_EQ(ann.food, 20.0f);
+}
+
+TEST("the plugin is disabled before the fight has begun: everybody can walk again") {
+    for (auto [mode, first] : {std::pair{GameModeEnum::BombPlant, "bombplant.buying"}, std::pair{GameModeEnum::Deathmatch, "deathmatch.pre_start"}}) {
+        Game  game;
+        auto& ann = game.attacker("Ann");
+        game.defender("Cid");
+        game.setMode(mode);
+        game.start();
+        CHECK(runUntil(first, 20));
+        CHECK(!ann.permissions["lateral_movement"]);
+        fake::disable();
+        CHECK(ann.permissions["lateral_movement"]);
+    }
+}

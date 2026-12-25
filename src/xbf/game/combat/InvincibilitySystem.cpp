@@ -3,6 +3,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/util/Format.h"
+#include "xbf/game/util/Lang.h"
 
 #include <algorithm>
 #include <map>
@@ -25,7 +26,7 @@ std::string formatText(InvincibilityState const& state, int64_t remainingTicks) 
     int64_t safeRemainingTicks = std::max<int64_t>(0, std::min(totalTicks, remainingTicks));
     int64_t elapsedTicks       = totalTicks - safeRemainingTicks;
 
-    return "無敵時間\n" + progressBar((double)totalTicks, (double)elapsedTicks, 30);
+    return L::translate("hud.invincible") + "\n" + progressBar((double)totalTicks, (double)elapsedTicks, 30);
 }
 
 void update() {

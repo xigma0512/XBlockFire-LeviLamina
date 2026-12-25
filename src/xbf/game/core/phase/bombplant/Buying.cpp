@@ -33,6 +33,7 @@ void sendShopItem() {
 void restorePlayerDefaults() {
     for (auto* player : MemberManager::getPlayers()) {
         xbf::setInputPermission(*player, "lateral_movement", true);
+        PhaseHelpers::letGoOfThrowable(*player);
         prop::setNative(*player, prop::kCanUseItem, true);
 
         if (prop::isAlive(*player).value_or(false) && MemberManager::getPlayerTeam(*player) != TeamEnum::Spectator) {

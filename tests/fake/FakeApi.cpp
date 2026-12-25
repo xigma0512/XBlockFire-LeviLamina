@@ -170,7 +170,6 @@ bool damage(fake::Actor& victim, Actor* attacker, float amount) {
     if (victim.removed || victim.deathScreen) return false;
     if (isPlayer(victim) && (victim.mode == Creative || victim.mode == Spectator)) return false;
     victim.health -= amount;
-    xbf::events::actorHurt().emit(victim.player(), attacker, amount);
     if (victim.health > 0 || victim.deathScreen) return true;
     if (isPlayer(victim)) die(victim, attacker);
     else victim.removed = true;
@@ -404,6 +403,7 @@ std::string blockTypeAt(int, BlockPos const& pos) {
     return pos.y < world().ground ? "minecraft:stone" : "minecraft:air";
 }
 Vec3 defaultSpawnLocation() { return world().spawn; }
+void setImmediateRespawn(bool on) { world().immediateRespawn = on; }
 
 // ---- Actors.h ----
 std::string typeIdOf(Actor const& actor) { return of(actor).type; }
@@ -461,11 +461,6 @@ std::vector<Actor*> actorsOfType(int dimId, std::string const& type) {
         if (!actor->removed && (type.empty() || actor->type == type)) found.push_back(&actor->player());
     return found;
 }
-std::vector<Actor*> actorsNear(int dimId, Vec3 const& center, float maxDistance, std::string const& type) {
-    auto found = actorsOfType(dimId, type);
-    std::erase_if(found, [&](Actor* actor) { return math::distance(of(*actor).pos, center) > maxDistance; });
-    return found;
-}
 
 std::optional<PropertyValue> getProperty(Actor const& actor, std::string_view name) {
     auto const& props = of(actor).props;
@@ -497,7 +492,7 @@ std::optional<bool> aliveFlag(PlayerId id) {
 void clearAliveFlag(PlayerId id) { gAlive.erase(id); }
 void clearAliveFlags() { gAlive.clear(); }
 
-bool  hasLivingBody(Player const& player) { return !of(player).deathScreen; }
+bool  hasLivingBody(Player const& player) { return of(player).health > 0; } // like the engine: also when the health of a dead body is set
 float currentHealth(Actor const& actor) { return of(actor).health; }
 float maxHealth(Actor const& actor) { return of(actor).maxHealth; }
 void  setHealth(Actor& actor, float value) { of(actor).health = value; }
@@ -514,7 +509,7 @@ void     resetLevel(Player& player) { of(player).xp = 0; }
 void     addExperience(Player& player, int xp) { of(player).xp += xp; }
 int      levelOf(Player const&) { return 0; }
 int      totalXp(Player& player) { return of(player).xp; }
-void     setFood(Player&, float, float) {}
+void     setFood(Player& player, float hunger, float) { of(player).food = hunger; }
 void     setInputPermission(Player& player, std::string const& permission, bool enabled) {
     std::pair key{idOf(player), permission};
     // also just after the respawn, while an older value is still waiting: the last one counts
@@ -807,7 +802,6 @@ XBF_SIGNAL(itemCompleteUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(playerJoin, Player&)
 XBF_SIGNAL(playerLeave, Player&)
 XBF_SIGNAL(playerDie, Player&, Actor*)
-XBF_SIGNAL(actorHurt, Actor&, Actor*, float)
 XBF_SIGNAL(playerAttack, Player&, Actor&)
 XBF_SIGNAL(leftClick, Player&)
 XBF_SIGNAL(actorSpawn, Actor&)

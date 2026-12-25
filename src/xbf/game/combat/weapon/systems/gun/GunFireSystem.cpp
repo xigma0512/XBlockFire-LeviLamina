@@ -93,8 +93,7 @@ void fullAutoFire(Player& player, std::shared_ptr<GunActor> const& actor) {
             gunRuntimeState().stopFiring(id);
             return false;
         }
-        actor->startFireCooldown(); // each shot: a new press must not come sooner either
-        fire(*p, actor, false);
+        if (fire(*p, actor, false)) actor->startFireCooldown(); // each shot: a new press must not come sooner either
         return true;
     };
     auto keepFiring = [id, shoot, fireRate] {
@@ -111,8 +110,7 @@ void fullAutoFire(Player& player, std::shared_ptr<GunActor> const& actor) {
         }, left));
         return;
     }
-    actor->startFireCooldown();
-    fire(player, actor, true);
+    if (fire(player, actor, true)) actor->startFireCooldown(); // empty: a reload need not wait
     keepFiring();
 }
 

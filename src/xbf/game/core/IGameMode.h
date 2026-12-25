@@ -23,8 +23,9 @@ public:
     // A match begins, before its first phase: draws the teams and resets equipment, scores and statistics. Whatever was
     // before (the lobby, or a match that is started over) has been cleaned up.
     virtual void prepareMatch() {}
-    // `attacker` is null for suicide / environment / non-player killers.
-    virtual void onPlayerDeath(Player& /*deadPlayer*/, Player* /*attacker*/) {}
+    // `attacker` is null for suicide / environment / non-player killers. `place`: of the death, the body may be back at the
+    // world spawn already.
+    virtual void onPlayerDeath(Player& /*deadPlayer*/, Player* /*attacker*/, Vec3 const& /*place*/) {}
     // Lang key of why the shop is closed for this player, nullptr when it is open.
     virtual char const* shopClosedReason(Player& player) = 0;
     virtual void applyLoadout(Player& /*player*/) {}

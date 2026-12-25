@@ -2,12 +2,16 @@
 
 namespace xbf::game {
 
-// Kill attribution (entityHurt + entityDie) and the `playerDied` game event consumer.
+// Carries out the deaths: those by our weapons at once, those that the engine reports (a fall, /kill) a few ticks later
+// or as soon as the player has respawned. Those are the kill of the enemy who hurt the player last, for ten seconds.
 namespace PlayerDeathHandler {
 
-// Subscribes events::actorHurt / events::playerDie and gameEvents::playerDied.
 void init();
 void shutdown();
+
+// Before a new round or match is set up: whoever has died until now has died in the old one, and what they were hurt
+// by before does not earn a kill any more.
+void finishRound();
 
 } // namespace PlayerDeathHandler
 

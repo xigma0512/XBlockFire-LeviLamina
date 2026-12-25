@@ -10,6 +10,7 @@
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/world/MapRegister.h"
 
 #include "xbf/api/Events.h"
 #include "xbf/api/SimulatedPlayers.h"
@@ -347,6 +348,40 @@ TEST("the next round: full health, nothing hidden outside the hotbar, no assist 
     CHECK(isEmpty(ann.inventory[20]));
     CHECK(isEmpty(ann.cursor));
     CHECK(!isEmpty(ann.inventory[1]));
+}
+
+TEST("the next round: who dies just before it has died in the old one, and plays") {
+    for (int later : {0, 2, 5}) { // ticks after the old round is over; the new one begins 6 ticks after it
+        Game  game;
+        auto& ann = game.attacker("Ann");
+        auto& cid = game.defender("Cid");
+        game.start();
+        playRound(Attacker);
+        for (int i = 0; i < 10 * SECOND && !PhaseManager::isPhaseTransitioning(); ++i) fake::ticks();
+        fake::ticks(later);
+        CHECK_EQ(phase(), "bombplant.roundend");
+        std::string atDeath;
+        Subs        subs;
+        subs.add(gameEvents::deathCounted(), [&](DeathCountedEvent const&) { atDeath += MemberManager::isFighting(cid) ? "new" : "old"; });
+        kill(ann);
+        CHECK(runUntil("bombplant.buying", 20));
+        fake::respawn(ann); // the body comes back only now
+        fake::ticks(1 * SECOND);
+        CHECK_EQ(MatchStats::get("Ann").deaths, 1);
+        CHECK_EQ(atDeath, "old");
+        CHECK(fights(ann, Attacker));
+        CHECK_EQ(ann.health, 40.0f);
+        CHECK_EQ(fake::countItems(ann, ItemIds::C4), 1);
+        CHECK(std::ranges::any_of(MapRegister::getMap(0).positions.spawns.Attacker, [&](auto const& spawn) {
+            return math::distance(spawn.toVec3(), ann.pos) < 0.01;
+        }));
+        CHECK(fights(cid, Defender));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        fake::ticks(1 * SECOND);
+        CHECK_EQ(phase(), "bombplant.action");
+        CHECK_EQ(MatchStats::get("Ann").deaths, 1);
+        subs.clear();
+    }
 }
 
 TEST("the next round: a grenade let go in the last moment of a round does not appear in it") {

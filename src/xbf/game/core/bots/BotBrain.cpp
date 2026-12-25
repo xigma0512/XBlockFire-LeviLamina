@@ -807,14 +807,12 @@ void update() {
 void init() {
     gActive = false;
     gSubs.add(events::tick(), update);
-    gSubs.add(events::actorHurt(), [](Actor& victim, Actor* attacker, float) {
-        auto* player = asPlayer(&victim);
-        if (!player || !attacker || attacker == &victim) return;
-        if (auto it = gBots.find(idOf(*player)); it != gBots.end()) it->second.fight.hurtFrom(location(*attacker));
-        auto* enemy = gActive ? asPlayer(attacker) : nullptr;
-        if (!enemy) return;
-        BotTeam::report(*player, *enemy, location(*enemy));
-        BotTeam::report(*enemy, *player, location(*player));
+    gSubs.add(gameEvents::playerHurt(), [](PlayerHurtEvent const& ev) {
+        if (!gActive || !ev.direct) return;
+        auto &victim = ev.victim, &attacker = ev.attacker;
+        if (auto it = gBots.find(idOf(victim)); it != gBots.end()) it->second.fight.hurtFrom(location(attacker));
+        BotTeam::report(victim, attacker, location(attacker));
+        BotTeam::report(attacker, victim, location(victim));
     });
     gSubs.add(gameEvents::loudShot(), hearShot);
     gSubs.add(gameEvents::roundDecided(), [](RoundDecidedEvent const&) { decide(); });
