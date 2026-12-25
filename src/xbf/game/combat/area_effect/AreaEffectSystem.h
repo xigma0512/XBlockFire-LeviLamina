@@ -23,6 +23,8 @@ struct FireAreaOptions {
 namespace AreaEffectSystem {
 void createFireArea(FireAreaOptions const& options);
 void createSmoke(int dimension, Vec3 const& origin, int duration); // ticks
+// Nobody can see from a to b.
+[[nodiscard]] bool isSmokeBetween(int dimension, Vec3 const& a, Vec3 const& b);
 void clearAll();
 } // namespace AreaEffectSystem
 

@@ -127,6 +127,8 @@ void aimAt(Actor& player, Vec3 const& target);
 // The mark of a target behind a wall, see TeamXray.h. 0 = not shown.
 int         xrayMark(Player& viewer, Player& target);
 std::size_t xrayExtras(Player& viewer); // how many other things, i.e. the C4
+// Whether something else than a wall counts as one between the two points, i.e. smoke.
+bool        xrayHidden(Player& viewer, Vec3 const& from, Vec3 const& to);
 
 // ---- the world ----
 // Damage with a source; the death comes with it.

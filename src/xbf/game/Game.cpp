@@ -12,6 +12,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/Combat.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
+#include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/command/CommandRegistry.h"
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/GameRoom.h"
@@ -100,6 +101,10 @@ void init() {
             bool  sees = c4 && MemberManager::includePlayer(viewer) && dimensionOf(*c4) == dimensionOf(viewer)
                      && (MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker || MemberManager::isWatching(viewer));
             return sees ? std::vector<Actor*>{c4} : std::vector<Actor*>{};
+        },
+        // Spectators see the players in and behind smoke as if behind a wall. In the match smoke hides also the teammates.
+        [](Player& viewer, Vec3 const& from, Vec3 const& to) {
+            return MemberManager::isWatching(viewer) && AreaEffectSystem::isSmokeBetween(dimensionOf(viewer), from, to);
         }
     );
 }

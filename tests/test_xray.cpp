@@ -3,6 +3,7 @@
 #include "GameTest.h"
 
 #include "xbf/api/Events.h"
+#include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/core/players/TeammateView.h"
@@ -125,6 +126,42 @@ TEST("x-ray: attackers and spectators see the C4") {
     CHECK_EQ(xrayExtras(ann), 1u);
     CHECK_EQ(xrayExtras(eve), 1u);
     CHECK_EQ(xrayExtras(cid), 0u);
+}
+
+TEST("x-ray: smoke counts as a wall, for spectators only") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.defender("Dan");
+    auto& eve = fake::join("Eve");
+    MemberManager::chooseTeam(eve, TeamEnum::Spectator);
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+
+    Vec3 const middle = math::add(ann.pos, Vec3{0, 1, 0});
+    Vec3 const before = math::add(middle, Vec3{20, 0, 0}), behind = math::add(middle, Vec3{-20, 0, 0});
+    Vec3 const above  = math::add(middle, Vec3{0, 12, 0});
+    CHECK(!fake::xrayHidden(eve, before, behind));
+    AreaEffectSystem::createSmoke(dimensionOf(ann), ann.pos, 15 * SECOND);
+    CHECK(fake::xrayHidden(eve, before, behind)); // through it
+    CHECK(fake::xrayHidden(eve, before, middle)); // into it
+    CHECK(fake::xrayHidden(eve, middle, behind)); // out of it
+    CHECK(!fake::xrayHidden(eve, before, math::add(middle, Vec3{10, 0, 0}))); // in front of it
+    CHECK(!fake::xrayHidden(eve, math::add(above, Vec3{20, 0, 0}), above));   // over it
+    CHECK(!AreaEffectSystem::isSmokeBetween(dimensionOf(ann) + 1, before, behind));
+
+    CHECK(!fake::xrayHidden(ann, before, behind));
+    shootDown(ann, cid);
+    CHECK(!MemberManager::isFighting(cid));
+    CHECK(!fake::xrayHidden(cid, before, behind)); // nor the dead
+
+    AreaEffectSystem::clearAll();
+    CHECK(!fake::xrayHidden(eve, before, behind));
+    AreaEffectSystem::createSmoke(dimensionOf(ann), ann.pos, 15 * SECOND);
+    fake::ticks(15 * SECOND - 5);
+    CHECK(fake::xrayHidden(eve, before, behind)); // the last puffs
+    fake::ticks(10);
+    CHECK(!fake::xrayHidden(eve, before, behind));
 }
 
 TEST("above the heads: spectators see the health of everybody alive, and who has the C4") {
