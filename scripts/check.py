@@ -199,19 +199,29 @@ def check_other_times():
     )
 
     raised = int(find(SRC / "combat/weapon/systems/ItemRaise.cpp", r"RAISE_MS\s*= (\d+);")[1])
-    draws = {
+    animations = {
         name: animation["animation_length"]
-        for name, animation in json.loads(read(RESOURCE / "animations/xbf_grenade.animation.json"))["animations"].items()
-        if name.endswith(".draw")
+        for item in ("grenade", "knife")
+        for name, animation in json.loads(read(RESOURCE / f"animations/xbf_{item}.animation.json"))["animations"].items()
+        if "animation_length" in animation
     }
-    if not draws:
-        problems.append("xbf_grenade.animation.json 沒有舉起投擲物的動畫")
+    draws = {name: length for name, length in animations.items() if name.endswith(".draw")}
+    if not {"animation.xbf.flashbang.draw", "animation.xbf.knife.draw"} <= draws.keys():
+        problems.append("沒有舉起投擲物或刀的動畫")
     for name, length in draws.items():
-        problems += differences("投擲物的舉起毫秒數", ("ItemRaise.cpp", raised), (name, round(length * 1000)))
+        problems += differences("投擲物與刀的舉起毫秒數", ("ItemRaise.cpp", raised), (name, round(length * 1000)))
 
     per_second = float(find(SRC / "combat/weapon/systems/gun/WeaponSettings.h", r"attacksPerSecond\s*= ([\d.]+);")[1])
+    problems += differences(
+        "揮刀的間隔秒數", ("WeaponSettings.h", 1 / per_second), ("gen_gun_anim.py 的 KNIFE_PERIOD", constant("gen_gun_anim", "KNIFE_PERIOD"))
+    )
+    slashes = {name: length for name, length in animations.items() if ".slash_" in name}
+    slashes["gen_rp.py 的 KNIFE_SLASH_SECONDS"] = constant("gen_rp", "KNIFE_SLASH_SECONDS")
+    problems += [f"揮刀的動畫比間隔長：{name}（{length} 秒）" for name, length in slashes.items() if length >= 1 / per_second]
+    combo = int(find(SRC / "combat/weapon/systems/knife/KnifeSystem.cpp", r"COMBO_MS = (\d+);")[1])
     return problems + differences(
-        "揮刀的間隔秒數", ("WeaponSettings.h", 1 / per_second), ("gen_rp.py 的 KNIFE_PERIOD", constant("gen_rp", "KNIFE_PERIOD"))
+        "揮刀從第一種重新開始的毫秒數", ("KnifeSystem.cpp", combo),
+        ("gen_gun_anim.py 的 COMBO_SECONDS", round(constant("gen_gun_anim", "COMBO_SECONDS") * 1000)),
     )
 
 

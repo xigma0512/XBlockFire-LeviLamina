@@ -27,7 +27,7 @@
 - 授權：CC BY 4.0，http://creativecommons.org/licenses/by/4.0/ ；作者標示見同資料夾的 `license.txt`
 - `gen_guns.py` 的 `load_gltf()` 把共平面的三角形併成四邊形（3,091 → 1,712 面），外形不變
 
-M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與圖示也由該腳本產生。
+M249 與刀是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與圖示也由該腳本產生。
 
 ## 音效（`gen_sounds.py`）
 

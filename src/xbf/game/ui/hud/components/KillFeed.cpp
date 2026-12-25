@@ -92,7 +92,8 @@ std::string coloredName(Player& player) {
 
 std::string weaponName(std::string const& weapon) {
     if (auto const* product = ShopCatalogLookup::getProduct(weapon)) return product->name;
-    return weapon == "knife" ? L::translate("killfeed.knife") : weapon;
+    // U+E203 of font/glyph_E2.png (tools/rp/gen_glyphs.py)
+    return weapon == "knife" ? cat(FC::White, "\xEE\x88\x83", FC::Gray) : weapon;
 }
 
 // "attacker kills victim (weapon skull)"; the skull marks a headshot

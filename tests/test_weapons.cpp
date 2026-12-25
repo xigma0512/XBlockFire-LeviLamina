@@ -8,6 +8,7 @@
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
+#include "xbf/game/util/Property.h"
 
 #include "xbf/api/PreciseClock.h"
 
@@ -385,6 +386,47 @@ TEST("the item in the hand sets the speed, whatever else changes it") {
     ann.speed = 0.13f;
     fake::ticks();
     CHECK(near(ann.speed, 0.1 * 0.92));
+}
+
+TEST("the knife: every swing is one step of shot_seq, odd and even in turn, and odd again after a pause") {
+    Range range;
+    auto& ann  = range.ann;
+    auto  seq  = [&] { return prop::nativeInt(ann, prop::kShotSeq).value_or(0); };
+    int   last = 0;
+    // "a" / "b" for every swing in these ticks
+    auto swings = [&](int ticks) {
+        std::string sides;
+        for (; ticks > 0; --ticks) {
+            fake::ticks();
+            if (seq() == last) continue;
+            last   = seq();
+            sides += last % 2 == 1 ? "a" : "b";
+        }
+        return sides;
+    };
+    range.ready("glock17");
+    fake::click(ann); // leaves an odd number behind or an even one: the first slash does not depend on it
+    fake::ticks();
+    fake::select(ann, KNIFE);
+    last = seq();
+    fake::use(ann); // still being raised
+    CHECK_EQ(swings(6), "");
+    fake::release(ann);
+    CHECK_EQ(swings(1 * SECOND), "");
+
+    fake::use(ann);
+    CHECK_EQ(swings(3 * SECOND + 5), "abababa"); // at once, then every half second
+    fake::release(ann);
+    CHECK_EQ(swings(2 * SECOND), "");
+    for (int i = 0; i < 2; ++i) {
+        fake::click(ann);
+        CHECK_EQ(swings(SECOND + SECOND / 4), "a"); // a pause before each: the first slash again
+    }
+    // put away in the middle of a hold: no swing is left over for the next item
+    fake::use(ann);
+    CHECK_EQ(swings(SECOND / 4), "a");
+    fake::select(ann, SECONDARY);
+    CHECK_EQ(swings(1 * SECOND), "");
 }
 
 TEST("weapon.json: values out of range are corrected") {

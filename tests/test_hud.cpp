@@ -3,6 +3,7 @@
 #include "GameTest.h"
 
 #include "xbf/api/Events.h"
+#include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
 #include "xbf/game/util/Lang.h"
 
@@ -451,6 +452,17 @@ TEST("kill messages: weapon, head shot, and whom it is about") {
     CHECK(newest(king).own);
     CHECK(newest(lion).own);
     CHECK(!newest(moss).own);
+}
+
+TEST("kill messages: the knife is an icon") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    DamageSystem::applyPlayerDamage(ann, cid, 1000, "knife");
+    fake::ticks(2);
+    CHECK_EQ(newest(ann).text, "§6Ann §f擊殺 §bCid §7(§f\xEE\x88\x83§7)");
 }
 
 TEST("kill messages: six lines, ten seconds each") {
