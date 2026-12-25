@@ -5,10 +5,11 @@
       "identifier": "xblockfire:glock17",
       "materials": {
         "default": "entity_alphatest",
-        "enchanted": "entity_alphatest_glint"
+        "enchanted": "entity_alphatest_glint",
+        "flash": "xbf_flash"
       },
       "textures": {
-        "default": "textures/models/gun/glock17",
+        "default": "textures/models/gun_held/glock17",
         "enchanted": "textures/misc/enchanted_item_glint"
       },
       "geometry": {
@@ -20,22 +21,36 @@
         "xbf_draw": "animation.xbf.glock17.draw",
         "xbf_fire": "animation.xbf.glock17.fire",
         "xbf_reload": "animation.xbf.glock17.reload",
+        "xbf_inspect": "animation.xbf.glock17.inspect",
         "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
-        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp"
+        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp",
+        "xbf_sway": "animation.xbf.sway",
+        "xbf_size": "animation.xbf.glock17.size"
       },
       "scripts": {
         "pre_animation": [
           "v.xbf_seq = c.owning_entity->q.property('player:shot_seq');",
           "v.xbf_reloading = c.owning_entity->q.property('player:state.reload') == 'reloading';",
           "v.xbf_can_fire = c.owning_entity->q.property('player:predict_gun') == 'glock17';",
-          "v.xbf_using = c.owning_entity->q.is_using_item;",
+          "v.xbf_view = c.owning_entity->q.property('player:view');",
+          "v.xbf_who = v.xbf_view > 4.0 ? 2.0 : (v.xbf_view > 0.0 ? 1.0 : 0.0);",
+          "v.xbf_other = v.xbf_who != (v.xbf_was ?? v.xbf_who);",
+          "v.xbf_was = v.xbf_who;",
+          "v.xbf_does = v.xbf_view > 4.0 ? (v.xbf_view - 4.0) : v.xbf_view;",
+          "v.xbf_own_use = c.owning_entity->q.is_using_item;",
+          "v.xbf_using = v.xbf_does > 0.0 ? (v.xbf_does == 2.0 || v.xbf_does == 4.0) : v.xbf_own_use;",
           "v.xbf_armed = v.xbf_using ? ((v.xbf_armed ?? 0.0) && v.xbf_can_fire) : 1.0;",
           "v.xbf_seen = v.xbf_seen ?? v.xbf_seq;",
           "v.xbf_owed = (q.life_time < (v.xbf_owed_until ?? 0.0)) ? (v.xbf_owed ?? 0.0) : 0.0;",
           "v.xbf_late = v.xbf_owed > 0.0 && v.xbf_seq != v.xbf_seen;",
           "v.xbf_seen = v.xbf_late ? v.xbf_seq : v.xbf_seen;",
           "v.xbf_owed = v.xbf_late ? (v.xbf_owed - 1.0) : v.xbf_owed;",
-          "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",
+          "v.xbf_gap = v.xbf_other ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",
+          "v.xbf_away = q.life_time - (v.xbf_time ?? 0.0);",
+          "v.xbf_look_seq = c.owning_entity->q.property('player:inspect_seq');",
+          "v.xbf_look_from = (v.xbf_away <= 0.4 && !v.xbf_other && v.xbf_look_seq != (v.xbf_look_seen ?? v.xbf_look_seq)) ? q.life_time : (v.xbf_look_from ?? -1.0);",
+          "v.xbf_look_seen = v.xbf_look_seq;",
+          "v.xbf_look = !v.xbf_using && q.life_time >= v.xbf_look_from && q.life_time < v.xbf_look_from + 0.15;",
           "v.xbf_time = q.life_time;",
           "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);"
         ],
@@ -51,11 +66,17 @@
           },
           {
             "xbf_gun_tpp": "!c.is_first_person"
+          },
+          {
+            "xbf_sway": "c.is_first_person"
+          },
+          {
+            "xbf_size": "c.is_first_person"
           }
         ]
       },
       "render_controllers": [
-        "controller.render.item_default"
+        "controller.render.xbf_gun"
       ]
     }
   }

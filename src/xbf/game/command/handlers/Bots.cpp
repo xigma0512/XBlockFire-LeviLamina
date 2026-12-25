@@ -1,7 +1,8 @@
 #include "xbf/game/command/handlers/Bots.h"
 
 #include "xbf/api/Actors.h"
-#include "xbf/game/player/BotManager.h"
+#include "xbf/game/core/bots/BotBrain.h"
+#include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -61,6 +62,11 @@ CommandResult listBots() {
     return CommandResult::ok(text);
 }
 
+CommandResult setBotsActive(bool active) {
+    BotBrain::setActive(active);
+    return CommandResult::ok(L::translate(active ? "bot.active" : "bot.passive"));
+}
+
 } // namespace xbf::game::BotCommand
 
 // ---- command registration -------------------------------------------------------------------------------------
@@ -83,12 +89,11 @@ struct BotAddParam {
 struct BotRemoveParam {
     std::string name;
 };
+struct BotActiveParam {
+    bool active;
+};
 
 void registerCommands() {
-    static bool registered = false;
-    if (registered) return;
-    registered = true;
-
     auto& registrar = ll::command::CommandRegistrar::getInstance(false);
     {
         auto& cmd = registrar.getOrCreateCommand(
@@ -134,6 +139,17 @@ void registerCommands() {
             CommandFlagValue::None
         );
         cmd.overload().execute([](CommandOrigin const&, CommandOutput& output) { report(output, listBots()); });
+    }
+    {
+        auto& cmd = registrar.getOrCreateCommand(
+            "xblockfire:bot.active",
+            "[管理員] 機器人是否會參與比賽（移動、開槍、安裝與拆除 C4）",
+            CommandPermissionLevel::GameDirectors,
+            CommandFlagValue::None
+        );
+        cmd.overload<BotActiveParam>().required("active").execute(
+            [](CommandOrigin const&, CommandOutput& output, BotActiveParam const& p) { report(output, setBotsActive(p.active)); }
+        );
     }
 }
 

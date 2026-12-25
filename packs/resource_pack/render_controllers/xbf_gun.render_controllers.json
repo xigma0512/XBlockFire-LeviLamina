@@ -1,0 +1,42 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.xbf_gun": {
+      "geometry": "Geometry.default",
+      "textures": [
+        "Texture.default"
+      ],
+      "materials": [
+        {
+          "*": "Material.default"
+        },
+        {
+          "xbf_muzzle*": "Material.flash"
+        }
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "xbf_muzzle_0": "q.life_time < (v.xbf_flash_until ?? 0.0) && v.xbf_flash_kind == 0"
+        },
+        {
+          "xbf_muzzle_1": "q.life_time < (v.xbf_flash_until ?? 0.0) && v.xbf_flash_kind == 1"
+        },
+        {
+          "xbf_muzzle_2": "q.life_time < (v.xbf_flash_until ?? 0.0) && v.xbf_flash_kind == 2"
+        },
+        {
+          "xbf_muzzle_3": "q.life_time < (v.xbf_flash_until ?? 0.0) && v.xbf_flash_kind == 3"
+        },
+        {
+          "xbf_muzzle_4": "q.life_time < (v.xbf_flash_until ?? 0.0) && v.xbf_flash_kind == 4"
+        },
+        {
+          "xbf_muzzle_5": "q.life_time < (v.xbf_flash_until ?? 0.0) && v.xbf_flash_kind == 5"
+        }
+      ]
+    }
+  }
+}

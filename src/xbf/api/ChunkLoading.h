@@ -13,6 +13,9 @@ public:
     // Call every tick until it returns true. Always true for simulated players.
     [[nodiscard]] bool finished(Player& player);
 
+    static void forget(Player const& player); // call when the player leaves
+    static void forgetAll();
+
 private:
     enum class Stage { Sending, Confirming, Done };
 

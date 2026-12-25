@@ -40,7 +40,7 @@ std::unordered_map<PlayerId, History> gHistory;
 // The gun a trigger press would fire right now, or "none".
 std::string fireableGun(Player& player) {
     if (!prop::nativeBool(player, prop::kCanUseItem).value_or(false)) return kNone;
-    if (prop::nativeString(player, prop::kStateReload) == GunReloadState::Reloading) return kNone;
+    if (gunRuntimeState().isReloading(idOf(player))) return kNone;
 
     auto const* handItem = getPlayerHandItem(player);
     if (!handItem) return kNone;
@@ -57,7 +57,7 @@ std::string fireableGun(Player& player) {
     if (fire.mode != FireModeEnum::FullyAuto && fire.rate <= kSlowestTap) return kNone;
     if (actor->ammo <= 0) return kNone;
     if (!GunRaiseSystem::isRaised(player)) return kNone;
-    if (gunRuntimeState().isFireCoolingDown(idOf(player))) return kNone;
+    if (actor->fireCooldownLeft() > 0) return kNone;
 
     return actor->config.id;
 }

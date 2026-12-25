@@ -1,8 +1,8 @@
 #pragma once
 
 #include "xbf/api/Server.h"
+#include "xbf/game/core/shop/ShopTypes.h"
 #include "xbf/game/ui/form/common/CardText.h"
-#include "xbf/game/ui/form/shop/ShopTypes.h"
 
 #include <functional>
 #include <optional>
@@ -24,7 +24,7 @@ struct ShopCard {
 };
 
 enum class ShopLayout {
-    Full,    // secondary + armor | balanced + far primaries | near primaries | throwables
+    Full,    // secondary | balanced + far primaries | near primaries | throwables | armor
     GunsOnly // secondary | balanced + far primaries | near primaries
 };
 

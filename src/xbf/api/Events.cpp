@@ -1,6 +1,7 @@
 #include "xbf/api/Events.h"
 
 #include "xbf/api/Actors.h"
+#include "xbf/api/ChunkLoading.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
@@ -11,6 +12,7 @@
 #include "ll/api/event/player/PlayerChatEvent.h"
 #include "ll/api/event/player/PlayerDieEvent.h"
 #include "ll/api/event/player/PlayerDisconnectEvent.h"
+#include "ll/api/event/player/PlayerInteractBlockEvent.h"
 #include "ll/api/event/player/PlayerJoinEvent.h"
 #include "ll/api/event/player/PlayerPickUpItemEvent.h"
 #include "ll/api/event/player/PlayerUseItemEvent.h"
@@ -26,17 +28,22 @@
 #include "mc/network/connection/DisconnectionStage.h"
 #include "mc/network/packet/InventoryTransactionPacket.h"
 #include "mc/network/packet/ItemStackRequestPacket.h"
+#include "mc/network/packet/MobEquipmentPacket.h"
 #include "mc/network/packet/PlayerActionPacket.h"
 #include "mc/network/packet/PlayerAuthInputPacket.h"
 #include "mc/server/ServerPlayer.h"
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/ActorDamageSource.h"
 #include "mc/world/actor/ActorHurtResult.h"
+#include "mc/world/actor/ActorSwingSource.h"
 #include "mc/world/actor/HurtParameters.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/player/PlayerItemInUse.h"
 #include "mc/world/Minecraft.h"
+#include "mc/world/level/BlockSource.h"
 #include "mc/world/level/Level.h"
+#include "mc/world/level/block/actor/BlockActor.h"
+#include "mc/world/level/block/actor/BlockActorType.h"
 #include "mc/world/phys/HitResult.h"
 
 #include <atomic>
@@ -46,6 +53,7 @@
 #include <optional>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 namespace xbf::events {
@@ -57,6 +65,7 @@ namespace xbf::events {
     }
 
 XBF_SIGNAL(itemUse, ItemUse&)
+XBF_SIGNAL(blockUse, BlockUse&)
 XBF_SIGNAL(playerChat, PlayerChat&)
 XBF_SIGNAL(authInput, Player&, Vec2 const&)
 XBF_SIGNAL(playerJump, Player&)
@@ -68,6 +77,7 @@ XBF_SIGNAL(playerLeave, Player&)
 XBF_SIGNAL(playerDie, Player&, Actor*)
 XBF_SIGNAL(actorHurt, Actor&, Actor*, float)
 XBF_SIGNAL(playerAttack, Player&, Actor&)
+XBF_SIGNAL(leftClick, Player&)
 XBF_SIGNAL(actorSpawn, Actor&)
 XBF_SIGNAL(actorRemoved, ActorId, std::string const&)
 XBF_SIGNAL(hotbarSlotChange, Player&, int, int)
@@ -83,6 +93,7 @@ std::atomic<bool>         gInstalled = false; // the tick does nothing while fal
 ProjectileHitBlockHandler gProjectileHandler;
 PlayerDropHandler         gDropHandler;
 PlayerPickUpHandler       gPickUpHandler;
+PlayerSwingHandler        gSwingHandler;
 std::vector<std::function<void()>> gAfterPacket;
 
 std::vector<ll::event::ListenerPtr> gListeners;
@@ -96,6 +107,7 @@ std::unordered_map<ActorId, KnownActor> gKnownActors;
 std::uint64_t                           gPoll = 0;
 bool                                                                           gActorsPrimed = false;
 std::unordered_map<PlayerId, int>                                              gSlots;
+std::unordered_set<PlayerId>                                                   gSlotLeft; // the slot in gSlots, since the last poll
 std::vector<std::string>                                                       gWatchedProps;
 std::unordered_map<PlayerId, std::unordered_map<std::string, std::string>>     gPropValues;
 
@@ -124,16 +136,42 @@ Actor* damagingEntity(ActorDamageSource const& source) {
     return lv ? lv->fetchEntity(uid, false) : nullptr;
 }
 
-// The player behind a connection; nullptr while joining.
-Player* playerOf(NetworkIdentifier const& source) {
+// The player who sent a packet; nullptr while joining. Split-screen players share one connection.
+Player* playerOf(NetworkIdentifier const& source, SubClientId subId) {
     for (auto* player : allPlayers())
-        if (!player->isSimulatedPlayer() && player->getNetworkIdentifier() == source) return player;
+        if (!player->isSimulatedPlayer() && player->getClientSubId() == subId && player->getNetworkIdentifier() == source)
+            return player;
     return nullptr;
 }
 
-ItemStack const* itemInUse(Player& player) {
-    ItemStack& inUse = *player.mItemInUse->mItem;
-    return isEmpty(inUse) ? nullptr : &inUse;
+// Blocks that take any item from a player and give it back later.
+bool storesItems(BlockActorType type) {
+    switch (type) {
+    case BlockActorType::Chest:
+    case BlockActorType::EnderChest:
+    case BlockActorType::ShulkerBox:
+    case BlockActorType::BarrelBlock:
+    case BlockActorType::Furnace:
+    case BlockActorType::BlastFurnace:
+    case BlockActorType::Smoker:
+    case BlockActorType::BrewingStand:
+    case BlockActorType::Dispenser:
+    case BlockActorType::Dropper:
+    case BlockActorType::Hopper:
+    case BlockActorType::Crafter:
+    case BlockActorType::ItemFrame:
+    case BlockActorType::GlowItemFrame:
+    case BlockActorType::DecoratedPot:
+    case BlockActorType::Shelf: return true;
+    default: return false;
+    }
+}
+
+bool reactsToUse(Block const& block) {
+    if (block.getBlockType().isInteractiveBlock()) return true;
+    std::string const& name = block.getTypeName(); // the engine does not count these
+    return name == "minecraft:crafting_table" || name == "minecraft:cake" || name == "minecraft:dragon_egg"
+        || name.ends_with("_with_berries"); // cave vines
 }
 
 void pollActors() {
@@ -169,14 +207,21 @@ void pollActors() {
     }
 }
 
+// After everything that can select a slot: a poll once per tick does not see a player who is back at the old one.
+void noteSlot(Player& player) {
+    auto it = gSlots.find(idOf(player));
+    if (it != gSlots.end() && it->second != player.getSelectedItemSlot()) gSlotLeft.insert(it->first);
+}
+
 void pollPlayers() {
     for (auto* p : allPlayers()) {
         PlayerId id   = idOf(*p);
         int      slot = p->getSelectedItemSlot();
         auto     it   = gSlots.find(id);
+        bool     left = gSlotLeft.erase(id) > 0;
         if (it == gSlots.end()) {
             gSlots[id] = slot;
-        } else if (it->second != slot) {
+        } else if (it->second != slot || left) {
             int prev   = it->second;
             it->second = slot;
             hotbarSlotChange().emit(*p, prev, slot);
@@ -249,6 +294,11 @@ void runOnTickThread(std::function<void()> fn) {
     std::exchange(gHandoff, nullptr)(); // no tick for 5 s: the level has stopped ticking
 }
 
+bool slotChangePending(Player& player) {
+    auto it = gSlots.find(idOf(player));
+    return it != gSlots.end() && (it->second != player.getSelectedItemSlot() || gSlotLeft.contains(it->first));
+}
+
 void watchPlayerProperty(std::string const& name) {
     for (auto const& n : gWatchedProps)
         if (n == name) return;
@@ -258,6 +308,7 @@ void watchPlayerProperty(std::string const& name) {
 void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler) { gProjectileHandler = std::move(handler); }
 void setPlayerDropHandler(PlayerDropHandler handler) { gDropHandler = std::move(handler); }
 void setPlayerPickUpHandler(PlayerPickUpHandler handler) { gPickUpHandler = std::move(handler); }
+void setPlayerSwingHandler(PlayerSwingHandler handler) { gSwingHandler = std::move(handler); }
 void runAfterPacket(std::function<void()> fn) { gAfterPacket.push_back(std::move(fn)); }
 void flushAfterPacket() {
     while (!gAfterPacket.empty()) {
@@ -309,6 +360,24 @@ XBF_AFTER_PACKET_HOOK(XbfAfterPlayerActionHook, PlayerActionPacket const&)
 #undef XBF_AFTER_PACKET_HOOK
 
 LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfMobEquipmentHook,
+    HookPriority::Normal,
+    ServerNetworkHandler,
+    static_cast<void (ServerNetworkHandler::*)(NetworkIdentifier const&, std::shared_ptr<MobEquipmentPacket>)>(
+        &ServerNetworkHandler::$handle
+    ),
+    void,
+    NetworkIdentifier const&            source,
+    std::shared_ptr<MobEquipmentPacket> packet
+) {
+    using namespace xbf;
+    SubClientId subId = packet->mSenderSubId; // before the packet is moved away
+    origin(source, std::move(packet));
+    if (!events::gInstalled) return;
+    if (auto* player = events::playerOf(source, subId)) events::noteSlot(*player);
+}
+
+LL_AUTO_TYPE_INSTANCE_HOOK(
     XbfPlayerAuthInputHook,
     HookPriority::Normal,
     ServerNetworkHandler,
@@ -322,13 +391,38 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     using namespace xbf;
     Vec2 rot  = *packet.mRot;
     bool jump = packet.mInputData->contains(PlayerAuthInputPacket::InputData::StartJumping);
+    auto& input = const_cast<PlayerAuthInputPacket&>(packet).mInputData.get();
+    if (events::gInstalled && events::gSwingHandler && input.contains(PlayerAuthInputPacket::InputData::MissedSwing)) {
+        auto* swinging = events::playerOf(source, packet.mSenderSubId);
+        if (swinging && events::gSwingHandler(*swinging)) {
+            input.mContainer.set((std::size_t)PlayerAuthInputPacket::InputData::MissedSwing, false);
+        }
+    }
     origin(source, packet);
     events::flushAfterPacket();
     if (!events::gInstalled) return;
-    auto* player = events::playerOf(source);
+    auto* player = events::playerOf(source, packet.mSenderSubId);
     if (!player) return;
     events::authInput().emit(*player, rot);
     if (jump) events::playerJump().emit(*player);
+}
+
+// The client says why the arm swings: Attack for every left click, whether on nothing, on a block or on a player. Item use,
+// building and the drop key are something else.
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfPlayerSwingHook,
+    HookPriority::Normal,
+    ServerPlayer,
+    &ServerPlayer::$swing,
+    bool,
+    ActorSwingSource swingSource,
+    HandSlot         handSlot
+) {
+    using namespace xbf;
+    if (events::gInstalled && (swingSource == ActorSwingSource::Attack || swingSource == ActorSwingSource::Mine)
+        && !(events::gSwingHandler && events::gSwingHandler(*this)))
+        events::leftClick().emit(*this);
+    return origin(swingSource, handSlot);
 }
 
 // The server's own log only says that a player is gone, not why.
@@ -354,7 +448,7 @@ LL_AUTO_TYPE_INSTANCE_HOOK(XbfReleaseUsingItemHook, HookPriority::Normal, Player
     using namespace xbf;
     std::optional<ItemStack> item;
     int                      duration = 0;
-    if (auto const* it = events::itemInUse(*this)) {
+    if (auto const* it = xbf::itemInUse(*this)) {
         item     = *it;
         duration = this->getItemUseDuration();
         events::itemReleaseUse().emit(*this, *item, duration);
@@ -366,7 +460,7 @@ LL_AUTO_TYPE_INSTANCE_HOOK(XbfStopUsingItemHook, HookPriority::Normal, Player, &
     using namespace xbf;
     std::optional<ItemStack> item;
     int                      duration = 0;
-    if (auto const* it = events::itemInUse(*this)) {
+    if (auto const* it = xbf::itemInUse(*this)) {
         item     = *it;
         duration = this->getItemUseDuration();
     }
@@ -383,7 +477,7 @@ LL_AUTO_TYPE_INSTANCE_HOOK(XbfStopUsingItemHook, HookPriority::Normal, Player, &
 LL_AUTO_TYPE_INSTANCE_HOOK(XbfCompleteUsingItemHook, HookPriority::Normal, Player, &Player::completeUsingItem, void) {
     using namespace xbf;
     std::optional<ItemStack> item;
-    if (auto const* it = events::itemInUse(*this)) item = *it;
+    if (auto const* it = xbf::itemInUse(*this)) item = *it;
     ++events::gCompleting;
     origin();
     --events::gCompleting;
@@ -460,8 +554,19 @@ void install() {
     }));
 
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerUseItemEvent>([](ll::event::PlayerUseItemEvent& ev) {
+        noteSlot(ev.self()); // the packet of the use carries a slot too
         ItemUse e{ev.self(), ev.item()};
         itemUse().emit(e);
+        if (e.cancel) ev.cancel();
+    }));
+
+    gListeners.push_back(bus.emplaceListener<ll::event::PlayerInteractBlockEvent>([](ll::event::PlayerInteractBlockEvent& ev) {
+        // Not for the others: a click on a wall comes with every shot, and cancelling it could send the item again.
+        auto&       region = ev.self().getDimensionBlockSource();
+        auto const* stored = region.getBlockEntity(ev.blockPos());
+        if (!reactsToUse(region.getBlock(ev.blockPos())) && !(stored && storesItems(stored->getType()))) return;
+        BlockUse e{ev.self()};
+        blockUse().emit(e);
         if (e.cancel) ev.cancel();
     }));
 
@@ -482,8 +587,10 @@ void install() {
         PlayerId id = idOf(p);
         playerLeave().emit(p);
         gSlots.erase(id);
+        gSlotLeft.erase(id);
         gPropValues.erase(id);
         clearAliveFlag(id);
+        ChunkLoading::forget(p);
     }));
 
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerDieEvent>([](ll::event::PlayerDieEvent& ev) {
@@ -491,14 +598,28 @@ void install() {
     }));
 
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerAttackEvent>([](ll::event::PlayerAttackEvent& ev) {
-        playerAttack().emit(ev.self(), ev.target());
+        if (gSwingHandler && gSwingHandler(ev.self())) ev.cancel();
+        else playerAttack().emit(ev.self(), ev.target());
     }));
 }
 
-void stopTicking() { gInstalled = false; }
+void stopTicking() {
+    gInstalled = false;
+    // Whatever changes until the next install() must not be reported as if it had just happened.
+    gKnownActors.clear();
+    gActorsPrimed = false;
+    gSlots.clear();
+    gSlotLeft.clear();
+    gWatchedProps.clear();
+    gPropValues.clear();
+    gAfterPacket.clear();
+    gDeferredStopItem.reset();
+    clearAliveFlags();
+    forgetWaitingPermissions();
+    ChunkLoading::forgetAll();
+}
 
 void uninstall() {
-    stopTicking();
     auto& bus = ll::event::EventBus::getInstance();
     for (auto& l : gListeners) bus.removeListener(l);
     gListeners.clear();

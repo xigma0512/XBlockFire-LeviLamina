@@ -1,9 +1,10 @@
 #include "xbf/api/Server.h"
 
-#include "xbf/XBlockFire.h"
+#include "xbf/api/Mod.h"
 
 #include "ll/api/command/CommandRegistrar.h"
 #include "ll/api/io/Logger.h"
+#include "ll/api/mod/NativeMod.h"
 #include "ll/api/service/Bedrock.h"
 
 #include "mc/deps/core/math/Vec3.h"
@@ -16,11 +17,14 @@
 #include "mc/world/level/BlockPos.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/Level.h"
+#include "mc/world/level/block/Block.h"
 #include "mc/world/level/dimension/Dimension.h"
+
+#include <format>
 
 namespace xbf {
 
-ll::io::Logger& logger() { return XBlockFire::getInstance().getSelf().getLogger(); }
+ll::io::Logger& logger() { return self().getLogger(); }
 
 Level* level() {
     auto lv = ll::service::getLevel();
@@ -31,11 +35,23 @@ PlayerId    idOf(Player const& player) { return player.getOrCreateUniqueID().raw
 ActorId     actorIdOf(Actor const& actor) { return actor.getOrCreateUniqueID().rawID; }
 std::string nameOf(Player const& player) { return player.getRealName(); }
 
+std::string xuidOf(Player const& player) { return player.getXuid(); }
+
 std::optional<int> pingOf(Player const& player) {
     if (player.isSimulatedPlayer()) return std::nullopt;
     auto status = player.getNetworkStatus();
     if (!status) return std::nullopt;
-    return (int)status->mAveragePing->count();
+    // Over NetherNet the average can stay 0 (LegacyScriptEngine issue 408).
+    auto average = status->mAveragePing->count();
+    return (int)(average > 0 ? average : status->mCurrentPing->count());
+}
+
+std::string connectionInfo(Player const& player) {
+    auto status = player.getNetworkStatus();
+    if (!status) return "no connection";
+    return std::format(
+        "ping {} ms, average {} ms{}", status->mCurrentPing->count(), status->mAveragePing->count(), status->mUsingRelays ? ", relayed" : ""
+    );
 }
 
 Player* findPlayer(PlayerId id) {
@@ -86,6 +102,11 @@ BlockSource* blockSource(int dimId) {
     auto dim = lv->getDimension(DimensionType{dimId}).lock();
     if (!dim) return nullptr;
     return &dim->getBlockSourceFromMainChunkSource();
+}
+
+std::string blockTypeAt(int dimId, BlockPos const& pos) {
+    auto* bs = blockSource(dimId);
+    return bs ? bs->getBlock(pos).getTypeName() : std::string();
 }
 
 bool runCommand(std::string const& command) {

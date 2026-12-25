@@ -5,24 +5,28 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
-#include "xbf/api/Raycast.h"
 #include "xbf/api/PreciseClock.h"
+#include "xbf/api/Raycast.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
+#include "xbf/game/combat/weapon/systems/WallSounds.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
+#include "xbf/game/combat/weapon/systems/knife/KnifeMark.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/ItemStack.h"
-#include "mc/world/phys/AABB.h"
 
 #include <algorithm>
+#include <numbers>
+#include <optional>
 #include <unordered_map>
 
 namespace xbf::game::KnifeSystem {
@@ -32,10 +36,15 @@ namespace {
 constexpr double kHitboxSlack = 0.25;
 constexpr const char* kHitSound  = "game.player.attack.strong";
 constexpr const char* kMissSound = "game.player.attack.nodamage";
+// Swings alternate between two slashes; after a pause this long it starts with the first one again. COMBO_SECONDS in
+// tools/rp/gen_gun_anim.py.
+constexpr int COMBO_MS = 1000;
 
 struct State {
     TaskId holdTask = kNoTask;
     double nextAt   = 0; // first clock step (fractional) the next attack may happen
+    double swungAt  = -1e9; // clock step of the last attack
+    bool   back     = false; // it was the second slash
 };
 
 Subs                                 gSubs;
@@ -59,25 +68,40 @@ Player* findTarget(Player& attacker) {
         if (InvincibilitySystem::isInvincible(*other)) continue;
 
         Vec3 slack = math::v3(kHitboxSlack, kHitboxSlack, kHitboxSlack);
-        AABB box   = other->getAABB();
-        box.min    = math::sub(box.min, slack);
-        box.max    = math::add(box.max, slack);
-        auto t     = rayBox(eye, dir, box, range);
+        AABB body  = hitbox(*other);
+        auto t     = rayBox(eye, dir, AABB{math::sub(body.min, slack), math::add(body.max, slack)}, range);
         if (!t || *t > bestDist) continue;
-        if (*t > 0 && isLineBlocked(dim, eye, math::add(eye, math::scale(dir, *t)))) continue;
+        // Up to the body itself: the wider box sticks out of a door or a fence the player leans against. Where the ray
+        // enters the body, or the nearest point of the body when the aim is on the edge of a block just beside it.
+        auto isHidden = [&](double distance) {
+            Vec3 at = math::add(eye, math::scale(dir, distance));
+            return isLineBlocked(dim, eye, math::v3(std::clamp(at.x, body.min.x, body.max.x), std::clamp(at.y, body.min.y, body.max.y), std::clamp(at.z, body.min.z, body.max.z)));
+        };
+        if (isHidden(rayBox(eye, dir, body, range + 1).value_or(*t)) && isHidden(*t)) continue;
         best     = other;
         bestDist = *t;
     }
     return best;
 }
 
-// A white arc swept across the attacker's view (particles/knife_slash.json), seen by everyone.
-void playSlash(Player& player) {
+// The swing in first and third person: player:shot_seq, like a shot, so that everything that shows or copies the shots of a
+// player shows the swings too. Odd = first slash (upper right to lower left), even = the second one, back again.
+void playSwing(Player& player, bool back) {
+    int seq = prop::nativeInt(player, prop::kShotSeq).value_or(0) + 1;
+    if ((seq % 2 == 0) != back) ++seq;
+    prop::setNative(player, prop::kShotSeq, seq % 16);
+}
+
+// A white arc swept across the attacker's view (particles/knife_slash.json) the way the knife goes, seen by everyone. The
+// particle itself goes from r = -1, u = 1 to r = 1, u = -1.
+void playSlash(Player& player, bool back) {
     Vec3 f  = math::normalize(viewDirection(player));
     Vec3 r  = math::cross(f, math::v3(0, 1, 0));
     r       = math::length(r) < 1e-3 ? math::v3(1, 0, 0) : math::normalize(r);
     Vec3 u  = math::normalize(math::cross(r, f));
     Vec3 at = math::add(math::add(headLocation(player), math::scale(f, 0.75)), math::v3(0, -0.12, 0));
+    if (back) u = math::scale(u, -1);
+    else r = math::scale(r, -1);
     spawnParticle(
         dimensionOf(player),
         "xblockfire:knife_slash",
@@ -88,6 +112,28 @@ void playSlash(Player& player) {
             {"variable.fx", f.x}, {"variable.fy", f.y}, {"variable.fz", f.z},
         }
     );
+}
+
+// The block that a swing without a victim reaches: seen from the eye and within the range, like the victims. Nothing when
+// somebody stands in front of it, a teammate for example.
+std::optional<BlockHit> findWall(Player& attacker) {
+    int  dim = dimensionOf(attacker);
+    Vec3 eye = headLocation(attacker), dir = math::normalize(viewDirection(attacker));
+    auto wall = getBlockFromRay(dim, eye, dir, (float)settings().range);
+    if (!wall) return std::nullopt;
+    double distance = math::distance(eye, wall->hitPos);
+    for (auto* other : allPlayers()) {
+        if (other == &attacker || dimensionOf(*other) != dim || !MemberManager::isFighting(*other)) continue;
+        if (rayBox(eye, dir, hitbox(*other), distance)) return std::nullopt;
+    }
+    return wall;
+}
+
+// The two slashes follow the same line there and back; the marks differ a little, as no two cuts are the same.
+void markWall(Player& player, BlockHit const& wall, bool back) {
+    double degrees = (back ? 24 : 42) + (math::random() * 2 - 1) * 6;
+    KnifeMark::spawn(dimensionOf(player), wall, math::normalize(viewDirection(player)), degrees * std::numbers::pi / 180);
+    WallSounds::knife(dimensionOf(player), wall.hitPos);
 }
 
 bool canAttack(Player& player) {
@@ -106,14 +152,19 @@ void trySwing(Player& player) {
     double base  = now - state.nextAt < 1.0 ? state.nextAt : now;
     state.nextAt = base + period;
 
+    state.back    = !state.back && now - state.swungAt < (double)preciseClock::steps(COMBO_MS);
+    state.swungAt = now;
+
     Vec3 at = location(player);
-    playSlash(player);
+    playSwing(player, state.back);
+    playSlash(player, state.back);
     if (Player* target = findTarget(player)) {
         Sound::playAt(kHitSound, dimensionOf(player), at);
         DamageSystem::playHitEffect(*target, math::add(location(*target), math::v3(0, 1.2, 0)));
         DamageSystem::applyPlayerDamage(player, *target, settings().damage, "knife");
     } else {
         Sound::playAt(kMissSound, dimensionOf(player), at);
+        if (auto wall = findWall(player)) markWall(player, *wall, state.back);
     }
 }
 
@@ -136,7 +187,7 @@ void startHold(Player& player) {
                 return;
             }
             auto const* hand = getPlayerHandItem(*p);
-            if (!hand || !isKnife(*hand) || p->getItemUseDuration() <= 0) {
+            if (!hand || !isKnife(*hand) || !isUsingItem(*p)) {
                 stopHold(id);
                 return;
             }
@@ -147,7 +198,7 @@ void startHold(Player& player) {
 }
 } // namespace
 
-bool isKnife(ItemStack const& item) { return typeOf(item) == KNIFE_ITEM_ID; }
+bool isKnife(ItemStack const& item) { return typeOf(item) == ItemIds::Knife; }
 
 void init() {
     gSubs.add(events::itemUse(), [](events::ItemUse& ev) {

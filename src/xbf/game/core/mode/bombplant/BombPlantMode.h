@@ -11,8 +11,9 @@ public:
     std::unique_ptr<IPhaseHandler> createIdlePhase() override;
     std::unique_ptr<IPhaseHandler> createForceStartPhase() override;
 
+    void prepareMatch() override;
     void onPlayerDeath(Player& deadPlayer, Player* attacker) override;
-    void openShop(Player& player) override;
+    char const* shopClosedReason(Player& player) override;
     void applyLoadout(Player& player) override;
 };
 

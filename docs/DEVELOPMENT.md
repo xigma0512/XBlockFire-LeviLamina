@@ -9,32 +9,42 @@
 | [xmake](https://xmake.io/) | 建置系統，會自動下載 LeviLamina 26.60.14 開發套件 |
 | clang-cl（LLVM 22） | 與 LeviLamina 官方 CI 相同；舊版 clang 編不過 LeviLamina 本身 |
 | MSVC（Visual Studio Build Tools） | 提供 Windows SDK 與標準函式庫 |
-| Python 3 + Pillow、numpy | 只有執行[資源包產生工具](#資源包產生工具)時需要 |
+| Python 3 | 執行 `scripts/` 的檢查與測試；[資源包產生工具](#資源包產生工具)與完整的檢查另需 Pillow、numpy |
 | Git Bash | 執行 `scripts/deploy.sh` |
 
 ## 建置
 
 ```bash
 export PATH="<LLVM 22 安裝目錄>/bin:$PATH"
+xmake f -y -p windows -a x64 -m release   # 新的 clone 要先執行一次
 xmake -y
 ```
 
-xmake 選項 `target_type` 使用預設的 `server` 即可。看到 `build ok` 即完成，輸出在 `bin/xblockfire/`（`xblockfire.dll`、除錯用的 `xblockfire.pdb` 與 `manifest.json`）。
+第一行 `xmake f` 不能省略：xmake 在 Git Bash 中會把平台判斷成 `mingw`，直接執行 `xmake -y` 會失敗。設定會記在 `.xmake/`，之後只要執行 `xmake -y`。
+
+選項 `target_type` 使用預設的 `server` 即可。看到 `build ok` 即完成，輸出在 `bin/xblockfire/`（`xblockfire.dll`、除錯用的 `xblockfire.pdb` 與 `manifest.json`）。
 
 ## 部署
 
+先建置並關閉伺服器，再執行：
+
 ```bash
+# 第一次：伺服器還沒有世界
 WORLD_SRC=<Release 的 zip 解壓後的 worlds/xblockfire> scripts/deploy.sh <伺服器目錄>
+# 之後：只更新插件與包，不動地圖
+scripts/deploy.sh <伺服器目錄>
+# 換成新版的地圖
+WORLD_SRC=<新版的 worlds/xblockfire> scripts/deploy.sh --update-world <伺服器目錄>
 ```
 
-省略 `<伺服器目錄>` 時使用腳本內的預設路徑。腳本會做以下事情：
+省略 `<伺服器目錄>` 時使用腳本內的預設路徑。地圖不在儲存庫中，請從 [Releases](https://github.com/xigma0512/XBlockFire-LeviLamina/releases) 的 zip 取得。腳本會更新：
 
-1. 世界不存在時，把 `WORLD_SRC` 複製到 `worlds/xblockfire`（已存在就不動，只有第一次需要 `WORLD_SRC`）。地圖不在儲存庫中，請從 [Releases](https://github.com/xigma0512/XBlockFire-LeviLamina/releases) 的 zip 取得。
-2. 把 `bin/xblockfire/` 複製到 `mods/xblockfire`（舊版 LeviLamina 為 `plugins/xblockfire`）。
-3. 把 `packs/behavior_pack`、`packs/resource_pack` 安裝到世界內，並覆寫 `world_behavior_packs.json`／`world_resource_packs.json`（世界原本啟用的其他包會被取代）。版本號從各包的 `manifest.json` 讀取。
-4. 修改 `server.properties`：`level-name=xblockfire`、`texturepack-required=true`、`view-distance=12`、`content-log-console-output-enabled=true`。
+- **世界**：不存在時由 `WORLD_SRC` 複製。已存在時預設不動；加上 `--update-world` 才會換掉，舊世界改名為 `worlds/xblockfire.backup-<時間>` 保留。
+- **插件**：把 `bin/xblockfire/` 的檔案複製到 `mods/xblockfire`（舊版 LeviLamina 為 `plugins/xblockfire`），`config/` 不受影響。
+- **行為包與資源包**：安裝到世界內，並覆寫 `world_behavior_packs.json`／`world_resource_packs.json`（世界原本啟用的其他包會被取代）。版本號從各包的 `manifest.json` 讀取。
+- **`server.properties`**：設定 `level-name=xblockfire`、`texturepack-required=true`、`transport=nethernet`、`view-distance=12`、`content-log-console-output-enabled=true`，沒有的欄位會加上。
 
-> 伺服器執行中時 DLL 被鎖住，複製會失敗（`Device or resource busy`），腳本在第 2 步停止，不會改到其他東西。請先關閉伺服器。
+腳本先檢查建置產物、兩個 `manifest.json`、世界與伺服器是否已關閉，任何一項不符就停止，不改任何東西。接著把新檔案以 `*.deploy-new` 複製到目標旁邊，全部完成才替換；中途失敗或按 Ctrl+C 會還原成原本的樣子。
 
 ### 更新行為包或資源包時
 
@@ -44,28 +54,51 @@ WORLD_SRC=<Release 的 zip 解壓後的 worlds/xblockfire> scripts/deploy.sh <�
 
 ```
 src/xbf/XBlockFire.*        插件進入點（load / enable / disable）
-src/xbf/api/                平台抽象層：排程、事件 hook、封包、物品、實體、射線、側邊欄
+src/xbf/api/                平台抽象層：排程、事件 hook、封包、物品、實體、射線、側邊欄、模擬玩家、效能量測
 src/xbf/xray/               隊伍透視
 src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關閉順序）
-  combat/                   武器、爆炸、燃燒與煙霧區域、隊伍裝甲、無敵時間
+  combat/                   武器、爆炸、燃燒與煙霧區域、隊伍裝甲、無敵時間（CombatRules.h：需要由 core 提供的比賽規則）
     weapon/config/gun/      槍械數值（GunConfigs.cpp）
     weapon/systems/         gun（開火、換彈、舉槍、狙擊鏡）、bullet（命中、彈道、延遲補償）、grenade、knife
-  core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、死亡掉落、戰績統計
-  player/                   隊伍成員、死亡處理、聊天、大廳物品、測試機器人
-  ui/                       HUD、頂部計分列、小地圖、擊殺訊息、快捷欄、表單（商店、比賽結算、大廳選單）
+  core/                     遊戲房間、模式（bombplant / deathmatch）、階段、C4、裝備、快捷欄、死亡掉落、地圖輪替、比賽紀錄
+    bots/                   讓機器人參與比賽：導航圖、行走、開槍、目標
+    players/                進出房間、選隊、死亡處理、測試機器人、奔跑與方塊互動限制
+    shop/                   商店目錄（購買規則在各模式的 *ShopRules）
+  player/                   隊伍成員、戰績統計、聊天、大廳物品
+  ui/                       HUD、頂部計分列、小地圖、擊殺訊息、表單（商店、比賽結算、大廳選單）
   command/                  指令
-  event/                    遊戲事件（玩家死亡、開槍）
+  event/                    遊戲事件（GameEvents.h：死亡、回合與比賽結果、公告、玩家提示等）
+  media/                    音效、聊天公告
   world/                    地圖註冊、玩家加入時的 HUD／鏡頭設定
-  settings/                 遊戲常數、地圖、語言
+  settings/                 遊戲常數、物品與實體 ID（Ids.h）、地圖、語言
   util/                     格式、語言、屬性等共用工具
 packs/behavior_pack/        行為包（原附加包的行為包，已移除腳本模組）
 packs/resource_pack/        資源包
 tools/rp/                   資源包產生工具
+tests/                      自動化測試（fake/：假的 xbf/api）
 scripts/deploy.sh           部署到本機 BDS
+scripts/check.py            檢查分層、兩邊重複的數值、包的版本與產生的檔案
+scripts/smoke_test.py       伺服器煙霧測試
+scripts/match_summary.py    比賽紀錄的摘要
+scripts/include_graph.py    量測資料夾之間的引用與循環
 docs/                       文件
 ```
 
 `src/xbf/api/` 把 LeviLamina／BDS 的 API 包裝成接近 Script API 的介面（例如 `events::itemUse()`、`scheduler().runInterval()`），`game/` 裡的遊戲規則透過這一層操作遊戲世界；表單、指令與記錄直接使用 LeviLamina。各功能的運作方式見[技術說明](TECHNICAL.md)，可調整的數值見[設定說明](CONFIGURATION.md)。
+
+### 分層
+
+`game/` 內的引用只能由上往下，資料夾之間不可以有循環：
+
+```
+ui → command → core → combat → event → player → media → util → settings → api
+```
+
+- `core`、`combat`、`player` 不引用 `ui`。要讓畫面知道的事用 `event/GameEvents.h` 的事件送出，`ui/hud/Hud.cpp` 等處訂閱。事件是同步的：`emit()` 回來時，訂閱者都已經執行完。
+- `combat` 不引用 `core`。武器要問的比賽規則放在 `combat/CombatRules.h`，由 `core/MatchCombatRules.cpp` 提供。
+- `world` 只引用 `settings`、`util` 與 `api`；`Game.cpp` 引用所有模組，`Hud::init()` 必須最先、`Hud::shutdown()` 必須在 `Combat::shutdown()` 之後（原因見 `Hud.h`）。
+
+移動檔案或新增引用後執行 `python scripts/include_graph.py`，引用 `ui` 或出現資料夾循環時結束碼為 1；加上 `-v` 會列出檔案。
 
 ### 新增槍械
 
@@ -73,7 +106,7 @@ docs/                       文件
 2. 行為包 `entities/player.json` 的 `player:predict_gun` 加上槍的 id（只有全自動與霰彈槍這類由客戶端預測第一發的槍需要）。
 3. `DebugWeapons.cpp` 的 `DebugWeaponParam` 與 `kNames` 各加一項，順序要相同。
 4. 行為包 `items/guns/` 加物品；資源包加圖示、`textures/item_texture.json`、`sounds/sound_definitions.json` 的開槍、換彈、掏槍音效。
-5. 模型與動畫：`gen_guns.py`（模型）、`gen_gun_anim.py` 的 `GUNS`、`gen_rp.py` 的 `GUNS`、`gen_sounds.py`，再依序執行。
+5. 模型與動畫：`gen_guns.py`（模型）、`gen_gun_anim.py` 的 `GUNS` 與 `FIRST_PERSON`（第一人稱的大小）、`muzzle_flash.py` 的 `SIZES`（槍口火光的大小，滅音槍不加）、`gen_rp.py` 的 `GUNS`、`gen_sounds.py`，再依序執行。
 6. 地上的槍：`gen_dropped_gun.py` 與 `DroppedWeapons.cpp` 的清單各加在最後，順序必須相同；行為包 `entities/weapons/dropped_gun.json` 的 `gun_index` 上限加 1。
 7. 提高行為包與資源包的版本，更新[設定說明](CONFIGURATION.md)的價格表與定位表。
 
@@ -83,16 +116,16 @@ docs/                       文件
 
 | 腳本 | 產生的檔案 |
 |---|---|
-| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、SSG 08 的狙擊鏡）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火、揮刀、第三人稱持槍與丟投擲物的動畫與控制器、被閃光彈閃到的發光外殼 |
-| `gen_guns.py` | 新槍、Deagle 與 P90 的模型（手持與地上）、貼圖、圖示、手持姿勢與 attachable；原始模型與授權見 `tools/rp/source/README.md`。之後要再執行 `gen_gun_anim.py` |
-| `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫，以及投擲物的舉起、拉保險、丟出動畫：`animations/xbf_{gun,grenade}.animation.json`、`animation_controllers/xbf_{gun,grenade}_fpp…`、`attachables/{gun,grenade}/*.json`，並在 `models/entity/{gun,grenade}/*.geo.json` 加上外層骨架 |
+| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、SSG 08 的狙擊鏡）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、頭頂的血條與 C4 圖示（圖示取自 `gen_glyphs.py` 產生的字型圖）、客戶端預測開火、第三人稱持槍、持刀與丟投擲物的動畫與控制器、被閃光彈閃到的發光外殼 |
+| `gen_guns.py` | 新槍、Deagle 與 P90 的模型（手持與地上）、貼圖、圖示、手持姿勢與 attachable，以及刀的模型、貼圖與圖示；原始模型與授權見 `tools/rp/source/README.md`。之後要再執行 `gen_gun_anim.py` |
+| `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈、檢視動畫，投擲物的舉起、拉保險、丟出動畫，刀的手持姿勢與拿出、揮砍、檢視動畫（平滑曲線在 `spline.py`，`gen_rp.py` 也使用），以及所有手持物品的晃動（包括 C4 與拆彈器）：`animations/xbf_{gun,grenade,knife,sway}.animation.json`、`animation_controllers/xbf_{gun,grenade,knife}_fpp…`、`attachables/{gun,grenade,knife,c4,defuser}/*.json`，並在 `models/entity/{gun,grenade,knife}/*.geo.json` 加上外層骨架。槍口火光（`muzzle_flash.py`）也由它產生：槍口的骨架、`textures/models/gun_held/*.png`（槍的貼圖加上火光；修改 `textures/models/gun/` 的貼圖後要重新執行）、`render_controllers/xbf_gun.render_controllers.json` |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖）。之後要再執行 `gen_gun_anim.py` |
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店、大廳選單與比賽結算頁面（`xbf_shop_*`） |
 | `gen_grenade_particles.py` | `textures/particles/xbf_smoke.png`（煙霧彈的煙團）、`xbf_flash_burst.png`（閃光彈爆炸的光） |
 | `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示） |
 | `gen_minimap.py` | `textures/ui/xbf_minimap/`（小地圖與標記的圖片，見下方） |
 | `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換；`gen_guns.py` 的槍除外），以及地上槍枝實體的模型清單 |
-| `gen_sounds.py` | 資源包的所有音效 `sounds/{gun,grenade,c4,game}/**/*.ogg`，由免費錄音剪輯與合成；需要 numpy 與 ffmpeg，錄音不在儲存庫中，來源與授權見 `tools/rp/source/README.md` |
+| `gen_sounds.py` | 資源包的所有音效 `sounds/{gun,grenade,impact,c4,game}/**/*.ogg`，由免費錄音剪輯與合成；需要 numpy 與 ffmpeg，錄音不在儲存庫中，來源與授權見 `tools/rp/source/README.md` |
 
 ```bash
 # 在專案根目錄執行
@@ -131,9 +164,66 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
 
 ## 測試
 
+三種檢查，由快到慢：
+
+| 指令 | 檢查什麼 | 需要 |
+|---|---|---|
+| `python scripts/check.py` | 不用建置就看得出來的錯誤，見[一致性檢查](#一致性檢查) | Python；完整檢查另需 Pillow 與 numpy |
+| `xmake test` | 遊戲規則，見[自動化測試](#自動化測試) | 建置環境 |
+| `python scripts/smoke_test.py <測試目錄>` | 插件在真正的伺服器上能不能運作，見[伺服器煙霧測試](#伺服器煙霧測試) | 測試用的伺服器副本 |
+
+### 自動化測試
+
+```bash
+xmake test                                  # 建置並執行全部測試
+xmake build tests && build/windows/x64/release/tests.exe "bomb plant"   # 只執行名稱包含這段文字的
+```
+
+不需要伺服器。`tests/` 編譯 `game/` 真正的程式碼，只在連結時把 `xbf/api` 換成 `tests/fake/` 的假版本，所以測試可以建立玩家、推進時間、開槍、按住 C4，然後檢查結果。範例見 `tests/test_match.cpp`：
+
+```cpp
+TEST("deathmatch: a kill counts and the dead come back") {
+    Game  game;                          // game::init()，離開時 game::shutdown()
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.setMode(GameModeEnum::Deathmatch);
+    game.start();
+    CHECK(runUntil("deathmatch.action", 15 * SECOND));
+    ...
+}
+```
+
+| 檔案 | 內容 |
+|---|---|
+| `test_match`、`test_bombplant`、`test_deathmatch` | 比賽流程、分隊與重連、換邊、勝負條件、重生、助攻與擊殺歸屬 |
+| `test_weapons`、`test_damage`、`test_space` | 舉槍、換彈、射速、部位與護甲傷害、延遲補償、牆壁、掉落物的位置 |
+| `test_c4`、`test_shop`、`test_chat`、`test_hud` | 安裝與拆除、購買規則、聊天過濾、計分列與擊殺訊息 |
+| `test_bots` | 機器人的尋路、視線、聽覺、蹲下、投擲物、避火、購買、安裝與拆除、掩護、選點、支援隊友、不重疊 |
+| `test_push` | 玩家互相推擠 |
+| `test_xray` | 透視與頭頂資訊：誰看得到誰 |
+| `test_lobby`、`test_maps`、`test_records`、`test_pure` | 自動開始、地圖輪替、比賽紀錄、不需要世界的計算 |
+
+新增測試：在對應的檔案加一個 `TEST("...")`，`GameTest.h` 有推進到某個階段、擊殺等共用工具；`tests/` 的新檔案會自動編譯。修正錯誤時先讓測試失敗，再修正。
+
+- 假的世界只有地面與測試放進去的方塊，沒有重力、原版行為與行為包，完整的差異寫在 `tests/fake/FakeApi.h` 開頭。
+- `xbf/api` 新增函式時，`tests/fake/FakeApi.cpp` 也要加上，否則連結失敗。`game/` 直接呼叫引擎的函式也會連結失敗：請移到 `xbf/api`。
+- 指令與表單不在測試範圍內；透視只測試誰看得到誰，不測試視線、距離與畫面。
+
+### 一致性檢查
+
+```bash
+python scripts/check.py      # 約 10 秒，不會改到儲存庫
+```
+
+- 分層、地上槍枝的順序、行為包與資源包的版本（包含「改了內容卻沒有提高版本」）。
+- 插件與包兩邊都有的舉槍、換彈、射速與 C4 時間，以及頭頂資訊的標記，見[要一起修改的地方](CONFIGURATION.md#要一起修改的地方)。
+- `tools/rp/` 產生的檔案是最新的：在暫存目錄重新產生後比對。
+
+最後一行會列出沒檢查的項目。小地圖需要世界存檔、音效需要錄音，所以固定不檢查；沒有 numpy 時還會略過 `gen_guns` 與 `gen_grenade_particles`。
+
 ### 測試機器人
 
-`/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。它們不會移動或攻擊，死亡 1 秒後自動重生（比賽中和玩家一樣：爆破模式觀戰到下一回合，死鬥 5 秒後重生）。插件停用或伺服器關閉時會自動移除。
+`/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。預設站著不動，方便測試傷害；`/xblockfire:bot.active true` 或大廳選單的「參與比賽」會讓它們自己玩（見[技術說明](TECHNICAL.md#會參與比賽的機器人)），一個人就能跑完整場比賽。死亡 1 秒後自動重生（比賽中和玩家一樣：爆破模式看隊友視角到下一回合，死鬥 5 秒後重生）。插件停用或伺服器關閉時會自動移除。
 
 一次最多新增 16 個，名稱依序為 `Bot1`、`Bot2`…；`bot.list` 列出、`bot.remove <名稱>` 移除、`bot.clear` 全部移除。完整指令見 [玩法說明 · 指令](GUIDE.md#指令)。
 
@@ -148,25 +238,31 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
 
 ### 伺服器煙霧測試
 
-不進遊戲也能確認插件載入、模式能開始。把指令依序送進伺服器主控台：
+不進遊戲也能確認插件在真正的伺服器上能載入、比賽能進行：
 
 ```bash
-cd <伺服器目錄>
-(sleep 25; echo "xblockfire:bot.add attacker"; sleep 2; echo "xblockfire:bot.add defender"; sleep 2;
- echo "xblockfire:forcestart"; sleep 20; echo "kill Bot1"; sleep 3;
- echo "testfor @e[type=xblockfire:dropped_gun]"; sleep 2; echo stop) | timeout 100 ./bedrock_server_mod.exe > test.log
+python scripts/smoke_test.py --prepare <來源伺服器> build/smoke-server   # 第一次：建立測試用的副本（約 450 MB）
+python scripts/smoke_test.py build/smoke-server                          # 部署 bin/ 與 packs/ 後測試，約 1 分半
 ```
 
-在記錄中確認：
+腳本檢查插件與行為包的版本，用機器人把兩種模式各跑到戰鬥階段（陣亡、掉槍、死鬥重生、重新開始、強制停止），確認比賽結束後會換地圖，在比賽中關閉伺服器，最後檢查寫出的比賽紀錄；記錄出現任何錯誤也算沒通過。結束碼 0 是通過，1 是沒通過，2 是沒有開始。完整輸出在測試目錄的 `smoke_test.log`。
 
-- 行為包版本（`Pack Stack`）是剛提高的版本。
-- `[xblockfire] Weapon: ...` 等設定載入訊息出現，且沒有錯誤。
-- `Found ...` 代表 `testfor` 找到目標（例如機器人死亡後地上有槍）。
-- 最後出現 `Quit correctly`。
+副本使用別的埠，也不會出現在區域網路上。腳本只接受 `--prepare` 建立的目錄，不會碰到正式伺服器。
 
 玩家斷線時，記錄會寫出 `Disconnect: reason <代碼>, stage ...`，代碼對應 LeviLamina 的 `Connection::DisconnectFailReason`，回報斷線問題時請附上這一行。
 
 手感、畫面、音效相關的改動仍需要進遊戲確認。
+
+### 比賽紀錄
+
+伺服器會記下每場比賽的擊殺與回合結果（欄位見[技術說明](TECHNICAL.md#比賽紀錄)），調整武器與地圖的平衡時可以看摘要：
+
+```bash
+python scripts/match_summary.py <伺服器目錄>/mods/xblockfire/data/matches --version 1.0.3
+python -m unittest discover scripts      # 摘要腳本的測試
+```
+
+列出每把武器的擊殺數、爆頭率與距離，以及每張地圖的攻守勝率、獲勝原因與安裝率。可以用 `--mode`、`--map`、`--version`、`--since`、`--until` 篩選。有機器人的回合預設不計。
 
 ### 效能
 
@@ -174,23 +270,37 @@ cd <伺服器目錄>
 
 ## 分支與發布
 
-| 分支 | 用途 |
-|---|---|
-| `main` | 只放最新的正式版，不直接在上面開發 |
-| `develop` | 日常開發；從這裡建置與測試 |
+| 分支 | 用途 | 從哪裡建立 | 合併到 |
+|---|---|---|---|
+| `main` | 只放最新的正式版，不直接在上面開發 | | |
+| `dev/<版本>` | 下一個版本的內容，例如 `dev/1.0.3`；從這裡建置與測試 | `main` | `main`（發布時） |
+| `feat/<名稱>`、`fix/<名稱>` 等 | 一個新功能或一項修正，例如 `feat/spectator-camera` | 目標版本的 `dev/<版本>` | 同一個 `dev/<版本>` |
 
-版本號採用[語意化版本](https://semver.org/lang/zh-TW/)，寫在 `xmake.lua` 的 `modVersion`；行為包與資源包有各自的版本號（見[更新行為包或資源包時](#更新行為包或資源包時)）。發布步驟：
+名稱開頭與 commit 的 `type` 相同，後面用英文小寫與連字號。開發一項功能：
 
-1. 在 `develop` 提高 `modVersion`，把變更寫進 [`CHANGELOG.md`](../CHANGELOG.md)，建置並跑過煙霧測試後提交。
-2. 合併到 `main` 並加上標籤，再讓 `develop` 跟上：
+```bash
+git switch dev/1.0.3 && git switch -c feat/<名稱>
+# 開發、建置、測試、提交
+git switch dev/1.0.3 && git merge --no-ff feat/<名稱> -m "merge: <功能說明>"
+git branch -d feat/<名稱>
+```
+
+來不及放進這一版的功能不要合併，等下一個 `dev/<版本>` 建立後，把那個版本合併進功能分支再繼續。
+
+版本號採用[語意化版本](https://semver.org/lang/zh-TW/)，寫在 `xmake.lua` 的 `modVersion`，建立 `dev/<版本>` 時就改成那個版本，才分得出開發中的建置；行為包與資源包有各自的版本號（見[更新行為包或資源包時](#更新行為包或資源包時)）。發布步驟：
+
+1. 在 `dev/<版本>` 確認 `modVersion` 正確，把變更寫進 [`CHANGELOG.md`](../CHANGELOG.md)，建置並通過[三種檢查](#測試)後提交。
+2. 合併到 `main` 並加上標籤，再建立下一版的分支：
 
     ```bash
-    git switch main && git merge --no-ff develop -m "chore(release): v<版本>"
+    git switch main && git merge --no-ff dev/<版本> -m "chore(release): v<版本>"
     git tag -a v<版本> -m "XBlockFire v<版本>"
-    git switch develop && git merge --ff-only main
+    git branch -d dev/<版本> && git switch -c dev/<下一版>
     ```
 
-3. 推送 `main`、`develop` 與標籤。
+    在新分支把 `modVersion` 改成下一版並提交。
+
+3. 推送 `main`、`dev/<下一版>` 與標籤，並刪除遠端的 `dev/<版本>`。
 
 ## Commit 格式
 

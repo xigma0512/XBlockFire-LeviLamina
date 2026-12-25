@@ -11,6 +11,9 @@ void init();
 void shutdown();
 
 void startRaise(Player& player, GunActor const& gunActor);
+// The item in hand is another one now, by a slot change or in the same slot: ends what the old gun was doing, and raises
+// the new one if it is a gun.
+void itemChanged(Player& player, ItemStack const& item);
 bool isRaised(Player& player);
 } // namespace GunRaiseSystem
 

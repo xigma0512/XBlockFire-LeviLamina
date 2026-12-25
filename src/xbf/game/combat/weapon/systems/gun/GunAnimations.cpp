@@ -4,7 +4,7 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Property.h"
 
 namespace xbf::game::GunAnimations {

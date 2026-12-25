@@ -4,12 +4,12 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
+#include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
-#include "xbf/game/core/LoadoutManager.h"
-#include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/event/GameEvents.h"
+#include "xbf/game/media/Sound.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/media/Sound.h"
 
 #include <cmath>
 
@@ -32,20 +32,22 @@ DamageDistanceType getDistance(Player& attacker, Player& target) {
     return DamageDistanceType::Far;
 }
 
-BulletHitPartType getHitPart(double hitHeight, double targetFeetHeight) {
-    double height = std::abs(hitHeight - targetFeetHeight);
+// The parts shrink with the hitbox, which is lower while sneaking.
+BulletHitPartType getHitPart(double hitHeight, AABB const& box) {
+    constexpr double STANDING = 1.8, LEGS_END = 0.85 / STANDING, BODY_END = 1.45 / STANDING;
 
-    if (height <= 0.85) return BulletHitPartType::Legs;
-    if (height <= 1.45) return BulletHitPartType::Body;
+    double height = std::abs(hitHeight - box.min.y), full = box.max.y - box.min.y;
+    if (height <= full * LEGS_END) return BulletHitPartType::Legs;
+    if (height <= full * BODY_END) return BulletHitPartType::Body;
     return BulletHitPartType::Head;
 }
 } // namespace
 
-void applyBulletDamage(Player& attacker, Player& target, GunActor const& gunActor, Vec3 const& hitLocation, double targetFeetHeight) {
+void applyBulletDamage(Player& attacker, Player& target, GunActor const& gunActor, Vec3 const& hitLocation, AABB const& targetBox) {
     if (isTeamDamage(attacker, target)) return;
 
     DamageDistanceType distance  = getDistance(attacker, target);
-    BulletHitPartType  hitPart   = getHitPart(hitLocation.y, targetFeetHeight);
+    BulletHitPartType  hitPart   = getHitPart(hitLocation.y, targetBox);
     bool               headshot  = hitPart == BulletHitPartType::Head;
     playHitEffect(target, hitLocation, headshot);
     applyPlayerDamage(attacker, target, gunActor.config.damage.at(distance).at(hitPart), gunActor.config.id, headshot);
@@ -65,7 +67,7 @@ void applyPlayerDamage(
 ) {
     if (isTeamDamage(attacker, target)) return;
 
-    int damage = LoadoutManager::applyArmorReduction(target, rawDamage);
+    int damage = combatRules().applyArmor(target, rawDamage);
 
     MatchStats::addDamage(attacker, target, damage);
     float current = currentHealth(target);

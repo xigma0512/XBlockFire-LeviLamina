@@ -19,6 +19,7 @@ COLORS = {
     "l": "#d2e61e",  # C4 display
     "w": "#ffffff", "W": "#c9c9c9",  # keys, bone
     "r": "#ff3b30",  # wire
+    "K": "#8a8f98", "G": "#7a7f88", "H": "#565b63",  # knife: guard, grip
     "o": "#ff8a1c", "O": "#e2491b", "y": "#ffd83a",  # fire
 }
 
@@ -79,7 +80,27 @@ SKULL = """
 ................
 """
 
-GLYPHS = [C4, EXPLOSION, SKULL]
+# U+E203, kills with the knife
+KNIFE = """
+.............kkk
+...........kkwwk
+..........kwwwwk
+.........kwwwwwk
+........kwwwwwk.
+.......kwwwwwWk.
+...kk.kwwwwwWk..
+...kKkwwwwwWk...
+....kKkwwwWk....
+....kGKkwWk.....
+...kGHGKkk......
+..kGHGHkKk......
+.kGHGHk.kk......
+.kHGHk..........
+.kkHk...........
+...k............
+"""
+
+GLYPHS = [C4, EXPLOSION, SKULL, KNIFE]
 
 page = Image.new("RGBA", (CELL * 16, CELL * 16), (0, 0, 0, 0))
 for index, drawing in enumerate(GLYPHS):

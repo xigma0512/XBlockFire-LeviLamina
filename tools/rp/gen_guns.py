@@ -4,12 +4,13 @@ Usage (from the repository root): python tools/rp/gen_guns.py [resource_pack_dir
 Then run gen_gun_anim.py, which adds the draw / fire / reload animations (the guns must be in its GUNS table too).
 
   - Sources: tools/rp/source/ (see the README there for authors and licences) and the parts modelled below: the whole
-    light machine gun and the suppressor of the USP-S.
+    light machine gun, the suppressor of the USP-S and the knife.
   - Source space: x = towards the muzzle, y = up, z = right. ANCHOR is the top of the trigger; it is put where the
     trigger of the reference gun is in first person, so a new gun reuses the hold animations of that gun. The Deagle and
     the P90 are their own references: their old models are gone, their hold animations and bones stay.
   - The texture is painted here: every material has a 64 x 32 tile onto which the gun is projected from the side.
 """
+import functools
 import json
 import math
 import random
@@ -18,7 +19,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 SOURCE = Path(__file__).parent / "source"
 RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
@@ -35,12 +36,12 @@ CAMERA = np.stack([FORWARD, UP, RIGHT])
 # reference gun: position of the top of its trigger along FORWARD / UP / RIGHT in the fpp_hold pose
 REFERENCE = {"ak47": (-28.6, -8.4, -15.4), "deagle": (-26.8, -8.9, -14.4), "p90": (-22.1, -10.7, -12.65)}
 
-METAL = {"Metal", "DarkMetal", "LightMetal"}
+METAL = {"Metal", "DarkMetal", "LightMetal", "Edge"}
 COLOURS = {  # base colours; a gun may override them
     "Black": (46, 47, 50), "Grey": (60, 62, 66), "Metal": (84, 86, 90), "DarkMetal": (66, 67, 70),
     "LightMetal": (150, 153, 158), "Wood": (122, 78, 50), "DarkWood": (96, 60, 40), "Glass": (44, 74, 104),
     "Main": (58, 61, 66), "MainDark": (42, 44, 49), "MainLight": (76, 80, 86), "Olive": (86, 92, 60),
-    "Brass": (196, 152, 62), "Magazine": (106, 74, 56),
+    "Brass": (196, 152, 62), "Magazine": (106, 74, 56), "Edge": (222, 226, 232),
 }
 
 
@@ -89,6 +90,17 @@ class Mesh:
             self.face([ra[i - 1], ra[i], rb[i], rb[i - 1]], material)
         self.face(ra[::-1], material)
         self.face(rb, material)
+
+
+    def rings(self, stations, material, sides=8):
+        """A body along x through ellipses [(x, y of the centre, radius y, radius z), ...], closed at both ends."""
+        around = [2 * math.pi * (i + 0.5) / sides for i in range(sides)]
+        loops = [[(x, y + ry * math.sin(t), rz * math.cos(t)) for t in around] for x, y, ry, rz in stations]
+        for a, b in zip(loops, loops[1:]):
+            for i in range(sides):
+                self.face([a[i - 1], b[i - 1], b[i], a[i]], material)
+        self.face(loops[0], material)
+        self.face(loops[-1][::-1], material)
 
 
 def load(name):
@@ -226,6 +238,34 @@ def light_machine_gun():
     return m
 
 
+def combat_knife():
+    """Clip-point combat knife, modelled here. The origin is the middle of the grip, the blade points along +x, edge down."""
+    m = Mesh()
+    m.rings([(-2.95, 0, 0.42, 0.34), (-2.85, 0, 0.62, 0.48), (-2.45, 0, 0.62, 0.48), (-2.35, 0, 0.5, 0.4)], "DarkMetal")
+    grip, x = [], -2.35
+    for i in range(5):  # rubber rings with grooves between them
+        swell = 0.06 * math.sin(math.pi * (i + 0.5) / 5)
+        grip += [(x, 0, 0.44, 0.33), (x + 0.1, 0, 0.55 + swell, 0.42 + swell / 2), (x + 0.68, 0, 0.55 + swell, 0.42 + swell / 2),
+                 (x + 0.78, 0, 0.44, 0.33)]
+        x += 0.83
+    m.rings(grip, "Black")
+    m.prism([(1.75, -1.12), (2.15, -1.12), (2.15, 1.0), (1.75, 1.0)], 0.42, "DarkMetal", bevel=0.1)
+    # x: spine, groove from / to, start of the bevel, edge, half thickness at the spine
+    blade = [(2.1, 0.62, 0.34, 0.1, -0.12, -0.6, 0.13), (2.6, 0.62, 0.34, 0.1, -0.12, -0.72, 0.13),
+             (6.0, 0.62, 0.34, 0.1, -0.12, -0.72, 0.13), (6.6, 0.5, 0.28, 0.1, -0.1, -0.7, 0.1),
+             (7.4, 0.3, 0.2, 0.1, -0.05, -0.56, 0.06), (8.2, 0.16, 0.12, 0.06, 0.0, -0.26, 0.04), (8.75, 0.1, 0.09, 0.08, 0.06, 0.04, 0.02)]
+    def rows(x, spine, groove, floor, bevel, edge, w):  # (y, half thickness)
+        return [(x, spine, w), (x, groove, w), (x, floor, w * 0.75), (x, bevel, w), (x, edge, 0.0)]
+    for a, b in zip(blade, blade[1:]):
+        ra, rb = rows(*a), rows(*b)
+        for (p, q, r, s), material in zip(zip(ra, rb, ra[1:], rb[1:]), ("LightMetal", "Metal", "LightMetal", "Edge")):
+            m.face([r, s, q, p], material)
+            m.face([(c[0], c[1], -c[2]) for c in (p, q, s, r)], material)
+        (x0, y0, w0), (x1, y1, w1) = ra[0], rb[0]
+        m.face([(x0, y0, w0), (x1, y1, w1), (x1, y1, -w1), (x0, y0, -w0)], "LightMetal")
+    return m
+
+
 # id: (model, trigger anchor (x, y), reference gun, units per source unit, colour overrides)
 GUNS = {
     "ump45": (load("SubmachineGun_2"), (0.40, 0.22), "ak47", 3.05, {}),
@@ -262,6 +302,7 @@ def write(path, obj, compact=False):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=None if compact else 4) + "\n", encoding="utf-8", newline="\n")
 
 
+@functools.cache  # asked for with every polygon; build() keeps the hold of a reference gun as it is
 def reference_hold(gun):
     bones = read(RP / "models" / "entity" / "gun" / f"{gun}.geo.json")["minecraft:geometry"][0]["bones"]
     bone = next(b for b in bones if b["name"] == "bone")
@@ -342,10 +383,9 @@ def paint(material, colour, rng):
     return np.clip(tile, 0, 255).astype(np.uint8)
 
 
-def build(gun):
-    mesh, anchor, reference, scale, overrides = GUNS[gun]
-    rng = random.Random(gun)
-    polys = polygons(mesh)
+def skin(name, polys, overrides):
+    """The texture, and the function that maps a vertex to its pixel."""
+    rng = random.Random(name)
     points = np.concatenate([p for p, *_ in polys])
     low, high = points.min(axis=0), points.max(axis=0)
     materials = sorted({m for *_, m in polys})
@@ -365,7 +405,11 @@ def build(gun):
         u, v = {0: (x + z, y), 1: (x, y + z), 2: (x, y)}[side]  # ends and tops: continue across the thickness
         cx, cy = corner[material]
         return (cx + min(TILE_W - 1, max(1, 1 + u * texel)), cy + min(TILE_H - 1, max(1, 1 + v * texel)))
+    return image, pixel
 
+
+def tables(polys, pixel, place):
+    """The parts of a poly_mesh, and the polygons for icon(). `place`: source coordinates -> file coordinates."""
     positions, normals, uvs, faces, shaded = [], [], [], [], []
     seen = {}
     def index(table, name, value):
@@ -374,10 +418,10 @@ def build(gun):
             seen[key] = len(table)
             table.append([round(float(c), 4) + 0.0 for c in value])
         return seen[key]
-    origin = to_bone_space(np.zeros((1, 3)), reference, (0, 0), scale)[0]
+    origin = place(np.zeros((1, 3)))[0]
     for p, normal, material in polys:
-        placed = to_bone_space(p, reference, anchor, scale)
-        direction = to_bone_space(normal[None], reference, (0, 0), scale)[0] - origin
+        placed = place(p)
+        direction = place(normal[None])[0] - origin
         direction /= np.linalg.norm(direction)
         px = [pixel(c, normal, material) for c in p]
         shaded.append((p, normal, px))
@@ -385,6 +429,14 @@ def build(gun):
         face = [[index(positions, "p", c), ni, index(uvs, "u", (u / TEX, 1 - v / TEX))]  # v counts from the bottom
                 for c, (u, v) in zip(placed, px)]
         faces.append(face if len(face) == 4 else face + [face[0]])
+    return positions, normals, uvs, faces, shaded
+
+
+def build(gun):
+    mesh, anchor, reference, scale, overrides = GUNS[gun]
+    polys = polygons(mesh)
+    image, pixel = skin(gun, polys, overrides)
+    positions, normals, uvs, faces, shaded = tables(polys, pixel, lambda p: to_bone_space(p, reference, anchor, scale))
 
     dropped(gun, polys, scale, uvs, faces)
 
@@ -411,7 +463,8 @@ def build(gun):
     desc.update({"identifier": f"xblockfire:{gun}", "geometry": {"default": f"geometry.{gun}"}})
     desc["textures"]["default"] = f"textures/models/gun/{gun}"
     write(RP / "attachables" / "gun" / f"{gun}.json", attachable)
-    print(f"{gun}: {len(faces)} polygons, {len(materials)} materials, {(high[0] - low[0]) * scale:.1f} units long")
+    length = np.ptp(np.concatenate([p[:, 0] for p, *_ in polys])) * scale
+    print(f"{gun}: {len(faces)} polygons, {length:.1f} units long")
 
 
 def dropped(gun, polys, scale, uvs, faces):
@@ -446,7 +499,7 @@ def dropped(gun, polys, scale, uvs, faces):
     }, compact=True)
 
 
-def icon(polys, texture, size=400, scale=2):
+def icon(polys, texture, size=400, scale=2, margin=0.96, bright=1.15):
     """Left side of the gun, muzzle to the upper left, like the icons of the other guns."""
     big, c = size * scale, math.sqrt(0.5)
     view = np.array([[-c, c, 0], [c, c, 0]])       # x (muzzle) -> left and up; image x right, y up
@@ -454,7 +507,7 @@ def icon(polys, texture, size=400, scale=2):
     flat = [(p @ view.T, p[:, 2], n, uv) for p, n, uv in polys if n[2] < 0.05]
     every = np.concatenate([q for q, *_ in flat])
     low, high = every.min(axis=0), every.max(axis=0)
-    k = big * 0.96 / (high - low).max()
+    k = big * margin / (high - low).max()
     shift = big / 2 - (low + high) / 2 * k
     colour, depth = np.zeros((big, big, 4), np.uint8), np.full((big, big), np.inf)
     for q, z, n, uv in flat:
@@ -477,13 +530,42 @@ def icon(polys, texture, size=400, scale=2):
             u = np.clip((wa * uv[t[0]][0] + wb * uv[t[1]][0] + wd * uv[t[2]][0])[hit].astype(int), 0, TEX - 1)
             v = np.clip((wa * uv[t[0]][1] + wb * uv[t[1]][1] + wd * uv[t[2]][1])[hit].astype(int), 0, TEX - 1)
             depth[y0:y1, x0:x1][hit] = zz[hit]
-            rgb = np.clip(texture[v, u, :3] * shade * 1.15, 0, 255)
+            rgb = np.clip(texture[v, u, :3] * shade * bright, 0, 255)
             colour[y0:y1, x0:x1][hit] = np.concatenate([rgb, np.full((len(rgb), 1), 255)], axis=1).astype(np.uint8)
     return Image.fromarray(colour, "RGBA").resize((size, size), Image.LANCZOS)
 
 
+def knife():
+    """Lies along -z (blade) with the edge down, the middle of the grip at the origin; gen_gun_anim.py puts it in the hand."""
+    polys = polygons(combat_knife())
+    image, pixel = skin("knife", polys, {"LightMetal": (164, 168, 175), "Metal": (112, 116, 124), "Black": (72, 74, 80)})
+    positions, normals, uvs, faces, shaded = tables(polys, pixel, lambda p: np.stack([-p[:, 2], p[:, 1], -p[:, 0]], axis=1))
+    write(RP / "models" / "entity" / "knife" / "knife.geo.json", {
+        "format_version": "1.16.0",
+        "minecraft:geometry": [{
+            "description": {"identifier": "geometry.xbf_knife", "texture_width": 16, "texture_height": 16,
+                            "visible_bounds_width": 3, "visible_bounds_height": 3, "visible_bounds_offset": [0, 1, 0]},
+            "bones": [{"name": "knife", "pivot": [0, 0, 0],
+                       "poly_mesh": {"normalized_uvs": True, "positions": positions, "normals": normals, "uvs": uvs,
+                                     "polys": faces}}],
+        }],
+    }, compact=True)
+    path = RP / "textures" / "models" / "knife" / "knife.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(image, "RGBA").save(path, optimize=True)
+    # The slot shows the icon at about 48 pixels: a broader knife than the model, with a dark rim, pointing to the right.
+    wide = [(p * [1, 1.45, 1], normal, px) for p, normal, px in shaded]
+    picture = icon(wide, image, margin=0.92, bright=1.2).transpose(Image.FLIP_LEFT_RIGHT)
+    rim = Image.new("RGBA", picture.size, (22, 23, 26, 255))
+    rim.putalpha(picture.getchannel("A").filter(ImageFilter.MaxFilter(13)))
+    rim.alpha_composite(picture)
+    rim.save(RP / "textures" / "items" / "knife.png", optimize=True)
+    print(f"knife: {len(faces)} polygons")
+
+
 for name in GUNS:
     build(name)
+knife()
 items = read(RP / "textures" / "item_texture.json")
 for name in GUNS:
     items["texture_data"][name] = {"textures": f"textures/items/gun/{name}"}

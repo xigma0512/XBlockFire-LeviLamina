@@ -1,17 +1,24 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 
 #include "xbf/api/Actors.h"
+#include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
+#include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Hotbar.h"
+#include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/PlayerInventory.h"
+#include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
+#include "xbf/game/core/players/TeammateView.h"
+#include "xbf/game/media/Chat.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
@@ -31,10 +38,16 @@ constexpr const char* ACTION_START_SOUND_ID             = "mob.blaze.shoot";
 void playToAll(const char* soundId, float pitch) {
     Sound::playTo(soundId, MemberManager::getPlayers(), SoundOptions{.volume = 1.0f, .pitch = pitch});
 }
+
+std::string mapTitle(char const* key, GameMapType const& map) {
+    auto text = L::translate(key, map.name);
+    if (!map.author.empty()) text += L::translate("match.map.author", map.author);
+    return text;
+}
 } // namespace
 
 void tickWaitingCountdown(int& currentTick, int fullTime) {
-    if (MemberManager::startState() == MemberManager::StartState::Ready) {
+    if (MemberManager::checkStart().state == MemberManager::StartCheck::State::Ready) {
         if (currentTick == fullTime) playToAll(WAITING_COUNTDOWN_START_SOUND_ID, 1.2f);
         currentTick--;
     } else if (currentTick != fullTime) {
@@ -48,11 +61,12 @@ void announceMap() {
     if (!MapRegister::hasMap(mapId)) return;
 
     auto const& map  = MapRegister::getMap(mapId);
-    auto        text = L::translate("match.map", map.name);
-    if (!map.author.empty()) text += L::translate("match.map.author", map.author);
+    auto        text = mapTitle("match.map", map);
     if (!map.description.empty()) text += "\n" + cat(FC::Gray, map.description);
-    HudDriver::chat(text);
+    Chat::announce(text);
 }
+
+void announceNextMap() { Chat::announce(mapTitle("match.next_map", MapRegister::getMap(gameroom().gameMapId()))); }
 
 void playRoundStartSound() { playToAll(START_ROUND_SOUND_ID, 1.0f); }
 
@@ -76,7 +90,7 @@ void giveDefusers() {
     for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Defender})) {
         auto hotbar     = HotbarManager::getPlayerHotbar(*player);
         hotbar.items[3] = makeItem(
-            ItemSpec{.type = "xblockfire:defuser", .lockMode = ItemLockMode::LockInSlot}
+            ItemSpec{.type = ItemIds::Defuser, .lockMode = ItemLockMode::LockInSlot}
         );
         HotbarManager::sendHotbar(*player, hotbar);
     }
@@ -88,6 +102,15 @@ void clearBattlefield() {
     AreaEffectSystem::clearAll();
 }
 
+void disarm(Player& player) {
+    TeammateView::stop(player);
+    PlayerInventory::clear(player);
+    TeamArmor::remove(player);
+    xbf::setInputPermission(player, "lateral_movement", true); // off in the freeze time
+    prop::setAlive(player, false);
+    prop::setNative(player, prop::kCanUseItem, false);
+}
+
 void spectate(Player& player) {
     auto const& spawns = MapRegister::getMap(gameroom().gameMapId()).positions.spawns.Spectator;
     if (!spawns.empty()) xbf::teleport(player, spawns.front().toVec3());
@@ -95,13 +118,23 @@ void spectate(Player& player) {
     prop::setAlive(player, false);
 }
 
-void returnToLobby(Player& player) {
+void withdraw(Player& player) {
+    C4Manager::dropFrom(player);
+    disarm(player);
+    LoadoutManager::initialize(player);
+    xbf::closeAllForms(player);
+    spectate(player);
+}
+
+void resetForLobby(Player& player) {
     xbf::setGameMode(player, xbf::GameMode::Adventure);
-    xbf::teleport(player, xbf::defaultSpawnLocation());
-    xbf::setInputPermission(player, "lateral_movement", true); // the match may have ended in the freeze time
+    disarm(player);
     setupLobbyPlayer(player);
-    prop::setAlive(player, false);
-    prop::setNative(player, prop::kCanUseItem, false);
+}
+
+void returnToLobby(Player& player) {
+    resetForLobby(player);
+    xbf::teleport(player, xbf::defaultSpawnLocation());
 }
 
 void returnPlayersToLobby() {

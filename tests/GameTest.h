@@ -1,0 +1,97 @@
+#pragma once
+
+#include "check.h"
+#include "fake/FakeApi.h"
+
+#include "xbf/api/Math.h"
+#include "xbf/api/SimulatedPlayers.h"
+#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/phase/Stopped.h"
+#include "xbf/game/player/MemberManager.h"
+#include "xbf/game/util/Variable.h"
+
+#include <string>
+#include <utility>
+
+namespace check {
+
+inline std::string phase() { return std::string(xbf::game::PhaseManager::getPhase().phaseId()); }
+
+// Runs the server until this phase, e.g. "bombplant.action". False, with a message: not within `ticks`.
+inline bool runUntil(std::string const& id, int ticks) {
+    using namespace xbf::game;
+    for (;; --ticks) {
+        if (phase() == id && !PhaseManager::isPhaseTransitioning()) return true;
+        if (ticks <= 0) break;
+        fake::ticks();
+    }
+    std::cout << "    still in " << phase() << " instead of " << id << "\n";
+    return false;
+}
+
+// The plugin on a new server: from game::init() to game::shutdown().
+struct Game {
+    Game() {
+        fake::reset();
+        fake::enable();
+        fake::ticks(10);
+    }
+    ~Game() {
+        fake::reset();
+    }
+
+    // As the admin commands do it.
+    void setMode(xbf::game::GameModeEnum mode) {
+        using namespace xbf::game;
+        GameRoomFactory::createRoom(mode, gameroom().gameMapId());
+        fake::ticks(10);
+    }
+    void start() {
+        using namespace xbf::game;
+        PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
+    }
+    void stop(bool restart) {
+        using namespace xbf::game;
+        PhaseManager::updatePhase(std::make_unique<StoppedPhase>(restart));
+    }
+
+    fake::Actor& attacker(std::string const& name) { return join(name, xbf::game::TeamEnum::Attacker); }
+    fake::Actor& defender(std::string const& name) { return join(name, xbf::game::TeamEnum::Defender); }
+
+private:
+    fake::Actor& join(std::string const& name, xbf::game::TeamEnum team) {
+        auto& player = fake::join(name);
+        xbf::game::MemberManager::chooseTeam(player, team);
+        return player;
+    }
+};
+
+inline constexpr int SECOND = 20;
+
+// On the server, but the client is still loading: nobody has been told that the player joined.
+inline fake::Actor& beginToJoin(std::string const& name) {
+    auto& player     = fake::of(*xbf::spawnSimulatedPlayer(name, fake::world().spawn));
+    player.simulated = false;
+    player.xuid      = "xuid of " + name;
+    return player;
+}
+
+// Head shots with the pistol until the victim is dead. Crouched, where it has no random spread.
+inline void shootDown(fake::Actor& shooter, fake::Actor& victim) {
+    victim.pos       = xbf::math::add(shooter.pos, Vec3{0, 0, 2});
+    shooter.sneaking = true;
+    fake::select(shooter, 1);
+    fake::ticks(1 * SECOND); // the gun is raised
+    for (int shots = 0; shots < 12 && xbf::game::MemberManager::isFighting(victim); ++shots) {
+        fake::aimAt(shooter, xbf::math::add(victim.pos, Vec3{0, 1.55f, 0}));
+        fake::click(shooter);
+        fake::ticks(SECOND / 2);
+    }
+    shooter.sneaking = false;
+    fake::select(shooter, 2);
+}
+
+inline int score(char const* team) { return (int)xbf::game::variableNumber(std::string(team) + "_score"); }
+
+} // namespace check

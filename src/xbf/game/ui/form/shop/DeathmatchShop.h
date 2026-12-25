@@ -6,8 +6,8 @@ namespace xbf::game {
 
 namespace DeathmatchShop {
 
-// `canOpen` is asked again on every (re)open and every click.
-void open(Player& player, bool playOpenSound, bool (*canOpen)(Player&));
+// DeathmatchShopRules are asked again on every (re)open and every click.
+void open(Player& player, bool playOpenSound = true);
 
 } // namespace DeathmatchShop
 

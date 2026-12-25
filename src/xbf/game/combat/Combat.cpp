@@ -1,7 +1,9 @@
 #include "xbf/game/combat/Combat.h"
 
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/InspectSystem.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
+#include "xbf/game/combat/weapon/systems/WallSounds.h"
 #include "xbf/game/combat/weapon/systems/bullet/AimSync.h"
 #include "xbf/game/combat/weapon/systems/bullet/LagCompensation.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
@@ -16,27 +18,12 @@
 #include "xbf/game/combat/weapon/systems/gun/ScopeSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
-#include "xbf/api/Items.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
 
 namespace xbf::game::Combat {
 
-void init() {
+void init(CombatRules const& rules) {
+    setCombatRules(rules);
     WeaponSettings::load();
-
-    // Clone actors when the hotbar is re-created, default Glock17 sidearm for slot 1.
-    hotbarWeaponHooks().resetActorItem = [](ItemStack const& item) -> std::optional<ItemStack> {
-        auto actor = ActorManager::getActor(item);
-        if (!actor) return std::nullopt;
-
-        ActorManager::removeActor(actor->uuid);
-        return createGunActor(actor->config.id)->item;
-    };
-    hotbarWeaponHooks().createSpawnSidearm = [] { return createGunActor("glock17")->item; };
-    // Drop key reload: a locked item is never dropped by the client, so guns go out unlocked.
-    hotbarWeaponHooks().prepareItem = [](ItemStack& item) {
-        if (ActorManager::getActor(item)) setLockMode(item, ItemLockMode::None);
-    };
 
     GrenadeBounce::init();
     GrenadeSystem::init();
@@ -52,9 +39,13 @@ void init() {
     GunSlotGuard::init();
     ItemRaise::init();
     KnifeSystem::init();
+    InspectSystem::init();
+    WallSounds::init();
 }
 
 void shutdown() {
+    WallSounds::shutdown();
+    InspectSystem::shutdown();
     KnifeSystem::shutdown();
     ItemRaise::shutdown();
     GunSlotGuard::shutdown();
@@ -69,7 +60,6 @@ void shutdown() {
     FlashGlow::shutdown();
     GrenadeSystem::shutdown();
     GrenadeBounce::shutdown();
-    hotbarWeaponHooks() = {};
     ActorManager::clear();
 }
 

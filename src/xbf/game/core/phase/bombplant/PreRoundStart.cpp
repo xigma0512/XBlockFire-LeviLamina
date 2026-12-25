@@ -5,18 +5,22 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
+#include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Hotbar.h"
+#include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
-#include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
 #include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Buying.h"
-#include "xbf/game/core/stats/MatchStats.h"
+#include "xbf/game/core/players/TeammateView.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
 #include "xbf/game/util/Variable.h"
@@ -29,10 +33,7 @@ namespace xbf::game {
 namespace {
 
 void initializePlayers() {
-    int pointLimit = EquipmentPointManager::getPointLimit(
-        (int)variableNumber("attacker_score", 0),
-        (int)variableNumber("defender_score", 0)
-    );
+    int pointLimit = BombPlantShopRules::pointLimit();
     for (auto* player : MemberManager::getPlayers()) {
         auto team = MemberManager::getPlayerTeam(*player);
         if (team == TeamEnum::Spectator) {
@@ -83,11 +84,14 @@ void teleportPlayers() {
 
 void resetPlayerInventory() {
     for (auto* player : MemberManager::getPlayers()) {
-        xbf::clearItemType(*player, "xblockfire:c4");
+        xbf::clearItemType(*player, ItemIds::C4);
 
         if (!prop::isAlive(*player).value_or(false)) {
+            PlayerInventory::clear(*player);
+            if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) continue;
             HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn());
         } else {
+            PlayerInventory::clearOutsideHotbar(*player);
             auto hotbar = HotbarManager::getPlayerHotbar(*player);
             HotbarManager::resetItems(hotbar);
             HotbarManager::sendHotbar(*player, hotbar);
@@ -98,12 +102,17 @@ void resetPlayerInventory() {
 
     auto attackers = MemberManager::getPlayers({.team = TeamEnum::Attacker});
     if (!attackers.empty()) {
+        // Rather a person than a test bot.
+        auto humans = attackers;
+        std::erase_if(humans, [](Player* player) { return isSimulated(*player); });
+        if (!humans.empty()) attackers = std::move(humans);
+
         size_t idx = (size_t)(xbf::math::random() * (double)attackers.size());
         if (idx >= attackers.size()) idx = attackers.size() - 1;
         Player* c4Player = attackers[idx];
 
         auto hotbar     = HotbarManager::getPlayerHotbar(*c4Player);
-        hotbar.items[3] = xbf::makeItem("xblockfire:c4"); // not slot-locked
+        hotbar.items[3] = xbf::makeItem(ItemIds::C4); // not slot-locked
         HotbarManager::sendHotbar(*c4Player, hotbar);
     }
 
@@ -114,8 +123,11 @@ void resetPlayerInventory() {
 
 void PreRoundStartPhase::on_entry() {
     MatchStats::startRound();
+    for (auto* player : MemberManager::getPlayers()) TeammateView::stop(*player); // before they get their equipment
     PhaseHelpers::clearBattlefield();
     resetC4ToIdle();
+    // After the sides were switched: an admin names the team of the new round. Not "alive" = starts with a new inventory.
+    for (auto* player : MemberManager::applyPendingTeams()) prop::setAlive(*player, false);
     teleportPlayers();
     resetPlayerInventory();
     initializePlayers();

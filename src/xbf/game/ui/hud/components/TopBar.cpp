@@ -15,10 +15,12 @@ char enc(char c) {
 }
 char flag(bool b) { return b ? 'H' : 'G'; }
 
-// Five survival pip slots: H alive, I dead, G empty.
+constexpr int PIPS = 10; // slots per team, gen_rp.py PIPS
+
+// Survival pip slots: H alive, I dead, G empty. More players than slots: the ones over it are not shown.
 std::string encPips(int alive, int total) {
     std::string s;
-    for (int i = 0; i < 5; ++i) s += i < alive ? 'H' : (i < total ? 'I' : 'G');
+    for (int i = 0; i < PIPS; ++i) s += i < alive ? 'H' : (i < total ? 'I' : 'G');
     return s;
 }
 

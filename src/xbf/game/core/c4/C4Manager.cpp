@@ -7,9 +7,16 @@
 #include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
+#include "xbf/game/event/GameEvents.h"
+#include "xbf/game/settings/Ids.h"
+#include "xbf/game/util/FormatCode.h"
+#include "xbf/game/util/Lang.h"
+#include "xbf/game/util/Property.h"
 
 #include "mc/world/actor/player/Player.h"
 
+#include <string>
 #include <vector>
 
 namespace xbf::game {
@@ -24,8 +31,7 @@ TaskId                           gTaskId = kNoTask;
 std::vector<std::shared_ptr<IC4StateHandler>> gGraveyard;
 TaskId                                        gGraveyardTask = kNoTask;
 SubscriptionId                                gLeaveSub      = 0;
-
-constexpr const char* C4_ITEM_ID = "xblockfire:c4";
+SubscriptionId                                gItemUseSub    = 0;
 
 void startRunning() {
     gTaskId = scheduler().runInterval([] {
@@ -45,23 +51,38 @@ void bury(std::shared_ptr<IC4StateHandler> handler) {
     }
 }
 
+// Not the picture in the hand of somebody who watches the carrier.
+bool carriesC4(Player& player) {
+    auto slot = findItem(player, ItemIds::C4);
+    return slot && (*slot == kNotInInventory || !prop::isShownItem(getSlot(player, *slot)));
+}
+
 // The carrier disconnects: the C4 stays where they stood.
 void dropFromLeaver(Player& player) {
-    if (!findItem(player, C4_ITEM_ID)) return;
-    clearItemType(player, C4_ITEM_ID); // it is saved with the player
+    if (!carriesC4(player)) return;
+    clearItemType(player, ItemIds::C4); // it is saved with the player
     // Next tick: not at all when the server is stopping.
-    scheduler().run([where = location(player)] {
-        if (!gHandler || PhaseManager::inLobby()) return;
+    scheduler().run([where = location(player), phase = std::string(PhaseManager::getPhase().phaseId())] {
+        if (!gHandler || !PhaseManager::matchRunning()) return; // nor when the match has just been cleared away
+        auto now = PhaseManager::getPhase().phaseId();
+        if (now != phase && now == BombPlantPhaseEnum::PreRoundStart) return; // the new round has handed out its own
         auto state = gHandler->stateTag();
         if (state == C4StateEnum::Idle || state == C4StateEnum::Planting)
             updateState(std::make_unique<C4DroppedState>(where));
     });
 }
 
+// Nothing to defuse unless the C4 is planted; C4PlantedState answers then.
+void answerDefuser(events::ItemUse& ev) {
+    if (typeOf(ev.item) != ItemIds::Defuser || prop::isShownItem(ev.item) || (gHandler && gHandler->stateTag() == C4StateEnum::Planted)) return;
+    gameEvents::playerHint().emit({ev.player, cat(FC::Red, L::translate("c4.defuse.no_range")), 40});
+}
+
 } // namespace
 
 void init() {
     if (!gLeaveSub) gLeaveSub = events::playerLeave().subscribe(dropFromLeaver);
+    if (!gItemUseSub) gItemUseSub = events::itemUse().subscribe(answerDefuser);
     gHandler = std::make_shared<C4IdleState>();
     auto initial = gHandler;
     scheduler().run([initial] {
@@ -73,7 +94,8 @@ void init() {
 
 void shutdown() {
     if (gLeaveSub) events::playerLeave().unsubscribe(gLeaveSub);
-    gLeaveSub = 0;
+    if (gItemUseSub) events::itemUse().unsubscribe(gItemUseSub);
+    gLeaveSub = gItemUseSub = 0;
     if (gTaskId != kNoTask) scheduler().clearRun(gTaskId);
     gTaskId = kNoTask;
     if (gGraveyardTask != kNoTask) scheduler().clearRun(gGraveyardTask);
@@ -95,6 +117,12 @@ void updateState(std::unique_ptr<IC4StateHandler> newState) {
     bury(std::move(old));
     gHandler->on_entry();
     startRunning();
+}
+
+void dropFrom(Player& player, std::optional<Vec3> const& spot) {
+    if (!carriesC4(player)) return;
+    clearItemType(player, ItemIds::C4);
+    updateState(std::make_unique<C4DroppedState>(location(player), spot));
 }
 
 IC4StateHandler& getHandler() {

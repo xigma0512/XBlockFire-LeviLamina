@@ -34,11 +34,42 @@
             },
             {
               "shot_a": "v.xbf_seq != v.xbf_seen"
+            },
+            {
+              "inspect": "v.xbf_look"
+            }
+          ]
+        },
+        "inspect": {
+          "on_entry": [
+            "v.xbf_look_from = -1.0;"
+          ],
+          "animations": [
+            "xbf_inspect"
+          ],
+          "blend_transition": 0.1,
+          "transitions": [
+            {
+              "draw": "v.xbf_gap > 0.4"
+            },
+            {
+              "reload": "v.xbf_reloading"
+            },
+            {
+              "press": "v.xbf_using && v.xbf_armed && v.xbf_can_fire"
+            },
+            {
+              "shot_a": "v.xbf_seq != v.xbf_seen"
+            },
+            {
+              "hold": "q.all_animations_finished || v.xbf_using || v.xbf_other || v.xbf_away > 0.25"
             }
           ]
         },
         "press": {
           "on_entry": [
+            "v.xbf_flash_until = q.life_time + 0.05;",
+            "v.xbf_flash_kind = math.random_integer(0, 2);",
             "v.xbf_armed = 0.0;",
             "v.xbf_owed = v.xbf_owed + 1.0;",
             "v.xbf_owed_until = q.life_time + 0.6;"
@@ -63,7 +94,9 @@
         },
         "shot_a": {
           "on_entry": [
-            "v.xbf_seen = v.xbf_seq;"
+            "v.xbf_seen = v.xbf_seq;",
+            "v.xbf_flash_until = q.life_time + 0.05;",
+            "v.xbf_flash_kind = math.random_integer(0, 2);"
           ],
           "animations": [
             "xbf_fire"
@@ -88,7 +121,9 @@
         },
         "shot_b": {
           "on_entry": [
-            "v.xbf_seen = v.xbf_seq;"
+            "v.xbf_seen = v.xbf_seq;",
+            "v.xbf_flash_until = q.life_time + 0.05;",
+            "v.xbf_flash_kind = math.random_integer(0, 2);"
           ],
           "animations": [
             "xbf_fire"
@@ -135,6 +170,9 @@
       "states": {
         "a": {
           "on_entry": [
+            "v.xbf_shot = v.xbf_seq != v.xbf_seen && v.xbf_away < 0.4;",
+            "v.xbf_flash_until = v.xbf_shot ? (q.life_time + 0.05) : (v.xbf_flash_until ?? 0.0);",
+            "v.xbf_flash_kind = v.xbf_shot ? (math.random_integer(3, 5)) : (v.xbf_flash_kind ?? 0.0);",
             "v.xbf_seen = v.xbf_seq;",
             "v.xbf_third = 1.0;"
           ],
@@ -146,6 +184,9 @@
         },
         "b": {
           "on_entry": [
+            "v.xbf_shot = v.xbf_seq != v.xbf_seen && v.xbf_away < 0.4;",
+            "v.xbf_flash_until = v.xbf_shot ? (q.life_time + 0.05) : (v.xbf_flash_until ?? 0.0);",
+            "v.xbf_flash_kind = v.xbf_shot ? (math.random_integer(3, 5)) : (v.xbf_flash_kind ?? 0.0);",
             "v.xbf_seen = v.xbf_seq;",
             "v.xbf_third = 1.0;"
           ],

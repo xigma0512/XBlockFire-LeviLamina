@@ -6,10 +6,10 @@
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunReloadSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
+#include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
 
@@ -164,10 +164,6 @@ void execute(CommandOutput& output, std::vector<Player*> const& players, DebugWe
 } // namespace
 
 void registerCommands() {
-    static bool registered = false;
-    if (registered) return;
-    registered = true;
-
     auto& cmd = ll::command::CommandRegistrar::getInstance(false).getOrCreateCommand(
         "xblockfire:debug.weapon",
         "[管理員] 在比賽外取得測試武器",

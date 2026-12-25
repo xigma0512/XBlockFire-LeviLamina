@@ -22,7 +22,7 @@
 namespace xbf {
 
 namespace {
-// Latency packets the clients have answered, by connection.
+// Latency packets the clients have answered, by connection. Only connections that finished() has asked once.
 std::unordered_map<NetworkIdentifier, std::uint64_t> gAnswers;
 
 std::uint64_t answersOf(Player const& player) {
@@ -30,6 +30,13 @@ std::uint64_t answersOf(Player const& player) {
     return it == gAnswers.end() ? 0 : it->second;
 }
 } // namespace
+
+void ChunkLoading::forget(Player const& player) {
+    // Split-screen players share the connection, which lasts until the first one leaves.
+    if (player.getClientSubId() == SubClientId::PrimaryClient) gAnswers.erase(player.getNetworkIdentifier());
+}
+
+void ChunkLoading::forgetAll() { gAnswers.clear(); }
 
 bool ChunkLoading::allSent(Player& player) const {
     auto const& publisher = player.mChunkPublisherView;
@@ -65,7 +72,7 @@ bool ChunkLoading::finished(Player& player) {
         );
         packet->mCreateTime = std::chrono::steady_clock::now();
         packet->mFromServer = true;
-        mAnswered           = answersOf(player);
+        mAnswered           = gAnswers[player.getNetworkIdentifier()];
         packet->sendTo(player);
         mStage = Stage::Confirming;
     } else if (mStage == Stage::Confirming && answersOf(player) != mAnswered) {
@@ -87,6 +94,6 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     NetworkIdentifier const&         source,
     NetworkStackLatencyPacket const& packet
 ) {
-    ++xbf::gAnswers[source];
+    if (auto it = xbf::gAnswers.find(source); it != xbf::gAnswers.end()) ++it->second;
     origin(source, packet);
 }

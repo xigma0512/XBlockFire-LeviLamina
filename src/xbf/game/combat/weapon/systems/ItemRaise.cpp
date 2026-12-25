@@ -4,10 +4,11 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/PreciseClock.h"
+#include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
-#include "xbf/game/ui/hud/views/GunFireCooldownView.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/event/GameEvents.h"
+#include "xbf/game/media/Sound.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
@@ -20,36 +21,29 @@ namespace xbf::game::ItemRaise {
 
 namespace {
 constexpr int         RAISE_MS               = 400; // like the pistols
-constexpr const char* C4_ITEM_ID             = "xblockfire:c4";
 constexpr const char* GRENADE_RAISE_SOUND_ID = "xblockfire.raise.grenade";
 
 struct State {
-    int    slot = 0;       // the slot this state is about
     TaskId task = kNoTask; // running = still being raised
 };
 
 Subs                                gSubs;
 std::unordered_map<PlayerId, State> gStates;
 
-bool isGrenade(ItemStack const& item) {
-    for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable))
-        if (product->itemStackTypeId == typeOf(item)) return true;
-    return false;
-}
-
 void setRaised(Player& player, bool raised) {
     if (prop::nativeBool(player, prop::kItemRaised) != raised) prop::setNative(player, prop::kItemRaised, raised);
 }
 
 void onSlotChange(Player& player, int newSlot) {
+    if (prop::isShownItem(getSlot(player, newSlot))) return;
     PlayerId id    = idOf(player);
     auto&    state = gStates[id];
     if (state.task != kNoTask) preciseClock::scheduler().clearRun(state.task);
-    state = State{newSlot, kNoTask};
+    state = State{};
 
     auto const& item    = getSlot(player, newSlot);
-    bool        grenade = !isEmpty(item) && isGrenade(item);
-    bool        raise   = grenade || (!isEmpty(item) && (KnifeSystem::isKnife(item) || typeOf(item) == C4_ITEM_ID));
+    bool        grenade = !isEmpty(item) && combatRules().isThrowable(typeOf(item));
+    bool        raise   = grenade || (!isEmpty(item) && (KnifeSystem::isKnife(item) || typeOf(item) == ItemIds::C4));
     setRaised(player, !raise);
     if (!raise) return;
 
@@ -60,7 +54,7 @@ void onSlotChange(Player& player, int newSlot) {
         },
         preciseClock::steps(RAISE_MS)
     );
-    GunFireCooldownView::startRaise(player, RAISE_MS);
+    gameEvents::itemWait().emit({player, ItemWaitEvent::Kind::Raise, RAISE_MS, RAISE_MS});
     if (grenade) Sound::playTo(GRENADE_RAISE_SOUND_ID, player);
 }
 } // namespace
@@ -84,11 +78,13 @@ void shutdown() {
     gStates.clear();
 }
 
+void itemChanged(Player& player) { onSlotChange(player, selectedSlot(player)); }
+
 bool isRaised(Player& player) {
+    // an item used in the very tick it was selected is not raised yet
+    if (events::slotChangePending(player)) return false;
     auto it = gStates.find(idOf(player));
-    if (it == gStates.end()) return true;
-    // hotbarSlotChange comes at the end of the tick: an item used in the very tick it was selected is not raised yet
-    return it->second.task == kNoTask && it->second.slot == selectedSlot(player);
+    return it == gStates.end() || it->second.task == kNoTask;
 }
 
 } // namespace xbf::game::ItemRaise

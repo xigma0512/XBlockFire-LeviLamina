@@ -2,7 +2,10 @@
 
 #include "xbf/game/core/c4/IC4StateHandler.h"
 
+#include "mc/deps/core/math/Vec3.h"
+
 #include <memory>
+#include <optional>
 
 namespace xbf::game {
 
@@ -20,6 +23,9 @@ void shutdown();
 
 void updateState(std::unique_ptr<IC4StateHandler> newState);
 IC4StateHandler& getHandler();
+// The carrier leaves the fight: the C4 stays where they stand, or is thrown to `spot` (DropScatter.h). Nothing when the
+// player does not carry it.
+void dropFrom(Player& player, std::optional<Vec3> const& spot = std::nullopt);
 // The dropped or planted C4; nullptr while it is carried.
 Actor* entity();
 

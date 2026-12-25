@@ -49,6 +49,9 @@ std::optional<std::string> waitingText() {
 
     gActive = false;
     logger().info("Map loaded by {} of {} players after {:.1f} s{}", loaded, total, gTicks / 20.0, missing.empty() ? "" : "; missing:" + missing);
+    for (auto* player : MemberManager::getPlayers()) {
+        if (!player->isSimulatedPlayer()) logger().info("  {}: {}", nameOf(*player), connectionInfo(*player));
+    }
     return std::nullopt;
 }
 

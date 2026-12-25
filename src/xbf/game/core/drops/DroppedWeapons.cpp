@@ -3,21 +3,23 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
+#include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Server.h"
-#include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/InspectSystem.h"
+#include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
+#include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
+#include "xbf/game/core/Hotbar.h"
+#include "xbf/game/core/drops/DropScatter.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
-#include "xbf/game/util/Property.h"
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/Actor.h"
-#include "mc/world/actor/item/ItemActor.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/ItemStack.h"
 
@@ -62,7 +64,7 @@ void despawn(ActorId id, bool removeActor) {
 }
 
 // false when nothing could be put on the ground
-bool dropGun(ItemStack const& gunItem, Vec3 const& pos, float yaw) {
+bool dropGun(ItemStack const& gunItem, Vec3 const& pos, float yaw, std::optional<Vec3> const& spot = std::nullopt) {
     auto actor = ActorManager::getActor(gunItem);
     if (!actor) return false;
     int index = 0;
@@ -78,13 +80,8 @@ bool dropGun(ItemStack const& gunItem, Vec3 const& pos, float yaw) {
     setRotation(*entity, Vec2{0.0f, yaw}); // lies still on the ground, pointing where it fell
     setProperty(*entity, kGunIndex, index);
     gGround[actorIdOf(*entity)] = Ground{gunItem};
+    if (spot) DropScatter::toss(*entity, *spot);
     return true;
-}
-
-ShopProduct const* throwableProduct(std::string const& type) {
-    for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable))
-        if (product->itemStackTypeId == type) return product;
-    return nullptr;
 }
 
 // How many more of this throwable the player may carry.
@@ -93,7 +90,7 @@ int throwableRoom(Player& player, ShopProduct const& product) {
     int  have   = typeOf(hotbar.items[product.slot]) == product.itemStackTypeId ? amountOf(hotbar.items[product.slot]) : 0;
     int total = 0;
     for (int s = kThrowStart; s <= kThrowEnd; ++s)
-        if (throwableProduct(typeOf(hotbar.items[s]))) total += amountOf(hotbar.items[s]);
+        if (ShopCatalogLookup::getThrowable(typeOf(hotbar.items[s]))) total += amountOf(hotbar.items[s]);
     return std::max(0, std::min(product.maxAmount - have, THROWABLE_TOTAL_LIMIT - total));
 }
 
@@ -102,7 +99,7 @@ void tryPickupGun(Player& player, ActorId entityId) {
     if (it == gGround.end() || !it->second.gun) return;
     if (!MemberManager::isFighting(player)) return;
     // a reload in progress belongs to the gun in hand: finish or cancel it first
-    if (prop::nativeString(player, prop::kStateReload) == GunReloadState::Reloading) return;
+    if (gunRuntimeState().isReloading(idOf(player))) return;
 
     ItemStack gunItem = *it->second.gun;
     auto      actor   = ActorManager::getActor(gunItem);
@@ -120,6 +117,7 @@ void tryPickupGun(Player& player, ActorId entityId) {
     despawn(entityId, false);
     hotbar.items[*home] = gunItem;
     HotbarManager::sendHotbar(player, hotbar); // also unlocks the gun for the drop key reload
+    InspectSystem::clickUsed(player);
 
     if (selectedSlot(player) == *home) GunRaiseSystem::startRaise(player, *actor);
     else GunAnimations::playGunRaiseAnimation(player, *actor);
@@ -129,7 +127,7 @@ void tryPickupGun(Player& player, ActorId entityId) {
 bool onPickUp(Player& player, Actor& entity) {
     auto const* stack = droppedItemOf(entity);
     if (!stack) return false;
-    auto const* product = throwableProduct(typeOf(*stack));
+    auto const* product = ShopCatalogLookup::getThrowable(typeOf(*stack));
     if (!product) return false; // not a throwable: vanilla behaviour
     if (!MemberManager::isFighting(player)) return true;
 
@@ -142,11 +140,12 @@ bool onPickUp(Player& player, Actor& entity) {
     setAmount(item, have + take);
     hotbar.items[product->slot] = std::move(item);
     HotbarManager::sendHotbar(player, hotbar);
+    if (have == 0 && selectedSlot(player) == product->slot) ItemRaise::itemChanged(player);
     playSound(player, "random.pop");
 
     int left = amountOf(*stack) - take;
     if (left <= 0) despawn(actorIdOf(entity), false);
-    else setAmount(static_cast<::ItemActor&>(entity).item(), left);
+    else setDroppedAmount(entity, left);
     return true;
 }
 } // namespace
@@ -166,21 +165,22 @@ void shutdown() {
     events::setPlayerPickUpHandler({});
 }
 
-void dropOnDeath(Player& deadPlayer) {
+void dropOnDeath(Player& deadPlayer, std::optional<Vec3> const& gunSpot) {
     auto hotbar = HotbarManager::getPlayerHotbar(deadPlayer);
     Vec3 pos    = location(deadPlayer);
 
     // one gun: the primary, else the secondary
     for (int slot : {0, 1}) {
         if (GunSlotGuard::homeSlot(hotbar.items[slot])) {
-            dropGun(hotbar.items[slot], pos, rotation(deadPlayer).y);
+            // it lies on the ground now, and is not lost with the inventory
+            if (dropGun(hotbar.items[slot], pos, (float)(math::random() * 360 - 180), gunSpot)) clearSlot(deadPlayer, slot);
             break;
         }
     }
 
     for (int slot = kThrowStart; slot <= kThrowEnd; ++slot) {
         auto const& item = hotbar.items[slot];
-        if (isEmpty(item) || !throwableProduct(typeOf(item))) continue;
+        if (isEmpty(item) || !ShopCatalogLookup::getThrowable(typeOf(item))) continue;
         ItemStack copy = item;
         setLockMode(copy, ItemLockMode::None);
         if (Actor* entity = spawnItem(0, copy, pos, 10)) gGround[actorIdOf(*entity)] = Ground{};

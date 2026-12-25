@@ -1,6 +1,7 @@
 #include "xbf/game/combat/weapon/GunActor.h"
 
 #include "xbf/api/Items.h"
+#include "xbf/api/PreciseClock.h"
 #include "xbf/game/combat/weapon/config/gun/GunConfigs.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/util/Common.h"
@@ -19,6 +20,15 @@ GunActor::GunActor(GunConfigType const& config)
     setKeepOnDeath(item, true);
     setLockMode(item, ItemLockMode::LockInSlot);
     prop::setItemUuid(item, uuid); // last, so that no later change of the item can drop it
+}
+
+void GunActor::startFireCooldown() {
+    mFireReadyAt = preciseClock::scheduler().currentTick() + (std::uint64_t)preciseClock::steps(config.fire.rate);
+}
+
+int GunActor::fireCooldownLeft() const {
+    auto now = preciseClock::scheduler().currentTick();
+    return mFireReadyAt > now ? (int)(mFireReadyAt - now) : 0;
 }
 
 std::shared_ptr<GunActor> createGunActor(std::string const& id) {

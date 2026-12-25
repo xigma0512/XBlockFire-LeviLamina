@@ -5,6 +5,7 @@
 #include "mc/deps/core/math/Vec2.h"
 #include "mc/deps/core/math/Vec3.h"
 #include "mc/world/level/BlockPos.h"
+#include "mc/world/phys/AABB.h"
 
 #include <optional>
 #include <string>
@@ -30,17 +31,22 @@ namespace xbf {
 void                      setRotation(Actor& actor, Vec2 const& rot);
 Vec3 velocity(Actor const& actor);
 void                      setVelocity(Actor& actor, Vec3 const& v); // blocks / tick
+// Also for players, whose client moves them: it goes on with what it has pressed since.
+void                      addPlayerVelocity(Player& player, Vec3 const& change);
 [[nodiscard]] bool        isSneaking(Actor const& actor);
+[[nodiscard]] bool        isOnGround(Actor const& actor);
+[[nodiscard]] AABB        hitbox(Actor const& actor);
+// The player who shot or threw this projectile, when the game knows.
+[[nodiscard]] std::optional<PlayerId> playerOwnerOf(Actor const& projectile);
 void                      teleport(Actor& actor, Vec3 const& pos); // keeps the dimension and the rotation
-
-[[nodiscard]] std::string nameTagOf(Actor const& actor);
-void                      setNameTag(Actor& actor, std::string const& name);
+void                      teleport(Actor& actor, Vec3 const& pos, Vec2 const& rot);
 
 bool addTag(Actor& actor, std::string const& tag);
 bool removeTag(Actor& actor, std::string const& tag);
 
 // Item carried by a dropped item entity (minecraft:item), nullptr otherwise.
 [[nodiscard]] ItemStack const* droppedItemOf(Actor const& actor);
+void                           setDroppedAmount(Actor& itemEntity, int amount); // only for such an entity
 
 // ---- spawning / removal -----------------------------------------------------
 Actor* spawnEntity(int dimId, std::string const& type, Vec3 const& pos);
@@ -68,8 +74,11 @@ bool setProperty(Actor& actor, std::string_view name, PropertyValue const& value
 void                setAliveFlag(PlayerId id, bool alive);
 std::optional<bool> aliveFlag(PlayerId id); // nullopt: never set
 void                clearAliveFlag(PlayerId id);
+void                clearAliveFlags();
 
 // ---- health / damage ---------------------------------------------------------
+// Not on the death screen. Whether a player is alive in the current round is something else: aliveFlag().
+[[nodiscard]] bool  hasLivingBody(Player const& player);
 [[nodiscard]] float currentHealth(Actor const& actor);
 [[nodiscard]] float maxHealth(Actor const& actor);
 void                setHealth(Actor& actor, float value);
@@ -78,8 +87,8 @@ void                resetHealthToMax(Actor& actor); // health component resetToM
 bool                applyDamage(Actor& target, float amount);
 
 // ---- movement speed attribute (Script getComponent('movement')) --------------
-[[nodiscard]] float defaultMovementSpeed(Actor const& actor);
-void                setMovementSpeed(Actor& actor, float value);
+// The speed effects like slowness are applied to, and which returns when they end. Does nothing when it is set already.
+void setMovementSpeed(Actor& actor, float value);
 
 // ---- effects ----------------------------------------------------------------
 void addSlowness(Actor& actor, int durationTicks); // level 1, without particles
@@ -88,6 +97,10 @@ void addSlowness(Actor& actor, int durationTicks); // level 1, without particles
 enum class GameMode { Survival = 0, Creative = 1, Adventure = 2, Spectator = 6 };
 [[nodiscard]] GameMode gameModeOf(Player const& player);
 void                   setGameMode(Player& player, GameMode mode);
+// Hovers where it is, also in adventure mode; false also takes the ability to fly. Not for spectators, who always fly.
+void                   setHovering(Player& player, bool hovering);
+// Gives back the abilities a development version of 1.0.3 took away during a match (tags, saved with the player).
+void                   restoreBlockUse(Player& player);
 // XP
 void              resetLevel(Player& player);
 void              addExperience(Player& player, int xp);
@@ -96,6 +109,8 @@ void              addExperience(Player& player, int xp);
 // Food bar (0..20) and saturation; clears the exhaustion. Does nothing when the player already has these values.
 void setFood(Player& player, float hunger, float saturation);
 // inputpermission set <player> movement|lateral_movement|camera|... enabled|disabled
+// Commands do not reach a dead player: then after the respawn, with the last value set until then.
 void setInputPermission(Player& player, std::string const& permission, bool enabled);
+void forgetWaitingPermissions(); // when the scheduler stops
 
 } // namespace xbf

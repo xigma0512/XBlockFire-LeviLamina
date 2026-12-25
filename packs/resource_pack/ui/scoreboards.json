@@ -26,8 +26,9 @@
     "layer": 2,
     "text": "#player_name_sidebar",
     "text_alignment": "left",
-    "size": [ "default", 10 ],
-    "max_size": [ 500, 10 ],
+    // Fixed: with "default" the box is only as wide as the longest line without a space, and the others are cut off at a
+    // space ("[0ms]..."). Room for "[350ms] 16-character name [10/10/10]" (about 175).
+    "size": [ 180, 10 ],
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "inherit_max_sibling_width": true,

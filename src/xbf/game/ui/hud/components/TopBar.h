@@ -6,9 +6,9 @@
 namespace xbf::game::TopBar {
 
 // Top-of-screen match bar. The text is sent as the title and parsed by the resource pack (ui/hud_screen.json,
-// control "xbf_top_bar", generated): "xbfhud:" + 23 encoded chars + the minimap (Minimap.h) + notification lines.
+// control "xbf_top_bar", generated): "xbfhud:" + 33 encoded chars + the minimap (Minimap.h) + notification lines.
 //
-//   OWN(2) ENEMY(2) TIME(5) TC OWN_PIPS(5) ENEMY_PIPS(5) SIDE BOMB MODE
+//   OWN(2) ENEMY(2) TIME(5) TC OWN_PIPS(10) ENEMY_PIPS(10) SIDE BOMB MODE
 //
 // Every char of the fixed part is encoded as a letter G..S ('0'..'9' -> G..P, ' ' -> Q, ':' -> R, '.' -> S; flags
 // G / H): JSON UI cannot cut a string at a computed position, so the pack tests single chars against these letters
@@ -32,6 +32,11 @@ struct Data {
     std::string              minimap; // Minimap::format, always present: the notification text follows it
     std::vector<std::string> extraLines;
 };
+
+// How long (ticks) the views keep the bar up after a push. They push it every tick, except while the phase changes:
+// RoundEnd -> PreRoundStart -> Buying is the longest gap, 14 ticks. Hud removes it on the way to the lobby.
+constexpr int         STAY     = 30;
+constexpr char const* CATEGORY = "game_status";
 
 std::string format(Data const& data);
 

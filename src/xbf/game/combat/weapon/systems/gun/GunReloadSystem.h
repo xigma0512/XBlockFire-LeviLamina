@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 class Player;
 
 namespace xbf::game {
@@ -13,8 +15,8 @@ void shutdown();
 // Ends the reload that is running; false when there is none.
 bool cancel(Player& player);
 
-// Reloading does not use up spare ammo: deathmatch, and outside a match (debug weapons).
-bool hasInfiniteSpareAmmo();
+// The bar that the player sees above the hotbar while reloading; empty when none is running.
+[[nodiscard]] std::string progress(Player const& player);
 } // namespace GunReloadSystem
 
 } // namespace xbf::game

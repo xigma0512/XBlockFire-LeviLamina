@@ -2,9 +2,9 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
-#include "xbf/game/core/stats/MatchStats.h"
 #include "xbf/game/event/GameEvents.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
+#include "xbf/game/player/MatchStats.h"
 
 #include "mc/world/actor/player/Player.h"
 

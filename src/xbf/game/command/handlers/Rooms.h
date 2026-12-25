@@ -18,9 +18,10 @@ CommandResult forcestop();
 inline constexpr char const* AUTO_TEAM = "Auto";
 // `executor` may be null (non-player origin).
 std::optional<CommandResult> selectTeam(Player* executor, std::string const& team);
-std::optional<CommandResult> adminSelectTeam(std::vector<Player*> const& players, std::string const& team);
+// The answer says for each player when it takes effect.
+CommandResult adminSelectTeam(std::vector<Player*> const& players, std::string const& team);
 
-// register(): registers the xblockfire:* custom commands (idempotent).
+// Registers the xblockfire:* custom commands.
 void registerCommands();
 
 } // namespace xbf::game::RoomCommand

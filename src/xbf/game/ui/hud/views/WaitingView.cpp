@@ -13,15 +13,18 @@ namespace xbf::game::WaitingView {
 
 namespace {
 void updateSubtitle() {
+    using enum MemberManager::StartCheck::State;
+    auto        check = MemberManager::checkStart();
     std::string text;
-    switch (MemberManager::startState()) {
-    case MemberManager::StartState::Ready: {
+    switch (check.state) {
+    case Ready: {
         auto seconds = (long long)std::floor(PhaseManager::getPhase().currentTick() / 20.0 + 0.5);
         text         = cat(FC::Green, L::translate("hud.start_in", std::to_string(seconds)));
         break;
     }
-    case MemberManager::StartState::NeedBothTeams: text = cat(FC::Yellow, L::translate("game.wait_teams")); break;
-    default: text = cat(FC::Yellow, L::translate("hud.waiting")); break;
+    case NeedBothTeams: text = cat(FC::Yellow, L::translate("game.wait_teams")); break;
+    case NeedHuman: text = cat(FC::Yellow, L::translate("game.wait_human")); break;
+    case NeedPlayers: text = cat(FC::Yellow, L::translate("hud.waiting", check.players, check.needed)); break;
     }
     HudDriver::pushSubtitle(MemberManager::getPlayers(), cat(FC::Bold, text), 2);
 }

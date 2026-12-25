@@ -2,7 +2,7 @@
 
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/phase/BlankPhaseHandler.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
+#include "xbf/game/event/GameEvents.h"
 
 namespace xbf::game::PhaseManager {
 
@@ -53,8 +53,7 @@ void updatePhase(std::unique_ptr<IPhaseHandler> newPhase) {
         scheduler().clearRun(taskId);
         taskId = kNoTask;
 
-        // Clear the sidebar when transitioning to avoid leaking game-in-progress lines
-        HudDriver::clearSidebar();
+        if (next->phaseId().ends_with(".idle")) gameEvents::returningToLobby().emit();
 
         scheduler().runTimeout(
             [next] {

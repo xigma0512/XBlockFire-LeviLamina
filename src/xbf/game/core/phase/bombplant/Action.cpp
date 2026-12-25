@@ -3,10 +3,9 @@
 
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/phase/bombplant/RoundEnd.h"
+#include "xbf/game/event/GameEvents.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hud/state/UiState.h"
-#include "xbf/game/ui/hud/views/ActionView.h"
-#include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/Lang.h"
 
 #include <optional>
@@ -22,40 +21,32 @@ void voiceBroadcast(int currentTick) {
 } // namespace
 
 void ActionPhase::on_entry() {
-    UiStateManager::setPhaseMessage(L::translate("round.start"), 3 * 20);
+    gameEvents::roundStarted().emit();
+    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::Phase, L::translate("round.start"), 3 * 20});
 }
 
 void ActionPhase::on_running() {
     mCurrentTick--;
     voiceBroadcast(mCurrentTick);
-    ActionView::update();
+    gameEvents::phaseTicked().emit();
     transitions();
 }
 
 void ActionPhase::on_exit() { LateShop::closeAll(); }
 
 void ActionPhase::transitions() {
-    std::optional<TeamEnum> roundWinner;
-    bool                    isGameOver = false;
+    using enum RoundEndReason;
+    std::optional<RoundDecidedEvent> result;
 
     // Later conditions override earlier ones (time-up has the highest priority).
-    if (MemberManager::getPlayers({.team = TeamEnum::Attacker, .is_alive = true}).empty()) roundWinner = TeamEnum::Defender;
-    if (MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true}).empty()) roundWinner = TeamEnum::Attacker;
+    if (MemberManager::getPlayers({.team = TeamEnum::Attacker, .is_alive = true}).empty()) result = {TeamEnum::Defender, Eliminated};
+    if (MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true}).empty()) result = {TeamEnum::Attacker, Eliminated};
     // A whole team has left: the match is over.
-    if (MemberManager::getPlayers({.team = TeamEnum::Attacker}).empty()) {
-        roundWinner = TeamEnum::Defender;
-        isGameOver  = true;
-    }
-    if (MemberManager::getPlayers({.team = TeamEnum::Defender}).empty()) {
-        roundWinner = TeamEnum::Attacker;
-        isGameOver  = true;
-    }
-    if (mCurrentTick <= 0) {
-        roundWinner = TeamEnum::Defender;
-        isGameOver  = false;
-    }
+    if (MemberManager::getPlayers({.team = TeamEnum::Attacker}).empty()) result = {TeamEnum::Defender, TeamLeft, true};
+    if (MemberManager::getPlayers({.team = TeamEnum::Defender}).empty()) result = {TeamEnum::Attacker, TeamLeft, true};
+    if (mCurrentTick <= 0) result = {TeamEnum::Defender, TimeUp};
 
-    if (roundWinner) endRound(*roundWinner, isGameOver);
+    if (result) endRound(*result);
 }
 
 } // namespace xbf::game

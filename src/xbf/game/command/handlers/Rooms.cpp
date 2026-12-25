@@ -1,13 +1,12 @@
 #include "xbf/game/command/handlers/Rooms.h"
 
 #include "xbf/api/Actors.h"
-#include "xbf/api/Output.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/Stopped.h"
-#include "xbf/game/player/MemberManager.h"
+#include "xbf/game/core/players/TeamSelection.h"
+#include "xbf/game/media/Chat.h"
 #include "xbf/game/player/TeamEnum.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/world/MapRegister.h"
@@ -22,79 +21,86 @@
 #include "mc/server/commands/CommandFlag.h"
 #include "mc/world/actor/player/Player.h"
 
+#include <map>
+
 namespace xbf::game::RoomCommand {
 
 CommandResult settingGamemode(std::string const& gamemode) {
     auto mode = parseGameMode(gamemode);
-    if (!mode) return CommandResult::fail("未知的遊戲模式");
+    if (!mode) return CommandResult::fail(L::translate("command.unknown_mode"));
     if (!PhaseManager::inLobby() || PhaseManager::isPhaseTransitioning())
-        return CommandResult::fail("比賽進行中不能切換遊戲模式，請等比賽結束");
+        return CommandResult::fail(L::translate("command.mode_in_match"));
 
     GameRoomFactory::createRoom(*mode, gameroom().gameMapId());
-    HudDriver::chat(cat(FC::Yellow, "遊戲模式 - ", FC::Green, gamemode));
-    return CommandResult::ok(cat("設定遊戲模式為 ", FC::Green, gamemode));
+    auto name = L::translate(cat("mode.", toString(*mode)));
+    Chat::announce(cat(FC::Yellow, L::translate("command.mode_changed", name)));
+    return CommandResult::ok(L::translate("command.mode_set", name));
 }
 
 CommandResult settingMap(int mapId) {
-    if (!MapRegister::hasMap(mapId)) return CommandResult::fail("未知的地圖編號");
+    if (!MapRegister::hasMap(mapId)) return CommandResult::fail(L::translate("command.unknown_map"));
     if (!PhaseManager::inLobby() || PhaseManager::isPhaseTransitioning())
-        return CommandResult::fail("比賽進行中不能切換地圖，請等比賽結束");
+        return CommandResult::fail(L::translate("command.map_in_match"));
 
     auto const& map = MapRegister::getMap(mapId);
     GameRoomFactory::createRoom(gameroom().gameMode(), mapId);
-    HudDriver::chat(cat(FC::Yellow, "遊戲地圖 - ", FC::Green, map.name));
-    return CommandResult::ok(cat("設定遊戲地圖為 ", FC::Green, map.name));
+    Chat::announce(cat(FC::Yellow, L::translate("command.map_changed", map.name)));
+    return CommandResult::ok(L::translate("command.map_set", map.name));
 }
 
 CommandResult forcestart() {
+    if (PhaseManager::isPhaseTransitioning()) return CommandResult::fail(L::translate("command.transitioning"));
+    if (!PhaseManager::inLobby()) {
+        PhaseManager::updatePhase(std::make_unique<StoppedPhase>(true));
+        Chat::announce(cat(FC::LightPurple, L::translate("command.force_restarted")));
+        return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_restart"))};
+    }
+
     PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
-    HudDriver::chat(cat(FC::LightPurple, "遊戲已強制開始"));
-    return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, "強制開始")};
+    Chat::announce(cat(FC::LightPurple, L::translate("command.force_started")));
+    return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_start"))};
 }
 
 CommandResult forcestop() {
-    if (PhaseManager::isPhaseTransitioning()) return CommandResult::fail("正在切換階段，請再試一次");
-    if (PhaseManager::inLobby()) return CommandResult::fail("目前沒有進行中的比賽");
+    if (PhaseManager::isPhaseTransitioning()) return CommandResult::fail(L::translate("command.transitioning"));
+    if (PhaseManager::inLobby()) return CommandResult::fail(L::translate("command.no_match"));
 
     PhaseManager::updatePhase(std::make_unique<StoppedPhase>());
-    HudDriver::chat(cat(FC::LightPurple, "遊戲已強制停止"));
-    return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, "強制停止")};
+    Chat::announce(cat(FC::LightPurple, L::translate("command.force_stopped")));
+    return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_stop"))};
 }
 
 namespace {
-// Changing sides during a match would show a player both teams' positions: the choice then counts from the next match.
-// Admins, and players who are not in a team yet (joined late), can still change it at once.
-void applyTeam(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
-    if (team) MemberManager::chooseTeam(player, *team);
-    else MemberManager::clearChosenTeam(player);
-
-    bool inLobby = PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); // not once the teams are drawn
-    bool canJoin = team && (byAdmin || MemberManager::getPlayerTeam(player) == TeamEnum::Spectator);
-    if (!inLobby && !canJoin) {
-        sendMessage(player, cat(FC::Yellow, L::translate("command.team_next_match")));
-        return;
-    }
-    MemberManager::setPlayerTeam(player, team.value_or(TeamEnum::Spectator));
-    if (team) HudDriver::chat(cat(FC::Yellow, L::translate("command.join_team", nameOf(player), toString(*team))));
-}
+std::string teamName(TeamEnum team) { return L::translate(cat("team.", toString(team))); }
 } // namespace
 
 std::optional<CommandResult> selectTeam(Player* executor, std::string const& team) {
-    if (!executor) return CommandResult::fail("請用玩家身分執行指令");
+    if (!executor) return CommandResult::fail(L::translate("command.players_only"));
 
     auto parsed = parseTeam(team);
-    if (!parsed && team != AUTO_TEAM) return CommandResult::fail("未知的隊伍名稱");
+    if (!parsed && team != AUTO_TEAM) return CommandResult::fail(L::translate("command.unknown_team"));
 
-    applyTeam(*executor, parsed, false);
+    TeamSelection::apply(*executor, parsed, false);
     return std::nullopt;
 }
 
-std::optional<CommandResult> adminSelectTeam(std::vector<Player*> const& players, std::string const& team) {
+CommandResult adminSelectTeam(std::vector<Player*> const& players, std::string const& team) {
     auto parsed = parseTeam(team);
-    if (!parsed && team != AUTO_TEAM) return CommandResult::fail("未知的隊伍名稱");
+    if (!parsed && team != AUTO_TEAM) return CommandResult::fail(L::translate("command.unknown_team"));
+    if (players.empty()) return CommandResult::fail(L::translate("command.no_player"));
 
-    for (auto* p : players) applyTeam(*p, parsed, true);
-    return std::nullopt;
+    std::map<TeamSelection::TeamChange, std::string> names;
+    for (auto* p : players) {
+        auto& list  = names[TeamSelection::apply(*p, parsed, true)];
+        list       += (list.empty() ? "" : ", ") + nameOf(*p);
+    }
+
+    std::string text;
+    for (auto const& [change, list] : names) {
+        text += cat(text.empty() ? "" : "\n", FC::Yellow);
+        text += L::translate("command.admin_team." + TeamSelection::changeKey(change), list, parsed ? teamName(*parsed) : L::translate("team.auto"));
+    }
+    return CommandResult::ok(text);
 }
 
 } // namespace xbf::game::RoomCommand
@@ -147,10 +153,6 @@ std::string toTeamString(TeamParam t) {
 } // namespace
 
 void registerCommands() {
-    static bool registered = false;
-    if (registered) return;
-    registered = true;
-
     auto& registrar = ll::command::CommandRegistrar::getInstance(false);
 
     {

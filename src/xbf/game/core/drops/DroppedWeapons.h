@@ -1,5 +1,9 @@
 #pragma once
 
+#include "mc/deps/core/math/Vec3.h"
+
+#include <optional>
+
 class Player;
 
 namespace xbf::game::DroppedWeapons {
@@ -10,14 +14,15 @@ namespace xbf::game::DroppedWeapons {
 //   (int property xblockfire:gun_index selects the model). The gun's ItemStack is kept as is, so its GunActor
 //   (magazine / reserve ammo) comes back on pickup. Picked up like the C4: attack it. Any team member may take it;
 //   a gun already in that slot is swapped onto the ground. A picked-up gun lives in the hotbar only (not the
-//   loadout), so it lasts until the next loadout re-application (next round / respawn / shop).
+//   loadout), so it lasts until the next round, or until the player buys another gun for that slot.
 // - Throwables: vanilla item entities, touch-picked up only while the player can still carry that throwable (shop
 //   maxAmount per type and THROWABLE_TOTAL_LIMIT).
 void init();
 void shutdown();
 
-// Before the dead player's inventory is cleared. The drops stay until clearAll().
-void dropOnDeath(Player& deadPlayer);
+// Before the dead player's inventory is cleared. The gun is thrown to `gunSpot` (DropScatter.h). The drops stay until
+// clearAll().
+void dropOnDeath(Player& deadPlayer, std::optional<Vec3> const& gunSpot);
 
 // Removes every ground weapon (round reset, game over, room close).
 void clearAll();

@@ -4,6 +4,7 @@
 #include "mc/world/item/ItemStack.h"
 
 #include <array>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -30,6 +31,7 @@ ItemStack makeItem(std::string const& type, int amount = 1, ItemLockMode lockMod
 void                      setAmount(ItemStack& item, int amount);
 void                      setLockMode(ItemStack& item, ItemLockMode mode);
 void setDyeColor(ItemStack& item, int rgb); // leather armor, 0xRRGGBB
+void setSwiftSneak(ItemStack& item, int level); // leggings, 1 - 3
 [[nodiscard]] ItemLockMode lockModeOf(ItemStack const& item);
 void                      setKeepOnDeath(ItemStack& item, bool keep);
 void                      setNameTag(ItemStack& item, std::optional<std::string> const& name);
@@ -51,10 +53,22 @@ int              inventorySize(Player& player);
 ItemStack const& getSlot(Player& player, int slot);
 void             setSlot(Player& player, int slot, ItemStack const& item);
 void             clearSlot(Player& player, int slot);
-void             clearInventory(Player& player);                          // container.clearAll()
-void             clearItemType(Player& player, std::string const& type);  // `clear @s <type>`
-std::optional<int> findItem(Player& player, std::string const& type);     // container.find()
+// The functions below also cover what is not in one of the slots above: the off hand, the cursor and the crafting grid
+// (the client puts the last two back into the inventory when it closes the screen). Their `slot` is kNotInInventory.
+constexpr int kNotInInventory = -1;
+// Removes every item `remove` returns true for. Not the armor.
+void removeItems(Player& player, std::function<bool(ItemStack const& item, int slot)> const& remove);
+void clearInventory(Player& player);
+void clearItemType(Player& player, std::string const& type); // `clear @s <type>`
+std::optional<int> findItem(Player& player, std::string const& type);
+// Closes the screen of a chest, a crafting table, ... at once; does nothing for the player's own inventory.
+void closeContainer(Player& player);
+// The item being used right now (eaten, charged, planted, ...); nullptr when there is none.
+ItemStack const* itemInUse(Player& player);
+bool             isUsingItem(Player const& player);
+void             stopUsingItem(Player& player);
 int              selectedSlot(Player& player);
+void             selectSlot(Player& player, int slot); // also on the client
 ItemStack const& mainhandItem(Player& player);
 
 Hotbar getHotbar(Player& player);                       // snapshot of slots 0..8

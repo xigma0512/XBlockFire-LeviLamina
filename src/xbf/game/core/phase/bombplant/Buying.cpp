@@ -4,27 +4,28 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
+#include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/mode/bombplant/LateShop.h"
+#include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Action.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/form/shop/ShopTypes.h"
-#include "xbf/game/ui/hotbar/Hotbar.h"
-#include "xbf/game/ui/hud/state/UiState.h"
-#include "xbf/game/ui/hud/views/ActionView.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/util/Variable.h"
 
 namespace xbf::game {
 
 namespace {
 void sendShopItem() {
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : MemberManager::getPlayers({.is_alive = true})) {
         auto hotbar     = HotbarManager::getPlayerHotbar(*player);
-        hotbar.items[8] = makeItem(ItemSpec{.type = SHOP_ITEM_ID, .lockMode = ItemLockMode::LockInSlot});
+        hotbar.items[8] = makeItem(ItemSpec{.type = ItemIds::Shop, .lockMode = ItemLockMode::LockInSlot});
         HotbarManager::sendHotbar(*player, hotbar);
     }
 }
@@ -38,30 +39,35 @@ void restorePlayerDefaults() {
             LateShop::open(*player);
             continue;
         }
-        xbf::clearItemType(*player, SHOP_ITEM_ID);
+        xbf::clearItemType(*player, ItemIds::Shop);
         xbf::closeAllForms(*player);
     }
 }
 } // namespace
 
-void BuyingPhase::on_entry() { sendShopItem(); }
+void BuyingPhase::on_entry() {
+    if (MatchRules::isFirstRound((int)variableNumber("attacker_score", 0), (int)variableNumber("defender_score", 0))) {
+        mCurrentTick = BombPlantConfig::FIRST_BUYING_TIME;
+    }
+    sendShopItem();
+}
 
 void BuyingPhase::begin() {
     mBegun = true;
     PhaseHelpers::playRoundStartSound();
-    UiStateManager::setPhaseMessage(cat(FC::Yellow, L::translate("round.buying")), mCurrentTick);
+    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::Phase, cat(FC::Yellow, L::translate("round.buying")), mCurrentTick});
 }
 
 void BuyingPhase::on_running() {
     if (auto text = MapLoading::waitingText()) {
-        UiStateManager::setPhaseMessage(*text, 10);
-        ActionView::update();
+        gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::Phase, *text, 10});
+        gameEvents::phaseTicked().emit();
         return;
     }
     if (!mBegun) begin();
     PhaseHelpers::playFreezeCountdown(mCurrentTick);
     mCurrentTick--;
-    ActionView::update();
+    gameEvents::phaseTicked().emit();
     transitions();
 }
 

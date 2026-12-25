@@ -9,9 +9,8 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Action.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/hud/state/UiState.h"
-#include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 #include "xbf/game/util/Property.h"
 
 namespace xbf::game {
@@ -49,14 +48,14 @@ void DeathmatchPreStartPhase::begin() {
 
 void DeathmatchPreStartPhase::on_running() {
     if (auto text = MapLoading::waitingText()) {
-        UiStateManager::setNotifyMessage(*text, 10);
-        DeathmatchActionView::update();
+        gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::News, *text, 10});
+        gameEvents::phaseTicked().emit();
         return;
     }
     if (!mBegun) begin();
     PhaseHelpers::playFreezeCountdown(mCurrentTick);
     mCurrentTick--;
-    DeathmatchActionView::update();
+    gameEvents::phaseTicked().emit();
 
     if (mCurrentTick <= 0) {
         PhaseHelpers::playActionStartSound();

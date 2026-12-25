@@ -1,5 +1,5 @@
 <div align='center'>
-  <a href="https://github.com/xigma0512/XBlockFire">
+  <a href="https://github.com/xigma0512/XBlockFire-LeviLamina">
     <img src="images/logo.png" alt="logo" width="250" height="250">
   </a>
 </div>
@@ -11,9 +11,9 @@
   <p align="center">
     一款基於 Minecraft Bedrock Edition 所打造的第一人稱射擊（FPS）遊戲 —— LeviLamina 原生插件版。
     <br />
-    <a href="https://github.com/xigma0512/XBlockFire/issues/new?labels=bug&template=bug-report---.md">回報錯誤</a>
+    <a href="https://github.com/xigma0512/XBlockFire-LeviLamina/issues/new?labels=bug&template=bug-report---.md">回報錯誤</a>
     &middot;
-    <a href="https://github.com/xigma0512/XBlockFire/issues/new?labels=enhancement&template=feature-request---.md">功能請求</a>
+    <a href="https://github.com/xigma0512/XBlockFire-LeviLamina/issues/new?labels=enhancement&template=feature-request---.md">功能請求</a>
     &middot;
     <a href="docs/DEVELOPMENT.md">開發文件</a>
   </p>
@@ -25,15 +25,14 @@
 
 遊戲有兩種模式：
 
-* **爆破模式**：進攻方要在包點安裝 C4 並守到爆炸，防守方要阻止安裝或把 C4 拆掉。每回合開始前用點數買裝備，陣亡後要等下一回合。先贏 5 回合的隊伍獲勝。
+* **爆破模式**：進攻方要在包點安裝 C4 並守到爆炸，防守方要阻止安裝或把 C4 拆掉。每回合開始前用點數買裝備，陣亡後要等下一回合。先贏 5 回合的隊伍獲勝，4:4 時進入加時賽。
 * **團隊死鬥**：陣亡 5 秒後重生，換槍免費。先拿到 50 殺的隊伍獲勝。
 
-目前有 14 把槍、4 種投擲物（煙霧彈、閃光彈、破片手雷、燃燒手雷）和 5 張地圖：
+目前有 14 把槍、4 種投擲物（煙霧彈、閃光彈、破片手雷、燃燒手雷）和 4 張地圖：
 
 | 地圖 | 作者 |
 |---|---|
 | Melon Map | xigma0512 |
-| CS:GO DUST II（原作 [Dust II (New)](https://www.planetminecraft.com/project/dust-ii-new-5111316/)） | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 | Dust II v0.6.2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 | Inferno CS1.6 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 | Mirage CS2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
@@ -46,7 +45,7 @@
 
 1. 加入伺服器，進入時同意下載資源包。
 2. 在大廳拿著指南針按右鍵，選擇隊伍。
-3. 滿 10 人後自動開始倒數，管理員也可以直接開始。
+3. 人數足夠後（預設 10 人）自動開始倒數，管理員也可以直接開始。
 
 常用的操作：
 
@@ -78,6 +77,18 @@
 
 5. 啟動伺服器。
 
+### 升級舊版
+
+地圖存在世界裡，所以世界也要換成新版附的。
+
+1. 關閉伺服器。
+2. 把舊世界 `worlds/xblockfire` 改名當作備份，例如 `worlds/xblockfire.backup`。不要直接覆蓋，新舊世界的檔案混在一起可能會損壞。
+3. 下載最新的 zip，把 `mods` 和 `worlds` 複製到伺服器目錄，同名的檔案選擇取代。`mods/xblockfire/config` 裡的設定會保留。
+4. 對照上面的步驟 4 檢查 `server.properties`，再看[更新紀錄](CHANGELOG.md)有沒有要自己調整的設定。
+5. 啟動伺服器，確認正常後再刪除備份。
+
+舊世界裡自己加的東西不會帶到新世界。
+
 想自己從原始碼建置，見[開發文件](docs/DEVELOPMENT.md)。
 
 ## 其他文件
@@ -93,7 +104,7 @@
 
 ## 貢獻
 
-* **回報問題或建議功能**：到 [Issue](https://github.com/xigma0512/XBlockFire/issues/new) 頁面提出。
+* **回報問題或建議功能**：到 [Issue](https://github.com/xigma0512/XBlockFire-LeviLamina/issues/new) 頁面提出。
 * **提供素材**：歡迎提供槍械模型、動畫與音效。
 * **參與開發**：請先閱讀[開發文件](docs/DEVELOPMENT.md)。
 

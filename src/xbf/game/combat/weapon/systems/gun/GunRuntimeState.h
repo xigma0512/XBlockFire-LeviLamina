@@ -4,6 +4,7 @@
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/GunActor.h"
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -12,19 +13,17 @@
 namespace xbf::game {
 
 struct ReloadSession {
-    TaskId      timeoutTaskId;  // preciseClock::scheduler()
-    TaskId      progressTaskId; // scheduler()
-    std::string reloadSound;
+    TaskId       timeoutTaskId;  // preciseClock::scheduler()
+    TaskId       progressTaskId; // scheduler()
+    std::string  reloadSound;
+    std::int64_t startMs  = 0; // preciseClock::nowMs()
+    int          duration = 0; // ms
 };
 
 // What the gun in a player's hand is doing. The tasks run on the precise clock, except the reload's progress bar.
 class GunRuntimeState {
 public:
-    // Fire
-    [[nodiscard]] bool isFireCoolingDown(PlayerId playerId) const;
-    [[nodiscard]] int  fireCooldownLeft(PlayerId playerId) const; // steps of preciseClock
-    void               startFireCooldown(PlayerId playerId, int steps);
-
+    // Fire (its cooldown belongs to the gun: GunActor)
     // The task firing on by itself. `untilDone`: a burst, which goes on after the trigger is released (releaseTrigger does
     // not end it).
     void               setFullAutoTask(PlayerId playerId, TaskId taskId, bool untilDone = false);
@@ -37,7 +36,11 @@ public:
     void                      clearPendingReleaseFire(PlayerId playerId);
     std::shared_ptr<GunActor> consumePendingReleaseFire(PlayerId playerId);
 
-    // Reload; the latter two return the session that ended.
+    // Reload. player:state.reload follows a tick later: only animations and the behavior pack go by it.
+    // cancelReload and completeReload return the session that ended. `taskId` starts a reload that was asked for too early.
+    [[nodiscard]] bool           isReloading(PlayerId playerId) const;
+    ReloadSession const*         reloadSession(PlayerId playerId) const; // nullptr: none is running
+    void                         setPendingReload(PlayerId playerId, TaskId taskId);
     void                         setReloadSession(PlayerId playerId, ReloadSession session);
     std::optional<ReloadSession> cancelReload(PlayerId playerId);
     std::optional<ReloadSession> completeReload(PlayerId playerId);
@@ -47,10 +50,10 @@ public:
 
 private:
     struct GunPlayerState {
-        std::uint64_t                fireReadyAt    = 0; // tick of preciseClock::scheduler()
         TaskId                       fullAutoTaskId = kNoTask;
         bool                         fireUntilDone  = false;
         std::shared_ptr<GunActor>    pendingReleaseFire;
+        TaskId                       pendingReloadTaskId = kNoTask; // preciseClock::scheduler()
         std::optional<ReloadSession> reloadSession;
     };
 

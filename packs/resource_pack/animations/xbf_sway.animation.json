@@ -1,0 +1,56 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.xbf.sway": {
+      "loop": true,
+      "bones": {
+        "xbf_anim": {
+          "position": [
+            "math.sin(q.life_time * 61.0) * -0.0383 + math.sin(q.life_time * 95.0) * -0.0982",
+            "math.sin(q.life_time * 61.0) * -0.0400 + math.sin(q.life_time * 95.0) * -0.1025",
+            "math.sin(q.life_time * 61.0) * 0.1064 + math.sin(q.life_time * 95.0) * -0.0739"
+          ],
+          "rotation": [
+            "math.sin(q.life_time * 95.0) * 0.500",
+            "math.sin(q.life_time * 61.0) * 0.600",
+            "math.sin(q.life_time * 95.0) * 0.400"
+          ]
+        }
+      }
+    },
+    "animation.xbf.sway_c4": {
+      "loop": true,
+      "bones": {
+        "ALL": {
+          "position": [
+            "math.sin(q.life_time * 61.0) * -0.0383 + math.sin(q.life_time * 95.0) * -0.0982",
+            "math.sin(q.life_time * 61.0) * -0.0400 + math.sin(q.life_time * 95.0) * -0.1025",
+            "math.sin(q.life_time * 61.0) * 0.1064 + math.sin(q.life_time * 95.0) * -0.0739"
+          ],
+          "rotation": [
+            "math.sin(q.life_time * 95.0) * 0.667 + math.sin(q.life_time * 61.0) * -0.938",
+            "math.sin(q.life_time * 95.0) * 0.379 + math.sin(q.life_time * 61.0) * 0.386",
+            "math.sin(q.life_time * 95.0) * 0.982 + math.sin(q.life_time * 61.0) * -0.818"
+          ]
+        }
+      }
+    },
+    "animation.xbf.sway_defuser": {
+      "loop": true,
+      "bones": {
+        "held_item": {
+          "position": [
+            "math.sin(q.life_time * 61.0) * -0.0383 + math.sin(q.life_time * 95.0) * -0.0982",
+            "math.sin(q.life_time * 61.0) * -0.0400 + math.sin(q.life_time * 95.0) * -0.1025",
+            "math.sin(q.life_time * 61.0) * 0.1064 + math.sin(q.life_time * 95.0) * -0.0739"
+          ],
+          "rotation": [
+            "math.sin(q.life_time * 95.0) * -0.838 + math.sin(q.life_time * 61.0) * 0.620",
+            "math.sin(q.life_time * 95.0) * -0.258 + math.sin(q.life_time * 61.0) * -0.510",
+            "math.sin(q.life_time * 95.0) * 1.120 + math.sin(q.life_time * 61.0) * -0.534"
+          ]
+        }
+      }
+    }
+  }
+}

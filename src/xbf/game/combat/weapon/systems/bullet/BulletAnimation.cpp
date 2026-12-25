@@ -4,6 +4,7 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
+#include "xbf/game/combat/weapon/systems/WallSounds.h"
 
 #include <cmath>
 #include <vector>
@@ -110,6 +111,7 @@ void spawnBulletHole(int dimId, BlockHit const& raycast) {
 void spawnBulletEffects(Player& shooter, Vec3 const& eye, Vec3 const& view, Vec3 const& hitLocation, std::optional<BlockHit> const& raycast, bool tracer) {
     if (raycast) {
         spawnBulletHole(dimensionOf(shooter), *raycast); // the ray was cast in the shooter dimension
+        WallSounds::bullet(dimensionOf(shooter), raycast->hitPos);
     }
 
     if (tracer) showTrace(shooter, getOffsetLocation(shooter, eye, view, GUN_OFFSET), hitLocation);

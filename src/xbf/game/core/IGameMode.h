@@ -20,9 +20,13 @@ public:
     virtual std::unique_ptr<IPhaseHandler> createIdlePhase()       = 0;
     virtual std::unique_ptr<IPhaseHandler> createForceStartPhase() = 0;
 
+    // A match begins, before its first phase: draws the teams and resets equipment, scores and statistics. Whatever was
+    // before (the lobby, or a match that is started over) has been cleaned up.
+    virtual void prepareMatch() {}
     // `attacker` is null for suicide / environment / non-player killers.
     virtual void onPlayerDeath(Player& /*deadPlayer*/, Player* /*attacker*/) {}
-    virtual void openShop(Player& /*player*/) {}
+    // Lang key of why the shop is closed for this player, nullptr when it is open.
+    virtual char const* shopClosedReason(Player& player) = 0;
     virtual void applyLoadout(Player& /*player*/) {}
 };
 

@@ -25,6 +25,7 @@
         "spin": "animation.c4.dropped_spin"
       },
       "scripts": {
+        "scale": "0.65",
         "animate": [
           "spin"
         ]

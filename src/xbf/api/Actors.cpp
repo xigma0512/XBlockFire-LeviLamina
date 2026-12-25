@@ -1,16 +1,28 @@
 #include "xbf/api/Actors.h"
 
+#include "xbf/api/Items.h"
+#include "xbf/api/Math.h"
+#include "xbf/api/Scheduler.h"
+
 #include "mc/deps/core/string/HashedString.h"
 #include "mc/deps/ecs/gamerefs_entity/EntityContext.h"
 #include "mc/deps/shared_types/legacy/actor/ActorDamageCause.h"
+#include "mc/network/MinecraftPackets.h"
+#include "mc/network/packet/PlayerInputTick.h"
+#include "mc/network/packet/SetActorMotionPacket.h"
 #include "mc/server/commands/CommandUtils.h"
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/ActorDefinitionIdentifier.h"
 #include "mc/world/actor/item/ItemActor.h"
+#include "mc/world/actor/player/AbilitiesIndex.h"
+#include "mc/world/actor/player/AbilitiesLayer.h"
+#include "mc/world/actor/player/Ability.h"
+#include "mc/world/actor/player/LayeredAbilities.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/state/ActorPropertyUtils.h"
 #include "mc/world/actor/state/PropertyComponent.h"
 #include "mc/world/attribute/AttributeInstance.h"
+#include "mc/world/attribute/AttributeModifier.h"
 #include "mc/world/attribute/AttributeInstanceConstRef.h"
 #include "mc/world/attribute/BaseAttributeMap.h"
 #include "mc/world/attribute/SharedAttributes.h"
@@ -21,7 +33,9 @@
 #include "mc/world/level/Level.h"
 #include "mc/world/level/Spawner.h"
 
+#include <cmath>
 #include <format>
+#include <map>
 #include <unordered_map>
 
 namespace xbf {
@@ -43,12 +57,30 @@ void setVelocity(Actor& actor, Vec3 const& v) {
     actor.sendMotionPacketIfNeeded();
 }
 
+void addPlayerVelocity(Player& player, Vec3 const& change) {
+    auto& velocity = const_cast<Vec3&>(player.getPosDelta());
+    velocity       = math::add(velocity, change);
+    if (player.isSimulatedPlayer()) return;
+    // As the engine reports a knockback. With the tick of the input this velocity belongs to, the client can apply it
+    // there and repeat what came after, so that a jump or a turn made in the meantime is not lost.
+    auto packet = std::static_pointer_cast<SetActorMotionPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetActorMotion));
+    packet->mRuntimeId = player.getRuntimeID();
+    packet->mMotion    = velocity;
+    packet->mTick      = PlayerInputTick(player.getEntityContext());
+    packet->sendTo(player);
+}
+
 bool isSneaking(Actor const& actor) { return actor.isSneaking(); }
+bool isOnGround(Actor const& actor) { return actor.isOnGround(); }
+AABB hitbox(Actor const& actor) { return actor.getAABB(); }
+
+std::optional<PlayerId> playerOwnerOf(Actor const& projectile) {
+    auto* owner = projectile.getPlayerOwner();
+    return owner ? std::optional(idOf(*owner)) : std::nullopt;
+}
 
 void teleport(Actor& actor, Vec3 const& pos) { actor.teleport(pos, actor.getDimensionId()); }
-
-std::string nameTagOf(Actor const& actor) { return actor.getNameTag(); }
-void        setNameTag(Actor& actor, std::string const& name) { actor.setNameTag(name); }
+void teleport(Actor& actor, Vec3 const& pos, Vec2 const& rot) { actor.teleport(pos, actor.getDimensionId(), rot); }
 
 bool addTag(Actor& actor, std::string const& tag) { return actor.addTag(tag); }
 bool removeTag(Actor& actor, std::string const& tag) { return actor.removeTag(tag); }
@@ -57,6 +89,8 @@ ItemStack const* droppedItemOf(Actor const& actor) {
     if (!actor.isType(ActorType::ItemEntity)) return nullptr;
     return &static_cast<ItemActor const&>(actor).item();
 }
+
+void setDroppedAmount(Actor& itemEntity, int amount) { setAmount(static_cast<ItemActor&>(itemEntity).item(), amount); }
 
 Actor* spawnEntity(int dimId, std::string const& type, Vec3 const& pos) {
     auto* bs = blockSource(dimId);
@@ -167,6 +201,7 @@ std::optional<bool> aliveFlag(PlayerId id) {
 }
 
 void clearAliveFlag(PlayerId id) { gAlive.erase(id); }
+void clearAliveFlags() { gAlive.clear(); }
 
 // ---- health -------------------------------------------------------------------
 namespace {
@@ -177,6 +212,8 @@ AttributeInstance const* attr(Actor const& actor, Attribute const& a) {
     return ref.mPtr;
 }
 } // namespace
+
+bool hasLivingBody(Player const& player) { return player.isAlive(); }
 
 float currentHealth(Actor const& actor) {
     auto* a = attr(actor, SharedAttributes::HEALTH());
@@ -196,13 +233,15 @@ bool applyDamage(Actor& target, float amount) {
     return target.hurtByCause(amount, SharedTypes::Legacy::ActorDamageCause::Override);
 }
 
-float defaultMovementSpeed(Actor const& actor) {
-    auto* a = attr(actor, SharedAttributes::MOVEMENT_SPEED());
-    return a ? a->mDefaultValue : 0.1f;
-}
-
 void setMovementSpeed(Actor& actor, float value) {
-    (void)attrMap(actor).setCurrentValue(SharedAttributes::MOVEMENT_SPEED(), value);
+    auto const& speed = SharedAttributes::MOVEMENT_SPEED();
+    auto*       a     = attr(actor, speed);
+    if (!a) return;
+    auto differs = [value](float now) { return std::abs(now - value) > 1e-5f; };
+    if (!differs(a->mDefaultValue) && (!a->mModifierList->empty() || !differs(a->mCurrentValue))) return;
+    // The engine calculates the current value from the default one whenever an effect starts or ends.
+    (void)attrMap(actor).setDefaultValue(speed, value);
+    (void)attrMap(actor).setCurrentValue(speed, value);
 }
 
 // ---- effects ------------------------------------------------------------------
@@ -219,7 +258,20 @@ void addSlowness(Actor& actor, int durationTicks) {
 // ---- player ---------------------------------------------------------------------
 GameMode gameModeOf(Player const& player) { return static_cast<GameMode>((int)player.getPlayerGameType()); }
 
+void restoreBlockUse(Player& player) {
+    if (player.removeTag("xblockfire:doors")) player.setAbility(AbilitiesIndex::DoorsAndSwitches, true);
+    if (player.removeTag("xblockfire:containers")) player.setAbility(AbilitiesIndex::OpenContainers, true);
+}
+
 void setGameMode(Player& player, GameMode mode) { player.setPlayerGameType(static_cast<GameType>((int)mode)); }
+
+void setHovering(Player& player, bool hovering) {
+    // Only what changes: this sends all abilities at once, also those that are off while the client is still loading. After
+    // a join they would stay off, and without "doors and switches" the drop key does nothing.
+    for (auto index : {AbilitiesIndex::MayFly, AbilitiesIndex::Flying}) {
+        if (player.getAbilities().getAbility(AbilitiesLayer::Base, index).mValue->mBoolVal != hovering) player.setAbility(index, hovering);
+    }
+}
 
 void resetLevel(Player& player) { player.resetPlayerLevel(); }
 void addExperience(Player& player, int xp) { player.addExperience(xp); }
@@ -244,8 +296,27 @@ void setFood(Player& player, float hunger, float saturation) {
     set(Player::EXHAUSTION(), 0.0f);
 }
 
+namespace {
+std::map<std::pair<PlayerId, std::string>, bool> gWaitingPermissions; // of dead players
+
+void applyInputPermission(PlayerId id, std::string const& permission) {
+    auto  it     = gWaitingPermissions.find({id, permission});
+    auto* player = findPlayer(id);
+    if (it == gWaitingPermissions.end()) return;
+    if (player && !player->isAlive()) {
+        scheduler().runTimeout([id, permission] { applyInputPermission(id, permission); }, 1);
+        return;
+    }
+    if (player) runCommand(std::format("inputpermission set {} {} {}", target(*player), permission, it->second ? "enabled" : "disabled"));
+    gWaitingPermissions.erase(it); // also when the player has left: everything is allowed again after a new join
+}
+} // namespace
+
+void forgetWaitingPermissions() { gWaitingPermissions.clear(); }
+
 void setInputPermission(Player& player, std::string const& permission, bool enabled) {
-    runCommand(std::format("inputpermission set {} {} {}", target(player), permission, enabled ? "enabled" : "disabled"));
+    PlayerId id = idOf(player);
+    if (gWaitingPermissions.insert_or_assign({id, permission}, enabled).second) applyInputPermission(id, permission);
 }
 
 } // namespace xbf

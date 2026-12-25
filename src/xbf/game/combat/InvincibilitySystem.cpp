@@ -1,7 +1,7 @@
 #include "xbf/game/combat/InvincibilitySystem.h"
 
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/util/Format.h"
 
 #include <algorithm>
@@ -38,7 +38,7 @@ void update() {
 
         auto* player = findPlayerByName(it->first);
         if (player) { // WeaponView runs later and replaces it by its own line for a gun
-            HudDriver::pushActionbar(*player, formatText(it->second, remainingTicks), 2, "invincibility");
+            gameEvents::playerHint().emit({*player, formatText(it->second, remainingTicks), 2});
         }
         ++it;
     }

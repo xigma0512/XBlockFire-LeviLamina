@@ -3,13 +3,11 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
-#include "xbf/game/ui/media/Sound.h"
+#include "xbf/game/media/Sound.h"
 
 namespace xbf::game {
 
-GrenadeHandler::GrenadeHandler(ActorId entityId, GrenadeConfig const& config) : mEntityId(entityId), mConfig(config) {
-    if (auto* entity = findActor(entityId)) Sound::playAt(config.throwSound, dimensionOf(*entity), location(*entity), 3.0f);
-}
+GrenadeHandler::GrenadeHandler(ActorId entityId, GrenadeConfig const& config) : mEntityId(entityId), mConfig(config) {}
 
 void GrenadeHandler::execute() {
     if (auto* entity = findActor(mEntityId)) Sound::playAt(mConfig.explodeSound, dimensionOf(*entity), location(*entity), 5.0f);

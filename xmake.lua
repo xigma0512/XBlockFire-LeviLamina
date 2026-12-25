@@ -17,7 +17,7 @@ end
 
 target("xblockfire")
     add_rules("@levibuildscript/linkrule")
-    add_rules("@levibuildscript/modpacker", {modName = "xblockfire", modVersion = "1.0.2"})
+    add_rules("@levibuildscript/modpacker", {modName = "xblockfire", modVersion = "1.0.3"})
     if is_plat("windows") then
         add_defines("NOMINMAX", "UNICODE", "_HAS_CXX23=1")
         set_exceptions("none")
@@ -45,3 +45,25 @@ target("xblockfire")
     add_headerfiles("src/**.h")
     add_files("src/**.cpp")
     add_includedirs("src")
+
+-- The game logic outside the server: `xmake build tests`, `xmake test`. See docs/DEVELOPMENT.md.
+target("tests")
+    set_kind("binary")
+    set_default(false)
+    set_languages("c++20")
+    if is_plat("windows") then
+        add_defines("NOMINMAX", "UNICODE", "_HAS_CXX23=1")
+        set_exceptions("none")
+        add_cxflags("/EHa", "/EHs", "/utf-8", "-w") -- the warnings of src/ come with the plugin
+        set_toolchains("clang-cl")
+    end
+    -- only the headers: LeviLamina.dll exists inside the server only
+    add_packages("levilamina", {links = "fmt"})
+    add_includedirs("tests/fake", "src") -- in this order: tests/fake/xbf/api/ConfigFile.h
+    add_files("tests/**.cpp")
+    -- the real game/, without what is nothing but engine and client: tests/fake/GameStubs.cpp
+    add_files("src/xbf/api/Scheduler.cpp", "src/xbf/game/*.cpp", "src/xbf/game/ui/hud/**.cpp")
+    for _, folder in ipairs({"combat", "core", "event", "media", "player", "settings", "util", "world"}) do
+        add_files("src/xbf/game/" .. folder .. "/**.cpp")
+    end
+    add_tests("default", {realtime_output = true})

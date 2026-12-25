@@ -6,7 +6,6 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/util/Lifetime.h"
 
@@ -17,7 +16,7 @@
 namespace xbf::game::GunFireCooldownView {
 
 namespace {
-constexpr int XP_BAR_MAX_AT_LEVEL_ZERO = 7;
+constexpr int FULL_BAR_XP = 6; // the 7th point would reach level 1: an empty bar with a number on it
 
 struct FireCooldownState {
     int    originalTotalXp;
@@ -27,11 +26,10 @@ struct FireCooldownState {
 
 std::unordered_map<PlayerId, FireCooldownState> gStates;
 Subs                                            gSubs;
-SubscriptionId                                  gGunFiredSub = 0;
 
 void setExperienceBarProgress(Player& player, FireCooldownState& state, double progress) {
     double clampedProgress = std::max(0.0, std::min(1.0, progress));
-    int    displayXp       = (int)math::jsRound(clampedProgress * XP_BAR_MAX_AT_LEVEL_ZERO);
+    int    displayXp       = (int)math::jsRound(clampedProgress * FULL_BAR_XP);
     if (displayXp == state.shownXp) return;
     state.shownXp = displayXp;
 
@@ -44,14 +42,15 @@ void restoreExperience(Player& player, int totalXp) {
     if (totalXp > 0) addExperience(player, totalXp);
 }
 
-void startProgress(Player& player, double duration, bool raise) {
+// A raise fills the bar, a cooldown empties it. `left`: of `duration`, less when it is already running.
+void startProgress(Player& player, double left, double duration, bool raise) {
     PlayerId id = idOf(player);
 
     auto existing = gStates.find(id);
     if (existing != gStates.end()) scheduler().clearRun(existing->second.taskId);
 
     int      originalTotalXp = existing != gStates.end() ? existing->second.originalTotalXp : totalXp(player);
-    int64_t  startMs         = preciseClock::nowMs();
+    int64_t  startMs         = preciseClock::nowMs() - (int64_t)(duration - left);
 
     auto taskIdHolder = std::make_shared<TaskId>(kNoTask);
     *taskIdHolder     = scheduler().runInterval(
@@ -74,45 +73,31 @@ void startProgress(Player& player, double duration, bool raise) {
     );
 
     gStates[id] = FireCooldownState{originalTotalXp, *taskIdHolder};
-    TaskId taskId = *taskIdHolder;
-    scheduler().run([id, taskId] {
-        auto it = gStates.find(id);
-        if (it == gStates.end() || it->second.taskId != taskId) return;
-        auto* p = findPlayer(id);
-        if (!p) return;
-        setExperienceBarProgress(*p, it->second, 1);
-    });
+}
+
+void stop(Player& player) {
+    auto it = gStates.find(idOf(player));
+    if (it == gStates.end()) return;
+    scheduler().clearRun(it->second.taskId);
+    restoreExperience(player, it->second.originalTotalXp);
+    gStates.erase(it);
 }
 } // namespace
 
 void init() {
-    gGunFiredSub = gameEvents::gunFired().subscribe([](GunFiredEvent const& ev) {
-        if (ev.fireMode == FireModeEnum::FullyAuto) return;
-
-        auto* shooter = findPlayer(ev.shooter);
-        if (!shooter) return;
-        startProgress(*shooter, ev.fireRate, false);
+    gSubs.add(gameEvents::itemWait(), [](ItemWaitEvent const& ev) {
+        if (ev.kind == ItemWaitEvent::Kind::None) stop(ev.player);
+        else startProgress(ev.player, ev.left, ev.duration, ev.kind == ItemWaitEvent::Kind::Raise);
     });
-
-    gSubs.add(events::playerLeave(), [](Player& player) {
-        auto it = gStates.find(idOf(player));
-        if (it == gStates.end()) return;
-        scheduler().clearRun(it->second.taskId);
-        restoreExperience(player, it->second.originalTotalXp); // now: it is saved with the player
-        gStates.erase(it);
-    });
+    gSubs.add(events::playerLeave(), stop); // now: the experience is saved with the player
 }
 
 void shutdown() {
     gSubs.clear();
-    if (gGunFiredSub) gameEvents::gunFired().unsubscribe(gGunFiredSub);
-    gGunFiredSub = 0;
     for (auto const& [id, state] : gStates) {
         if (auto* player = findPlayer(id)) restoreExperience(*player, state.originalTotalXp);
     }
     gStates.clear();
 }
-
-void startRaise(Player& player, double duration) { startProgress(player, duration, true); }
 
 } // namespace xbf::game::GunFireCooldownView

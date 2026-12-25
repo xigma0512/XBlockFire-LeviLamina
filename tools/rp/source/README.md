@@ -27,11 +27,11 @@
 - 授權：CC BY 4.0，http://creativecommons.org/licenses/by/4.0/ ；作者標示見同資料夾的 `license.txt`
 - `gen_guns.py` 的 `load_gltf()` 把共平面的三角形併成四邊形（3,091 → 1,712 面），外形不變
 
-M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與圖示也由該腳本產生。
+M249 與刀是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與圖示也由該腳本產生。
 
 ## 音效（`gen_sounds.py`）
 
-資源包的所有音效都由這個腳本從下列免費素材剪輯、混合或直接合成（C4 的嗶聲、擊殺與勝負音效、火焰、布料與揮動聲）。素材沒有放進儲存庫，重新產生時請依下列檔名放在同一個資料夾：
+資源包的所有音效都由這個腳本從下列免費素材剪輯、混合或直接合成（C4 的嗶聲、擊殺與勝負音效、火焰、掏槍的布料聲）。素材沒有放進儲存庫，重新產生時請依下列檔名放在同一個資料夾：
 
 ```
 <資料夾>/snake/      槍聲與換彈      <資料夾>/kenney/  金屬與按鍵聲
@@ -69,7 +69,7 @@ M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與�
 ### `sse/`：爆炸、煙霧、拆除 C4
 
 - 名稱：SSE Library（電影音效錄音帶的數位化，錄音來自 Sunset Editorial／USC，由 Craig Smith 提供）
-- 來源：`https://archive.org/details/SSE_Library_<分類>`，例如 https://archive.org/details/SSE_Library_GUNS（上傳者 Jason Scott）
+- 來源：`https://archive.org/details/SSE_Library_<分類>`，例如 https://archive.org/details/SSE_Library_EXPLOSIONS（上傳者 Jason Scott）
 - 授權：各頁面標示 CC0 1.0（公眾領域）。這是上傳者的標示，不是原錄音者本人上傳。
 
 | 檔名（`.wav`） | 分類 | 原始檔案 |
@@ -86,7 +86,7 @@ M249 是本專案自製的模型，直接寫在 `gen_guns.py`。所有貼圖與�
 - 名稱：Impact Sounds、Interface Sounds
 - 作者：Kenney（https://kenney.nl/assets/impact-sounds 、https://kenney.nl/assets/interface-sounds ）；下載自 GitHub 上的鏡像 `Boyquotes/kenney-impact-sounds-for-godot` 與 `Calinou/kenney-interface-sounds`
 - 授權：CC0 1.0（公眾領域）
-- 檔名與原始檔案相同，改成小寫加底線（例如 `impactMetal_medium_004` → `impact_metal_medium_004`）。使用 `impact_{glass,generic,plate}_*` 與 `click_001`。
+- 檔名與原始檔案相同，改成小寫加底線（例如 `impactMetal_medium_004` → `impact_metal_medium_004`）。使用 `impact_{glass,generic,mining,plate}_*` 與 `click_001`。
 
 ### `rpg/`：投擲物的拉保險與丟出聲
 

@@ -1,8 +1,8 @@
 #include "xbf/game/ui/hud/components/PlayerList.h"
 
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/core/stats/MatchStats.h"
-#include "xbf/game/player/BotManager.h"
+#include "xbf/game/core/players/BotManager.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/util/FormatCode.h"

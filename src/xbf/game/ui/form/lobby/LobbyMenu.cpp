@@ -8,11 +8,12 @@
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/player/BotManager.h"
+#include "xbf/game/core/bots/BotBrain.h"
+#include "xbf/game/core/players/BotManager.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/ui/form/common/CardText.h"
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/world/MapRegister.h"
@@ -227,7 +228,7 @@ void openPlayerTeam(Player& viewer, std::string const& targetName) {
             auto* t = findPlayerByName(targetName);
             if (!t) return CommandResult::fail(L::translate("menu.player.gone", targetName));
             return RoomCommand::adminSelectTeam({t}, team);
-        });
+        }, true);
         openPlayers(p);
     };
     auto list = std::make_shared<List>(
@@ -274,6 +275,14 @@ void openBots(Player& viewer) {
              .detailColor = teamColor(team)}
         );
     }
+    bool active = BotBrain::isActive();
+    fixed.push_back(
+        {.name        = L::translate("menu.bots.active"),
+         .detail      = L::translate(active ? "menu.bots.active.on" : "menu.bots.active.off"),
+         .icon        = ICON_BOT,
+         .onClick     = adminClick([active](Player&) { return BotCommand::setBotsActive(!active); }, openBots, true),
+         .detailColor = active ? FC::Green : FC::Gray}
+    );
     if (!bots.empty()) {
         fixed.push_back(
             {L::translate("menu.bots.clear"),
@@ -350,9 +359,8 @@ void openForPlayer(Player& player) {
         map              = type.name;
         if (!type.author.empty()) map += cat("\n", FC::Gray, mapAuthor(type));
     }
-    auto info = L::translate(
-        "menu.info", map, modeName(gameroom().gameMode()), counts.attackers, counts.defenders, counts.spectators, counts.undecided
-    );
+    // six lines at most: the panel has no room for more (gen_shop_form.py team_panel). The cards show the other counts.
+    auto info = L::translate("menu.info", map, modeName(gameroom().gameMode()), counts.undecided);
     show(player, TITLE_MARKER_TEAM + L::translate("menu.title"), info, ownTeamCards(player, counts));
 }
 

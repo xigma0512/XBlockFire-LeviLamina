@@ -7,16 +7,16 @@
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
-#include "xbf/game/core/mode/deathmatch/DeathmatchLoadout.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
+#include "xbf/game/core/players/TeammateView.h"
+#include "xbf/game/event/GameEvents.h"
+#include "xbf/game/media/Chat.h"
+#include "xbf/game/media/Sound.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/ui/form/shop/ShopCatalog.h"
-#include "xbf/game/ui/hud/drivers/HudDriver.h"
-#include "xbf/game/ui/hud/views/DeathmatchActionView.h"
-#include "xbf/game/ui/media/Sound.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
@@ -35,7 +35,7 @@ DeathmatchActionPhase::~DeathmatchActionPhase() { cleanup(); }
 void DeathmatchActionPhase::on_entry() {
     mPlayerLeaveSub = events::playerLeave().subscribe([this](Player& player) {
         cancelRespawn(xbf::idOf(player));
-        mThrowableCooldowns.erase(xbf::idOf(player));
+        closeShop(xbf::idOf(player));
     });
 
     for (auto* player : MemberManager::getPlayers()) {
@@ -43,16 +43,16 @@ void DeathmatchActionPhase::on_entry() {
             xbf::setInputPermission(*player, "lateral_movement", true);
             prop::setNative(*player, prop::kCanUseItem, true);
 
-            scheduleClearShopItem(xbf::idOf(*player));
+            openShop(xbf::idOf(*player));
         }
     }
+    gameEvents::roundStarted().emit();
 }
 
 void DeathmatchActionPhase::on_running() {
     if (!DeathmatchState::isSuddenDeath()) mCurrentTick--;
     respawnNewMembers();
-    restockThrowables();
-    DeathmatchActionView::update();
+    gameEvents::phaseTicked().emit();
     transitions();
 }
 
@@ -67,51 +67,35 @@ void DeathmatchActionPhase::cleanup() {
     for (auto const& [id, task] : mRespawnTasks) clearRespawnTask(task);
     mRespawnTasks.clear();
 
-    for (auto const& [id, taskId] : mClearShopItemTasks) scheduler().clearRun(taskId);
-    mClearShopItemTasks.clear();
-    mThrowableCooldowns.clear();
+    for (auto const& [id, taskId] : mShopTasks) scheduler().clearRun(taskId);
+    mShopTasks.clear();
 }
 
-void DeathmatchActionPhase::scheduleClearShopItem(PlayerId playerId) {
-    auto& task = mClearShopItemTasks[playerId];
-    if (task != kNoTask) scheduler().clearRun(task); // of the previous life
-    task = scheduler().runTimeout(
-        [playerId] {
-            Player* p = xbf::findPlayer(playerId);
-            if (!p || !xbf::isValid(p)) return;
-            DeathmatchLoadout::clearShopItem(*p);
-            xbf::closeAllForms(*p);
+void DeathmatchActionPhase::openShop(PlayerId playerId) {
+    closeShop(playerId); // of the previous life
+    mShopTasks[playerId] = scheduler().runTimeout(
+        [this, playerId] {
+            mShopTasks.erase(playerId);
+            if (auto* p = xbf::findPlayer(playerId); p && xbf::isValid(p)) xbf::closeAllForms(*p);
         },
         DeathmatchConfig::SHOP_TIME
     );
 }
 
-void DeathmatchActionPhase::restockThrowables() {
-    auto now = scheduler().currentTick();
-    for (auto* player : MemberManager::getPlayers()) {
-        PlayerId id = xbf::idOf(*player);
-        if (!prop::isAlive(*player).value_or(false)) {
-            mThrowableCooldowns.erase(id); // the next life starts with one of each
-            continue;
-        }
+void DeathmatchActionPhase::closeShop(PlayerId playerId) {
+    auto it = mShopTasks.find(playerId);
+    if (it == mShopTasks.end()) return;
 
-        auto& cooldowns = mThrowableCooldowns[id];
-        for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable)) {
-            if (DeathmatchLoadout::hasThrowable(*player, *product)) {
-                cooldowns.erase(product->slot);
-                continue;
-            }
-            auto [cooldown, thrown] = cooldowns.try_emplace(product->slot, now + DeathmatchConfig::THROWABLE_COOLDOWN);
-            if (thrown || now < cooldown->second) continue;
-            DeathmatchLoadout::giveThrowable(*player, *product);
-            cooldowns.erase(cooldown);
-        }
-    }
+    scheduler().clearRun(it->second);
+    mShopTasks.erase(it);
 }
 
 void DeathmatchActionPhase::respawnNewMembers() {
     for (auto* player : MemberManager::getPlayers()) {
-        if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) continue;
+        if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) {
+            cancelRespawn(xbf::idOf(*player)); // moved here by an admin while waiting
+            continue;
+        }
         if (!prop::isAlive(*player).value_or(false)) queueRespawn(*player); // does nothing when already queued
     }
 }
@@ -166,7 +150,8 @@ void DeathmatchActionPhase::clearRespawnTask(RespawnTask const& task) {
 
 void DeathmatchActionPhase::showRespawnCountdown(Player& player, int remainingTicks) {
     int remainingSeconds = std::max(1, (int)std::ceil(remainingTicks / 20.0));
-    HudDriver::pushActionbar(player, L::translate("deathmatch.respawn_in", remainingSeconds), 20, "deathmatch_respawn");
+    // longer than the 20 ticks until the next one: the HUD is sent before that is pushed
+    gameEvents::playerHint().emit({player, L::translate("deathmatch.respawn_in", remainingSeconds), 22});
 }
 
 void DeathmatchActionPhase::respawn(PlayerId playerId) {
@@ -178,9 +163,11 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     if (!MemberManager::includePlayer(*player)) return;
     if (prop::isAlive(*player).value_or(false)) return;
 
+    MemberManager::applyPendingTeam(*player);
     auto team = MemberManager::getPlayerTeam(*player);
     if (team != TeamEnum::Attacker && team != TeamEnum::Defender) return;
 
+    TeammateView::stop(*player);
     xbf::teleport(*player, DeathmatchSpawn::randomSpawn(team).toVec3());
     xbf::setGameMode(*player, xbf::GameMode::Adventure);
     xbf::setInputPermission(*player, "lateral_movement", true);
@@ -189,10 +176,11 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     InvincibilitySystem::setInvincible(*player, 100);
 
     xbf::resetHealthToMax(*player);
+    MatchStats::startLife(*player);
 
     gameroom().activeMode().applyLoadout(*player);
 
-    scheduleClearShopItem(playerId);
+    openShop(playerId);
 }
 
 void DeathmatchActionPhase::transitions() {
@@ -214,12 +202,14 @@ void DeathmatchActionPhase::transitions() {
     if (!DeathmatchState::isSuddenDeath()) {
         DeathmatchState::startSuddenDeath();
         Sound::playTo(SUDDEN_DEATH_START_SOUND_ID);
-        HudDriver::chat(cat(FC::Red, L::translate("deathmatch.sudden_death")));
+        Chat::announce(cat(FC::Red, L::translate("deathmatch.sudden_death")));
     }
 }
 
 void DeathmatchActionPhase::finish(TeamEnum winner) {
+    // Everybody can go on shooting, but the result stands from now on.
     DeathmatchState::setWinner(winner);
+    MatchStats::freeze();
     PhaseManager::updatePhase(std::make_unique<DeathmatchGameOverPhase>());
 }
 

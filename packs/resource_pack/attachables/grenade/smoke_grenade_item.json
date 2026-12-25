@@ -22,6 +22,7 @@
         "xbf_throw": "animation.xbf.smoke_grenade.throw",
         "xbf_throw_low": "animation.xbf.smoke_grenade.throw_low",
         "xbf_grenade_fpp": "controller.animation.xbf.grenade_fpp",
+        "xbf_sway": "animation.xbf.sway",
         "xbf_pin_out": "animation.xbf.smoke_grenade.pin_out"
       },
       "scripts": {
@@ -29,9 +30,16 @@
           "v.xbf_can_use = c.owning_entity->q.property('player:can_use_item');",
           "v.xbf_raised = c.owning_entity->q.property('player:item_raised');",
           "v.xbf_ready = v.xbf_can_use && v.xbf_raised;",
-          "v.xbf_using = c.owning_entity->q.is_using_item;",
-          "v.xbf_low = c.owning_entity->q.is_sneaking;",
-          "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",
+          "v.xbf_view = c.owning_entity->q.property('player:view');",
+          "v.xbf_who = v.xbf_view > 4.0 ? 2.0 : (v.xbf_view > 0.0 ? 1.0 : 0.0);",
+          "v.xbf_other = v.xbf_who != (v.xbf_was ?? v.xbf_who);",
+          "v.xbf_was = v.xbf_who;",
+          "v.xbf_does = v.xbf_view > 4.0 ? (v.xbf_view - 4.0) : v.xbf_view;",
+          "v.xbf_own_use = c.owning_entity->q.is_using_item;",
+          "v.xbf_using = v.xbf_does > 0.0 ? (v.xbf_does == 2.0 || v.xbf_does == 4.0) : v.xbf_own_use;",
+          "v.xbf_own_low = c.owning_entity->q.is_sneaking;",
+          "v.xbf_low = v.xbf_does > 0.0 ? v.xbf_does > 2.0 : v.xbf_own_low;",
+          "v.xbf_gap = v.xbf_other ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",
           "v.xbf_time = q.life_time;"
         ],
         "animate": [
@@ -43,6 +51,9 @@
           },
           {
             "xbf_grenade_fpp": "c.is_first_person"
+          },
+          {
+            "xbf_sway": "c.is_first_person"
           },
           {
             "xbf_pin_out": "!c.is_first_person && v.xbf_using && v.xbf_ready"

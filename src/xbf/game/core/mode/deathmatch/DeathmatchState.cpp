@@ -1,6 +1,6 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 
-#include "xbf/game/core/stats/MatchStats.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/util/Variable.h"
 
 namespace xbf::game::DeathmatchState {
@@ -35,6 +35,7 @@ Scores getScores() {
 }
 
 void addTeamScore(TeamEnum team) {
+    if (getWinner() != TeamEnum::Spectator) return;
     if (team == TeamEnum::Attacker) {
         setVariable(ATTACKER_SCORE, getScores().attacker + 1);
         return;

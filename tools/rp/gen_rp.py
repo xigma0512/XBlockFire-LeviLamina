@@ -1,4 +1,4 @@
-"""Generate the XBlockFire resource-pack changes (HUD top bar, team outline/x-ray, C4 x-ray, predicted fire, knife swing).
+"""Generate the XBlockFire resource-pack changes (HUD top bar, team outline/x-ray, C4 x-ray, predicted fire, arms in third person).
 
 Usage (from the repository root): python tools/rp/gen_rp.py [resource_pack_dir]   (default: packs/resource_pack)
 Inputs: tools/rp/base/vp2660.json (vanilla 26.60 player.entity.json), tools/rp/base/hud_resolved.json (vanilla 26.60
@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+
+from spline import spline
 
 SCRATCH = Path(__file__).resolve().parent / "base"
 RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
@@ -23,8 +25,8 @@ def dump(path: Path, obj):
 # 1. HUD: vanilla 26.60 hud_screen.json + the pack's original customisations (already merged into hud_resolved.json)
 #    + the XBlockFire top bar, built from the title payload of src/xbf/game/ui/hud/components/TopBar.cpp:
 #
-#      "xbfhud:" + 23 encoded chars + minimap (Minimap.cpp) + notification text
-#      encoded part: OWN(2) ENEMY(2) TIME(5) TC OWN_PIPS(5) ENEMY_PIPS(5) SIDE BOMB MODE, every char mapped to G..S:
+#      "xbfhud:" + 33 encoded chars + minimap (Minimap.cpp) + notification text
+#      encoded part: OWN(2) ENEMY(2) TIME(5) TC OWN_PIPS(10) ENEMY_PIPS(10) SIDE BOMB MODE, every char mapped to G..S:
 #      '0'..'9' -> G..P, ' ' -> Q, ':' -> R, '.' -> S; flags use G (0 / w / attacker / no bomb / bombplant) or H.
 #
 #    What evaluates in game (learned the hard way): truncation ('%.Ns' * #prop), subtracting a LITERAL string,
@@ -41,7 +43,9 @@ XT = "#xt"
 MARKER = "xbfhud:"
 M = len(MARKER)
 ENC = {**{str(d): chr(ord("G") + d) for d in range(10)}, " ": "Q", ":": "R", ".": "S"}
-POS = {"own": 0, "enemy": 2, "time": 4, "tc": 9, "lpips": 10, "rpips": 15, "side": 20, "bomb": 21, "mode": 22}
+PIPS = 10  # per team, TopBar.cpp PIPS
+POS = {"own": 0, "enemy": 2, "time": 4, "tc": 9, "lpips": 10, "rpips": 10 + PIPS, "side": 10 + 2 * PIPS,
+       "bomb": 11 + 2 * PIPS, "mode": 12 + 2 * PIPS}
 
 IS_BAR = f"(('%.{M}s' * {XT}) = '{MARKER}')"
 REST = f"({XT} - '{MARKER}')"
@@ -135,19 +139,28 @@ def time_glyphs(name, color, tc_letter):
 
 
 def pips(name, x, start_pos, color):
-    """Five survival pips under a score box, one payload letter per slot: H = alive (bright), I = dead (grey),
-    G = empty (hidden). A single char test per pip: long chained digit comparisons were evaluated unreliably."""
-    slots = []
-    for s in range(5):
-        alive = image(WHITE_TEX, [6, 6], [0, 0], color=color, visible=char_is(start_pos + s, "H"), layer=31)
-        dead = image(WHITE_TEX, [6, 6], [0, 0], color=GRAY, visible=char_is(start_pos + s, "I"), layer=31)
-        for c in (alive, dead):
-            del c["anchor_from"], c["anchor_to"], c["offset"]
-        slots.append({f"slot{s}": {"type": "panel", "size": [8, 6], "controls": [{"alive": alive}, {"dead": dead}]}})
-    panel = {"type": "stack_panel", "orientation": "horizontal", "size": [40, 6],
-             "anchor_from": "top_middle", "anchor_to": "top_middle", "offset": [x, 22], "controls": slots}
-    bind(panel, visible=char_is(POS["mode"], "G"))
-    return {name: panel}
+    """Survival pips under a score box, one payload letter per slot: H = alive (bright), I = dead (grey),
+    G = empty (hidden). A single char test per pip: long chained digit comparisons were evaluated unreliably.
+    A team of up to five has square pips, a bigger one ten narrow ones: both rows are as wide as the score box, so they
+    stay clear of the minimap, the kill feed and the notifications. The letter of the sixth slot tells which one."""
+    small_team = char_is(start_pos + 5, "G")
+
+    def row(count, slot_w, pip_w, visible, **anchor):
+        slots = []
+        for s in range(count):
+            alive = image(WHITE_TEX, [pip_w, 6], [0, 0], color=color, visible=char_is(start_pos + s, "H"), layer=31)
+            dead = image(WHITE_TEX, [pip_w, 6], [0, 0], color=GRAY, visible=char_is(start_pos + s, "I"), layer=31)
+            for c in (alive, dead):
+                del c["anchor_from"], c["anchor_to"], c["offset"]
+                c.update(anchor)
+            slots.append({f"slot{s}": {"type": "panel", "size": [slot_w, 6], "controls": [{"alive": alive}, {"dead": dead}]}})
+        panel = {"type": "stack_panel", "orientation": "horizontal", "size": [count * slot_w, 6],
+                 "anchor_from": "top_middle", "anchor_to": "top_middle", "offset": [x, 22], "controls": slots}
+        return bind(panel, visible=all_of(char_is(POS["mode"], "G"), visible))
+
+    # the narrow pips start at the left of their slot: centred they would lie on half pixels
+    return [{name: row(5, 8, 6, small_team)},
+            {f"{name}_many": row(PIPS, 4, 3, f"(not {small_team})", anchor_from="left_middle", anchor_to="left_middle")}]
 
 
 ATTACKER = char_is(POS["side"], "G")
@@ -185,13 +198,13 @@ TOP_BAR = {
         *score_glyphs("own", -49, POS["own"]),
         {"own_side_attacker": label("進攻方", [-92, 6], GREEN, 0.9, visible=ATTACKER)},
         {"own_side_defender": label("防守方", [-92, 6], GREEN, 0.9, visible=DEFENDER)},
-        pips("own_pips", -49, POS["lpips"], GREEN),
+        *pips("own_pips", -49, POS["lpips"], GREEN),
         # right: enemy team (always red)
         {"enemy_bg": image(WHITE_TEX, [40, 20], [49, 0], color=RED_BG, alpha=0.85)},
         *score_glyphs("enemy", 49, POS["enemy"]),
         {"enemy_side_defender": label("防守方", [92, 6], RED, 0.9, visible=ATTACKER)},
         {"enemy_side_attacker": label("進攻方", [92, 6], RED, 0.9, visible=DEFENDER)},
-        pips("enemy_pips", 49, POS["rpips"], RED),
+        *pips("enemy_pips", 49, POS["rpips"], RED),
         # notifications (round result, etc.) under the bar
         {"notify": notify_box},
     ],
@@ -206,7 +219,7 @@ MINIMAP_CELLS = 64
 MINIMAP_SCALE = 1.75  # pixels per cell
 MINIMAP_BITS = 6
 MINIMAP_MARGIN = 2
-MINIMAP_MAPS = 5
+MINIMAP_MAPS = (0, 2, 3, 4)  # map ids (GameMaps.cpp)
 MINIMAP_TEAMMATES = 5
 MINIMAP_TEX = "textures/ui/xbf_minimap"
 
@@ -254,7 +267,7 @@ MINIMAP = {
     "controls": [
         {"background": minimap_bg},
         *({f"map_{i}": minimap_image(f"map_{i}", MINIMAP_SIZE, visible=char_is(MINIMAP_START, chr(ord("G") + i)))}
-          for i in range(MINIMAP_MAPS)),
+          for i in MINIMAP_MAPS),
         {"c4": minimap_marker(MINIMAP_TEAMMATES + 1, [("G", "c4")], 9, 2)},
         *({f"teammate_{i}": minimap_marker(i, [("G", "teammate")], 8, 3)} for i in range(1, MINIMAP_TEAMMATES + 1)),
         {"self": minimap_marker(0, [(chr(ord("G") + d), f"self_{d}") for d in range(12)], 13, 4)},
@@ -529,9 +542,16 @@ hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "top_ri
 
 # ---------------------------------------------------------------------------------------------------------------
 # 2. Team outline / x-ray
-#    mark 1 = teammate occluded -> green silhouette drawn through walls
-#    mark 2 = teammate visible  -> green inverted-hull outline
+#    odd marks  = occluded -> silhouette drawn through walls
+#    even marks = visible  -> inverted-hull outline
+#    1, 2 teammate   3, 4 attacker, for spectators   5, 6 defender, for spectators   (markFor() in TeamXray.h)
 # ---------------------------------------------------------------------------------------------------------------
+XRAY_COLORS = {  # in the order of the marks: silhouette, outline
+    "ally": ((60, 235, 90, 150), (70, 255, 100, 255)),
+    "attacker": ((255, 170, 0, 150), (255, 185, 30, 255)),
+    "defender": ((40, 170, 255, 150), (70, 195, 255, 255)),
+}
+XRAY_INDEX = "math.floor((query.mark_variant - 1) / 2)"
 FLASH_LEVELS = 4  # FlashGlow::LEVELS
 
 dump(RP / "materials" / "entity.material", {
@@ -560,15 +580,17 @@ dump(RP / "render_controllers" / "xbf_xray.render_controllers.json", {
     "format_version": "1.8.0",
     "render_controllers": {
         "controller.render.player.xbf_xray": {
+            "arrays": {"textures": {"Array.colors": [f"Texture.xbf_{who}_xray" for who in XRAY_COLORS]}},
             "geometry": "Geometry.default",
             "materials": [{"*": "Material.xbf_xray_always"}],
-            "textures": ["Texture.xbf_ally_xray"],
+            "textures": [f"Array.colors[{XRAY_INDEX}]"],
             "part_visibility": [{"*": True}],
         },
         "controller.render.player.xbf_outline": {
+            "arrays": {"textures": {"Array.colors": [f"Texture.xbf_{who}_outline" for who in XRAY_COLORS]}},
             "geometry": "Geometry.xbf_outline",
             "materials": [{"*": "Material.xbf_outline"}],
-            "textures": ["Texture.xbf_ally_outline"],
+            "textures": [f"Array.colors[{XRAY_INDEX}]"],
         },
         # flashed player (FlashGlow.cpp): one texture per brightness level, unaffected by the light of the place
         "controller.render.player.xbf_flash": {
@@ -578,7 +600,7 @@ dump(RP / "render_controllers" / "xbf_xray.render_controllers.json", {
             "textures": [f"Array.levels[math.clamp(query.property('player:flash_glow') - 1, 0, {FLASH_LEVELS - 1})]"],
             "ignore_lighting": True,
         },
-        # C4 seen through walls (attackers only): an orange frame around it, not the C4 itself
+        # C4 seen through walls (attackers and spectators): an orange frame around it, not the C4 itself
         "controller.render.xbf_c4_xray": {
             "geometry": "Geometry.xbf_frame",
             "materials": [{"*": "Material.xbf_xray"}],
@@ -602,6 +624,9 @@ bones = [
      "cubes": [{"origin": [-8, 12, -2], "size": [4, 12, 4], "uv": [0, 0], "inflate": INFLATE}]},
     {"name": "leftArm", "parent": "body", "pivot": [5, 22, 0],
      "cubes": [{"origin": [4, 12, -2], "size": [4, 12, 4], "uv": [0, 0], "inflate": INFLATE}]},
+    # Without cubes: first-person animations ask for these pivots, and a missing bone counts as [0, 0, 0].
+    {"name": "rightItem", "parent": "rightArm", "pivot": [-6, 15, 1]},
+    {"name": "leftItem", "parent": "leftArm", "pivot": [6, 15, 1]},
     {"name": "rightLeg", "parent": "root", "pivot": [-1.9, 12, 0],
      "cubes": [{"origin": [-3.9, 0, -2], "size": [4, 12, 4], "uv": [0, 0], "inflate": INFLATE}]},
     {"name": "leftLeg", "parent": "root", "pivot": [1.9, 12, 0],
@@ -620,8 +645,8 @@ dump(RP / "models" / "entity" / "xbf_outline.geo.json", {
 })
 
 # Flash glow: a bright shell over the head (past helmets) and a wide faint one around it, on the same bones.
-flash_bones = [{k: v for k, v in b.items() if k != "cubes"} for b in bones if b["name"] in ("root", "waist", "body", "head")]
-flash_bones[-1]["cubes"] = [
+flash_bones = [{k: v for k, v in b.items() if k != "cubes"} for b in bones if not b["name"].endswith("Leg")]
+next(b for b in flash_bones if b["name"] == "head")["cubes"] = [
     {"origin": [-4, 24, -4], "size": [8, 8, 8], "uv": [0, 0], "inflate": 1.3},
     {"origin": [-4, 24, -4], "size": [8, 8, 8], "uv": [0, 32], "inflate": 2.8},
 ]
@@ -645,35 +670,133 @@ for i in range(1, FLASH_LEVELS + 1):
 
 tex_dir = RP / "textures" / "entity" / "xbf_xray"
 tex_dir.mkdir(parents=True, exist_ok=True)
-Image.new("RGBA", (64, 64), (60, 235, 90, 150)).save(tex_dir / "ally.png")
-Image.new("RGBA", (64, 64), (70, 255, 100, 255)).save(tex_dir / "ally_outline.png")
+for who, (silhouette, outline) in XRAY_COLORS.items():
+    Image.new("RGBA", (64, 64), silhouette).save(tex_dir / f"{who}.png")
+    Image.new("RGBA", (64, 64), outline).save(tex_dir / f"{who}_outline.png")
 Image.new("RGBA", (32, 32), (255, 140, 30, 255)).save(tex_dir / "c4.png")
+
+# Overhead tags (OverheadTags.cpp): a health bar and the C4 icon above the head, always there and through walls. Not a name
+# tag: the client shows those only while the crosshair is on the player, whatever the server says to a single viewer.
+# query.variant = the health in percent, 1-100, plus TAG_C4 with the C4; 0 = no tag, as for every enemy.
+TAG_C4 = 1000
+TAG_HEALTH = f"math.mod(query.variant, {TAG_C4})"
+TAG_COLORS = {"high": (70, 225, 80), "medium": (255, 205, 40), "low": (240, 60, 45)}  # above 50 %, above 25 %, below
+TAG_Y = 40  # of the lower edge, in pixels of the model: the head ends at 32, the name is in between
+BAR_WIDTH, BAR_HEIGHT, BAR_FRAME = 16, 2, 0.5
+
+
+def tag_plane(x, y, width, height, u, v, size):
+    """A plane that is seen from both sides; `u`, `v`, `size`: the square of the texture on it."""
+    face = {"uv": [u, v], "uv_size": [size, size]}
+    return {"origin": [x, y, 0], "size": [width, height, 0], "uv": {"north": face, "south": face}}
+
+
+# Nothing lies on top of anything else: without depth the order would be left to chance. Plain colours are 4 x 4 squares, of
+# which only the middle is used.
+half, top = BAR_WIDTH / 2, TAG_Y + BAR_FRAME + BAR_HEIGHT
+frame_width = BAR_WIDTH + 2 * BAR_FRAME
+dump(RP / "models" / "entity" / "xbf_tag.geo.json", {
+    "format_version": "1.12.0",
+    "minecraft:geometry": [{
+        "description": {
+            "identifier": "geometry.xbf_tag",
+            "texture_width": 32, "texture_height": 32,
+            "visible_bounds_width": 12, "visible_bounds_height": 12, "visible_bounds_offset": [0, 3, 0],
+        },
+        "bones": [
+            {"name": "xbf_tag", "pivot": [0, TAG_Y, 0], "cubes": [
+                tag_plane(-half - BAR_FRAME, TAG_Y, frame_width, BAR_FRAME, 1, 17, 2),
+                tag_plane(-half - BAR_FRAME, top, frame_width, BAR_FRAME, 1, 17, 2),
+                tag_plane(-half - BAR_FRAME, TAG_Y + BAR_FRAME, BAR_FRAME, BAR_HEIGHT, 1, 17, 2),
+                tag_plane(half, TAG_Y + BAR_FRAME, BAR_FRAME, BAR_HEIGHT, 1, 17, 2),
+            ]},
+            # The viewer sees the back (+z), where +x is on the left: the bar gets shorter towards the left.
+            {"name": "xbf_tag_health", "parent": "xbf_tag", "pivot": [half, TAG_Y, 0],
+             "cubes": [tag_plane(-half, TAG_Y + BAR_FRAME, BAR_WIDTH, BAR_HEIGHT, 5, 17, 2)]},
+            {"name": "xbf_tag_lost", "parent": "xbf_tag", "pivot": [-half, TAG_Y, 0],
+             "cubes": [tag_plane(-half, TAG_Y + BAR_FRAME, BAR_WIDTH, BAR_HEIGHT, 9, 17, 2)]},
+            {"name": "xbf_tag_c4", "parent": "xbf_tag", "pivot": [0, TAG_Y, 0],
+             "cubes": [tag_plane(-4, top + BAR_FRAME + 0.5, 8, 8, 0, 0, 16)]},
+        ],
+    }],
+})
+tag_dir = RP / "textures" / "entity" / "xbf_tag"
+tag_dir.mkdir(parents=True, exist_ok=True)
+for name, color in TAG_COLORS.items():
+    tag = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    tag.paste(Image.open(RP / "font" / "glyph_E2.png").convert("RGBA").crop((0, 0, 16, 16)), (0, 0))  # C4, gen_glyphs.py
+    tag.paste((15, 15, 18, 255), (0, 16, 4, 20))
+    tag.paste((*color, 255), (4, 16, 8, 20))
+    tag.paste((60, 60, 66, 255), (8, 16, 12, 20))
+    tag.save(tag_dir / f"{name}.png")
+dump(RP / "render_controllers" / "xbf_tag.render_controllers.json", {
+    "format_version": "1.8.0",
+    "render_controllers": {
+        "controller.render.player.xbf_tag": {
+            "arrays": {"textures": {"Array.health": [f"Texture.xbf_tag_{name}" for name in TAG_COLORS]}},
+            "geometry": "Geometry.xbf_tag",
+            "materials": [{"*": "Material.xbf_xray_always"}],
+            "textures": [f"Array.health[{TAG_HEALTH} > 50 ? 0 : ({TAG_HEALTH} > 25 ? 1 : 2)]"],
+            "part_visibility": [{"*": True}, {"xbf_tag_c4": f"query.variant > {TAG_C4}"}],
+            "ignore_lighting": True,
+        },
+    },
+})
+dump(RP / "animations" / "xbf_tag.animation.json", {
+    "format_version": "1.10.0",
+    "animations": {
+        "animation.xbf.tag": {"loop": True, "bones": {
+            # As vanilla's animation.actor.billboard, without the turn of the body. Grows with the
+            # distance, but slower: twice the size at 64 blocks, where it is still a quarter of what it is on the screen at 8.
+            "xbf_tag": {
+                "rotation": ["query.camera_rotation(0)", "query.camera_rotation(1) - query.body_y_rotation", 0],
+                "scale": "math.clamp(math.sqrt(query.distance_from_camera / 16), 1, 3)",
+            },
+            "xbf_tag_health": {"scale": [f"{TAG_HEALTH} / 100", 1, 1]},
+            "xbf_tag_lost": {"scale": [f"1 - {TAG_HEALTH} / 100", 1, 1]},
+        }},
+    },
+})
 
 # player.entity.json = vanilla 26.60 + the x-ray / outline additions
 player = json.loads((SCRATCH / "vp2660.json").read_text(encoding="utf-8"))
 desc = player["minecraft:client_entity"]["description"]
 desc["materials"]["xbf_xray_always"] = "xbf_xray_always"
 desc["materials"]["xbf_outline"] = "xbf_outline"
-desc["textures"]["xbf_ally_xray"] = "textures/entity/xbf_xray/ally"
-desc["textures"]["xbf_ally_outline"] = "textures/entity/xbf_xray/ally_outline"
+for who in XRAY_COLORS:
+    desc["textures"][f"xbf_{who}_xray"] = f"textures/entity/xbf_xray/{who}"
+    desc["textures"][f"xbf_{who}_outline"] = f"textures/entity/xbf_xray/{who}_outline"
 desc["geometry"]["xbf_outline"] = "geometry.xbf_outline"
 desc["materials"]["xbf_flash"] = "xbf_flash"
 desc["geometry"]["xbf_flash"] = "geometry.xbf_flash"
 for i in range(1, FLASH_LEVELS + 1):
     desc["textures"][f"xbf_flash_{i}"] = f"textures/entity/xbf_flash/level_{i}"
+
+
+def marked(first):
+    return "(" + " || ".join(f"query.mark_variant == {first + 2 * i}" for i in range(len(XRAY_COLORS))) + ")"
+
+
 third_person = "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator"
-desc["render_controllers"].append({"controller.render.player.xbf_xray": f"{third_person} && query.mark_variant == 1"})
-desc["render_controllers"].append({"controller.render.player.xbf_outline": f"{third_person} && query.mark_variant == 2"})
+desc["render_controllers"].append({"controller.render.player.xbf_xray": f"{third_person} && {marked(1)}"})
+desc["render_controllers"].append({"controller.render.player.xbf_outline": f"{third_person} && {marked(2)}"})
+desc["geometry"]["xbf_tag"] = "geometry.xbf_tag"
+for name in TAG_COLORS:
+    desc["textures"][f"xbf_tag_{name}"] = f"textures/entity/xbf_tag/{name}"
+desc["animations"]["xbf_tag"] = "animation.xbf.tag"
+desc["scripts"]["animate"].append({"xbf_tag": "variable.xbf_in_world && query.variant > 0"})
+desc["render_controllers"].append(
+    {"controller.render.player.xbf_tag": f"{third_person} && variable.xbf_in_world && query.variant > 0"})
 desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{third_person} && variable.xbf_in_world && query.property('player:flash_glow') > 0"})
 
 # Client-predicted gun fire (see src/xbf/game/combat/weapon/systems/gun/FirePrediction.h): the shooter's own client
 # plays the fire sound for the first shot the moment the trigger is pressed. player:predict_gun (server-synced enum)
 # names the gun a press would really fire now, or "none"; timing mirrors GunConfigs (fire mode / rate; 1 here = 50 ms).
 GUNS = {  # id: (mode, fire rate in 50 ms)   mode: auto | semi | release
-    "glock17": ("server", 3), "deagle": ("server", 12), "ak47": ("auto", 3), "m4a4": ("auto", 2),
+    "glock17": ("server", 3), "deagle": ("server", 10), "ak47": ("auto", 3), "m4a4": ("auto", 2.4),
     "awp": ("release", 20), "p90": ("auto", 1.6), "sg200": ("semi", 16),
-    "ump45": ("auto", 3), "skorpion": ("auto", 2), "m249": ("auto", 2.2),
-    "usp_s": ("server", 4), "mdr": ("server", 10), "sawed_off": ("server", 8), "ssg08": ("release", 24),
+    "ump45": ("auto", 2.8), "skorpion": ("auto", 2.6), "m249": ("auto", 2.2),
+    "usp_s": ("server", 3.2), "mdr": ("server", 7), "sawed_off": ("server", 6), "ssg08": ("release", 18),
 }
 
 
@@ -695,13 +818,14 @@ desc["animations"]["xbf_predicted_fire"] = "controller.animation.xbf.predicted_f
 # (MCPE-186553: 1.0 for the paper doll and the inventory).
 desc["scripts"]["animate"].append(
     {"xbf_predicted_fire": "variable.xbf_in_world && query.is_local_player"})
-# Knife swing (src/xbf/game/combat/weapon/systems/knife/KnifeSystem.h): right click attacks; the arm swings on every
-# client that sees the knife in use (query.is_using_item is synced for other players too), so no server round trip.
-# The server's hit / miss sound follows. Two alternating states: a state cannot transition to itself.
-KNIFE_PERIOD = 0.5  # WeaponSettings knife.attacksPerSecond default
-desc["animations"]["xbf_knife_swing_controller"] = "controller.animation.xbf.knife_swing"
-desc["animations"]["xbf_knife_swing"] = "animation.xbf.knife_swing"
-desc["scripts"]["animate"].append({"xbf_knife_swing_controller": "!variable.map_face_icon"})
+# Third person: the arms of a player with a knife, and one slash per swing (player:shot_seq, KnifeSystem.cpp). First person:
+# gen_gun_anim.py. Late in the list, as it replaces the pose built before it.
+KNIFE_HELD = "query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife')"
+desc["animations"]["xbf_knife_controller"] = "controller.animation.xbf.knife_arms"
+for name in ("knife_hold", "knife_slash_a", "knife_slash_b"):
+    desc["animations"][f"xbf_{name}"] = f"animation.xbf.{name}"
+desc["scripts"]["animate"].append(
+    {"xbf_knife_controller": "!variable.is_first_person && !variable.map_face_icon && !variable.is_paperdoll"})
 # Third person: both arms level while a gun is held, following the view up and down. The guns' tpp_hold poses lie along the
 # arm with the sights towards its front, so they need nothing. Last in the list, as it replaces the pose built before it.
 desc["animations"]["xbf_gun_hold_controller"] = "controller.animation.xbf.gun_hold"
@@ -721,11 +845,24 @@ KICKS = {13: ("awp", "ssg08", "sg200", "sawed_off"), 8: ("glock17", "deagle", "u
 kick_size = "5.0"
 for size, guns in KICKS.items():
     kick_size = holding(*guns) + f" ? {size}.0 : ({kick_size})"
-desc["scripts"]["initialize"] += ["variable.xbf_shot_seen = -1.0;", "variable.xbf_shot_time = -10.0;", "variable.xbf_kick = 0.0;"]
+desc["scripts"]["initialize"] += ["variable.xbf_shot_seen = -1.0;", "variable.xbf_shot_time = -10.0;", "variable.xbf_swing_time = -10.0;",
+                                 "variable.xbf_swing_age = 10.0;", "variable.xbf_kick = 0.0;",
+                                 "variable.xbf_knife_was = 0.0;", "variable.xbf_swap_time = -10.0;"]
 desc["scripts"]["pre_animation"] += [
     "variable.xbf_in_world ? {",
-    "variable.xbf_shot_time = (variable.xbf_shot_seen >= 0.0 && query.property('player:shot_seq') != variable.xbf_shot_seen) "
-    "? query.life_time : variable.xbf_shot_time;",
+    # A count that comes right after switching between the knife and something else belongs to the weapon before; both need longer to raise.
+    f"variable.xbf_knife_now = {KNIFE_HELD};",
+    # not in the first frame of a player (xbf_shot_seen is still -1); the life time restarts on respawn
+    "variable.xbf_swap_new = variable.xbf_shot_seen >= 0.0 && variable.xbf_knife_now != variable.xbf_knife_was;",
+    "variable.xbf_swap_time = variable.xbf_swap_new ? query.life_time : (variable.xbf_swap_time > query.life_time ? -10.0 : variable.xbf_swap_time);",
+    "variable.xbf_swing_time = (variable.xbf_swap_new || variable.xbf_swing_time > query.life_time) ? -10.0 : variable.xbf_swing_time;",
+    "variable.xbf_knife_was = variable.xbf_knife_now;",
+    "variable.xbf_shot_new = variable.xbf_shot_seen >= 0.0 && query.property('player:shot_seq') != variable.xbf_shot_seen "
+    "&& query.life_time - variable.xbf_swap_time > 0.3;",
+    "variable.xbf_swing_new = variable.xbf_shot_new && variable.xbf_knife_now;",  # the knife counts its swings the same way
+    "variable.xbf_shot_time = (variable.xbf_shot_new && !variable.xbf_swing_new) ? query.life_time : variable.xbf_shot_time;",
+    "variable.xbf_swing_time = variable.xbf_swing_new ? query.life_time : variable.xbf_swing_time;",
+    "variable.xbf_swing_age = query.life_time - variable.xbf_swing_time;",
     "variable.xbf_shot_seen = query.property('player:shot_seq');",
     "variable.xbf_shot_age = query.life_time - variable.xbf_shot_time;",
     f"variable.xbf_kick_size = {kick_size};",
@@ -735,7 +872,7 @@ desc["scripts"]["pre_animation"] += [
 ]
 # No vanilla arm swing: the client swings on every click, use and drop (Q), whatever is held. variable.attack_time (written by
 # the engine each frame) drives all of these animations and the values derived from it below, so it is zeroed first. The
-# knife has its own swing (see above).
+# knife has its own slashes (see above).
 desc["scripts"]["pre_animation"].insert(0, "variable.attack_time = 0.0;")
 # Not the paper doll, the inventory or the map: some of those have no player behind them, and the queries about items and
 # properties are errors there.
@@ -747,6 +884,51 @@ desc["scripts"]["pre_animation"] += [
     "variable.melee_spear_equipped = 0.0;",
     "variable.first_person_item_rotation_factor = variable.first_person_rotation_factor;",
 ]
+# The hand in first person, and with it every gun, must be at the same place for everybody. Vanilla has two gaps:
+# - empty_hand (the pose of the hand, also with an item in it) works out the place of the item from the pivots of the
+#   player's model, and some clients read another geometry of this entity instead (MCPE-126660). Own copy with the result
+#   for the normal model, which is the same with slim arms.
+# - the correction for the arm height of the skin is part of the walk animation, which only runs with view bobbing on
+#   (MCPE-129922).
+# The other animations that always run in first person are unchanged copies of vanilla 1.26.60 under names of our own: a
+# pack of the player that replaces the vanilla ones (low hands, "view models") would move the guns as well.
+desc["animations"]["first_person_empty_hand"] = "animation.xbf.first_person_hand"
+for name in ("base_pose", "walk", "swap_item", "breathing_bob"):
+    desc["animations"][f"first_person_{name}"] = f"animation.xbf.first_person_{name}"
+STEP = "query.walk_distance * 180.0"
+desc["animations"]["xbf_arm_height"] = "animation.xbf.first_person_arm_height"
+desc["scripts"]["animate"].append({"xbf_arm_height": "variable.is_first_person && !variable.bob_animation"})
+arm_height = {side: [0, f"variable.short_arm_offset_{side} ?? 0.0", 0] for side in ("right", "left")}
+dump(RP / "animations" / "xbf_first_person_hand.animation.json", {
+    "format_version": "1.10.0",
+    "animations": {
+        "animation.xbf.first_person_hand": {"loop": True, "bones": {
+            "rightarm": {"position": [13.5, -10.0, 12.0], "rotation": [
+                "95.0 + variable.is_using_vr * 7.5", "-45.0 + variable.is_using_vr * 7.5", "115.0 + variable.is_using_vr * -2.5"]},
+            "rightitem": {"position": [0.0, 0.0, -1.0]},
+            "leftitem": {"position": [0.0, 0.0, -1.0]},
+        }},
+        "animation.xbf.first_person_arm_height": {"loop": True, "bones": {
+            f"{side}arm": {"position": position} for side, position in arm_height.items()}},
+        "animation.xbf.first_person_base_pose": {"loop": True, "bones": {
+            "body": {"rotation": ["query.target_x_rotation", "query.target_y_rotation", 0.0]},
+            "head": {"rotation": ["query.target_x_rotation", "query.target_y_rotation + 180", 0.0]},
+        }},
+        "animation.xbf.first_person_walk": {"loop": True, "bones": {
+            f"{side}arm": {"position": [
+                f"math.sin(-{STEP}) * variable.hand_bob * 9.75",
+                f"-math.abs(math.cos(-{STEP})) * variable.hand_bob * 15.0 + variable.short_arm_offset_{side}", 0.0]}
+            for side in ("left", "right")}},
+        "animation.xbf.first_person_swap_item": {"loop": True, "bones": {
+            "leftarm": {"position": [0.0, "(query.get_equipped_item_name('off_hand') == 'filled_map' || "
+                                          "query.get_equipped_item_name('off_hand') == 'shield') ? 0.0 : "
+                                          "-10.0 * (1.0 - context.player_offhand_arm_height)", 0.0]},
+            "rightarm": {"position": [0.0, "-10.0 * (1.0 - variable.player_arm_height)", 0.0]},
+        }},
+        "animation.xbf.first_person_breathing_bob": {"loop": True, "override_previous_animation": False, "bones": {
+            "rightitem": {"position": [0.0, "variable.bob_animation * math.sin(q.life_time * 45.0) * 0.5", 0.0]}}},
+    },
+})
 dump(RP / "entity" / "player.entity.json", player)
 
 
@@ -781,31 +963,65 @@ dump(RP / "animation_controllers" / "xbf_predicted_fire.animation_controllers.js
     },
 })
 
-knife_use = ("query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') "
-             "&& query.property('player:can_use_item') && query.property('player:item_raised')")
-knife_states = {"default": {"transitions": [{"swing_a": knife_use}]}}
-for cur, nxt in (("swing_a", "swing_b"), ("swing_b", "swing_a")):
-    knife_states[cur] = {
-        "animations": ["xbf_knife_swing"],
-        "transitions": [
-            {nxt: f"query.state_time >= {KNIFE_PERIOD} && ({knife_use})"},
-            {"default": f"query.state_time >= {KNIFE_PERIOD} && !({knife_use})"},
-        ],
-    }
-dump(RP / "animation_controllers" / "xbf_knife_swing.animation_controllers.json", {
+# Which slash: odd = a, even = b. A swing starts one only while it is fresh, so none is played twice or left over; the slash lasts
+# longer than that and shorter than the time between two swings.
+KNIFE_SLASH_SECONDS = 0.7  # most of it is the way back, which the next swing may cut short
+knife_ready = f"{KNIFE_HELD} && !query.is_sleeping && variable.swim_amount <= 0.0"
+fresh_swing = "variable.xbf_swing_age >= 0.0 && variable.xbf_swing_age < 0.2 && math.mod(query.property('player:shot_seq'), 2.0)"
+knife_swings = {"slash_a": f"{fresh_swing} > 0.5", "slash_b": f"{fresh_swing} < 0.5"}
+dump(RP / "animation_controllers" / "xbf_knife_arms.animation_controllers.json", {
     "format_version": "1.10.0",
     "animation_controllers": {
-        "controller.animation.xbf.knife_swing": {"initial_state": "default", "states": knife_states},
+        "controller.animation.xbf.knife_arms": {"initial_state": "default", "states": {
+            "default": {"blend_transition": 0.15, "transitions": [{"hold": knife_ready}]},
+            "leave": {"animations": ["xbf_knife_hold"], "blend_transition": 0.15, "transitions": [{"default": "1"}]},  # a slower fade out
+            "hold": {"animations": ["xbf_knife_hold"], "blend_transition": 0.03,  # this is the fade into a slash
+                     "transitions": [{"leave": f"!({knife_ready})"}, *({name: when} for name, when in knife_swings.items())]},
+            **{name: {"animations": ["xbf_knife_hold", f"xbf_knife_{name}"], "blend_transition": 0.06, "transitions": [
+                {"leave": f"!({knife_ready})"}, *({other: when} for other, when in knife_swings.items() if other != name),
+                {"hold": f"query.state_time >= {KNIFE_SLASH_SECONDS}"}]} for name in knife_swings},
+        }},
     },
 })
-dump(RP / "animations" / "xbf_knife_swing.animation.json", {
+# Arms as below at the grenades: x -90 = straight ahead, y below 0 = inwards. The item turns in the hand: x above 0 = the blade
+# points along the arm. The slashes are given like the pose they start from and written as the difference to it.
+KNIFE_POSE = {"rightArm": [-48, -14, 0], "leftArm": [-22, 14, 0], "rightItem": [0, 0, 0]}
+# (seconds, rightArm, leftArm, rightItem); the hand comes a little after the arm, the other arm swings against it.
+KNIFE_SLASHES = {
+    "slash_a": [(0.04, [-122, 32, 0], [-14, 8, 0], [4, 0, 0]), (0.08, [-90, -10, 0], [-6, 16, 0], [36, 0, 0]),
+                (0.13, [-50, -52, 0], [6, 24, 0], [62, 0, 0]), (0.19, [-36, -68, 0], [10, 26, 0], [54, 0, 0]),
+                (0.28, [-34, -67, 0], [8, 25, 0], [42, 0, 0]), (0.40, [-37, -58, 0], [0, 22, 0], [30, 0, 0]),
+                (0.51, [-42, -38, 0], [-11, 18, 0], [14, 0, 0]), (0.62, [-48.5, -13.5, 0], [-23, 13.5, 0], [-2, 0, 0])],
+    "slash_b": [(0.04, [-50, -62, 0], [-18, 20, 0], [30, 0, 0]), (0.08, [-86, -18, 0], [-28, 12, 0], [58, 0, 0]),
+                (0.13, [-114, 36, 0], [-40, 6, 0], [50, 0, 0]), (0.19, [-124, 52, 0], [-44, 4, 0], [30, 0, 0]),
+                (0.28, [-122, 51, 0], [-43, 4.5, 0], [24, 0, 0]), (0.40, [-110, 40, 0], [-39, 6.5, 0], [17, 0, 0]),
+                (0.51, [-82, 16, 0], [-31, 10.5, 0], [8, 0, 0]), (0.62, [-50, -12, 0], [-22.5, 13.8, 0], [-1, 0, 0])],
+}
+
+
+def knife_slash(keys):
+    """The keys as differences to KNIFE_POSE, on a smooth curve through all of them."""
+    bones = list(KNIFE_POSE)
+    keys = [(0.0, *[0.0] * 9), *((t, *(a - b for bone, r in zip(bones, turns) for a, b in zip(r, KNIFE_POSE[bone]))) for t, *turns in keys),
+            (KNIFE_SLASH_SECONDS, *[0.0] * 9)]
+    frames = round(KNIFE_SLASH_SECONDS * 40)
+    at = [(i / frames * KNIFE_SLASH_SECONDS) for i in range(frames + 1)]
+    curve = [(f"{t:.3f}", [round(v, 2) + 0.0 for v in spline(keys, t)]) for t in at]
+    return {"animation_length": KNIFE_SLASH_SECONDS,
+            "bones": {bone: {"rotation": {t: v[i * 3:i * 3 + 3] for t, v in curve}} for i, bone in enumerate(bones)}}
+
+
+x, y, _ = KNIFE_POSE["rightArm"]
+dump(RP / "animations" / "xbf_knife_arms.animation.json", {
     "format_version": "1.8.0",
     "animations": {
-        "animation.xbf.knife_swing": {
-            "animation_length": 0.25,
-            "bones": {"rightArm": {"rotation": {
-                "0.0": [0, 0, 0], "0.05": [-40, 10, 15], "0.14": [25, -10, -15], "0.25": [0, 0, 0]}}},
-        },
+        # the right arm as for the guns, following most of the view up and down; the left one goes on swinging with the steps
+        "animation.xbf.knife_hold": {"loop": True, "bones": {
+            "rightArm": {"rotation": [f"{x}.0 + query.target_x_rotation * 0.7 - query.is_sneaking * 28.0 - this",
+                                      f"{y}.0 + query.target_y_rotation - this", "-this"]},
+            "leftArm": {"rotation": KNIFE_POSE["leftArm"]},
+        }},
+        **{f"animation.xbf.knife_{name}": knife_slash(keys) for name, keys in KNIFE_SLASHES.items()},
     },
 })
 

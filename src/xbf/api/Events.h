@@ -23,6 +23,14 @@ struct ItemUse {
 };
 Signal<ItemUse&>& itemUse();
 
+// A player uses a block that reacts to it (door, button, chest, crafting table, item frame, ...) — set `cancel = true` to
+// prevent it. Carts, boats and animals with a chest are not covered: closeContainer().
+struct BlockUse {
+    Player& player;
+    bool    cancel = false;
+};
+Signal<BlockUse&>& blockUse();
+
 // Player chat (not commands) — set `cancel = true` to not send the vanilla message.
 struct PlayerChat {
     Player&            player;
@@ -60,13 +68,21 @@ Signal<Actor&, Actor*, float>& actorHurt();
 // Player melee hits (fires even when a damage_sensor negates damage).
 Signal<Player&, Actor&>& playerAttack();
 
+// The attack button of a living player's client: on nothing, on a block or on an actor (then playerAttack comes as well, before
+// or after it). May come more than once for one press, and goes on while it is held on a block. Not for using, building or
+// dropping an item, which swing the arm too.
+Signal<Player&>& leftClick();
+
 // Detected at the end of the tick the actor appeared; players excluded.
 Signal<Actor&>& actorSpawn();
 // Actor id + type id, after it disappeared from the world.
 Signal<ActorId, std::string const&>& actorRemoved();
 
 // Selected hotbar slot: previousSlot, newSlot.
+// Comes with the next level tick. Also when the player went to another slot and back within one tick: both are the same then.
 Signal<Player&, int, int>& hotbarSlotChange();
+// The player has selected another slot, but hotbarSlotChange is still to come.
+bool slotChangePending(Player& player);
 
 // Change of a watched data-driven actor property on a player (value rendered as string:
 // enum -> its value, bool -> "true"/"false", numbers -> std::to_string). See watchPlayerProperty().
@@ -88,6 +104,10 @@ void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler);
 using PlayerDropHandler = std::function<bool(Player& player, ItemStack const& item)>;
 void setPlayerDropHandler(PlayerDropHandler handler);
 
+// Return true for a player whose hits and swings in the air do nothing: not even the sound that others hear.
+using PlayerSwingHandler = std::function<bool(Player& player)>;
+void setPlayerSwingHandler(PlayerSwingHandler handler);
+
 // Runs `fn` right after the client packet being handled now (inventory transaction, item stack request, player
 // action or auth input) has been fully applied, i.e. still before entities tick; at the latest on the next tick.
 void runAfterPacket(std::function<void()> fn);
@@ -104,7 +124,7 @@ void runOnTickThread(std::function<void()> fn);
 // Internal lifecycle.
 void flushAfterPacket();
 void install();
-void stopTicking(); // tick() and everything polled every tick; call on the tick thread
-void uninstall();
+void stopTicking(); // tick() and everything polled every tick, and forgets what it knew; call on the tick thread
+void uninstall();   // after stopTicking()
 
 } // namespace xbf::events

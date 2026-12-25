@@ -18,26 +18,41 @@ struct PlayerOptions {
 
 namespace MemberManager {
 
-// Subscribes worldLoad / playerJoin / playerLeave.
-void init();
-void shutdown();
-
-void joinRoom(Player& player);
-// The leaver is already gone: only id and name are available (runs one tick after playerLeave).
-void leaveRoom(PlayerId id, std::string const& playerName);
+// Who is in the room and in which team. Only that: core/players/PlayerEntry adds and removes them and does the rest.
+// Also who is in it already: keeps the team of the running match.
+void add(Player const& player);
+void remove(PlayerId id);
+void clear();
 
 bool includePlayer(Player const& player);
 
 // A living member of one of the two teams.
 bool isFighting(Player const& player);
 
+// In the room without a team. Not the dead, and not who is still connecting: a reconnect may bring the team back.
+bool isWatching(Player const& player);
+
 // All online players filtered by team / alive state. Pointers are valid for the current tick only.
 std::vector<Player*> getPlayers(PlayerOptions const& options = {});
 
-// The team in the running match. In the lobby it is the chosen team.
+// ---- the teams of the running match, from assignTeams() to restoreChosenTeams(). Whoever has been in one of the two
+// teams keeps the record also while away: a reconnect brings the player back into the same team. ----
+
+// At once; drops a pending move. In the lobby it is the chosen team.
 void     setPlayerTeam(Player const& player, TeamEnum team);
 // Lazily registers unknown players as Spectator.
 TeamEnum getPlayerTeam(Player const& player);
+
+// `team` is the one of the next life, also when the sides are switched until then. A fighting player goes on for now.
+void setPendingTeam(Player const& player, TeamEnum team);
+std::optional<TeamEnum> pendingTeam(Player const& player);
+// The next life begins: carries out the pending move, if any. True = it is another team.
+bool applyPendingTeam(Player const& player);
+// The same for everybody, also those who are away. Returns the online players who were moved.
+std::vector<Player*> applyPendingTeams();
+
+// Attackers become defenders and the other way round, also those who are away. Pending moves name the team after it.
+void switchSides();
 
 // ---- the team a player (or an admin, for them) chose. It outlives the match, where the sides are switched. ----
 // Does not touch the current team.
@@ -51,9 +66,15 @@ void assignTeams();
 // Back in the lobby: everybody has the chosen team again, the others none (Spectator).
 void restoreChosenTeams();
 
-enum class StartState { NeedPlayers, NeedBothTeams, Ready };
-// Whether the match may start by itself. Players who chose to spectate do not count.
-StartState startState();
+struct StartCheck {
+    // what is missing, the first of these
+    enum class State { NeedPlayers, NeedHuman, NeedBothTeams, Ready };
+    State state;
+    int   players; // who would play: test bots too, but nobody who chose to spectate
+    int   needed;
+};
+// Whether the match may start by itself.
+StartCheck checkStart();
 
 } // namespace MemberManager
 
