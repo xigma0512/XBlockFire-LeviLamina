@@ -286,6 +286,8 @@ void drop(Actor& player) {
     xbf::events::flushAfterPacket();
 }
 
+void jump(Actor& player) { xbf::events::playerJump().emit(player); }
+
 bool attack(Actor& player, ::Actor& target) {
     if (gSwingHandler && gSwingHandler(player)) return false;
     xbf::events::leftClick().emit(player);
@@ -617,7 +619,10 @@ void setVariantFor(Player& viewer, Player& target, int variant) {
     if (variant) of(viewer).variants[idOf(target)] = variant;
     else of(viewer).variants.erase(idOf(target));
 }
-void playSound(Player& player, std::string const& id, SoundOptions const&) { of(player).sounds.push_back(id); }
+void playSound(Player& player, std::string const& id, SoundOptions const& options) {
+    of(player).sounds.push_back(id);
+    of(player).pitch[id] = options.pitch;
+}
 void playSoundFor(std::vector<Player*> const& players, std::string const& id, Vec3 const&, float, float) {
     for (auto* player : players) of(*player).sounds.push_back(id);
 }
@@ -628,7 +633,7 @@ void stopSound(Player&, std::string const&) {}
 void spawnParticle(int, std::string const& id, Vec3 const& at, MolangFloats const& vars) { fake::world().particles.push_back({id, at, vars}); }
 void spawnParticleFor(std::vector<Player*> const&, std::string const&, Vec3 const&, MolangFloats const&) {}
 void closeAllForms(Player& player) { ++of(player).formsClosed; }
-void cameraShake(Player&, float, float, bool) {}
+void cameraShake(Player& player, float, float, bool) { ++of(player).shakes; }
 void cameraFade(Player& player, float, float hold, float fadeOut, float, float, float) {
     if (!hasLivingBody(player)) return;
     if (hold + fadeOut > 0) of(player).white = {hold, fadeOut};

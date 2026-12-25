@@ -11,7 +11,7 @@ void playAt(std::string const& soundId, int dimId, Vec3 const& location, float v
 }
 
 void playPerspective(PerspectiveSoundRequest const& request) {
-    if (!request.self.empty()) xbf::playSound(request.owner, request.self); // empty = no sound for the owner
+    if (!request.self.empty()) xbf::playSound(request.owner, request.self, {.pitch = request.selfPitch}); // empty = no sound for the owner
 
     auto listeners = request.listeners.resolve();
     std::erase(listeners, &request.owner);

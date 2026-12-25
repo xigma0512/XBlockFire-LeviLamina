@@ -28,6 +28,8 @@ struct Config {
     double moveSpeedScale = 0.92;
     // Swift Sneak on the team leggings (TeamArmor.h): sneaking at 0.3 (0), 0.45 (1), 0.6 (2) or 0.75 (3) of the walking speed.
     int swiftSneakLevel = 1;
+    // Guns with a TriggerSpread (GunConfigType.h) scatter after the first shots of a spray; false = every shot is accurate.
+    bool sprayLimit = true;
     LagCompensation lagCompensation{};
     Knife knife{};
 };

@@ -38,12 +38,6 @@ std::optional<Hit> findHit(Player& shooter, Vec3 const& eye, Vec3 const& directi
     return closest;
 }
 
-double spreadOf(Player& player, GunActor const& gun) {
-    auto const& offset = gun.config.offset;
-    if (isSneaking(player)) return offset.scope;
-    return prop::nativeBool(player, prop::kIsMoving).value_or(false) ? offset.hipfire + offset.movement : offset.hipfire;
-}
-
 // Turned about the world X, Y and Z axes in that order, by up to `spread` (radians) each.
 Vec3 scattered(Vec3 direction, double spread) {
     double x = (math::random() * 2 - 1) * spread, y = (math::random() * 2 - 1) * spread, z = (math::random() * 2 - 1) * spread;
@@ -51,15 +45,15 @@ Vec3 scattered(Vec3 direction, double spread) {
 }
 } // namespace
 
-Shot prepare(Player& owner, GunActor const& gunActor) {
+Shot prepare(Player& owner, double spread) {
     return Shot{
         .feet   = location(owner),
         .eye    = math::add(headLocation(owner), math::v3(0, 0.1, 0)), // the camera
-        .offset = spreadOf(owner, gunActor),
+        .offset = spread,
     };
 }
 
-void shoot(Player& owner, GunActor const& gunActor, Shot const& shot) {
+std::optional<BulletHit> shoot(Player& owner, GunActor const& gunActor, Shot const& shot) {
     int  dimId       = dimensionOf(owner);
     Vec3 eyeLocation = shot.eye;
     Vec3 shootVector = scattered(shot.view, shot.offset);
@@ -78,7 +72,10 @@ void shoot(Player& owner, GunActor const& gunActor, Shot const& shot) {
 
     Vec3 hitLocation = math::add(eyeLocation, math::scale(shootVector, distance));
     BulletAnimation::spawnBulletEffects(owner, eyeLocation, shot.view, hitLocation, hitBlock, !gunActor.config.fire.silenced);
-    if (hit) DamageSystem::applyBulletDamage(owner, *hit->target, gunActor, shot.feet, hitLocation, hit->box);
+    if (!hit) return std::nullopt;
+    BulletHit result{idOf(*hit->target), math::distance(shot.feet, location(*hit->target))}; // before the damage: the dead may be moved
+    DamageSystem::applyBulletDamage(owner, *hit->target, gunActor, shot.feet, hitLocation, hit->box);
+    return result;
 }
 
 } // namespace xbf::game::BulletSystem

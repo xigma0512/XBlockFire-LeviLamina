@@ -10,6 +10,8 @@
 namespace xbf::game::GunAnimations {
 
 namespace {
+constexpr float WIDE_PITCH = 0.9f; // what the shooter hears of a wide shot
+
 void playForAll(Player& owner, std::string const& sound, float volume) {
     Sound::playPerspective(PerspectiveSoundRequest{
         .owner     = owner,
@@ -22,9 +24,10 @@ void playForAll(Player& owner, std::string const& sound, float volume) {
 }
 } // namespace
 
-void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfPress) {
-    auto const& recoil = isSneaking(owner) ? gunActor.config.recoil.scope : gunActor.config.recoil.hipfire;
-    cameraShake(owner, (float)recoil.level, (float)recoil.duration, true);
+void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfPress, bool wide) {
+    bool        byTrigger = gunActor.config.triggerSpread.has_value();
+    auto const& recoil    = !byTrigger && isSneaking(owner) ? gunActor.config.recoil.scope : gunActor.config.recoil.hipfire;
+    if (!byTrigger || wide) cameraShake(owner, (float)recoil.level, (float)recoil.duration, true);
 
     // First-person fire animation: the attachable's controller (tools/rp/gen_gun_anim.py) kicks once per change.
     prop::setNative(owner, prop::kShotSeq, (prop::nativeInt(owner, prop::kShotSeq).value_or(0) + 1) % 16);
@@ -40,6 +43,7 @@ void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfP
         .world     = sound + ".3d",
         .location  = location(owner),
         .options   = SoundOptions{.volume = gunActor.config.fire.silenced ? 1.0f : 4.0f}, // above 1 it also carries further
+        .selfPitch = wide ? WIDE_PITCH : 1.0f,
     });
 }
 

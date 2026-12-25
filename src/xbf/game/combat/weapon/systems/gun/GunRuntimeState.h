@@ -31,10 +31,15 @@ public:
     void               stopFiring(PlayerId playerId);
     void               releaseTrigger(PlayerId playerId);
 
-    // The gun that fires when the trigger is released.
-    void                      setPendingReleaseFire(PlayerId playerId, std::shared_ptr<GunActor> actor);
-    void                      clearPendingReleaseFire(PlayerId playerId);
-    std::shared_ptr<GunActor> consumePendingReleaseFire(PlayerId playerId);
+    // The gun that fires when the trigger is released. `scopeTask` runs while it is held.
+    struct ReleaseFire {
+        std::shared_ptr<GunActor> gun;
+        std::int64_t              sinceMs   = 0; // preciseClock::nowMs()
+        TaskId                    scopeTask = kNoTask;
+    };
+    void        setPendingReleaseFire(PlayerId playerId, std::shared_ptr<GunActor> actor, TaskId scopeTask);
+    void        clearPendingReleaseFire(PlayerId playerId);
+    ReleaseFire consumePendingReleaseFire(PlayerId playerId); // without a gun: none
 
     // Reload. player:state.reload follows a tick later: only animations and the behavior pack go by it.
     // cancelReload and completeReload return the session that ended. `taskId` starts a reload that was asked for too early.
@@ -52,7 +57,7 @@ private:
     struct GunPlayerState {
         TaskId                       fullAutoTaskId = kNoTask;
         bool                         fireUntilDone  = false;
-        std::shared_ptr<GunActor>    pendingReleaseFire;
+        ReleaseFire                  pendingReleaseFire;
         TaskId                       pendingReloadTaskId = kNoTask; // preciseClock::scheduler()
         std::optional<ReloadSession> reloadSession;
     };

@@ -2,6 +2,7 @@
 
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 
+#include <optional>
 #include <string>
 
 namespace xbf::game {
@@ -9,6 +10,15 @@ namespace xbf::game {
 struct RecoilConfig {
     double level;
     double duration;
+};
+
+// Prototype: the spread depends on the trigger instead of on the feet. The same standing, crouching and walking.
+struct TriggerSpread { // radians
+    double accurate;
+    double wide;
+    double inAir;
+    int    accurateShots = 0; // of a spray, wide after them; 0: no limit
+    int    scopeTime     = 0; // ms the scope must have been open, wide before
 };
 
 struct GunConfigType {
@@ -55,6 +65,7 @@ struct GunConfigType {
         double hipfire;
         double movement;
     } offset;
+    std::optional<TriggerSpread> triggerSpread; // takes the place of `offset`
 };
 
 } // namespace xbf::game

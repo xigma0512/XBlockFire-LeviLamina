@@ -31,6 +31,17 @@ int GunActor::fireCooldownLeft() const {
     return mFireReadyAt > now ? (int)(mFireReadyAt - now) : 0;
 }
 
+int GunActor::countShot() {
+    mSprayShots = sprayLength() + 1;
+    mLastShotMs = preciseClock::nowMs();
+    return mSprayShots;
+}
+
+int GunActor::sprayLength() const {
+    constexpr int PAUSE_MS = 400;
+    return preciseClock::nowMs() - mLastShotMs < PAUSE_MS ? mSprayShots : 0;
+}
+
 std::shared_ptr<GunActor> createGunActor(std::string const& id) {
     auto actor = std::make_shared<GunActor>(gunConfig(id));
     ActorManager::setActor(actor);

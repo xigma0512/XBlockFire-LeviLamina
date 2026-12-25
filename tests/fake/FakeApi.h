@@ -68,6 +68,8 @@ struct Actor {
 
     std::map<std::string, bool> permissions; // as sent; missing = allowed
     std::vector<std::string>    messages, sounds;
+    std::map<std::string, float> pitch;      // of the last time this sound was played to this player alone
+    int                         shakes = 0; // of the camera, so far
     std::string                 actionBar, title, subtitle, bossBar;
     std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;
@@ -130,6 +132,7 @@ void   use(Actor& player);     // begins to use the item in the hand
 void   release(Actor& player); // and ends it
 void   click(Actor& player);   // both
 void   drop(Actor& player);    // drop key
+void   jump(Actor& player);    // the client says so; the test sets `onGround` and moves the player
 bool   attack(Actor& player, ::Actor& target); // left click on something
 void   leftClick(Actor& player);               // on nothing, or on a block
 void   pickUp(Actor& player, ::Actor& itemEntity);

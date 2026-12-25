@@ -62,6 +62,7 @@ std::map<std::string, GunConfigType> build() {
         "ak47", "xblockfire:ak47", "AK47", 0.1, 750, 30, 3, FireModeEnum::FullyAuto, false, 1, 150,
         {0.02, 0.2}, {0.06, 0.2}, {15, 9, 7}, {15, 9, 7}, {13, 8, 6}, 2250, 0.001, 0.03, 0.04
     );
+    m["ak47"].triggerSpread = TriggerSpread{.accurate = 0.004, .wide = 0.035, .inAir = 0.10, .accurateShots = 5};
     m["m4a4"] = make(
         "m4a4", "xblockfire:m4a4", "M4A4", 0.1, 750, 30, 3, FireModeEnum::FullyAuto, false, 1, 120,
         {0.02, 0.2}, {0.06, 0.2}, {9, 6, 5}, {8, 6, 5}, {7, 5, 4}, 2000, 0.001, 0.025, 0.025
@@ -81,6 +82,7 @@ std::map<std::string, GunConfigType> build() {
         "ump45", "xblockfire:ump45", "UMP45", 0.108, 600, 25, 3, FireModeEnum::FullyAuto, false, 1, 140,
         {0.02, 0.2}, {0.06, 0.2}, {14, 12, 9}, {8, 6, 4}, {3, 2, 2}, 2250, 0.012, 0.025, 0.01
     );
+    m["ump45"].triggerSpread = TriggerSpread{.accurate = 0.020, .wide = 0.035, .inAir = 0.10, .accurateShots = 6};
     m["p90"] = make(
         "p90", "xblockfire:p90", "P90", 0.112, 600, 50, 3, FireModeEnum::FullyAuto, false, 1, 80,
         {0.02, 0.2}, {0.06, 0.2}, {9, 7, 5}, {4, 3, 2}, {2, 1, 1}, 2500, 0.015, 0.022, 0.008
@@ -106,6 +108,7 @@ std::map<std::string, GunConfigType> build() {
         {0.06, 0.2}, {0.1, 0.2}, {100, 58, 45}, {100, 58, 43}, {100, 58, 40}, 3000, 0, 0, 0.5
     );
     m["awp"].fire.workedByHand = true;
+    m["awp"].triggerSpread     = TriggerSpread{.accurate = 0, .wide = 0.5, .inAir = 0.5, .scopeTime = 500};
 
     return m;
 }
