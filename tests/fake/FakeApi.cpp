@@ -702,6 +702,9 @@ void walkTo(Player& player, Vec3 const& target) {
 }
 void stopWalking(Player& player) { of(player).walksTo.reset(); }
 void jump(Player&) {}
+void sneak(Player& player, bool on) {
+    if (isSimulated(player)) of(player).sneaking = on;
+}
 void lookAt(Player& player, Vec3 const& point) {
     if (isSimulated(player)) of(player).nextRot = rotationTo(headLocation(player), point);
 }

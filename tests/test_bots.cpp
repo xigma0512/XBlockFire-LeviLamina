@@ -2,11 +2,17 @@
 
 #include "GameTest.h"
 
+#include "xbf/api/Raycast.h"
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
+#include "xbf/game/combat/weapon/systems/grenade/GrenadeFlight.h"
+#include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/core/bots/BotBrain.h"
+#include "xbf/game/core/bots/BotGrenades.h"
 #include "xbf/game/core/bots/NavGraph.h"
 #include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/players/BotManager.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
 
@@ -95,6 +101,79 @@ struct Match : Game {
         return c4;
     }
 };
+
+// It neither stops to throw one nor hides behind smoke.
+void takeGrenades(Player& player) {
+    LoadoutManager::getLoadout(player).throwables.clear();
+    LoadoutManager::applyCurrentHotbar(player);
+}
+
+// What the behavior pack and the engine do with grenades: throws the one that is let go of, and moves those in the air.
+struct Grenades {
+    struct Hand {
+        std::string type;
+        int         slot = 0, left = 0; // ticks until it is thrown
+    };
+    struct Throw {
+        std::string type, player;
+        Vec3        from, last; // eyes; where it was seen last
+        ActorId     id;
+        bool        lies = false;
+    };
+    std::map<std::string, Hand> hands;
+    std::vector<Throw>          thrown;
+
+    void ticks(int count = 1) {
+        for (; count > 0; --count) {
+            fake::ticks();
+            fly();
+            for (auto* player : allPlayers()) letGo(fake::of(*player));
+        }
+    }
+    int count(std::string const& type) const {
+        return (int)std::ranges::count(thrown, "xblockfire:" + type, &Throw::type);
+    }
+
+private:
+    void letGo(fake::Actor& player) {
+        auto& hand = hands[player.name];
+        if (isUsingItem(player)) {
+            auto type = typeOf(player.inventory[player.slot]);
+            hand      = {type.ends_with("_item") && ShopCatalogLookup::getThrowable(type) ? type : "", player.slot, 3};
+            return;
+        }
+        if (hand.type.empty() || --hand.left > 0) return;
+        if (player.slot == hand.slot && typeOf(player.inventory[hand.slot]) == hand.type) {
+            player.inventory[hand.slot] = {};
+            auto& grenade    = fake::of(*spawnEntity(0, hand.type.substr(0, hand.type.size() - 5), headLocation(player)));
+            grenade.velocity = math::scale(viewDirection(player), GrenadeFlight::SPEED);
+            grenade.owner    = idOf(player);
+            thrown.push_back({grenade.type, player.name, grenade.pos, grenade.pos, grenade.id});
+        }
+        hand.type.clear();
+    }
+    void fly() {
+        for (auto& one : thrown) {
+            auto* actor = one.lies ? nullptr : findActor(one.id);
+            if (!actor || !isValid(actor)) continue;
+            auto& grenade = fake::of(*actor);
+            if (auto hit = getBlockFromRay(0, grenade.pos, grenade.velocity, (float)math::length(grenade.velocity))) {
+                if (hit->face == BlockFace::Up) one.last = hit->hitPos;
+                one.lies = !fake::hitBlock(*actor, *hit);
+            }
+            if (one.lies) continue;
+            grenade.pos = math::add(grenade.pos, grenade.velocity);
+            grenade.velocity.y -= (float)GrenadeFlight::GRAVITY;
+            one.last = grenade.pos;
+        }
+    }
+};
+
+// The only grenade it carries.
+void giveGrenade(Player& player, char const* productId) {
+    takeGrenades(player);
+    LoadoutManager::addThrowable(player, productId);
+}
 
 bool holdsC4Item(fake::Actor& player) { return isUsingItem(player) && player.slot == 3; }
 double angleTo(fake::Actor& player, Vec3 const& place) {
@@ -443,6 +522,8 @@ TEST("bots send the nearest one to the C4, but not one that has to fight") {
         ann.pos = eve.pos = UNDERGROUND;
         CHECK(runUntil("bombplant.action", 15 * SECOND));
         match.learnMap();
+        takeGrenades(near);
+        takeGrenades(far);
         match.plant(fake::countItems(ann, ItemIds::C4) ? ann : eve, 150, 5, [&] {
             near.pos = math::v3(151.5, 86, 12.5);
             far.pos  = math::v3(130.5, 86, 2.5);
@@ -476,6 +557,7 @@ TEST("bots go on to the C4 after a fight in which they stood in each other") {
         CHECK(runUntil("bombplant.action", 15 * SECOND));
         match.learnMap();
         for (auto* bot : bots) CHECK(!LoadoutManager::setPrimaryFree(*bot, "ak47"));
+        for (auto* bot : bots) takeGrenades(*bot);
         auto& c4 = match.plant(ann, 175, 5, [&] {
             for (auto* bot : bots) bot->pos = math::v3(130.5, 86, 5.5);
         });
@@ -745,4 +827,498 @@ TEST("bots do not walk or stand in each other") {
     CHECK(pairs < ticks / 10);
     CHECK(near <= rests / 40);
     CHECK(longest < 30);
+}
+
+TEST("grenades end where the bots expect it, also after they have come off a wall") {
+    Match match;
+    match.attacker("Ann");
+    match.defender("Bob");
+    match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
+    fake::world().walls.push_back(box(160, 86, -10, 161, 92, 20));
+    Vec3 const eye = math::v3(145.5, 87.62, 3.5);
+    for (auto type : {"fragmentation", "smoke_grenade", "incendiary_grenade"}) {
+        for (double y : {-0.3, 0.0, 0.3, 0.8, 2.0}) {
+            Vec3  view     = math::normalize(math::v3(1, y, 0.2));
+            auto  expected = GrenadeFlight::endOf(0, eye, view, GrenadeSystem::fuseOf(type));
+            auto& grenade  = fake::of(*spawnEntity(0, std::string("xblockfire:") + type, eye));
+            grenade.velocity = math::scale(view, GrenadeFlight::SPEED);
+            Grenades grenades;
+            grenades.thrown.push_back({grenade.type, "", eye, eye, grenade.id});
+            grenades.ticks(5 * SECOND);
+            CHECK(expected.has_value());
+            CHECK(math::distance(*expected, grenades.thrown[0].last) < 1.2); // it flies up to 1.4 blocks in a tick
+        }
+    }
+}
+
+TEST("bots buy grenades and armor besides a gun, within the points, and not all of them a sniper rifle") {
+    int throwables = 0, primaries = 0, armor = 0, pistols = 0;
+    for (int i = 0; i < 8; ++i) {
+        Match match;
+        match.defender("Bob").pos = UNDERGROUND;
+        std::vector<fake::Actor*> bots;
+        for (int n = 0; n < 5; ++n) bots.push_back(&match.bot(TeamEnum::Attacker));
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.preroundstart");
+        int limit = i % 4 == 0 ? 10 : i % 4 == 1 ? 20 : i % 4 == 2 ? 33 : 40;
+        setVariable("attacker_score", i % 4);
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        int snipers = 0, bought = 0;
+        for (auto* bot : bots) {
+            auto& loadout = LoadoutManager::getLoadout(*bot);
+            int   total   = LoadoutManager::getThrowableTotal(*bot);
+            CHECK(EconomyManager::getUsedPoints(*bot) <= limit);
+            CHECK(total <= THROWABLE_TOTAL_LIMIT);
+            bought += total;
+            armor += loadout.armorTier != ArmorTier::None;
+            primaries += loadout.primary.has_value();
+            pistols += !loadout.primary && loadout.secondary != "glock17";
+            snipers += loadout.primary && ShopCatalogLookup::getProduct(*loadout.primary)->role == GunRole::Far;
+            if (limit > 10) CHECK(loadout.primary.has_value());
+        }
+        CHECK(bought >= 5);
+        CHECK(snipers <= 1);
+        throwables += bought;
+    }
+    std::cout << "    " << throwables << " throwables, " << primaries << " primaries, " << armor << " armor, " << pistols << " better pistols for 40 bots\n";
+    CHECK(armor > 5);
+    CHECK(pistols > 0);
+}
+
+TEST("bots buy anew in every round, and only once") {
+    Match match;
+    auto& bob = match.defender("Bob");
+    std::vector<fake::Actor*> bots;
+    for (int n = 0; n < 5; ++n) bots.push_back(&match.bot(TeamEnum::Attacker));
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+    for (int round = 0; round < 3; ++round) {
+        bob.pos = UNDERGROUND;
+        CHECK(runUntil("bombplant.action", 20 * SECOND));
+        std::vector<std::map<std::string, int>> bought;
+        for (auto* bot : bots) {
+            auto& loadout = LoadoutManager::getLoadout(*bot);
+            CHECK(loadout.primary.has_value() == (round > 0)); // whatever it had before
+            if (round == 2) CHECK(loadout.armorTier != ArmorTier::None || LoadoutManager::getThrowableTotal(*bot) == THROWABLE_TOTAL_LIMIT || *loadout.primary == "awp");
+            bought.push_back(loadout.throwables);
+        }
+        fake::ticks(5 * SECOND);
+        for (std::size_t i = 0; i < bots.size(); ++i) CHECK(LoadoutManager::getLoadout(*bots[i]).throwables == bought[i]);
+        fake::hurt(bob, nullptr, 1000);
+        CHECK(runUntil("bombplant.roundend", 3 * SECOND));
+        fake::respawn(bob);
+        CHECK(runUntil("bombplant.preroundstart", 20 * SECOND));
+    }
+}
+
+TEST("bots crouch to shoot from afar, but not when they could not see over something then") {
+    struct Case {
+        char const* gun;
+        double      distance, wall;
+        bool        crouches;
+    };
+    for (auto const& [gun, distance, wall, crouches] : {
+             Case{"ak47", 15, 0, true}, Case{"usp_s", 15, 0, true}, Case{"ak47", 4, 0, false}, Case{"sg200", 7, 0, false}, // its pellets spread anyway
+             Case{"ak47", 15, 1.45, false}, // it sees her head over the wall
+         }) {
+        Match match;
+        auto& ann = match.attacker("Ann");
+        auto& bot = match.bot(TeamEnum::Defender);
+        match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
+        BotBrain::setActive(true);
+        ann.pos = UNDERGROUND;
+        fake::ticks(8 * SECOND);
+        if (std::string(gun) == "usp_s") {
+            LoadoutManager::clearPrimary(bot);
+            CHECK(!LoadoutManager::setSecondaryFree(bot, gun));
+        } else CHECK(!LoadoutManager::setPrimaryFree(bot, gun));
+        takeGrenades(bot);
+        if (wall > 0) fake::world().walls.push_back(box(131, 86, -10, 132, 86 + wall, 20));
+        int crouched = 0, shots = 0;
+        for (int i = 0; i < 4 * SECOND; ++i) {
+            ann.pos    = math::v3(130.5 + distance, 86, 3.5);
+            ann.health = 1000;
+            bot.pos    = math::v3(130.5, 86, 3.5);
+            if (i < 4) fake::aimAt(bot, ann.pos);
+            fake::ticks();
+            crouched += bot.sneaking;
+            shots    += isUsingItem(bot);
+        }
+        CHECK(shots > 2);
+        if (crouches) {
+            CHECK(crouched > 2 * SECOND);
+        } else {
+            CHECK_EQ(crouched, 0);
+        }
+        ann.pos = UNDERGROUND;
+        fake::ticks(2 * SECOND);
+        CHECK(!bot.sneaking);
+    }
+}
+
+TEST("bots throw a grenade to where an enemy has gone out of sight, but not at a teammate") {
+    for (bool teammate : {false, true}) {
+        int throws = 0;
+        for (auto type : {"fragmentation", "incendiary_grenade", "flashbang"}) {
+            Match match;
+            auto& ann = match.attacker("Ann");
+            auto& bob = match.defender("Bob");
+            auto& bot = match.bot(TeamEnum::Defender);
+            match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
+            BotBrain::setActive(true);
+            ann.pos = bob.pos = UNDERGROUND;
+            match.learnMap();
+            fake::ticks(8 * SECOND);
+            CHECK(!LoadoutManager::setPrimaryFree(bot, "ak47"));
+            giveGrenade(bot, type);
+            Vec3 const seen = math::v3(150.5, 86, 3.5);
+            fake::world().walls.push_back(box(149, 86, 5, 150, 90, 12));
+            Grenades grenades;
+            for (int i = 0; i < 1 * SECOND; ++i) {
+                bot.pos    = math::v3(135.5, 86, 3.5);
+                ann.pos    = seen;
+                ann.health = 1000;
+                if (i < 4) fake::aimAt(bot, ann.pos);
+                if (teammate) bob.pos = math::v3(152.5, 86, 1.5), fake::aimAt(bob, ann.pos);
+                grenades.ticks();
+            }
+            ann.pos = UNDERGROUND;
+            CHECK_EQ(grenades.thrown.size(), 0u);
+            int ticks = 5 * SECOND;
+            for (; ticks > 0 && grenades.thrown.empty(); --ticks) grenades.ticks();
+            Vec3 const from = bot.pos;
+            grenades.ticks(35); // the fuse is longer
+            if (grenades.count("fragmentation") > 0) CHECK(math::distance(bot.pos, from) < 0.5);
+            grenades.ticks(ticks);
+            throws += grenades.count(type);
+            if (!grenades.thrown.empty()) CHECK(math::distance(grenades.thrown[0].last, seen) < 4.5);
+            CHECK_EQ(bot.health, bot.maxHealth); // nor does it walk into its own
+        }
+        CHECK_EQ(throws, teammate ? 0 : 3);
+    }
+}
+
+TEST("bots do not throw a grenade at an enemy who has died") {
+    for (int time = 0; time < 6; ++time) {
+        int  delay = time % 3; // they look about every third tick
+        bool hides = time >= 3;
+        Match match;
+        auto& ann = match.attacker("Ann");
+        auto& bot = match.bot(TeamEnum::Defender);
+        match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
+        BotBrain::setActive(true);
+        ann.pos = UNDERGROUND;
+        match.learnMap();
+        fake::ticks(8 * SECOND);
+        CHECK(!LoadoutManager::setPrimaryFree(bot, "ak47"));
+        giveGrenade(bot, "flashbang");
+        Grenades grenades;
+        for (int i = 0; i < 1 * SECOND + delay; ++i) {
+            bot.pos    = math::v3(135.5, 86, 3.5);
+            ann.pos    = math::v3(150.5, 86, 3.5);
+            ann.health = 1000;
+            if (i < 4) fake::aimAt(bot, ann.pos);
+            grenades.ticks();
+        }
+        if (hides) ann.pos = UNDERGROUND, grenades.ticks(4); // and is killed there by somebody else
+        fake::hurt(ann, &bot.player(), 2000);
+        grenades.ticks(4 * SECOND);
+        CHECK_EQ(grenades.thrown.size(), 0u);
+    }
+}
+
+TEST("bots do not throw the grenade when an enemy comes in sight") {
+    Match match;
+    auto& ann = match.attacker("Ann");
+    auto& bot = match.bot(TeamEnum::Defender);
+    match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
+    BotBrain::setActive(true);
+    ann.pos = UNDERGROUND;
+    match.learnMap();
+    fake::ticks(8 * SECOND);
+    CHECK(!LoadoutManager::setPrimaryFree(bot, "ak47"));
+    giveGrenade(bot, "fragmentation");
+    Grenades grenades;
+    auto     show = [&](Vec3 const& place) {
+        for (int i = 0; i < 1 * SECOND; ++i) {
+            ann.pos    = place;
+            ann.health = 1000;
+            if (i < 4) fake::aimAt(bot, ann.pos);
+            grenades.ticks();
+        }
+    };
+    bot.pos = math::v3(135.5, 86, 3.5);
+    show(math::v3(150.5, 86, 3.5));
+    ann.pos = UNDERGROUND;
+    bool holds = false;
+    for (int i = 0; i < 5 * SECOND && !holds; ++i) {
+        grenades.ticks();
+        holds = isUsingItem(bot) && bot.slot == 6;
+    }
+    CHECK(holds);
+    show(math::add(bot.pos, math::v3(12, 0, 0)));
+    CHECK_EQ(grenades.thrown.size(), 0u);
+    CHECK_EQ(typeOf(bot.inventory[6]), "xblockfire:fragmentation_item");
+    CHECK(bot.slot == 0);
+}
+
+TEST("bots smoke the C4 before they defuse it, and attack somebody who defuses it") {
+    {
+        Match match;
+        auto& ann = match.attacker("Ann");
+        auto& bot = match.bot(TeamEnum::Defender);
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        ann.pos = UNDERGROUND;
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        match.learnMap();
+        giveGrenade(bot, "smoke_grenade");
+        auto&    c4 = match.plant(ann, 165, 5, [&] { bot.pos = math::v3(140.5, 86, 5.5); });
+        Grenades grenades;
+        for (int i = 0; i < 40 * SECOND && MatchStats::get(bot.name).defuses == 0; ++i) grenades.ticks();
+        CHECK_EQ(MatchStats::get(bot.name).defuses, 1);
+        CHECK_EQ(grenades.count("smoke_grenade"), 1);
+        if (!grenades.thrown.empty()) CHECK(math::distance(grenades.thrown[0].last, c4.pos) < 4.5);
+    }
+    Match match;
+    auto& ann = match.attacker("Ann");
+    auto& bob = match.defender("Bob");
+    auto& bot = match.bot(TeamEnum::Attacker);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+    bob.pos = ann.pos = UNDERGROUND;
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    match.learnMap();
+    giveGrenade(bot, "incendiary_grenade");
+    if (!fake::countItems(ann, ItemIds::C4)) LoadoutManager::applyCurrentHotbar(ann);
+    auto& planter = fake::countItems(ann, ItemIds::C4) ? ann : bot;
+    auto& c4      = match.plant(planter, 165, 5, [&] { if (&planter != &bot) bot.pos = math::v3(150.5, 86, 5.5); });
+    fake::world().walls.push_back(box(158, 86, -25, 159, 89, 40)); // it does not see him
+    bot.pos = math::v3(150.5, 86, 5.5);
+    Grenades grenades;
+    fake::select(bob, 3);
+    grenades.ticks(5);
+    bob.pos = math::add(c4.pos, math::v3(1, 0, 0));
+    fake::use(bob);
+    for (int i = 0; i < 6 * SECOND && grenades.thrown.empty(); ++i) {
+        if (bot.pos.x > 153) bot.pos.x = 150.5f; // right behind the wall it would have to throw too steeply
+        grenades.ticks();
+    }
+    CHECK_EQ(grenades.count("incendiary_grenade"), 1);
+}
+
+TEST("bots go round a fire or wait") {
+    Match match;
+    makeBombSite(178, 5);
+    auto& ann = match.defender("Ann");
+    auto& bot = match.bot(TeamEnum::Attacker);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+    ann.pos = UNDERGROUND;
+    fake::world().walls.push_back(box(150, 86, -25, 151, 95, 2)); // a gap of 4 blocks
+    fake::world().walls.push_back(box(150, 86, 6, 151, 95, 40));
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    match.learnMap();
+    takeGrenades(bot);
+    CHECK(match.within(20 * SECOND, [&] { return bot.pos.x > 140; })); // on its way
+    CHECK(bot.pos.x < 146);
+    AreaEffectSystem::createFireArea({.dimension = 0, .origin = math::v3(150.5, 86, 4), .duration = 7 * SECOND, .radius = 3, .damageInterval = 10, .damagePerTick = 5});
+    bot.health = bot.maxHealth;
+    fake::ticks(7 * SECOND);
+    CHECK_EQ(bot.health, bot.maxHealth);
+    CHECK(match.within(20 * SECOND, [&] { return bot.pos.x > 152; }));
+}
+
+TEST("bots that rest leave a fire") {
+    Match match;
+    makeBombSite(150, 5);
+    auto& ann = match.attacker("Ann");
+    auto& bot = match.bot(TeamEnum::Defender);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+    ann.pos = UNDERGROUND;
+    match.learnMap();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    takeGrenades(bot);
+    for (int time = 0; time < 4; ++time) {
+        fake::ticks(1 * SECOND);
+        int still = 0;
+        CHECK(match.within(40 * SECOND, [&] { return (still = bot.walksTo ? 0 : still + 1) >= 5; }));
+        Vec3 const fire = bot.pos;
+        AreaEffectSystem::createFireArea({.dimension = 0, .origin = fire, .duration = 3 * SECOND, .radius = 3, .damageInterval = 10, .damagePerTick = 1});
+        fake::ticks(45);
+        CHECK(math::distance(bot.pos, fire) > 2.8);
+        float health = bot.health;
+        fake::ticks(12);
+        CHECK_EQ(bot.health, health); // not right beside it either
+    }
+}
+
+namespace {
+// Two bomb sites far from each other, and a wall between them.
+struct TwoSites : Match {
+    Vec3 const west = math::v3(127.5, 86, 6.5), east = math::v3(181.5, 86, 6.5);
+    TwoSites() {
+        makeBombSite(126, 5);
+        makeBombSite(180, 5);
+        fake::world().walls.push_back(box(154, 86, -25, 155, 95, 30));
+    }
+    // One who fights at this place, for some seconds. Nobody is really there.
+    void fight(fake::Actor& teammate, std::vector<fake::Actor*> const& enemies, Vec3 const& place, int seconds, auto eachTick) {
+        for (int i = 0; i < seconds * SECOND; ++i) {
+            teammate.pos = place;
+            teammate.health = 1000;
+            if (i % 10 == 0) for (auto* enemy : enemies) fake::hurt(teammate, &enemy->player(), 1);
+            fake::ticks();
+            eachTick();
+        }
+    }
+};
+} // namespace
+
+TEST("bots that defend the other site come to help, but not more of them than are needed") {
+    struct Case {
+        int enemies, bots;
+        int come; // at least; exactly when nobody or all of them
+    };
+    for (auto const& [enemies, bots, come] : {Case{1, 2, 1}, Case{1, 1, 0}, Case{2, 1, 1}, Case{3, 4, 3}}) {
+        TwoSites match;
+        auto&    bob = match.defender("Bob");
+        std::vector<fake::Actor*> attackers, defenders;
+        for (int i = 0; i < enemies; ++i) attackers.push_back(&match.attacker("Ann" + std::to_string(i)));
+        for (int i = 0; i < bots; ++i) defenders.push_back(&match.bot(TeamEnum::Defender));
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        for (auto* one : attackers) one->pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        bob.pos = UNDERGROUND;
+        for (auto* bot : defenders) takeGrenades(*bot);
+        fake::ticks(20 * SECOND); // all of them are at their sites
+        // Bob fights at the site where fewer bots are.
+        int  atWest  = (int)std::ranges::count_if(defenders, [](auto* bot) { return bot->pos.x < 154; });
+        bool west    = atWest * 2 < bots || (atWest * 2 == bots && bots > 1);
+        auto isThere = [&](fake::Actor* bot) { return (bot->pos.x < 154) == west; };
+        int  before  = (int)std::ranges::count_if(defenders, isThere);
+        for (auto* one : attackers) one->pos = UNDERGROUND;
+        match.fight(bob, attackers, west ? match.west : match.east, 18, [] {});
+        int after = (int)std::ranges::count_if(defenders, isThere);
+        std::cout << "    " << enemies << " enemies: " << before << " of " << bots << " bots there, then " << after << "\n";
+        if (come == 0) CHECK_EQ(after, 0);
+        else CHECK(after >= std::min(come, bots));
+        if (enemies == 1 && before <= 1) CHECK(after <= 1);
+    }
+}
+
+TEST("bots of the attackers help a teammate in a fight nearby") {
+    int helped = 0;
+    for (int i = 0; i < 6; ++i) {
+        TwoSites match;
+        auto& ann = match.attacker("Ann");
+        auto& dee = match.defender("Dee");
+        auto& bot = match.bot(TeamEnum::Attacker);
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        dee.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        ann.pos = UNDERGROUND;
+        takeGrenades(bot);
+        fake::ticks(12 * SECOND);
+        if (fake::countItems(bot, ItemIds::C4)) continue;
+        bool   west  = bot.pos.x < 154;
+        Vec3   place = math::v3(west ? 145.5 : 163.5, 86, 30.5);
+        double nearest = 1000;
+        match.fight(ann, {&dee}, place, 16, [&] { nearest = std::min(nearest, (double)math::distance(bot.pos, place)); });
+        helped += nearest < 9;
+        CHECK(nearest < 9);
+    }
+    CHECK(helped > 0);
+}
+
+TEST("bots go on to the fight of one teammate, even if another one fights somewhere else") {
+    TwoSites match;
+    auto& ann = match.attacker("Ann");
+    auto& eve = match.attacker("Eve");
+    auto& bob = match.defender("Bob");
+    auto& cid = match.defender("Cid");
+    auto& bot = match.bot(TeamEnum::Defender);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+    ann.pos = eve.pos = UNDERGROUND;
+    match.learnMap();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    takeGrenades(bot);
+    bot.pos = math::v3(154.5, 86, 35.5); // between the two
+    bool reached = false;
+    for (int i = 0; i < 20 * SECOND && !reached; ++i) {
+        cid.pos    = match.east;
+        cid.health = 1000;
+        if (i % 10 == 0) fake::hurt(cid, &eve.player(), 1);
+        bob.pos    = match.west;
+        bob.health = 1000;
+        if (i % 10 == 0) fake::hurt(bob, &ann.player(), 1);
+        fake::ticks();
+        reached = math::distance(bot.pos, bob.pos) < 9 || math::distance(bot.pos, cid.pos) < 9;
+    }
+    CHECK(reached);
+}
+
+TEST("bots smoke the site they are about to enter, one of them for all") {
+    Match match;
+    makeBombSite(180, 5);
+    auto& ann = match.defender("Ann");
+    fake::Actor* bots[] = {&match.bot(TeamEnum::Attacker), &match.bot(TeamEnum::Attacker), &match.bot(TeamEnum::Attacker)};
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+    ann.pos = UNDERGROUND;
+    match.learnMap();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    for (auto* bot : bots) {
+        giveGrenade(*bot, "smoke_grenade");
+        bot->pos = math::v3(145.5, 86, 6.5);
+    }
+    Grenades grenades;
+    grenades.ticks(14 * SECOND);
+    CHECK_EQ(grenades.count("smoke_grenade"), 1);
+    if (!grenades.thrown.empty()) CHECK(math::distance(grenades.thrown[0].last, math::v3(181.5, 86, 6.5)) < 6);
+}
+
+TEST("bots do not walk into the blast of a teammate, and do not stop to throw when there is little time") {
+    Match match;
+    makeBombSite(180, 5);
+    auto& ann = match.attacker("Ann");
+    auto& eve = match.defender("Eve");
+    auto& bot = match.bot(TeamEnum::Attacker);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+    ann.pos = eve.pos = UNDERGROUND;
+    match.learnMap();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    takeGrenades(bot);
+    CHECK(match.within(20 * SECOND, [&] { return bot.pos.x > 145 && bot.walksTo; }));
+    Vec3 const at = math::add(bot.pos, math::v3(9, 0, 0));
+    BotGrenades::thrown(ann, {"fragmentation", at, 3});
+    double nearest = 1000;
+    for (int i = 0; i < 44; ++i) fake::ticks(), nearest = std::min(nearest, (double)math::distance(bot.pos, at));
+    CHECK(nearest > 8);
+    CHECK(match.within(10 * SECOND, [&] { return bot.pos.x > at.x; }));
+
+    for (bool late : {false, true}) {
+        Match other;
+        auto& cid = other.attacker("Cid");
+        auto& dee = other.bot(TeamEnum::Defender);
+        BotBrain::setActive(true);
+        other.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        cid.pos = UNDERGROUND;
+        other.learnMap();
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        giveGrenade(dee, "smoke_grenade");
+        other.plant(cid, 165, 5, [&] { dee.pos = UNDERGROUND; });
+        while (late && PhaseManager::getPhase().currentTick() > 280) dee.pos = UNDERGROUND, fake::ticks();
+        dee.pos = math::v3(148.5, 86, 5.5);
+        Grenades grenades;
+        grenades.ticks(8 * SECOND);
+        CHECK_EQ(grenades.count("smoke_grenade"), late ? 0 : 1);
+    }
 }

@@ -43,6 +43,10 @@ void jump(Player& player) {
     if (auto* p = of(player)) p->simulateJump();
 }
 
+void sneak(Player& player, bool on) {
+    if (auto* p = of(player)) p->setSneaking(on);
+}
+
 void lookAt(Player& player, Vec3 const& point) {
     if (auto* p = of(player)) p->simulateLookAt(point, sim::LookDuration::Instant);
 }

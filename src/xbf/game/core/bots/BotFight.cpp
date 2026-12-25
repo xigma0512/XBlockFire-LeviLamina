@@ -37,6 +37,10 @@ constexpr double CHEST          = 0.7;  // between the feet and the head
 constexpr int    SUSPECTS       = 60;   // ticks
 constexpr int    LISTENS        = 40;
 constexpr double HEARS_WRONG    = 0.15; // blocks per block of distance
+constexpr double CROUCHES_FROM  = 6;    // blocks: closer it rather stays quick
+constexpr double CROUCH_LOWERS  = 0.35; // its eyes
+constexpr int    CROUCHES_AFTER = 4;    // ticks
+constexpr int    LOST_FROM = 6, LOST_TO = 60; // ticks after it has lost sight
 constexpr int    ALARM          = 30;   // ticks
 constexpr int    NEXT_ALARM     = 90;   // who stands in a fire is hurt all the time
 
@@ -85,26 +89,33 @@ Player* BotFight::findEnemy(Player& bot) const {
     return best;
 }
 
-bool BotFight::update(Player& bot) {
+bool BotFight::update(Player& bot, bool mayCrouch) {
     if (now() % LOOK_INTERVAL == std::hash<PlayerId>{}(idOf(bot)) % LOOK_INTERVAL) {
         auto* enemy = findEnemy(bot);
+        if (enemy) mLastSeen = location(*enemy);
         if (enemy && mEnemy != idOf(*enemy)) {
             mEnemy     = idOf(*enemy);
             mSince     = now();
             mNextPress = now() + between(REACTION, 2 * REACTION);
-        } else if (!enemy) {
+        } else if (!enemy && mEnemy) {
+            auto* gone = findPlayer(*mEnemy);
+            mLostAt    = gone && MemberManager::isFighting(*gone) ? now() : 0; // or dead
+            mLost      = mEnemy;
             mEnemy.reset();
         }
     }
     auto* enemy = mEnemy ? findPlayer(*mEnemy) : nullptr;
     if (!enemy || !MemberManager::isFighting(*enemy)) {
+        if (mEnemy) mLostAt = 0; // dead
         mEnemy.reset();
-        stop(bot);
+        releaseTrigger(bot);
+        if (now() >= mStandsUp && isSneaking(bot)) simulated::sneak(bot, false);
         return false;
     }
-    mSuspect    = location(*enemy);
+    mSuspect    = mLastSeen;
     mSuspectEnd = now() + SUSPECTS;
     aim(bot, *enemy);
+    crouch(bot, *enemy, mayCrouch);
     shoot(bot, *enemy);
     return true;
 }
@@ -127,7 +138,9 @@ void BotFight::aim(Player& bot, Player& enemy) {
 void BotFight::shoot(Player& bot, Player const& enemy) {
     if (isUsingItem(bot)) {
         if (mPressed && now() < mRelease) return;
-        simulated::release(bot); // the trigger, or the C4 or defuser it had in the hand
+        // The trigger, or what it had in the hand: the C4, the defuser or a grenade, which it does not throw then.
+        if (!mPressed) simulated::selectSlot(bot, PRIMARY);
+        simulated::release(bot);
         mPressed = false;
         return;
     }
@@ -157,6 +170,22 @@ void BotFight::shoot(Player& bot, Player const& enemy) {
     mNextPress = mRelease + pause;
 }
 
+// The spread is smaller, and there is less of it to hit. Not where it could not see over something then.
+void BotFight::crouch(Player& bot, Player& enemy, bool mayCrouch) {
+    auto   gun      = ActorManager::getActor(mainhandItem(bot));
+    double distance = math::distance(location(bot), location(enemy));
+    bool   shall    = mayCrouch && gun && gun->config.fire.bulletSpread <= 1 && distance > CROUCHES_FROM && distance <= reachOf(*gun);
+    mStandsUp       = now() + between(8, 20); // after the fight
+    if (isSneaking(bot)) {
+        if (!shall) simulated::sneak(bot, false);
+        return;
+    }
+    if (!shall || now() < mSince + CROUCHES_AFTER || now() < mNextCrouch) return;
+    Vec3 eyes = math::sub(headLocation(bot), math::v3(0, CROUCH_LOWERS, 0));
+    if (isLineBlocked(dimensionOf(bot), eyes, headLocation(enemy))) mNextCrouch = now() + 20;
+    else simulated::sneak(bot, true);
+}
+
 std::optional<Vec3> BotFight::tooFar(Player& bot) const {
     auto const* enemy = mEnemy ? findPlayer(*mEnemy) : nullptr;
     auto        gun   = ActorManager::getActor(mainhandItem(bot));
@@ -164,9 +193,21 @@ std::optional<Vec3> BotFight::tooFar(Player& bot) const {
     return location(*enemy);
 }
 
-void BotFight::stop(Player& bot) {
+void BotFight::releaseTrigger(Player& bot) {
     if (mPressed && isUsingItem(bot)) simulated::release(bot);
     mPressed = false;
+}
+
+void BotFight::stop(Player& bot) {
+    releaseTrigger(bot);
+    if (isSneaking(bot)) simulated::sneak(bot, false);
+}
+
+std::optional<Vec3> BotFight::lost() const {
+    if (mEnemy || mLostAt == 0 || now() < mLostAt + LOST_FROM || now() > mLostAt + LOST_TO) return std::nullopt;
+    auto* gone = mLost ? findPlayer(*mLost) : nullptr;
+    if (!gone || !MemberManager::isFighting(*gone)) return std::nullopt; // somebody else has killed them
+    return mLastSeen;
 }
 
 void BotFight::hurtFrom(Vec3 const& place) {

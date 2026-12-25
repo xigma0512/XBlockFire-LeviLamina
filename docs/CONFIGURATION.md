@@ -90,6 +90,7 @@ XBlockFire 的設定分成兩種：
 | 槍的射速、射擊模式（`GunConfigs.cpp`） | `gen_gun_anim.py` 的 `GUNS`、`gen_rp.py` 的 `GUNS` |
 | 安裝 C4 的時間（`c4/states/Planting.h`） | `gen_sounds.py` 的 `planting()`（安裝者聽到的聲音） |
 | 投擲物的舉起時間（`ItemRaise.cpp`） | `gen_gun_anim.py` 投擲物的 `draw` 長度 |
+| 投擲物上手的 `power`、`gravity`（行為包 `entities/grenades/*.json`） | `GrenadeFlight.h` 的 `SPEED`、`GRAVITY`（機器人用來預測落點） |
 | 煙霧的持續時間（`SmokeGrenade.cpp`） | `gen_sounds.py` 的 `smoke_explode()`（長度，淡出到煙霧消失前） |
 | 刀的攻擊頻率（`weapon.json`） | 揮刀動畫固定每 0.5 秒一次（`gen_rp.py` 的 `KNIFE_PERIOD`） |
 
@@ -131,7 +132,7 @@ XBlockFire 的設定分成兩種：
 | 燃燒手雷 | 落地即燃燒 | 沿地面擴散最多 3 格，可以跨過 1 格的高低差，牆與樓板擋得住；持續 7 秒，站在火上每 0.5 秒 5 傷害 |
 | C4 爆炸 | 安裝後 50 秒 | 半徑 20 格，傷害 999 到 40，牆擋不住 |
 
-丟出的力道在行為包 `entities/grenades/*.json` 的 `power`：上手 1.4、下手（蹲下）0.5。四個檔案要一起改。出手比準星高的角度是 `GrenadeSystem.cpp` 的 `TILT`（平常）與 `JUMP_TILT`（跳投），第一次反彈彈起的比例是 `GrenadeBounce.cpp` 的 `FIRST_REBOUND`。煙霧的大小在 `AreaEffectSystem.cpp` 的 `smokePuffs()`。
+丟出的力道在行為包 `entities/grenades/*.json` 的 `power`：上手 1.4、下手（蹲下）0.5。四個檔案要一起改，上手的還有 `GrenadeFlight.h` 的 `SPEED`。出手比準星高的角度是 `GrenadeFlight.cpp` 的 `TILT`（平常）與 `JUMP_TILT`（跳投），第一次反彈彈起的比例是同一個檔案的 `FIRST_REBOUND`。煙霧的大小在 `AreaEffectSystem.cpp` 的 `smokePuffs()`。
 
 破片手雷與燃燒手雷也會傷害自己和隊友。拆除 C4 需要 6 秒，要在 1.5 格以內開始。
 

@@ -21,6 +21,7 @@ namespace simulated {
 void walkTo(Player& player, Vec3 const& target); // in a straight line at its walking speed, up to small steps; does not turn
 void stopWalking(Player& player);
 void jump(Player& player);
+void sneak(Player& player, bool on);
 void lookAt(Player& player, Vec3 const& point); // from the next tick on
 void selectSlot(Player& player, int slot);
 void use(Player& player);     // presses the use button with the item in the hand; events::itemUse comes with it

@@ -6,6 +6,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace xbf::game {
 
@@ -25,6 +26,8 @@ void createFireArea(FireAreaOptions const& options);
 void createSmoke(int dimension, Vec3 const& origin, int duration); // ticks
 // Nobody can see from a to b.
 [[nodiscard]] bool isSmokeBetween(int dimension, Vec3 const& a, Vec3 const& b);
+// The ground that is on fire: the middle of each burning block column.
+[[nodiscard]] std::vector<Vec3> burningPlaces(int dimension);
 void clearAll();
 } // namespace AreaEffectSystem
 

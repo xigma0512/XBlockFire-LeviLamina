@@ -82,6 +82,13 @@ void BotWalk::forget(Player& bot) {
     mSlow = 0;
 }
 
+bool BotWalk::isAbout(std::vector<int> const& nodes) const {
+    constexpr std::size_t STEPS = 3;
+    for (std::size_t step = mNext; step < std::min(mNext + STEPS, mPath.size()); ++step)
+        if (std::ranges::binary_search(nodes, mPath[step])) return true;
+    return false;
+}
+
 std::optional<Vec3> BotWalk::ahead(NavGraph const& graph) const {
     constexpr std::size_t STEPS = 5;
     if (!isOnTheWay()) return std::nullopt;

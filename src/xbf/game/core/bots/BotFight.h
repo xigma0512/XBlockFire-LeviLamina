@@ -16,17 +16,21 @@ namespace xbf::game {
 class BotFight {
 public:
     // Every tick. True: an enemy is in sight, the bot turns to them and shoots.
-    bool update(Player& bot);
+    bool update(Player& bot, bool mayCrouch = true);
     // Somebody hit the bot: it turns round.
     void hurtFrom(Vec3 const& place);
     // A shot from there: it looks about there, unless it knows better.
     void hears(Player& bot, Vec3 const& place);
     [[nodiscard]] bool hasEnemy() const { return mEnemy.has_value(); }
+    [[nodiscard]] std::optional<PlayerId> enemy() const { return mEnemy; }
+    [[nodiscard]] Vec3 lastSeen() const { return mLastSeen; } // that enemy, or the one before
+    // Where an enemy has just gone out of sight.
+    [[nodiscard]] std::optional<Vec3> lost() const;
     // Just hit, by somebody it does not see yet: no time to go on with the C4.
     [[nodiscard]] bool isAlarmed() const;
     // The enemy in sight is too far away for the gun in the hand: the place to go to.
     [[nodiscard]] std::optional<Vec3> tooFar(Player& bot) const;
-    // Lets the trigger go. Not the C4 or the defuser.
+    // Lets the trigger go, not the C4 or the defuser, and stands up.
     void stop(Player& bot);
 
     // Where the enemy was last seen or shot from, for a few seconds after it.
@@ -38,16 +42,21 @@ private:
     Player* findEnemy(Player& bot) const;
     void    aim(Player& bot, Player& enemy);
     void    shoot(Player& bot, Player const& enemy);
+    void    crouch(Player& bot, Player& enemy, bool mayCrouch);
+    void    releaseTrigger(Player& bot);
 
-    std::optional<PlayerId> mEnemy;
+    std::optional<PlayerId> mEnemy, mLost; // in sight; gone out of it
     std::uint64_t           mSince      = 0; // tick of the server: the enemy came in sight
     std::uint64_t           mSuspectEnd = 0;
-    Vec3                    mSuspect{0, 0, 0};
+    Vec3                    mSuspect{0, 0, 0}, mLastSeen{0, 0, 0};
     Vec3                    mMiss{0, 0, 0}; // how far it aims past the enemy: a unit vector scaled by the distance later
     bool                    mAtHead     = false;
     bool                    mPressed    = false; // the trigger
     std::uint64_t           mNextPress  = 0;
     std::uint64_t           mRelease    = 0;
+    std::uint64_t           mLostAt     = 0; // 0: not lately
+    std::uint64_t           mStandsUp   = 0;
+    std::uint64_t           mNextCrouch = 0;
     std::uint64_t           mAlarmEnd = 0, mNextAlarm = 0;
 };
 
