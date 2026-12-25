@@ -14,7 +14,7 @@ namespace xbf::game::TeammateView {
 //  - every tick the engine teleports the body, so that the server (chunks, sounds, distances) knows where it is
 //  - in between, every 10 ms, only the client is moved on (movePlayerView), or the picture would jerk 20 times a second
 // The middle hotbar slot holds a picture of the teammate's item. The resource pack animates it by properties of the player
-// that holds it, so the teammate's are copied. The other slots are buttons: selecting one is the click.
+// that holds it, so the teammate's are copied, and so is the health. The other slots are buttons: selecting one is the click.
 //
 // Without a living teammate the player flies freely in spectator mode, until there is one again.
 

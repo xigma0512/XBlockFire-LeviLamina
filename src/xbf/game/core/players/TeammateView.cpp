@@ -9,6 +9,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
+#include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/gun/ScopeSystem.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/event/GameEvents.h"
@@ -49,8 +50,9 @@ struct View {
     double                  toMs = 0; // when `to` was taken
     Pose                    sent;
     std::string             item;       // in the hand
+    double                  blindUntil = -1; // FlashGlow::endsAt() of the screen that is shown; -1: not known yet
     int                     ownSlot    = 0; // the selected one, before and after
-    bool                    other      = false; // changes with every new teammate, see copyActions()
+    bool                    other      = false; // changes with every new teammate, see copyState()
     bool                    listOpen = false;
     std::uint64_t           diedAt   = 0; // the target, not yet handled
     std::uint64_t           usedAt   = 0;
@@ -139,6 +141,9 @@ void detach(Player& viewer, View& view) {
     ScopeSystem::watch(viewer, nullptr);
     removeItems(viewer, [](ItemStack const& item, int) { return prop::isShownItem(item); });
     selectSlot(viewer, view.ownSlot);
+    if (view.blindUntil > 0) FlashGlow::clearScreen(viewer);
+    view.blindUntil = -1;
+    if (hasLivingBody(viewer)) resetHealthToMax(viewer);
     prop::setNative(viewer, prop::kView, 0);
     prop::setNative(viewer, prop::kCanUseItem, false);
     prop::setNative(viewer, prop::kItemRaised, true);
@@ -185,7 +190,13 @@ void takeAlong(Player& viewer, View& view, Player const& target) {
     teleport(viewer, view.from.feet, view.from.rot);
 }
 
-void copyActions(Player& viewer, View& view, Player& target) {
+void copyState(Player& viewer, View& view, Player& target) {
+    float health = currentHealth(target);
+    if (health > 0 && health != currentHealth(viewer)) setHealth(viewer, health); // 0 would kill the viewer
+    if (double until = FlashGlow::endsAt(target); until != view.blindUntil) {
+        view.blindUntil = until;
+        FlashGlow::showTo(viewer, target);
+    }
     auto type = typeOf(mainhandItem(target));
     if (type == ItemIds::Shop || type == ItemIds::LobbyMenu) type.clear(); // they open something
     if (type != view.item || typeOf(getSlot(viewer, HAND_SLOT)) != type) {
@@ -228,7 +239,7 @@ void update(Player& viewer, View& view) {
         hideBody(viewer, true);
         setBodyShown(viewer, *target, false);
     }
-    copyActions(viewer, view, *target);
+    copyState(viewer, view, *target);
     takeAlong(viewer, view, *target);
 }
 

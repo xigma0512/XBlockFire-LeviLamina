@@ -1,6 +1,8 @@
 #include "GameTest.h"
 
 #include "xbf/api/PreciseClock.h"
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/players/TeamSelection.h"
@@ -389,21 +391,111 @@ TEST("watching: not in the way of anybody, and not hurt") {
     CHECK(sees(game.cid, game.dee));
 
     // Neither fire nor an explosion, which do hurt the teammate at the same place; and no fist.
-    float health = game.cid.health;
     CHECK(!fake::attack(game.cid, game.ann));
     CHECK(fake::attack(game.dee, game.ann));
     game.dee.health = game.dee.maxHealth;
     CHECK(spawnEntity(0, "xblockfire:fragmentation", game.dee.pos) != nullptr);
     fake::ticks(3 * SECOND);
     CHECK(game.dee.health < game.dee.maxHealth);
-    CHECK_EQ(game.cid.health, health);
+    CHECK_EQ(game.cid.health, game.dee.health); // the teammate's
     game.dee.health = game.dee.maxHealth;
     auto* fire      = spawnEntity(0, "xblockfire:incendiary_grenade", game.dee.pos);
     fake::hitBlock(*fire, BlockHit{BlockPos{}, BlockFace::Up, game.dee.pos});
     fake::ticks(1 * SECOND);
     CHECK(game.dee.health < game.dee.maxHealth);
-    CHECK_EQ(game.cid.health, health);
+    CHECK_EQ(game.cid.health, game.dee.health); // the teammate's
     CHECK(sees(game.cid, game.dee));
+}
+
+TEST("watching: the health is the teammate's, and full again afterwards") {
+    Round game;
+    game.dee.health = 7;
+    kill(game.cid);
+    CHECK_EQ(game.cid.health, 7.0f);
+    game.dee.health = 3;
+    fake::ticks(1);
+    CHECK_EQ(game.cid.health, 3.0f);
+    TeammateView::choose(game.cid, game.eve.id);
+    fake::ticks(1);
+    CHECK_EQ(game.cid.health, game.eve.health);
+
+    // Dying at 0 does not take the viewer along.
+    fake::hurt(game.eve, nullptr, 1000);
+    fake::ticks(3);
+    CHECK(game.cid.health > 0 && hasLivingBody(game.cid));
+    fake::ticks(5);
+    CHECK(sees(game.cid, game.dee));
+    CHECK_EQ(game.cid.health, 3.0f);
+    kill(game.dee); // the last one
+    CHECK(runUntil("bombplant.buying", 15 * SECOND));
+    CHECK_EQ(game.cid.health, game.cid.maxHealth);
+}
+
+TEST("watching: the ammunition and the reload of the teammate, also below the countdown") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    auto& dee = game.defender("Dee");
+    game.setMode(GameModeEnum::Deathmatch);
+    game.start();
+    CHECK(runUntil("deathmatch.action", 25 * SECOND));
+    fake::select(dee, 1);
+    fake::ticks(4 * SECOND);
+    kill(cid);
+    CHECK(sees(cid, dee));
+    fake::ticks(3);
+    auto gun = ActorManager::getActor(dee.inventory[1]);
+    CHECK(gun != nullptr);
+    CHECK(cid.actionBar.contains(std::to_string(gun->ammo) + "/∞"));
+    CHECK(cid.actionBar.contains("重生倒數"));
+    gun->ammo = 3;
+    fake::ticks(3);
+    CHECK(cid.actionBar.contains("3/∞"));
+
+    fake::drop(dee); // reloads
+    fake::ticks(5);
+    CHECK(gunRuntimeState().isReloading(dee.id));
+    CHECK(cid.actionBar.contains("||||") && !cid.actionBar.contains("∞"));
+    fake::select(dee, 2); // the knife has none
+    fake::ticks(5);
+    CHECK(cid.actionBar.contains("重生倒數") && !cid.actionBar.contains("∞") && !cid.actionBar.contains("||||"));
+    CHECK(!ann.actionBar.contains("重生倒數"));
+}
+
+TEST("watching: blinded with the teammate, not with the others") {
+    Round game;
+    kill(game.cid);
+    game.eve.pos = Vec3{500, 86, 0};
+    fake::world().walls = {AABB{Vec3{200, 0, -100}, Vec3{201, 200, 100}}};
+    CHECK(!game.cid.white);
+    game.dee.rot = {0, 0};
+    CHECK(spawnEntity(0, "xblockfire:flashbang", math::add(game.dee.pos, Vec3{0, 1.6f, 3})) != nullptr);
+    for (int i = 0; i < 3 * SECOND && !game.dee.white; ++i) fake::ticks(1);
+    CHECK(game.dee.white.has_value());
+    fake::ticks(1);
+    CHECK(game.cid.white.has_value());
+    CHECK(!game.eve.white);
+
+    TeammateView::choose(game.cid, game.eve.id);
+    fake::ticks(1);
+    CHECK(!game.cid.white);
+    TeammateView::choose(game.cid, game.dee.id); // what is left of it
+    fake::ticks(1);
+    CHECK(game.cid.white && (*game.cid.white)[0] + (*game.cid.white)[1] < (*game.dee.white)[0] + (*game.dee.white)[1]);
+
+    // A second flash that is over sooner than the first one, but is seen all the same.
+    game.cid.white.reset();
+    game.dee.rot = {0, 100};
+    CHECK(spawnEntity(0, "xblockfire:flashbang", math::add(game.dee.pos, Vec3{0, 1.6f, 3})) != nullptr);
+    fake::ticks(2 * SECOND + 5);
+    CHECK(game.dee.white == std::array<float, 2>{0.75f, 2.5f});
+    CHECK(game.cid.white.has_value());
+
+    // Not into the next life.
+    kill(game.eve);
+    kill(game.dee);
+    CHECK(fliesFreely(game.cid));
+    CHECK(!game.cid.white);
 }
 
 TEST("watching: through the scope, also the AWP's; it ends with the view") {

@@ -614,7 +614,11 @@ void spawnParticle(int, std::string const&, Vec3 const&, MolangFloats const&) {}
 void spawnParticleFor(std::vector<Player*> const&, std::string const&, Vec3 const&, MolangFloats const&) {}
 void closeAllForms(Player& player) { ++of(player).formsClosed; }
 void cameraShake(Player&, float, float, bool) {}
-void cameraFade(Player&, float, float, float, float, float, float) {}
+void cameraFade(Player& player, float, float hold, float fadeOut, float, float, float) {
+    if (!hasLivingBody(player)) return;
+    if (hold + fadeOut > 0) of(player).white = {hold, fadeOut};
+    else of(player).white.reset();
+}
 void cameraFov(Player& player, float fov, float) {
     if (hasLivingBody(player)) of(player).fov = fov;
 }
