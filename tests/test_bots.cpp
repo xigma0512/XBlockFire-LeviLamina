@@ -395,6 +395,23 @@ TEST("bots defuse the C4") {
     CHECK(runUntil("bombplant.roundend", 1 * SECOND));
 }
 
+TEST("bots go on defusing when somebody pushes them a little") {
+    Match match;
+    auto& ann = match.attacker("Ann");
+    auto& bot = match.bot(TeamEnum::Defender);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.action");
+    auto& c4   = match.plant(ann, 150, 5);
+    auto  work = [] { return C4Manager::getHandler().work(); };
+    CHECK(match.within(40 * SECOND, [&] { return work().has_value(); }));
+    fake::ticks(1 * SECOND);
+    int left = work()->ticksLeft;
+    bot.pos  = math::add(c4.pos, Vec3{1.6f, 0, 0}); // further than it goes to begin
+    fake::ticks(1 * SECOND);
+    CHECK(work() && work()->ticksLeft == left - 1 * SECOND);
+    CHECK(match.within(5 * SECOND, [&] { return MatchStats::get(bot.name).defuses == 1; }));
+}
+
 TEST("bots pick up a C4 that lies on the ground") {
     Match match;
     auto& cid    = match.attacker("Cid");

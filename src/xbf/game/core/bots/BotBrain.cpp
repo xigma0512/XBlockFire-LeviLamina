@@ -46,6 +46,7 @@ constexpr double EXPLORE_MS     = 2; // of each tick, until the map is known
 constexpr int    MAP_MARGIN     = 100; // blocks around the spawn points
 constexpr int    MAP_WAIT       = 200; // ticks of the first fight: some corner of a map may never be loaded
 constexpr double AT_C4          = 1.2; // near enough to defuse it
+constexpr double STILL_AT_C4    = 2.5; // pushed away while it defuses: it need not begin again
 constexpr double PICK_UP        = 2.5; // also from a crate it cannot climb
 constexpr double AROUND_SITE    = 10; // attackers, before and after they have planted
 constexpr double AROUND_POST    = 18; // defenders
@@ -627,8 +628,10 @@ bool playBombPlant(Player& player, Bot& bot) {
     auto* c4       = C4Manager::entity();
 
     if (c4 && attacker != planted && idOf(player) == gRunner) { // to be picked up or defused
-        Vec3 place = location(*c4);
-        if (math::distance(location(player), place) > (planted ? AT_C4 : PICK_UP)) {
+        Vec3 place   = location(*c4);
+        auto work    = C4Manager::getHandler().work();
+        bool defuses = work && work->player == idOf(player);
+        if (math::distance(location(player), place) > (defuses ? STILL_AT_C4 : planted ? AT_C4 : PICK_UP)) {
             auto node = gMap->nearest(place);
             if (node && goTo(player, bot, *node)) simulated::walkTo(player, place);
             bool isThere = node && math::distance(location(player), gMap->nodes()[*node].pos) < 1.5;
