@@ -17,6 +17,7 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Buying.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
@@ -122,6 +123,7 @@ void resetPlayerInventory() {
 
 void PreRoundStartPhase::on_entry() {
     MatchStats::startRound();
+    for (auto* player : MemberManager::getPlayers()) TeammateView::stop(*player); // before they get their equipment
     PhaseHelpers::clearBattlefield();
     resetC4ToIdle();
     // After the sides were switched: an admin names the team of the new round. Not "alive" = starts with a new inventory.

@@ -22,6 +22,7 @@
 #include "xbf/game/util/Format.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
+#include "xbf/game/util/Property.h"
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/Actor.h"
@@ -57,7 +58,7 @@ bool canDefuse(Actor* c4Entity, Player& player, double range) {
 void C4PlantedState::on_entry() {
     // Only the message: the use itself is never cancelled (HoldToUse.h).
     mItemUseSub = events::itemUse().subscribe([this](events::ItemUse& ev) {
-        if (typeOf(ev.item) != ItemIds::Defuser || canDefuse(c4(), ev.player, DEFUSE_RANGE)) return;
+        if (typeOf(ev.item) != ItemIds::Defuser || prop::isShownItem(ev.item) || canDefuse(c4(), ev.player, DEFUSE_RANGE)) return;
         char const* reason = isLivingDefender(ev.player) ? "c4.defuse.no_range" : "c4.defuse.not_defender";
         gameEvents::playerHint().emit({ev.player, cat(FC::Red, L::translate(reason)), 40});
     });

@@ -5,6 +5,9 @@
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/deps/nbt/StringTag.h"
 #include "mc/deps/shared_types/legacy/actor/ArmorSlot.h"
+#include "mc/network/MinecraftPacketIds.h"
+#include "mc/network/MinecraftPackets.h"
+#include "mc/network/packet/PlayerHotbarPacket.h"
 #include "mc/safety/RedactableString.h"
 #include "mc/server/ServerPlayer.h"
 #include "mc/world/actor/player/Inventory.h"
@@ -178,6 +181,14 @@ bool isUsingItem(Player const& player) { return player.getItemUseDuration() > 0;
 void stopUsingItem(Player& player) { player.stopUsingItem(); }
 
 int              selectedSlot(Player& player) { return player.getSelectedItemSlot(); }
+void             selectSlot(Player& player, int slot) {
+    player.setSelectedSlot(slot);
+    auto pkt = std::static_pointer_cast<PlayerHotbarPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::PlayerHotbar));
+    pkt->mSelectedSlot     = (uint)slot;
+    pkt->mShouldSelectSlot = true;
+    pkt->mContainerId      = ContainerID::Inventory;
+    pkt->sendTo(player);
+}
 ItemStack const& mainhandItem(Player& player) { return player.getSelectedItem(); }
 
 Hotbar getHotbar(Player& player) {

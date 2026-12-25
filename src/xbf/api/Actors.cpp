@@ -77,6 +77,7 @@ std::optional<PlayerId> playerOwnerOf(Actor const& projectile) {
 }
 
 void teleport(Actor& actor, Vec3 const& pos) { actor.teleport(pos, actor.getDimensionId()); }
+void teleport(Actor& actor, Vec3 const& pos, Vec2 const& rot) { actor.teleport(pos, actor.getDimensionId(), rot); }
 
 bool addTag(Actor& actor, std::string const& tag) { return actor.addTag(tag); }
 bool removeTag(Actor& actor, std::string const& tag) { return actor.removeTag(tag); }
@@ -260,6 +261,11 @@ void restoreBlockUse(Player& player) {
 }
 
 void setGameMode(Player& player, GameMode mode) { player.setPlayerGameType(static_cast<GameType>((int)mode)); }
+
+void setHovering(Player& player, bool hovering) {
+    player.setAbility(AbilitiesIndex::MayFly, hovering);
+    player.setAbility(AbilitiesIndex::Flying, hovering);
+}
 
 void resetLevel(Player& player) { player.resetPlayerLevel(); }
 void addExperience(Player& player, int xp) { player.addExperience(xp); }

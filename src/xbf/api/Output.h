@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mc/deps/core/math/Vec2.h"
 #include "mc/deps/core/math/Vec3.h"
 
 #include <optional>
@@ -57,6 +58,12 @@ void cameraFov(Player& player, float degrees, float easeTime);
 void clearCameraFov(Player& player);
 // camera <player> set <preset>
 void setCameraPreset(Player& player, std::string const& preset);
+// Moves the player's own client there at once, without the server knowing: only for the steps between two teleports.
+// `pos` = the feet.
+void movePlayerView(Player& player, Vec3 const& pos, Vec2 const& rot);
+// Whether this player sees the target's body and name. Hidden only until the client gets the entity anew (it came into
+// range).
+void setBodyShown(Player& viewer, Player& target, bool shown);
 // hud <player> hide <element> for each element (armor, air_bubbles, status_effects, hunger, item_text, ...)
 void hideHudElements(Player& player, std::vector<std::string> const& elements);
 // hud <player> reset <element>

@@ -68,6 +68,7 @@ ItemStack const* itemInUse(Player& player);
 bool             isUsingItem(Player const& player);
 void             stopUsingItem(Player& player);
 int              selectedSlot(Player& player);
+void             selectSlot(Player& player, int slot); // also on the client
 ItemStack const& mainhandItem(Player& player);
 
 Hotbar getHotbar(Player& player);                       // snapshot of slots 0..8

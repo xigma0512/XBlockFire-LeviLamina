@@ -220,7 +220,7 @@ python scripts/check.py      # 約 10 秒，不會改到儲存庫
 
 ### 測試機器人
 
-`/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。它們不會移動或攻擊，死亡 1 秒後自動重生（比賽中和玩家一樣：爆破模式觀戰到下一回合，死鬥 5 秒後重生）。插件停用或伺服器關閉時會自動移除。
+`/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。它們不會移動或攻擊，死亡 1 秒後自動重生（比賽中和玩家一樣：爆破模式看隊友視角到下一回合，死鬥 5 秒後重生）。插件停用或伺服器關閉時會自動移除。
 
 一次最多新增 16 個，名稱依序為 `Bot1`、`Bot2`…；`bot.list` 列出、`bot.remove <名稱>` 移除、`bot.clear` 全部移除。完整指令見 [玩法說明 · 指令](GUIDE.md#指令)。
 
