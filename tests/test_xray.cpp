@@ -53,7 +53,7 @@ TEST("x-ray: spectators see both teams, the dead only their own") {
     fake::ticks(5);
     CHECK_EQ(xrayMark(eve, ann), NOTHING); // the lobby
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
 
     CHECK_EQ(xrayMark(eve, ann), ATTACKER);
     CHECK_EQ(xrayMark(eve, cid), DEFENDER);
@@ -94,7 +94,7 @@ TEST("x-ray: a reconnecting player never counts as a spectator") {
     auto& bob = game.attacker("Bob");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::leave(bob);
     fake::ticks(5);
 
@@ -119,7 +119,7 @@ TEST("x-ray: attackers and spectators see the C4") {
     auto& eve = fake::join("Eve");
     MemberManager::chooseTeam(eve, TeamEnum::Spectator);
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK_EQ(xrayExtras(eve), 0u);
     C4Manager::dropFrom(ann);
     fake::ticks(2);
@@ -136,7 +136,7 @@ TEST("x-ray: smoke counts as a wall, but shows no enemy") {
     auto& eve = fake::join("Eve");
     MemberManager::chooseTeam(eve, TeamEnum::Spectator);
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
 
     Vec3 const middle = math::add(ann.pos, Vec3{0, 1, 0});
     Vec3 const before = math::add(middle, Vec3{20, 0, 0}), behind = math::add(middle, Vec3{-20, 0, 0});
@@ -176,7 +176,7 @@ TEST("above the heads: spectators see the health of everybody alive, and who has
     fake::ticks(30);
     CHECK(eve.variants.empty()); // the lobby
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::ticks(5);
 
     constexpr int WITH_C4 = 1000;
@@ -228,7 +228,7 @@ TEST("above the heads: players see their teammates, never an enemy") {
     auto& dan = game.defender("Dan");
     auto& fay = game.defender("Fay");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::ticks(5);
 
     std::vector<fake::Actor*> attackers{&ann, &bob, &gil};
@@ -299,7 +299,7 @@ TEST("above the heads: nothing stays when the plugin is disabled") {
     auto& eve = fake::join("Eve");
     MemberManager::chooseTeam(eve, TeamEnum::Spectator);
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::ticks(5);
     CHECK_EQ(eve.variants.size(), 2u);
     fake::disable();

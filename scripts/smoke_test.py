@@ -204,7 +204,7 @@ def start_match(server, fight=True):
     server.command_when_ready("xblockfire:forcestart", "強制開始|重新開始比賽")
     server.expect(r"Map loaded by (\d+) of \1 players", 70, "載入地圖")
     if fight:
-        server.expect(r"Match record: \S+\.jsonl", 15, "進入戰鬥階段")
+        server.expect(r"Match record: \S+\.jsonl", 30, "進入戰鬥階段")
         server.watch(1)
 
 

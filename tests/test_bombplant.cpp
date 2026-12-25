@@ -77,7 +77,7 @@ void kill(fake::Actor& player) { fake::hurt(player, nullptr, 1000); }
 
 // The next round, up to the end that the other team is shot. The dead press "Respawn".
 void playRound(TeamEnum winner) {
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     auto losers = MemberManager::getPlayers({.team = winner == Attacker ? Defender : Attacker, .is_alive = true});
     for (auto* loser : losers) kill(fake::of(*loser));
     CHECK(runUntil("bombplant.roundend", 20));
@@ -145,7 +145,7 @@ TEST("teams: what is decided while a player is still loading stays") {
     CHECK(runUntil("bombplant.buying", 20));
     CHECK(teamOf(eve) == Defender);
     events::playerJoin().emit(eve);
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(fights(eve, Defender)); // from the first round on
 
     // Moved by an admin before she is back, although she has been an attacker.
@@ -156,7 +156,7 @@ TEST("teams: what is decided while a player is still loading stays") {
     events::playerJoin().emit(fay);
     CHECK(watches(fay));
     playRound(Defender);
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(fights(fay, Defender));
     CHECK(fights(ann, Attacker));
     CHECK(fights(cid, Defender));
@@ -169,7 +169,7 @@ TEST("teams: a reconnect does not change the side, the change of sides in the me
     auto& cid = game.defender("Cid");
     auto* dee = &game.defender("Dee");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
 
     fake::leave(*dee);
     fake::ticks(5);
@@ -180,22 +180,22 @@ TEST("teams: a reconnect does not change the side, the change of sides in the me
     CHECK(wasTold(*dee, "下一場比賽生效"));
     CHECK(teamOf(*dee) == Defender);
     playRound(Attacker);
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(fights(*dee, Defender));
 
     playRound(Attacker);
     playRound(Defender);
-    CHECK(runUntil("bombplant.action", 25 * SECOND)); // the fourth
+    CHECK(runUntil("bombplant.action", 30 * SECOND)); // the fourth
     fake::leave(bob);
     playRound(Attacker);
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(fights(ann, Defender));
     CHECK(fights(cid, Attacker));
     auto& again = fake::join("Bob");
     CHECK(watches(again));
     CHECK(teamOf(again) == Defender);
     playRound(Attacker);
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(fights(again, Defender));
 
     game.stop(false);
@@ -214,7 +214,7 @@ TEST("teams: an admin moves the living with the next round, everybody else at on
     auto& dee = game.defender("Dee");
     auto& eve = game.defender("Eve");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
 
     CHECK(adminMoves(cid, Attacker) == NextLife);
     CHECK(wasTold(cid, "管理員把你調到進攻方，下一回合生效"));
@@ -238,7 +238,7 @@ TEST("teams: an admin moves the living with the next round, everybody else at on
     CHECK_EQ(phase(), "bombplant.action");
     playRound(Attacker);
 
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(fights(cid, Attacker));
     CHECK(fights(dee, Attacker));
     CHECK(fights(eve, Defender));
@@ -247,7 +247,7 @@ TEST("teams: an admin moves the living with the next round, everybody else at on
     CHECK(choose(carrier, Defender) == Now);
     CHECK(watches(carrier));
     playRound(Attacker);
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(fights(carrier, Defender));
     CHECK(fights(other, Attacker));
 }
@@ -261,7 +261,7 @@ TEST("teams: an admin's move just before the change of sides names the team afte
     auto& cid = game.defender("Cid");
     game.start();
     for (int round = 1; round <= 3; ++round) playRound(Attacker);
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
 
     adminMoves(bob, Defender);
     adminMoves(fay, Attacker);
@@ -273,7 +273,7 @@ TEST("teams: an admin's move just before the change of sides names the team afte
     CHECK(fights(bob, Attacker));
     playRound(Attacker);
 
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(fights(ann, Defender));
     CHECK(fights(bob, Defender));
     CHECK(fights(eve, Attacker));
@@ -288,7 +288,7 @@ TEST("spectators never get weapons, and join the fight only with a new round") {
     auto& dee = fake::join("Dee");
     choose(dee, Spectator);
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     auto& eve = fake::join("Eve");
     CHECK(wasTold(eve, "你正在觀戰"));
     for (int round = 1; round <= 5; ++round) { // the sides change too
@@ -299,7 +299,7 @@ TEST("spectators never get weapons, and join the fight only with a new round") {
         CHECK(runUntil("bombplant.buying", 10 * SECOND));
         CHECK(watches(dee));
         CHECK(watches(eve));
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
     }
 
     // Has a team now, but does not save this round for it.
@@ -310,7 +310,7 @@ TEST("spectators never get weapons, and join the fight only with a new round") {
     int before = score("attacker");
     playRound(Attacker);
     CHECK_EQ(score("attacker"), before + 1);
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(fights(eve, Defender));
     CHECK(watches(dee));
     CHECK_EQ(fake::logged("E "), 0);
@@ -324,7 +324,7 @@ TEST("the next round: full health, nothing hidden outside the hotbar, no assist 
     auto& bob = game.attacker("Bob");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     auto pistol       = ann.inventory[1];
     ann.inventory[20] = pistol;
     ann.cursor        = pistol;
@@ -336,14 +336,14 @@ TEST("the next round: full health, nothing hidden outside the hotbar, no assist 
 
     CHECK(runUntil("bombplant.buying", 10 * SECOND));
     CHECK_EQ(cid.health, 40.0f);
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     ann.inventory[20] = pistol; // Ann was dead: now as a survivor
     ann.cursor        = pistol;
     fake::hurt(cid, &(::Actor&)ann, 1000);
     CHECK(runUntil("bombplant.roundend", 20));
     CHECK_EQ(MatchStats::get("Ann").kills, 1);
     CHECK_EQ(MatchStats::get("Bob").assists, 0);
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(isEmpty(ann.inventory[20]));
     CHECK(isEmpty(ann.cursor));
     CHECK(!isEmpty(ann.inventory[1]));
@@ -371,7 +371,7 @@ TEST("the next round: a grenade let go in the last moment of a round does not ap
     fake::ticks(3);
     CHECK(fake::ofType(SMOKE).empty());
 
-    CHECK(runUntil("bombplant.action", 25 * SECOND)); // but later ones do
+    CHECK(runUntil("bombplant.action", 30 * SECOND)); // but later ones do
     CHECK(spawnEntity(0, SMOKE, headLocation(ann)) != nullptr);
     fake::ticks(3);
     CHECK_EQ(fake::ofType(SMOKE).size(), 1u);
@@ -383,7 +383,7 @@ TEST("a gun in the hand of somebody who does not fight does not fire") {
     auto& bob = game.attacker("Bob");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     auto shoots = [&](fake::Actor& player) {
         player.pos = math::add(cid.pos, Vec3{0, 0, -3});
         fake::select(player, 1);
@@ -422,7 +422,7 @@ TEST("match: the sides and the points change after the fourth round, five rounds
     auto const& rifle = *ShopCatalogLookup::getProduct("ak47");
     CHECK(!BombPlantShopRules::toggle(ann, rifle, false, BombPlantShopRules::pointLimit()));
     playRound(Attacker);
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK_EQ(fake::countItems(ann, "xblockfire:ak47"), 1); // equipment stays
     CHECK(fights(ann, Attacker));
     playRound(Defender);
@@ -446,7 +446,7 @@ TEST("match: the sides and the points change after the fourth round, five rounds
     playRound(Attacker);
     playRound(Defender);
     CHECK_EQ(score("defender"), 4);
-    CHECK(runUntil("bombplant.action", 25 * SECOND)); // four are not enough
+    CHECK(runUntil("bombplant.action", 30 * SECOND)); // four are not enough
     CHECK_EQ(told.count("攻守互換"), 1);
     for (auto* player : {&ann, &cid, &dee}) player->sounds.clear();
     playRound(Defender);
@@ -461,37 +461,87 @@ TEST("match: the sides and the points change after the fourth round, five rounds
     CHECK_EQ(told.rounds.size(), 7u);
 }
 
-TEST("match: at 4:4 the sides are drawn, and one more round decides") {
-    Game          game;
-    Announcements told;
-    auto&         ann = game.attacker("Ann");
-    auto&         cid = game.defender("Cid");
+// The seconds of the next buying phase.
+int buyingSeconds() {
+    CHECK(runUntil("bombplant.buying", 10 * SECOND));
+    return (ticksLeft() + SECOND - 1) / SECOND;
+}
+
+TEST("match: more time to buy in the first round of the match and of each half") {
+    Game game;
+    game.attacker("Ann");
+    game.defender("Cid");
     game.start();
-    // Until both results of the draw have been seen.
-    auto seen = [&](char const* result) { return told.count(result) > 0; };
-    for (int match = 1; match <= 40 && !(seen("抽籤結果攻守互換") && seen("抽籤結果攻守不變")); ++match) {
-        if (match > 1) {
-            game.stop(true);
-            fake::ticks(10);
-        }
+    for (int round = 1; round <= 6; ++round) {
+        CHECK_EQ(buyingSeconds(), round == 1 || round == 5 ? 20 : 10);
+        playRound(round % 2 ? Attacker : Defender);
+    }
+}
+
+TEST("match: overtime from 4:4 on, the sides change every round, two points ahead or ten points win") {
+    struct Case {
+        std::string rounds; // who wins them: a = Ann, c = Cid
+        int         ann, cid;
+    };
+    for (auto const& [rounds, annScore, cidScore] :
+         {Case{"aa", 6, 4}, Case{"acacaa", 8, 6}, Case{"cacc", 5, 7}, Case{"acacacacaca", 10, 9}, Case{"cacacacacac", 9, 10}}) {
+        Game          game;
+        Announcements told;
+        auto&         ann = game.attacker("Ann");
+        auto&         cid = game.defender("Cid");
+        game.start();
         for (int round = 1; round <= 8; ++round) playRound(Attacker); // both teams have won as attackers
         CHECK_EQ(score("attacker"), 4);
         CHECK_EQ(score("defender"), 4);
         CHECK(teamOf(ann) == Defender);
-        int switched = told.count("抽籤結果攻守互換"), kept = told.count("抽籤結果攻守不變");
-        CHECK(runUntil("bombplant.action", 25 * SECOND));
-        switched = told.count("抽籤結果攻守互換") - switched;
-        kept     = told.count("抽籤結果攻守不變") - kept;
-        CHECK_EQ(switched + kept, 1);
-        CHECK(fights(ann, switched ? Attacker : Defender));
-        CHECK(fights(cid, switched ? Defender : Attacker));
-        playRound(teamOf(cid));
+        CHECK_EQ(told.count("加時賽"), 0);
+        CHECK_EQ(told.count("攻守互換"), 1);
+
+        int played = 0;
+        for (char winner : rounds) {
+            CHECK_EQ(buyingSeconds(), played == 0 ? 20 : 10);
+            CHECK_EQ(told.count("加時賽"), 1);
+            CHECK_EQ(told.count("攻守互換"), 1 + played);
+            CHECK_EQ(BombPlantShopRules::pointLimit(), 40);
+            CHECK(runUntil("bombplant.action", 30 * SECOND));
+            CHECK(fights(ann, played % 2 ? Defender : Attacker));
+            CHECK(fights(cid, played % 2 ? Attacker : Defender));
+            playRound(teamOf(winner == 'a' ? ann : cid));
+            ++played;
+        }
         CHECK(runUntil("bombplant.gameover", 20));
-        CHECK_EQ(score(teamOf(cid) == Attacker ? "attacker" : "defender"), 5);
-        CHECK_EQ(score(teamOf(ann) == Attacker ? "attacker" : "defender"), 4);
+        CHECK_EQ(score(teamOf(ann) == Attacker ? "attacker" : "defender"), annScore);
+        CHECK_EQ(score(teamOf(cid) == Attacker ? "attacker" : "defender"), cidScore);
+        CHECK(fake::heard(annScore > cidScore ? ann : cid, "xblockfire.match_win"));
+        CHECK_EQ(fake::logged("E "), 0);
     }
-    CHECK(seen("抽籤結果攻守互換"));
-    CHECK(seen("抽籤結果攻守不變"));
+}
+
+TEST("match: in the overtime, an admin names the team of now, and who comes back is told the next side") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& bob = game.attacker("Bob");
+    auto& cid = game.defender("Cid");
+    auto& dee = game.defender("Dee");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    setVariable("attacker_score", 4);
+    setVariable("defender_score", 4);
+
+    CHECK(adminMoves(ann, Attacker) == TeamSelection::TeamChange::Stays);
+    CHECK(adminMoves(bob, Defender) == TeamSelection::TeamChange::NextLife);
+    CHECK(wasTold(bob, "調到現在的防守方"));
+    fake::leave(dee);
+    fake::ticks(5);
+    auto& again = fake::join("Dee");
+    CHECK(wasTold(again, "你已回到進攻方，下一回合上場"));
+    playRound(Attacker);
+
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    CHECK(fights(ann, Defender)); // with the same team as before, on the other side
+    CHECK(fights(bob, Attacker)); // with Cid and Dee
+    CHECK(fights(cid, Attacker));
+    CHECK(fights(again, Attacker));
 }
 
 TEST("round: time counts more than a team that has left, and that more than the dead") {
@@ -502,7 +552,7 @@ TEST("round: time counts more than a team that has left, and that more than the 
         game.attacker("Ann");
         auto& cid = game.defender("Cid");
         game.start();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         fake::ticks(ticksLeft() - (inTime ? 7 : 6));
         kill(cid);
         fake::ticks(5); // until the death counts
@@ -521,13 +571,13 @@ TEST("round: time counts more than a team that has left, and that more than the 
         auto&         ann = game.attacker("Ann");
         auto&         cid = game.defender("Cid");
         game.start();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         fake::ticks(ticksLeft() - 1);
         fake::leave(cid);
         CHECK(runUntil("bombplant.roundend", 7));
         CHECK(told.decided(Defender, RoundEndReason::TimeUp));
         auto& again = fake::join("Cid");
-        CHECK(runUntil("bombplant.action", 25 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         fake::ticks(1 * SECOND);
         CHECK(fights(again, Defender));
         CHECK(fights(ann, Attacker));
@@ -539,7 +589,7 @@ TEST("round: time counts more than a team that has left, and that more than the 
         auto&         ann = game.attacker("Ann");
         auto&         cid = game.defender("Cid");
         game.start();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         kill(ann);
         fake::ticks(5);
         CHECK(!MemberManager::isFighting(ann));
@@ -554,7 +604,7 @@ TEST("round: time counts more than a team that has left, and that more than the 
         auto&         ann = game.attacker("Ann");
         auto&         cid = game.defender("Cid");
         game.start();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         kill(ann);
         kill(cid);
         CHECK(runUntil("bombplant.roundend", 20));
@@ -577,7 +627,7 @@ TEST("round: after planting, only the defenders who leave end the match, and not
         auto&         ann = game.attacker("Ann");
         auto&         cid = game.defender("Cid");
         game.start();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         plant(ann);
         cid.pos = ann.pos;
         if (lastTick) {

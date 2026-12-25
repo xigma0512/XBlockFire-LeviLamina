@@ -78,7 +78,7 @@ struct Match : Game {
     void         begin(GameModeEnum mode, char const* phase) {
         setMode(mode);
         start();
-        CHECK(runUntil(phase, 15 * SECOND));
+        CHECK(runUntil(phase, 30 * SECOND));
     }
     // Until it is so.
     bool within(int ticks, auto condition) {
@@ -540,7 +540,7 @@ TEST("bots send the nearest one to the C4, but not one that has to fight") {
         BotBrain::setActive(true);
         match.begin(GameModeEnum::BombPlant, "bombplant.buying");
         ann.pos = eve.pos = UNDERGROUND;
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         match.learnMap();
         takeGrenades(near);
         takeGrenades(far);
@@ -574,7 +574,7 @@ TEST("bots go on to the C4 after a fight in which they stood in each other") {
         BotBrain::setActive(true);
         match.begin(GameModeEnum::BombPlant, "bombplant.buying");
         ann.pos = UNDERGROUND;
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         match.learnMap();
         for (auto* bot : bots) CHECK(!LoadoutManager::setPrimaryFree(*bot, "ak47"));
         for (auto* bot : bots) takeGrenades(*bot);
@@ -729,7 +729,7 @@ TEST("bots defend one site in a round and come when the C4 has been planted") {
         match.begin(GameModeEnum::BombPlant, "bombplant.buying");
         ann.pos = UNDERGROUND;
         match.learnMap();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         fake::ticks(30 * SECOND);
         bool   atWest = false, atEast = false;
         Vec3   first    = bot.pos;
@@ -768,7 +768,7 @@ TEST("bots wait for the rest of the map to choose a site, but come at once after
         BotBrain::setActive(true);
         match.begin(GameModeEnum::BombPlant, "bombplant.buying");
         ann.pos = UNDERGROUND;
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         Vec3 first = bot.pos;
         fake::ticks(5 * SECOND);
         CHECK(math::distance(bot.pos, first) < 1);
@@ -825,7 +825,7 @@ TEST("bots do not walk or stand in each other") {
     BotBrain::setActive(true);
     match.begin(GameModeEnum::BombPlant, "bombplant.preroundstart");
     match.learnMap();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     eve.pos = UNDERGROUND;
     int pairs = 0, longest = 0, ticks = 0, rests = 0, near = 0;
     std::vector<int> still(5);
@@ -882,7 +882,7 @@ TEST("bots buy grenades and armor besides a gun, within the points, and not all 
         match.begin(GameModeEnum::BombPlant, "bombplant.preroundstart");
         int limit = i % 4 == 0 ? 10 : i % 4 == 1 ? 20 : i % 4 == 2 ? 33 : 40;
         setVariable("attacker_score", i % 4);
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         int snipers = 0, bought = 0;
         for (auto* bot : bots) {
             auto& loadout = LoadoutManager::getLoadout(*bot);
@@ -914,7 +914,7 @@ TEST("bots buy anew in every round, and only once") {
     match.begin(GameModeEnum::BombPlant, "bombplant.buying");
     for (int round = 0; round < 3; ++round) {
         bob.pos = UNDERGROUND;
-        CHECK(runUntil("bombplant.action", 20 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         std::vector<std::map<std::string, int>> bought;
         for (auto* bot : bots) {
             auto& loadout = LoadoutManager::getLoadout(*bot);
@@ -1090,7 +1090,7 @@ TEST("bots smoke the C4 before they defuse it, and attack somebody who defuses i
         BotBrain::setActive(true);
         match.begin(GameModeEnum::BombPlant, "bombplant.buying");
         ann.pos = UNDERGROUND;
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         match.learnMap();
         giveGrenade(bot, "smoke_grenade");
         auto&    c4 = match.plant(ann, 165, 5, [&] { bot.pos = math::v3(140.5, 86, 5.5); });
@@ -1107,7 +1107,7 @@ TEST("bots smoke the C4 before they defuse it, and attack somebody who defuses i
     BotBrain::setActive(true);
     match.begin(GameModeEnum::BombPlant, "bombplant.buying");
     bob.pos = ann.pos = UNDERGROUND;
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     match.learnMap();
     giveGrenade(bot, "incendiary_grenade");
     if (!fake::countItems(ann, ItemIds::C4)) LoadoutManager::applyCurrentHotbar(ann);
@@ -1137,7 +1137,7 @@ TEST("bots go round a fire or wait") {
     ann.pos = UNDERGROUND;
     fake::world().walls.push_back(box(150, 86, -25, 151, 95, 2)); // a gap of 4 blocks
     fake::world().walls.push_back(box(150, 86, 6, 151, 95, 40));
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     match.learnMap();
     takeGrenades(bot);
     CHECK(match.within(20 * SECOND, [&] { return bot.pos.x > 140; })); // on its way
@@ -1158,7 +1158,7 @@ TEST("bots that rest leave a fire") {
     match.begin(GameModeEnum::BombPlant, "bombplant.buying");
     ann.pos = UNDERGROUND;
     match.learnMap();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     takeGrenades(bot);
     for (int time = 0; time < 4; ++time) {
         fake::ticks(1 * SECOND);
@@ -1211,7 +1211,7 @@ TEST("bots that defend the other site come to help, but not more of them than ar
         match.begin(GameModeEnum::BombPlant, "bombplant.buying");
         for (auto* one : attackers) one->pos = UNDERGROUND;
         match.learnMap();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         bob.pos = UNDERGROUND;
         for (auto* bot : defenders) takeGrenades(*bot);
         fake::ticks(20 * SECOND); // all of them are at their sites
@@ -1241,7 +1241,7 @@ TEST("bots of the attackers help a teammate in a fight nearby") {
         match.begin(GameModeEnum::BombPlant, "bombplant.buying");
         dee.pos = UNDERGROUND;
         match.learnMap();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         ann.pos = UNDERGROUND;
         takeGrenades(bot);
         fake::ticks(12 * SECOND);
@@ -1267,7 +1267,7 @@ TEST("bots go on to the fight of one teammate, even if another one fights somewh
     match.begin(GameModeEnum::BombPlant, "bombplant.buying");
     ann.pos = eve.pos = UNDERGROUND;
     match.learnMap();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     takeGrenades(bot);
     bot.pos = math::v3(154.5, 86, 35.5); // between the two
     bool reached = false;
@@ -1293,7 +1293,7 @@ TEST("bots smoke the site they are about to enter, one of them for all") {
     match.begin(GameModeEnum::BombPlant, "bombplant.buying");
     ann.pos = UNDERGROUND;
     match.learnMap();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     for (auto* bot : bots) {
         giveGrenade(*bot, "smoke_grenade");
         bot->pos = math::v3(145.5, 86, 6.5);
@@ -1314,7 +1314,7 @@ TEST("bots do not walk into the blast of a teammate, and do not stop to throw wh
     match.begin(GameModeEnum::BombPlant, "bombplant.buying");
     ann.pos = eve.pos = UNDERGROUND;
     match.learnMap();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     takeGrenades(bot);
     CHECK(match.within(20 * SECOND, [&] { return bot.pos.x > 145 && bot.walksTo; }));
     Vec3 const at = math::add(bot.pos, math::v3(9, 0, 0));
@@ -1332,7 +1332,7 @@ TEST("bots do not walk into the blast of a teammate, and do not stop to throw wh
         other.begin(GameModeEnum::BombPlant, "bombplant.buying");
         cid.pos = UNDERGROUND;
         other.learnMap();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         giveGrenade(dee, "smoke_grenade");
         other.plant(cid, 165, 5, [&] { dee.pos = UNDERGROUND; });
         while (late && PhaseManager::getPhase().currentTick() > 280) dee.pos = UNDERGROUND, fake::ticks();
@@ -1355,7 +1355,7 @@ struct Defused : Match {
         begin(GameModeEnum::BombPlant, "bombplant.buying");
         cid.pos = UNDERGROUND;
         learnMap();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         takeGrenades(bot);
         auto stays = [&] { bot.pos = math::v3(136.5, 86, 5.5); };
         Vec3 place = plant(ann, 150, 5, stays).pos;
@@ -1414,7 +1414,7 @@ TEST("bots rest after a round when nobody is left to fight, and after the match"
         match.begin(GameModeEnum::BombPlant, "bombplant.buying");
         ann.pos = UNDERGROUND;
         match.learnMap();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         CHECK(match.within(20 * SECOND, [&] { return bool(bot.walksTo); }));
         fake::hurt(ann, nullptr, 2000);
         CHECK(runUntil("bombplant.roundend", 2 * SECOND));
@@ -1467,7 +1467,7 @@ TEST("bots go for the enemies when the time is up, also when they are told to pl
         match.begin(GameModeEnum::BombPlant, "bombplant.buying");
         eve.pos = UNDERGROUND;
         match.learnMap();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         takeGrenades(bot);
         if (later) BotBrain::setActive(false);
         eve.pos = later ? math::v3(148.5, 86, 5.5) : math::v3(130.5, 86, 5.5);
@@ -1498,7 +1498,7 @@ TEST("bots do not let somebody defuse behind smoke: they shoot at the C4 or go t
         match.begin(GameModeEnum::BombPlant, "bombplant.buying");
         bob.pos = UNDERGROUND;
         match.learnMap();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         takeGrenades(bot);
         LoadoutManager::setPrimaryFree(bot, "ak47");
         Vec3 const start = kind == Case::OnTop ? math::v3(165.5, 86, 5.5) : math::v3(150.5, 86, 5.5);
@@ -1535,7 +1535,7 @@ TEST("bots that shoot at the C4 behind smoke turn round when they are hit from b
     match.begin(GameModeEnum::BombPlant, "bombplant.buying");
     bob.pos = cid.pos = UNDERGROUND;
     match.learnMap();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     takeGrenades(bot);
     LoadoutManager::setPrimaryFree(bot, "ak47");
     Vec3 const start = math::v3(150.5, 86, 5.5);
@@ -1565,7 +1565,7 @@ TEST("bots go into the smoke to stop a defuser who is near") {
         match.begin(GameModeEnum::BombPlant, "bombplant.buying");
         bob.pos = UNDERGROUND;
         match.learnMap();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         takeGrenades(bot);
         Vec3 const start = math::v3(157.5, 86, 5.5);
         Vec3 const place = match.plant(ann, 165, 5, [&] { bot.pos = start; }).pos;

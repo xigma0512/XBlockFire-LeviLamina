@@ -7,6 +7,7 @@
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/media/Sound.h"
@@ -46,7 +47,7 @@ void leaveRoom(PlayerId id, std::string const& playerName) {
 // What somebody who has just joined a running match is told.
 std::string joinHint(Player& player) {
     if (PhaseManager::getPhase().phaseId().ends_with(".gameover")) return L::translate("member.watching");
-    auto team = MemberManager::pendingTeam(player).value_or(MemberManager::getPlayerTeam(player));
+    auto team = MemberManager::pendingTeam(player).value_or(TeamSelection::sideOfNextLife(MemberManager::getPlayerTeam(player)));
     if (team == TeamEnum::Spectator) return L::translate("member.spectating");
     bool rounds = gameroom().gameMode() == GameModeEnum::BombPlant;
     return L::translate(

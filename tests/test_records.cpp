@@ -73,7 +73,7 @@ TEST("record: a round of bomb plant with kills") {
     game.start();
     CHECK(runUntil("bombplant.buying", 20));
     CHECK(files().empty());
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK_EQ(fake::logged("Match record: "), 1);
 
     auto match = only("match");
@@ -129,7 +129,7 @@ TEST("record: a round of bomb plant with kills") {
     CHECK_EQ(kill["decided"], true);
     CHECK_EQ(kill["round"], 1);
     CHECK_EQ(kill["victim"]["item"], "");
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK_EQ(lines("round").size(), 2u);
     CHECK_EQ(lines("round").back()["round"], 2);
     CHECK_EQ(lines("round_end").size(), 1u);
@@ -153,10 +153,10 @@ TEST("record: who gets a team while the others are buying is not in the round ye
     game.start();
     CHECK(runUntil("bombplant.buying", 20));
     BotManager::add(TeamEnum::Defender);
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK_EQ(only("round")["players"].size(), 2u);
     CHECK(runUntil("bombplant.roundend", 125 * SECOND));
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK_EQ(lines("round").back()["players"].size(), 3u);
 }
 
@@ -165,7 +165,7 @@ TEST("record: planting, and the explosion") {
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     plant(ann);
     auto line = only("plant");
     CHECK_EQ(line["player"]["id"], "p1");
@@ -184,7 +184,7 @@ TEST("record: defusing") {
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     plant(ann);
     cid.pos = ann.pos;
     fake::select(cid, *findItem(cid, ItemIds::Defuser));
@@ -204,7 +204,7 @@ TEST("record: a round that is over by time, and a team that leaves") {
     CHECK(runUntil("bombplant.roundend", 150 * SECOND));
     CHECK_EQ(only("round_end")["reason"], "time");
     CHECK_EQ(only("round_end")["winner"], "Defender");
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::leave(cid);
     CHECK(runUntil("bombplant.gameover", 20));
     CHECK_EQ(lines("round_end").back()["reason"], "left");
@@ -223,7 +223,7 @@ TEST("record: planting in the moment the round is decided does not count") {
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::world().blocks[{(int)std::floor(ann.pos.x), 80, (int)std::floor(ann.pos.z)}] = "minecraft:redstone_block";
     fake::select(ann, 3);
     fake::ticks(1 * SECOND);
@@ -238,7 +238,7 @@ TEST("record: planting in the moment the round is decided does not count") {
     auto& eve = game.attacker("Eve");
     auto& dan = game.defender("Dan");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::world().blocks[{(int)std::floor(eve.pos.x), 80, (int)std::floor(eve.pos.z)}] = "minecraft:redstone_block";
     fake::select(eve, 3);
     fake::ticks(1 * SECOND);
@@ -300,14 +300,14 @@ TEST("record: one file per match, also when it is started over or the server sto
         game.defender("Cid");
         game.setMode(mode);
         game.start();
-        CHECK(runUntil(prefix + ".action", 15 * SECOND));
+        CHECK(runUntil(prefix + ".action", 30 * SECOND));
         game.stop(true);
         fake::ticks(10);
         CHECK_EQ(only("end")["result"], "stopped");
         game.stop(true); // before the first fight: no file
         fake::ticks(10);
         CHECK_EQ(files().size(), 1u);
-        CHECK(runUntil(prefix + ".action", 15 * SECOND));
+        CHECK(runUntil(prefix + ".action", 30 * SECOND));
         CHECK_EQ(files().size(), 2u);
         fake::disable();
         int open = 0, shutdown = 0;
@@ -330,7 +330,7 @@ TEST("record: a folder that cannot be written costs one warning and nothing else
     auto& cid = game.defender("Cid");
     game.start();
     for (int round = 1; round <= 2; ++round) {
-        CHECK(runUntil("bombplant.action", 25 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         shootDown(ann, cid);
         CHECK(runUntil("bombplant.roundend", 20));
     }

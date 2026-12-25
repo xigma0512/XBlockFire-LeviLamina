@@ -6,6 +6,7 @@
 #include "xbf/api/Output.h"
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/mode/bombplant/LateShop.h"
+#include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
@@ -16,6 +17,7 @@
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/util/Variable.h"
 
 namespace xbf::game {
 
@@ -43,7 +45,12 @@ void restorePlayerDefaults() {
 }
 } // namespace
 
-void BuyingPhase::on_entry() { sendShopItem(); }
+void BuyingPhase::on_entry() {
+    if (MatchRules::isFirstRound((int)variableNumber("attacker_score", 0), (int)variableNumber("defender_score", 0))) {
+        mCurrentTick = BombPlantConfig::FIRST_BUYING_TIME;
+    }
+    sendShopItem();
+}
 
 void BuyingPhase::begin() {
     mBegun = true;

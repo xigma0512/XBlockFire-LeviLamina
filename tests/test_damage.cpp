@@ -73,7 +73,7 @@ TEST("bullets: head, body and legs of a standing and of a crouching enemy") {
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     ann.pos = at(0);
     cid.pos = at(0, 5);
     take(ann, 1);
@@ -100,7 +100,7 @@ TEST("bullets: near is up to 7 blocks, medium up to 20") {
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     ann.pos = at(0);
     take(ann, 1);
     auto const& gun = gunConfig("glock17").damage;
@@ -121,7 +121,7 @@ TEST("armor: hits it takes to kill, with the USP-S and with the knife") {
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     ann.pos = at(0);
     LoadoutManager::setSecondaryFree(ann, "usp_s");
     struct Case {
@@ -146,7 +146,7 @@ TEST("bullets and the knife do not hurt teammates, but a teammate stops a bullet
     auto& bob = game.attacker("Bob");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     ann.pos = at(0);
     bob.pos = at(0, 3);
     cid.pos = at(0, 5);
@@ -177,7 +177,7 @@ TEST("a fragmentation grenade hurts everybody by the distance, whatever the armo
     LoadoutManager::addThrowable(ann, "fragmentation");
     LoadoutManager::setArmorFree(bob, ArmorTier::Heavy);
     LoadoutManager::setArmorFree(dee, ArmorTier::Light);
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     ann.pos = at(0);
     bob.pos = at(2.2f);
     cid.pos = at(0, -2.2f);
@@ -205,7 +205,7 @@ TEST("an incendiary grenade burns everybody who stands in it, twice a second for
     CHECK(runUntil("bombplant.buying", 20));
     LoadoutManager::addThrowable(ann, "incendiary_grenade");
     LoadoutManager::setArmorFree(bob, ArmorTier::Heavy);
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     ann.pos = at(0);
     bob.pos = at(1, 1);
     cid.pos = at(-3);
@@ -229,7 +229,7 @@ TEST("the explosion of the C4 kills both teams within 20 blocks, through walls a
     auto& cid = game.defender("Cid");
     auto& dee = game.defender("Dee");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     bool  annHasIt = fake::countItems(ann, ItemIds::C4) > 0;
     auto& planter  = annHasIt ? ann : bob;
     auto& mate     = annHasIt ? bob : ann;

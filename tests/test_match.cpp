@@ -33,7 +33,7 @@ TEST("bomb plant: a round is won by shooting everybody") {
     CHECK(runUntil("bombplant.buying", 20));
     CHECK_EQ(fake::countItems(ann, ItemIds::C4) + fake::countItems(bob, ItemIds::C4), 1);
     CHECK_EQ(fake::countItems(cid, ItemIds::Defuser), 1);
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
 
     shootDown(ann, cid);
     CHECK(!MemberManager::isFighting(cid));
@@ -60,7 +60,7 @@ TEST("a shot goes where the player looks now, not where the last tick saw them l
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     cid.pos      = math::add(ann.pos, Vec3{0, 0, 2});
     ann.sneaking = true;
     fake::select(ann, 1);
@@ -78,7 +78,7 @@ TEST("bomb plant: planting and defusing by holding the item") {
     auto& bob = game.attacker("Bob");
     auto& cid = game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
 
     auto& planter = carrierOfC4(ann, bob);
     fake::select(planter, 3);
@@ -120,7 +120,7 @@ TEST("bomb plant: a whole match by time, with the change of sides") {
     auto& cid = game.defender("Cid");
     game.start();
     for (int round = 1; round <= 6; ++round) {
-        CHECK(runUntil("bombplant.action", 25 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         CHECK(MemberManager::getPlayerTeam(ann) == (round <= 4 ? TeamEnum::Attacker : TeamEnum::Defender));
         CHECK(runUntil("bombplant.roundend", 125 * SECOND));
     }
@@ -130,14 +130,18 @@ TEST("bomb plant: a whole match by time, with the change of sides") {
     CHECK(MemberManager::getPlayerTeam(cid) == TeamEnum::Attacker);
 
     for (int round = 7; round <= 8; ++round) {
-        CHECK(runUntil("bombplant.action", 25 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         CHECK(runUntil("bombplant.roundend", 125 * SECOND));
     }
     CHECK_EQ(score("attacker") + score("defender"), 8); // 4:4
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
-    CHECK(runUntil("bombplant.gameover", 130 * SECOND));
-    CHECK_EQ(score("defender"), 5);
-    // The sides of the deciding round are drawn at random: make sure that both are on the other side now.
+    // The defenders change every round now, so nobody gets two points ahead: the tenth point decides.
+    for (int round = 9; round <= 19; ++round) {
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        CHECK(runUntil(round < 19 ? "bombplant.roundend" : "bombplant.gameover", 130 * SECOND));
+    }
+    CHECK_EQ(score("defender"), 10);
+    CHECK_EQ(score("attacker"), 9);
+    // Make sure that both are on the other side now.
     MemberManager::setPlayerTeam(ann, TeamEnum::Defender);
     MemberManager::setPlayerTeam(cid, TeamEnum::Attacker);
     CHECK(runUntil("bombplant.idle", 15 * SECOND));
@@ -173,13 +177,13 @@ TEST("both modes: restart, stop, and disabling the plugin during a match") {
         BotManager::add(TeamEnum::Defender);
         game.setMode(mode);
         game.start();
-        CHECK(runUntil(prefix + ".action", 15 * SECOND));
+        CHECK(runUntil(prefix + ".action", 30 * SECOND));
         shootDown(ann, cid);
         CHECK_EQ(MatchStats::get("Ann").kills, 1);
 
         game.stop(true);
         fake::ticks(10);
-        CHECK(runUntil(prefix + ".action", 15 * SECOND));
+        CHECK(runUntil(prefix + ".action", 30 * SECOND));
         CHECK(MemberManager::isFighting(ann));
         CHECK(MemberManager::isFighting(cid));
         CHECK_EQ(MatchStats::get("Ann").kills, 0);
@@ -198,7 +202,7 @@ TEST("both modes: restart, stop, and disabling the plugin during a match") {
         for (auto* player : {&ann, &cid}) CHECK(std::ranges::all_of(player->armor, isEmpty)); // in the color of the team
 
         game.start();
-        CHECK(runUntil(prefix + ".action", 15 * SECOND));
+        CHECK(runUntil(prefix + ".action", 30 * SECOND));
         fake::disable();
         fake::ticks(20);
         fake::enable();
@@ -225,7 +229,7 @@ TEST("doors and chests are locked from the start of a match to its end") {
     game.start();
     CHECK_EQ(phase(), "bombplant.idle"); // the equipment is already handed out
     CHECK(isLocked());
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(isLocked());
     CHECK(runUntil("bombplant.roundend", 125 * SECOND));
     CHECK(isLocked());
@@ -240,7 +244,7 @@ TEST("leaving during a match and coming back: the same team, from the next round
     auto& bob = game.attacker("Bob");
     game.defender("Cid");
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::leave(bob);
     fake::ticks(5);
     CHECK_EQ(phase(), "bombplant.action");
@@ -249,7 +253,7 @@ TEST("leaving during a match and coming back: the same team, from the next round
     CHECK(MemberManager::getPlayerTeam(again) == TeamEnum::Attacker);
     CHECK(!MemberManager::isFighting(again));
     CHECK(runUntil("bombplant.roundend", 125 * SECOND));
-    CHECK(runUntil("bombplant.action", 25 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(MemberManager::isFighting(again));
     CHECK(MemberManager::isFighting(ann));
 }

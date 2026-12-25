@@ -204,7 +204,7 @@ TEST("a gun from the ground is raised") {
     auto& cid = game.defender("Cid");
     auto& dee = game.defender("Dee"); // the round goes on
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     shootDown(ann, cid);
     auto guns = fake::ofType("xblockfire:dropped_gun");
     CHECK_EQ(guns.size(), 1u);
@@ -231,7 +231,7 @@ TEST("a click that picks up a gun does not inspect the knife in hand") {
     auto& cid = game.defender("Cid");
     game.defender("Dee"); // the round goes on
     game.start();
-    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
     shootDown(ann, cid);
     auto guns = fake::ofType("xblockfire:dropped_gun");
     CHECK_EQ(guns.size(), 1u);
@@ -482,7 +482,7 @@ TEST("weapon.json: values out of range are corrected") {
         auto& ann = game.attacker("Ann");
         game.defender("Cid");
         game.start();
-        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
         fake::select(ann, KNIFE);
         fake::ticks();
         CHECK(near(ann.speed, used.knife.moveSpeed * used.moveSpeedScale));

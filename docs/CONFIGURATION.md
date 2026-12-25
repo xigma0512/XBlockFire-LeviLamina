@@ -71,8 +71,8 @@ XBlockFire 的設定分成兩種：
 |---|---|
 | `src/xbf/game/settings/Config.h` | 除錯模式（`DEBUG`，預設關閉；開啟後在側邊欄顯示 TPS、MSPT 與槍械時鐘的 Hz，正常為 100） |
 | `src/xbf/game/combat/TeamArmor.cpp` | 兩隊皮革裝甲的染色（進攻方 `#FBAC2D`、防守方 `#3AB3DA`） |
-| `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（大廳等待 20 秒、購買 10 秒、之後商店再開放 20 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 6 秒）、勝利回合數（5）與換邊回合（第 4 回合後） |
-| `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 10、20、33、40；4:4 決勝局為 40（見下方說明） |
+| `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（大廳等待 20 秒、購買 10 秒（比賽、下半場與加時賽的第一回合 20 秒）、之後商店再開放 20 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 6 秒）、勝利回合數（5）、換邊回合（第 4 回合後）與加時賽（領先 2 分，最多 10 分） |
+| `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 10、20、33、40；加時賽每回合都是 40（見下方說明） |
 | `src/xbf/game/core/mode/deathmatch/DeathmatchConfig.h` | 死鬥各階段時間（大廳等待 20 秒、準備 10 秒、比賽 10 分鐘）、商店開放時間（10 秒）、勝利擊殺數（50）、重生等待（5 秒）、護甲等級 |
 | `src/xbf/game/core/shop/ShopCatalog.cpp` | 商店商品：點數價格、放置格子、投擲物攜帶上限 |
 | `src/xbf/game/combat/weapon/systems/ItemRaise.cpp` | 投擲物、刀、C4 的舉起時間（`RAISE_MS`，400 毫秒） |
@@ -180,4 +180,4 @@ XBlockFire 的設定分成兩種：
 
 ### 每回合的點數上限
 
-半場第 1–4 回合依序為 10、20、33、40，決勝局為 40。上限與價格互相搭配，修改其中一邊時請一併檢查；各回合預期買得起的組合寫在 `EquipmentPointManager.cpp` 的註解。
+半場第 1–4 回合依序為 10、20、33、40，加時賽每回合都是 40。上限與價格互相搭配，修改其中一邊時請一併檢查；各回合預期買得起的組合寫在 `EquipmentPointManager.cpp` 的註解。
