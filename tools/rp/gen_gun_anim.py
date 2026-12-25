@@ -46,6 +46,18 @@ GUNS = {
     "usp_s": ("bone", 7, 28, 3.2, "pistol"),
 }
 SCOPED = {"ssg08"}  # customScope in GunConfigs.cpp: the gun is hidden behind the scope overlay
+# player:view (core/players/TeammateView.cpp): 0 = the player's own hand. The dead see what a teammate does with the item: 1 =
+# nothing, 2 = uses it, 3 = sneaks, 4 = both; 5-8 the same for the next teammate. v.xbf_other: for one frame, when these
+# are the hands of somebody else than before: the item is drawn again, and the other number of shots is no shot.
+VIEW = [
+    "v.xbf_view = c.owning_entity->q.property('player:view');",
+    "v.xbf_who = v.xbf_view > 4.0 ? 2.0 : (v.xbf_view > 0.0 ? 1.0 : 0.0);",
+    "v.xbf_other = v.xbf_who != (v.xbf_was ?? v.xbf_who);",
+    "v.xbf_was = v.xbf_who;",
+    "v.xbf_does = v.xbf_view > 4.0 ? (v.xbf_view - 4.0) : v.xbf_view;",
+    "v.xbf_own_use = c.owning_entity->q.is_using_item;",
+    "v.xbf_using = v.xbf_does > 0.0 ? (v.xbf_does == 2.0 || v.xbf_does == 4.0) : v.xbf_own_use;",
+]
 WRAPPERS = ("xbf_root", "xbf_anim")
 BINDING = "q.item_slot_to_bone_name(c.item_slot)"
 
@@ -291,7 +303,7 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             f"v.xbf_seq = {owner}q.property('player:shot_seq');",
             f"v.xbf_reloading = {owner}q.property('player:state.reload') == 'reloading';",
             f"v.xbf_can_fire = {owner}q.property('player:predict_gun') == '{gun}';",
-            f"v.xbf_using = {owner}q.is_using_item;",
+            *VIEW,
             # a press counts once, and only if the gun could fire when the trigger went down (like the server)
             "v.xbf_armed = v.xbf_using ? ((v.xbf_armed ?? 0.0) && v.xbf_can_fire) : 1.0;",
             # shots already shown by prediction: swallow the server's count for them whenever it arrives (0.6 s at most)
@@ -301,10 +313,10 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             "v.xbf_seen = v.xbf_late ? v.xbf_seq : v.xbf_seen;",
             "v.xbf_owed = v.xbf_late ? (v.xbf_owed - 1.0) : v.xbf_owed;",
             # not rendered for a moment = the gun was put away: draw it again (not the AWP: the scope hides it too)
-            "v.xbf_gap = 0.0;" if gun == "awp" else "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",
+            "v.xbf_gap = 0.0;" if gun == "awp" else "v.xbf_gap = v.xbf_other ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",
             "v.xbf_away = q.life_time - (v.xbf_time ?? 0.0);",
             # it does not go through "draw", so the shots of other guns fired meanwhile are dropped here
-            *(["v.xbf_seen = (v.xbf_away > 0.4) ? v.xbf_seq : v.xbf_seen;"] if gun == "awp" else []),
+            *(["v.xbf_seen = (v.xbf_away > 0.4 || v.xbf_other) ? v.xbf_seq : v.xbf_seen;"] if gun == "awp" else []),
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
         ],
@@ -318,6 +330,10 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
     if lit:
         desc["materials"]["flash"] = "xbf_flash"  # from gen_rp.py
     desc["render_controllers"] = ["controller.render.xbf_gun" if lit else "controller.render.item_default"]
+    if gun == "awp":  # who watches does not use the spyglass, so the game does not hide it
+        desc["animations"]["xbf_scope_hide"] = "animation.xbf.scope_hide"
+        desc["scripts"]["animate"].append({"xbf_scope_hide": "c.is_first_person && v.xbf_view > 0.0 && v.xbf_using && "
+                                                             f"!v.xbf_reloading && {owner}q.property('player:can_use_item')"})
     if gun in SCOPED:  # same rule as ScopeSystem.cpp; hidden by scale, so the script above keeps running
         desc["animations"]["xbf_scope_hide"] = "animation.xbf.scope_hide"
         desc["scripts"]["animate"].append({"xbf_scope_hide": "c.is_first_person && v.xbf_using && !v.xbf_reloading && "
@@ -459,9 +475,10 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
             f"v.xbf_can_use = {owner}q.property('player:can_use_item');",
             f"v.xbf_raised = {owner}q.property('player:item_raised');",
             "v.xbf_ready = v.xbf_can_use && v.xbf_raised;",
-            f"v.xbf_using = {owner}q.is_using_item;",
-            f"v.xbf_low = {owner}q.is_sneaking;",
-            "v.xbf_gap = q.life_time - (v.xbf_time ?? 0.0);",  # see the guns
+            *VIEW,
+            f"v.xbf_own_low = {owner}q.is_sneaking;",
+            "v.xbf_low = v.xbf_does > 0.0 ? v.xbf_does > 2.0 : v.xbf_own_low;",
+            "v.xbf_gap = v.xbf_other ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",  # see the guns
             "v.xbf_time = q.life_time;",
         ],
         "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},

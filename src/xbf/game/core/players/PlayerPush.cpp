@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Math.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/Lifetime.h"
 
@@ -54,6 +55,7 @@ void pushAll() {
     std::vector<Body> bodies;
     for (auto* player : allPlayers()) {
         if (!hasLivingBody(*player) || gameModeOf(*player) == GameMode::Spectator) continue;
+        if (TeammateView::watchedBy(*player)) continue;
         bodies.push_back({player, dimensionOf(*player), hitbox(*player), location(*player)});
     }
     for (std::size_t i = 0; i < bodies.size(); ++i) {

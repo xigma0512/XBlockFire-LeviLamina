@@ -99,6 +99,10 @@ void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler);
 using PlayerDropHandler = std::function<bool(Player& player, ItemStack const& item)>;
 void setPlayerDropHandler(PlayerDropHandler handler);
 
+// Return true for a player whose hits and swings in the air do nothing: not even the sound that others hear.
+using PlayerSwingHandler = std::function<bool(Player& player)>;
+void setPlayerSwingHandler(PlayerSwingHandler handler);
+
 // Runs `fn` right after the client packet being handled now (inventory transaction, item stack request, player
 // action or auth input) has been fully applied, i.e. still before entities tick; at the latest on the next tick.
 void runAfterPacket(std::function<void()> fn);

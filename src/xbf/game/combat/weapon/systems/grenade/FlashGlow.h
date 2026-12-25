@@ -12,7 +12,13 @@ constexpr int LEVELS = 4;
 void init();
 void shutdown();
 
-// Full brightness for `hold` seconds, then dimming to nothing over `fadeOut` seconds, like the white screen itself.
+// Blinds the player: a white screen for `hold` seconds that fades within `fadeOut` seconds, and the light that dims with it.
 void start(Player& player, double hold, double fadeOut);
+
+// The tick at which the player's white screen has gone; 0 = there is none.
+[[nodiscard]] double endsAt(Player const& player);
+// The dead see the white screen of the teammate they watch (TeammateView), or none: what is left of it at this moment.
+void showTo(Player& viewer, Player const& mate);
+void clearScreen(Player& viewer);
 
 } // namespace xbf::game::FlashGlow

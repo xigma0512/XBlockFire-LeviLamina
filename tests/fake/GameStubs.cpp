@@ -5,6 +5,7 @@
 #include "xbf/game/command/CommandRegistry.h"
 #include "xbf/game/ui/Ui.h"
 #include "xbf/game/ui/form/results/MatchResults.h"
+#include "xbf/game/ui/hud/views/WeaponView.h"
 #include "xbf/xray/TeamXray.h"
 
 namespace xbf::game::CommandRegistry {
@@ -13,8 +14,8 @@ void shutdown() {}
 } // namespace xbf::game::CommandRegistry
 
 namespace xbf::game::Ui {
-void init() {}
-void shutdown() {}
+void init() { WeaponView::init(); } // without the forms
+void shutdown() { WeaponView::shutdown(); }
 } // namespace xbf::game::Ui
 
 namespace xbf::game::MatchResults {

@@ -5,6 +5,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/players/TeamSelection.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/xray/TeamXray.h"
 
@@ -58,7 +59,7 @@ TEST("x-ray: spectators see both teams, the dead only their own") {
 
     shootDown(ann, cid);
     CHECK(!MemberManager::isFighting(cid));
-    CHECK(cid.mode == xbf::GameMode::Spectator);
+    CHECK(TeammateView::watchedBy(cid)); // in the own team, or the marks would show the enemies
     CHECK_EQ(xrayMark(cid, ann), NOTHING);
     CHECK_EQ(xrayMark(cid, dan), ALLY);
     CHECK_EQ(xrayMark(eve, cid), NOTHING);
