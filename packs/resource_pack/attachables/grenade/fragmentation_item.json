@@ -22,6 +22,7 @@
         "xbf_throw": "animation.xbf.fragmentation.throw",
         "xbf_throw_low": "animation.xbf.fragmentation.throw_low",
         "xbf_grenade_fpp": "controller.animation.xbf.grenade_fpp",
+        "xbf_sway": "animation.xbf.sway",
         "xbf_pin_out": "animation.xbf.fragmentation.pin_out"
       },
       "scripts": {
@@ -39,6 +40,8 @@
           "v.xbf_own_low = c.owning_entity->q.is_sneaking;",
           "v.xbf_low = v.xbf_does > 0.0 ? v.xbf_does > 2.0 : v.xbf_own_low;",
           "v.xbf_gap = v.xbf_other ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",
+          "v.xbf_moving = c.owning_entity->q.modified_move_speed > 0.05;",
+          "v.xbf_run = (v.xbf_run ?? 0.0) + ((v.xbf_moving ? 1.0 : 0.0) - (v.xbf_run ?? 0.0)) * math.clamp((q.life_time - (v.xbf_time ?? 0.0)) * 8.0, 0.0, 1.0);",
           "v.xbf_time = q.life_time;"
         ],
         "animate": [
@@ -50,6 +53,9 @@
           },
           {
             "xbf_grenade_fpp": "c.is_first_person"
+          },
+          {
+            "xbf_sway": "c.is_first_person"
           },
           {
             "xbf_pin_out": "!c.is_first_person && v.xbf_using && v.xbf_ready"

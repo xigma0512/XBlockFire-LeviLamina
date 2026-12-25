@@ -1,5 +1,5 @@
 """Generate the first-person animations of the guns (draw / fire / reload / inspect), their muzzle flash, the grenades (draw / pull the pin /
-throw) and the knife (draw / slash / inspect).
+throw) and the knife (draw / slash / inspect), and the sway of everything in the hand, the C4 and the defuser too.
 
 Usage (from the repository root): python tools/rp/gen_gun_anim.py [resource_pack_dir]   (default: packs/resource_pack)
 
@@ -388,6 +388,40 @@ def look(owner, away):
 
 LOOKED = "v.xbf_look_from = -1.0;"
 
+
+# ---- the sway of whatever is in the hand (first person) ----
+# Breathing, and a little more while moving (v.xbf_run goes from 0 to 1). It is added to all other animations.
+def sway_script(owner):
+    """Before v.xbf_time is set: the time since the last frame is needed."""
+    return [
+        f"v.xbf_moving = {owner}q.modified_move_speed > 0.05;",
+        "v.xbf_run = (v.xbf_run ?? 0.0) + ((v.xbf_moving ? 1.0 : 0.0) - (v.xbf_run ?? 0.0)) * "
+        "math.clamp((q.life_time - (v.xbf_time ?? 0.0)) * 8.0, 0.0, 1.0);",
+    ]
+
+
+def sway(bone, hold=None):
+    """`hold`: the rotation that the bone already has, for an item without a bone of its own for the animations."""
+    breath, step = "math.sin(q.life_time * 95.0)", "math.sin(q.life_time * 400.0)"
+    drift, bounce = "math.sin(q.life_time * 61.0)", "math.cos(q.life_time * 800.0)"
+    run = "(v.xbf_run ?? 0.0)"
+    side = f"({drift} * 0.12 + {step} * {run} * 0.35)"
+    up = f"({breath} * 0.16 + ({bounce} * -0.16 - 0.3) * {run})"
+    # degrees about the axes of the hand
+    turns = {breath: (0.5, 0, 0.4), drift: (0, 0.6, 0), f"{step} * {run}": (0, 1.2, 1.0)}
+    if hold:
+        # small enough to add angles: what each turn changes about the rotation of the bone
+        start = euler(rotation(hold))
+        turns = {wave: [(b - a + 180) % 360 - 180 for a, b in zip(start, euler(mul(rotation(turn), rotation(hold))))]
+                 for wave, turn in turns.items()}
+    return {"loop": True, "bones": {bone: {
+        "position": [f"{side} * {r:.4f} + {up} * {u:.4f}" for r, u in zip(RIGHT, UP)],
+        "rotation": [" + ".join(f"{wave} * {turn[axis]:.3f}" for wave, turn in turns.items() if turn[axis]) for axis in range(3)]}}}
+
+
+SWAY = "animation.xbf.sway"  # of xbf_anim
+sways = {SWAY: sway("xbf_anim")}
+
 animations = {}
 for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
     # 1. wrapper bones
@@ -443,7 +477,7 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
         "fpp_hold": f"animation.{gun}.fpp_hold", "tpp_hold": f"animation.{gun}.tpp_hold",
         "xbf_draw": f"animation.xbf.{gun}.draw", "xbf_fire": f"animation.xbf.{gun}.fire",
         "xbf_reload": f"animation.xbf.{gun}.reload", "xbf_inspect": f"animation.xbf.{gun}.inspect", "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
-        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp",
+        "xbf_gun_tpp": "controller.animation.xbf.gun_tpp", "xbf_sway": SWAY,
     }
     owner = "c.owning_entity->"
     desc["scripts"] = {
@@ -467,11 +501,12 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             # it does not go through "draw", so the shots of other guns fired meanwhile are dropped here
             *(["v.xbf_seen = (v.xbf_away > 0.4 || v.xbf_other) ? v.xbf_seq : v.xbf_seen;"] if gun == "awp" else []),
             *look(owner, "v.xbf_away"),
+            *sway_script(owner),
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
         ],
         "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
-                    {"xbf_gun_fpp": "c.is_first_person"}, {"xbf_gun_tpp": "!c.is_first_person"}],
+                    {"xbf_gun_fpp": "c.is_first_person"}, {"xbf_gun_tpp": "!c.is_first_person"}, {"xbf_sway": "c.is_first_person"}],
     }
     if size:
         desc["animations"]["xbf_size"] = f"animation.xbf.{gun}.size"
@@ -625,7 +660,7 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
     desc["animations"] = {
         "fpp_hold": f"animation.{poses}_item.fpp_hold", "tpp_hold": f"animation.{poses}_item.tpp_hold",
         **{f"xbf_{a}": f"{name}.{a}" for a in ("draw", "pull", *THROWS)},
-        "xbf_grenade_fpp": "controller.animation.xbf.grenade_fpp",
+        "xbf_grenade_fpp": "controller.animation.xbf.grenade_fpp", "xbf_sway": SWAY,
     }
     owner = "c.owning_entity->"
     desc["scripts"] = {
@@ -638,10 +673,11 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
             f"v.xbf_own_low = {owner}q.is_sneaking;",
             "v.xbf_low = v.xbf_does > 0.0 ? v.xbf_does > 2.0 : v.xbf_own_low;",
             "v.xbf_gap = v.xbf_other ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",  # see the guns
+            *sway_script(owner),
             "v.xbf_time = q.life_time;",
         ],
         "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
-                    {"xbf_grenade_fpp": "c.is_first_person"}],
+                    {"xbf_grenade_fpp": "c.is_first_person"}, {"xbf_sway": "c.is_first_person"}],
     }
     if pin:
         desc["animations"]["xbf_pin_out"] = f"{name}.pin_out"
@@ -731,20 +767,6 @@ def knife_hold(view):
             "scale": KNIFE_SCALE[view]}
 
 
-def knife_idle():
-    """fpp_hold: breathing, and a wider sway while moving (v.xbf_run goes from 0 to 1)."""
-    hold = knife_hold("fpp")
-    breath, step = "math.sin(q.life_time * 95.0)", "math.sin(q.life_time * 400.0)"
-    drift, bounce = "math.sin(q.life_time * 61.0)", "math.cos(q.life_time * 800.0)"
-    run = "(v.xbf_run ?? 0.0)"
-    side = f"({drift} * 0.12 + {step} * {run} * 0.35)"
-    up = f"({breath} * 0.16 + ({bounce} * -0.16 - 0.3) * {run})"
-    return {"loop": True, "bones": {"knife": {
-        **hold, "position": [f"{at} {'-' if r < 0 else '+'} {abs(r):.4f} * {side} {'-' if u < 0 else '+'} {abs(u):.4f} * {up}"
-                             for at, r, u in zip(hold["position"], RIGHT, UP)]},
-        "xbf_anim": {"rotation": [f"{breath} * 0.5", f"{drift} * 0.6 + {step} * {run} * 1.2", f"{breath} * 0.4 + {step} * {run} * 1.0"]}}}
-
-
 path = RP / "models" / "entity" / "knife" / "knife.geo.json"
 doc = load(path)
 geo = doc["minecraft:geometry"][0]
@@ -756,8 +778,7 @@ dump(path, doc)
 blade = apply(turned_by(*KNIFE_HOLD[0]), FORWARD)
 side = norm(cross(blade, UP))
 dump(RP / "animations" / "xbf_knife.animation.json", {"format_version": "1.8.0", "animations": {
-    "animation.xbf.knife.fpp_hold": knife_idle(),
-    "animation.xbf.knife.tpp_hold": {"loop": True, "bones": {"knife": knife_hold("tpp")}},
+    **{f"animation.xbf.knife.{view}_hold": {"loop": True, "bones": {"knife": knife_hold(view)}} for view in ("fpp", "tpp")},
     **{f"animation.xbf.knife.{name}": smooth(*move, across=(side, cross(blade, side))) for name, move in KNIFE_MOVES.items()},
 }})
 
@@ -771,6 +792,7 @@ dump(RP / "attachables" / "knife" / "knife.json", {"format_version": "1.20.0", "
         **{name: f"animation.xbf.knife.{name}" for name in ("fpp_hold", "tpp_hold")},
         **{f"xbf_{name}": f"animation.xbf.knife.{name}" for name in KNIFE_MOVES},
         "xbf_knife_fpp": "controller.animation.xbf.knife_fpp", "xbf_knife_tpp": "controller.animation.xbf.knife_tpp",
+        "xbf_sway": SWAY,
     },
     "scripts": {
         "pre_animation": [  # as for the guns, see there
@@ -778,7 +800,6 @@ dump(RP / "attachables" / "knife" / "knife.json", {"format_version": "1.20.0", "
             f"v.xbf_can_use = {owner}q.property('player:can_use_item');",
             f"v.xbf_raised = {owner}q.property('player:item_raised');",
             *VIEW,
-            f"v.xbf_moving = {owner}q.modified_move_speed > 0.05;",
             "v.xbf_swung = ((v.xbf_swung ?? -10.0) > q.life_time) ? -10.0 : (v.xbf_swung ?? -10.0);",
             "v.xbf_since = q.life_time - v.xbf_swung;",
             f"v.xbf_can_swing = v.xbf_view < 1.0 && v.xbf_can_use && v.xbf_raised && v.xbf_since >= {KNIFE_PERIOD};",
@@ -795,12 +816,12 @@ dump(RP / "attachables" / "knife" / "knife.json", {"format_version": "1.20.0", "
             f"v.xbf_next_b = v.xbf_last_a && v.xbf_since < {COMBO_SECONDS};",
             "v.xbf_gap = (v.xbf_other || (v.xbf_time ?? 0.0) > q.life_time) ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",  # it restarts on respawn
             *look(owner, "v.xbf_gap"),
-            "v.xbf_run = (v.xbf_run ?? 0.0) + ((v.xbf_moving ? 1.0 : 0.0) - (v.xbf_run ?? 0.0)) * math.min(v.xbf_gap * 8.0, 1.0);",  # the sway of fpp_hold
+            *sway_script(owner),
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
         ],
         "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
-                    {"xbf_knife_fpp": "c.is_first_person"}, {"xbf_knife_tpp": "!c.is_first_person"}],
+                    {"xbf_knife_fpp": "c.is_first_person"}, {"xbf_knife_tpp": "!c.is_first_person"}, {"xbf_sway": "c.is_first_person"}],
     },
     "render_controllers": ["controller.render.item_default"],
 }}})
@@ -847,4 +868,20 @@ dump(RP / "animation_controllers" / "xbf_knife_fpp.animation_controllers.json", 
         },
     },
 })
+
+# ---- C4 and defuser: only the sway ----
+# Their models are used elsewhere too (the planted C4), so they get no wrapper bones.
+for item, file, bone in (("c4", "c4.animations", "ALL"), ("defuser", "defuser.animation", "held_item")):
+    hold = load(RP / "animations" / item / f"{file}.json")["animations"][f"animation.{item}.fpp_hold"]["bones"][bone]
+    sways[f"{SWAY}_{item}"] = sway(bone, hold["rotation"])
+    path = RP / "attachables" / item / f"{item}.json"
+    doc = load(path)
+    desc = doc["minecraft:attachable"]["description"]
+    desc["animations"]["xbf_sway"] = f"{SWAY}_{item}"
+    desc["scripts"] = {
+        "pre_animation": [*sway_script("c.owning_entity->"), "v.xbf_time = q.life_time;"],
+        "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"}, {"xbf_sway": "c.is_first_person"}],
+    }
+    dump(path, doc)
+dump(RP / "animations" / "xbf_sway.animation.json", {"format_version": "1.8.0", "animations": sways})
 print("ok")

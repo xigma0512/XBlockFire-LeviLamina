@@ -22,7 +22,8 @@
         "xbf_slash_b": "animation.xbf.knife.slash_b",
         "xbf_inspect": "animation.xbf.knife.inspect",
         "xbf_knife_fpp": "controller.animation.xbf.knife_fpp",
-        "xbf_knife_tpp": "controller.animation.xbf.knife_tpp"
+        "xbf_knife_tpp": "controller.animation.xbf.knife_tpp",
+        "xbf_sway": "animation.xbf.sway"
       },
       "scripts": {
         "pre_animation": [
@@ -36,7 +37,6 @@
           "v.xbf_does = v.xbf_view > 4.0 ? (v.xbf_view - 4.0) : v.xbf_view;",
           "v.xbf_own_use = c.owning_entity->q.is_using_item;",
           "v.xbf_using = v.xbf_does > 0.0 ? (v.xbf_does == 2.0 || v.xbf_does == 4.0) : v.xbf_own_use;",
-          "v.xbf_moving = c.owning_entity->q.modified_move_speed > 0.05;",
           "v.xbf_swung = ((v.xbf_swung ?? -10.0) > q.life_time) ? -10.0 : (v.xbf_swung ?? -10.0);",
           "v.xbf_since = q.life_time - v.xbf_swung;",
           "v.xbf_can_swing = v.xbf_view < 1.0 && v.xbf_can_use && v.xbf_raised && v.xbf_since >= 0.5;",
@@ -54,7 +54,8 @@
           "v.xbf_look_from = (v.xbf_gap <= 0.4 && !v.xbf_other && v.xbf_look_seq != (v.xbf_look_seen ?? v.xbf_look_seq)) ? q.life_time : (v.xbf_look_from ?? -1.0);",
           "v.xbf_look_seen = v.xbf_look_seq;",
           "v.xbf_look = !v.xbf_using && q.life_time >= v.xbf_look_from && q.life_time < v.xbf_look_from + 0.15;",
-          "v.xbf_run = (v.xbf_run ?? 0.0) + ((v.xbf_moving ? 1.0 : 0.0) - (v.xbf_run ?? 0.0)) * math.min(v.xbf_gap * 8.0, 1.0);",
+          "v.xbf_moving = c.owning_entity->q.modified_move_speed > 0.05;",
+          "v.xbf_run = (v.xbf_run ?? 0.0) + ((v.xbf_moving ? 1.0 : 0.0) - (v.xbf_run ?? 0.0)) * math.clamp((q.life_time - (v.xbf_time ?? 0.0)) * 8.0, 0.0, 1.0);",
           "v.xbf_time = q.life_time;",
           "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);"
         ],
@@ -70,6 +71,9 @@
           },
           {
             "xbf_knife_tpp": "!c.is_first_person"
+          },
+          {
+            "xbf_sway": "c.is_first_person"
           }
         ]
       },

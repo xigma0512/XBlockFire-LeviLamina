@@ -24,6 +24,7 @@
         "xbf_inspect": "animation.xbf.awp.inspect",
         "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
         "xbf_gun_tpp": "controller.animation.xbf.gun_tpp",
+        "xbf_sway": "animation.xbf.sway",
         "xbf_size": "animation.xbf.awp.size",
         "xbf_scope_hide": "animation.xbf.scope_hide"
       },
@@ -52,6 +53,8 @@
           "v.xbf_look_from = (v.xbf_away <= 0.4 && !v.xbf_other && v.xbf_look_seq != (v.xbf_look_seen ?? v.xbf_look_seq)) ? q.life_time : (v.xbf_look_from ?? -1.0);",
           "v.xbf_look_seen = v.xbf_look_seq;",
           "v.xbf_look = !v.xbf_using && q.life_time >= v.xbf_look_from && q.life_time < v.xbf_look_from + 0.15;",
+          "v.xbf_moving = c.owning_entity->q.modified_move_speed > 0.05;",
+          "v.xbf_run = (v.xbf_run ?? 0.0) + ((v.xbf_moving ? 1.0 : 0.0) - (v.xbf_run ?? 0.0)) * math.clamp((q.life_time - (v.xbf_time ?? 0.0)) * 8.0, 0.0, 1.0);",
           "v.xbf_time = q.life_time;",
           "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);"
         ],
@@ -67,6 +70,9 @@
           },
           {
             "xbf_gun_tpp": "!c.is_first_person"
+          },
+          {
+            "xbf_sway": "c.is_first_person"
           },
           {
             "xbf_size": "c.is_first_person"

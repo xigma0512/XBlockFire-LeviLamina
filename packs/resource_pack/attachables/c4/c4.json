@@ -1,36 +1,45 @@
 {
-	"format_version": "1.20.0",
-	"minecraft:attachable": {
-		"description": {
-			"identifier": "xblockfire:c4",
-			"materials": {
-				"default": "entity_alphatest",
-				"enchanted": "entity_alphatest_glint"
-			},
-			"textures": {
-				"default": "textures/models/c4/planted_c4",
-				"enchanted": "textures/misc/enchanted_item_glint"
-			},
-			"geometry": {
-				"default": "geometry.planted_c4"
-			},
-            "animations": {
-                "fpp_hold": "animation.c4.fpp_hold",
-                "tpp_hold": "animation.c4.tpp_hold"
-            },
-			"scripts": {
-                "animate": [
-                    {
-                        "fpp_hold": "c.is_first_person"
-                    },
-                    {
-                        "tpp_hold": "!c.is_first_person"
-                    }
-                ]
-            },
-			"render_controllers": [
-				"controller.render.item_default"
-			]
-		}
-	}
+  "format_version": "1.20.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "xblockfire:c4",
+      "materials": {
+        "default": "entity_alphatest",
+        "enchanted": "entity_alphatest_glint"
+      },
+      "textures": {
+        "default": "textures/models/c4/planted_c4",
+        "enchanted": "textures/misc/enchanted_item_glint"
+      },
+      "geometry": {
+        "default": "geometry.planted_c4"
+      },
+      "animations": {
+        "fpp_hold": "animation.c4.fpp_hold",
+        "tpp_hold": "animation.c4.tpp_hold",
+        "xbf_sway": "animation.xbf.sway_c4"
+      },
+      "scripts": {
+        "pre_animation": [
+          "v.xbf_moving = c.owning_entity->q.modified_move_speed > 0.05;",
+          "v.xbf_run = (v.xbf_run ?? 0.0) + ((v.xbf_moving ? 1.0 : 0.0) - (v.xbf_run ?? 0.0)) * math.clamp((q.life_time - (v.xbf_time ?? 0.0)) * 8.0, 0.0, 1.0);",
+          "v.xbf_time = q.life_time;"
+        ],
+        "animate": [
+          {
+            "fpp_hold": "c.is_first_person"
+          },
+          {
+            "tpp_hold": "!c.is_first_person"
+          },
+          {
+            "xbf_sway": "c.is_first_person"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.item_default"
+      ]
+    }
+  }
 }
