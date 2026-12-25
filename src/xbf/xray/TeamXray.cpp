@@ -28,8 +28,7 @@ std::function<std::vector<Actor*>(Player&)> gExtra;
 TaskId                                      gTask        = kNoTask;
 std::uint64_t                               gLastRefresh = 0;
 
-constexpr int MARK_SILHOUETTE = 1; // drawn through walls
-constexpr int MARK_OUTLINE    = 2; // outline, normal depth test
+constexpr int MARK_EXTRA = 1; // see TeamXray.h; players: markFor()
 
 enum class Mode { LineOfSight, Always };
 Mode gMode = Mode::LineOfSight;
@@ -87,16 +86,13 @@ void update() {
         PlayerId viewerId = idOf(*viewer);
 
         for (auto const& [target, targetTeam, alive] : members) {
-            if (target == viewer || targetTeam != team || !alive) continue;
+            if (target == viewer || !alive || !markFor(team, targetTeam, false)) continue;
             if (!inRange(*viewer, *target)) continue;
 
-            int mark = MARK_SILHOUETTE;
-            if (gMode == Mode::LineOfSight && !fullyOccluded(*viewer, *target)) {
-                if (!gConfig.outline) continue;
-                mark = MARK_OUTLINE;
-            }
+            bool visible = gMode == Mode::LineOfSight && !fullyOccluded(*viewer, *target);
+            if (visible && !gConfig.outline) continue;
             ActorId targetId = actorIdOf(*target);
-            desired[{viewerId, targetId}] = mark;
+            desired[{viewerId, targetId}] = markFor(team, targetTeam, visible);
             targets[targetId]             = target;
         }
 
@@ -104,7 +100,7 @@ void update() {
             for (auto* actor : gExtra(*viewer)) {
                 if (!actor || !isValid(actor) || !inRange(*viewer, *actor)) continue;
                 ActorId targetId = actorIdOf(*actor);
-                desired[{viewerId, targetId}] = MARK_SILHOUETTE;
+                desired[{viewerId, targetId}] = MARK_EXTRA;
                 targets[targetId]             = actor;
             }
         }

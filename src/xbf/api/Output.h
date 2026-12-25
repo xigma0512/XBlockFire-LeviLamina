@@ -22,6 +22,10 @@ void setBossBarText(Player& player, std::string const& text);
 // Changes the text of a bar that is there already; nothing happens when it is not.
 void changeBossBarText(Player& player, std::string const& text);
 
+// Molang query.variant of the target on this viewer's client alone, for the resource pack; 0 for everybody else. The client
+// forgets it when the target comes into view again: repeat it now and then.
+void setVariantFor(Player& viewer, Player& target, int variant);
+
 // ---- sound ----------------------------------------------------------------
 struct SoundOptions {
     float               volume = 1.0f;

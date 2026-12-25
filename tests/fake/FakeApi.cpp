@@ -587,6 +587,10 @@ void setBossBarText(Player& player, std::string const& text) { of(player).bossBa
 void changeBossBarText(Player& player, std::string const& text) {
     if (!of(player).bossBar.empty()) of(player).bossBar = text;
 }
+void setVariantFor(Player& viewer, Player& target, int variant) {
+    if (variant) of(viewer).variants[idOf(target)] = variant;
+    else of(viewer).variants.erase(idOf(target));
+}
 void playSound(Player& player, std::string const& id, SoundOptions const&) { of(player).sounds.push_back(id); }
 void playSoundFor(std::vector<Player*> const& players, std::string const& id, Vec3 const&, float, float) {
     for (auto* player : players) of(*player).sounds.push_back(id);
