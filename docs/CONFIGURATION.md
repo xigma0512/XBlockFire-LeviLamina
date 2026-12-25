@@ -64,7 +64,7 @@ XBlockFire 的設定分成兩種：
 | `2` | Dust II v0.6.2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 | `4` | Mirage CS2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 
-`3` Inferno CS1.6（作者 [\_Codre\_](https://www.planetminecraft.com/member/_codre_/)）暫時停用，不能選也不會輪替。舊的 `match.json` 裡還有 `3` 時會略過，並在主控台顯示警告。
+`3` Inferno CS1.6（作者 [\_Codre\_](https://www.planetminecraft.com/member/_codre_/)）暫時停用，不能選也不會輪替。
 
 ## 遊戲常數
 
