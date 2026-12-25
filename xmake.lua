@@ -17,7 +17,7 @@ end
 
 target("xblockfire")
     add_rules("@levibuildscript/linkrule")
-    add_rules("@levibuildscript/modpacker", {modName = "xblockfire", modVersion = "1.0.3"})
+    add_rules("@levibuildscript/modpacker", {modName = "xblockfire", modVersion = "1.0.4"})
     if is_plat("windows") then
         add_defines("NOMINMAX", "UNICODE", "_HAS_CXX23=1")
         set_exceptions("none")
