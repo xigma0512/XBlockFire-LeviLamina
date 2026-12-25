@@ -19,5 +19,6 @@ bool isHolding(Player& player, std::string const& itemType);
 // is so already. Reaches the client with a delay of its ping: it still moves for that long.
 void start(Player& player);
 void stop(PlayerId id);
+bool isKeptInPlace(PlayerId id);
 
 } // namespace xbf::game::HoldToUse

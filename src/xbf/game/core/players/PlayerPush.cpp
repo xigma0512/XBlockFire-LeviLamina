@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Math.h"
+#include "xbf/game/core/c4/HoldToUse.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/Lifetime.h"
@@ -69,6 +70,7 @@ void pushAll() {
     }
     // One packet for each player, however many stand in them.
     for (auto& body : bodies) {
+        if (HoldToUse::isKeptInPlace(idOf(*body.player))) continue; // plants or defuses: only the others give way
         if (body.push.x != 0 || body.push.z != 0) addPlayerVelocity(*body.player, body.push);
     }
 }

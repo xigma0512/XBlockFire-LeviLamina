@@ -29,4 +29,6 @@ void stop(PlayerId id) {
     if (auto* player = findPlayer(id)) setInputPermission(*player, "lateral_movement", true);
 }
 
+bool isKeptInPlace(PlayerId id) { return gHeld.contains(id); }
+
 } // namespace xbf::game::HoldToUse
