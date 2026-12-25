@@ -111,8 +111,8 @@ void resetPlayerInventory() {
         if (idx >= attackers.size()) idx = attackers.size() - 1;
         Player* c4Player = attackers[idx];
 
-        auto hotbar     = HotbarManager::getPlayerHotbar(*c4Player);
-        hotbar.items[3] = xbf::makeItem(ItemIds::C4); // not slot-locked
+        auto hotbar           = HotbarManager::getPlayerHotbar(*c4Player);
+        hotbar.items[C4_SLOT] = xbf::makeItem(ItemIds::C4); // not slot-locked
         HotbarManager::sendHotbar(*c4Player, hotbar);
     }
 

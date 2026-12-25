@@ -5,6 +5,7 @@
 #include "xbf/api/Items.h"
 #include "xbf/game/combat/weapon/systems/InspectSystem.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
+#include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/drops/DropScatter.h"
@@ -75,8 +76,8 @@ void C4DroppedState::on_exit() {
 void C4DroppedState::attemptToPickup(Player& player) {
     if (!MemberManager::isFighting(player) || MemberManager::getPlayerTeam(player) != TeamEnum::Attacker) return;
 
-    setSlot(player, 3, makeItem(ItemIds::C4));
-    if (selectedSlot(player) == 3) ItemRaise::itemChanged(player);
+    setSlot(player, C4_SLOT, makeItem(ItemIds::C4));
+    if (selectedSlot(player) == C4_SLOT) ItemRaise::itemChanged(player);
     InspectSystem::clickUsed(player);
 
     auto attackers = MemberManager::getPlayers(PlayerOptions{.team = TeamEnum::Attacker});

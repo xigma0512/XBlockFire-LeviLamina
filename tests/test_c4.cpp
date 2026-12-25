@@ -2,6 +2,7 @@
 
 #include "GameTest.h"
 
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/TeamSelection.h"
@@ -501,6 +502,71 @@ TEST("c4: it stays with the dead, the disconnected and those who are moved to th
     CHECK_EQ(c4Count(), 1);
     CHECK(isDropped());
     CHECK_EQ(math::distance(only(EntityIds::DroppedC4).pos, where), 0);
+    CHECK_EQ(fake::logged("E "), 0);
+}
+
+TEST("c4: moved to another slot it goes back, and nothing that comes in the same tick takes its place") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.defender("Dee"); // the round goes on
+    game.start();
+    auto moveTo = [&](int slot) {
+        if (typeOf(ann.inventory[3]) == ItemIds::C4) std::swap(ann.inventory[3], ann.inventory[slot]);
+    };
+    auto isBack = [&] { return typeOf(ann.inventory[3]) == ItemIds::C4 && c4Count() == 1; };
+
+    CHECK(runUntil("bombplant.preroundstart", 20));
+    for (int i = 0; i < 20 && phase() != "bombplant.buying"; ++i) moveTo(8), fake::ticks(); // where the shop comes
+    CHECK_EQ(phase(), "bombplant.buying");
+    fake::ticks();
+    CHECK(isBack());
+    CHECK_EQ(shopItems(ann), 1);
+
+    for (int slot : {0, 1, 2, 4, 7, 8, 20}) {
+        moveTo(slot);
+        fake::ticks();
+        CHECK(isBack());
+    }
+    CHECK_EQ(fake::countItems(ann, "xblockfire:glock17"), 1);
+    CHECK_EQ(typeOf(ann.inventory[2]), ItemIds::Knife);
+
+    moveTo(0);
+    CHECK(!LoadoutManager::setPrimaryFree(ann, "ump45"));
+    fake::ticks();
+    CHECK(isBack());
+    CHECK_EQ(typeOf(ann.inventory[0]), "xblockfire:ump45");
+    moveTo(1);
+    CHECK(!LoadoutManager::setSecondaryFree(ann, "deagle"));
+    fake::ticks();
+    CHECK(isBack());
+    CHECK_EQ(typeOf(ann.inventory[1]), "xblockfire:deagle");
+    for (auto id : {"flashbang", "smoke_grenade", "fragmentation"}) {
+        auto const& product = *ShopCatalogLookup::getProduct(id);
+        moveTo(product.slot);
+        LoadoutManager::addThrowable(ann, id);
+        fake::ticks();
+        CHECK(isBack());
+        CHECK_EQ(typeOf(ann.inventory[product.slot]), product.itemStackTypeId);
+    }
+
+    // From the ground.
+    CHECK(!LoadoutManager::setPrimaryFree(cid, "ak47"));
+    LoadoutManager::addThrowable(cid, "incendiary_grenade");
+    LoadoutManager::clearPrimary(ann);
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    kill(cid);
+    moveTo(0);
+    fake::attack(ann, only("xblockfire:dropped_gun"));
+    fake::ticks(2);
+    CHECK(isBack());
+    CHECK_EQ(typeOf(ann.inventory[0]), "xblockfire:ak47");
+    auto const& fire = *ShopCatalogLookup::getProduct("incendiary_grenade");
+    moveTo(fire.slot);
+    fake::pickUp(ann, only("minecraft:item"));
+    fake::ticks(2);
+    CHECK(isBack());
+    CHECK_EQ(typeOf(ann.inventory[fire.slot]), fire.itemStackTypeId);
     CHECK_EQ(fake::logged("E "), 0);
 }
 

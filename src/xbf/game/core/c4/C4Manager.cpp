@@ -4,6 +4,8 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/game/combat/weapon/systems/ItemRaise.h"
+#include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/phase/PhaseManager.h"
@@ -32,6 +34,7 @@ std::vector<std::shared_ptr<IC4StateHandler>> gGraveyard;
 TaskId                                        gGraveyardTask = kNoTask;
 SubscriptionId                                gLeaveSub      = 0;
 SubscriptionId                                gItemUseSub    = 0;
+SubscriptionId                                gTickSub       = 0;
 
 void startRunning() {
     gTaskId = scheduler().runInterval([] {
@@ -51,10 +54,27 @@ void bury(std::shared_ptr<IC4StateHandler> handler) {
     }
 }
 
-// Not the picture in the hand of somebody who watches the carrier.
-bool carriesC4(Player& player) {
+// Where the player has it. Not the picture in the hand of somebody who watches the carrier.
+std::optional<int> slotOfC4(Player& player) {
     auto slot = findItem(player, ItemIds::C4);
-    return slot && (*slot == kNotInInventory || !prop::isShownItem(getSlot(player, *slot)));
+    if (slot && *slot != kNotInInventory && prop::isShownItem(getSlot(player, *slot))) return std::nullopt;
+    return slot;
+}
+
+bool carriesC4(Player& player) { return slotOfC4(player).has_value(); }
+
+// Q drops only what is not locked in its slot, so the C4 can be moved, too. It goes back like the guns (GunSlotGuard).
+void keepInSlot() {
+    if (!PhaseManager::matchRunning()) return;
+    for (auto* player : allPlayers()) {
+        if (!hasLivingBody(*player)) continue;
+        auto slot = slotOfC4(*player);
+        if (!slot || *slot == kNotInInventory || *slot == C4_SLOT) continue;
+        ItemStack c4 = getSlot(*player, *slot), other = getSlot(*player, C4_SLOT);
+        setSlot(*player, C4_SLOT, c4);
+        setSlot(*player, *slot, other);
+        if (selectedSlot(*player) == C4_SLOT) ItemRaise::itemChanged(*player);
+    }
 }
 
 // The carrier disconnects: the C4 stays where they stood.
@@ -83,6 +103,7 @@ void answerDefuser(events::ItemUse& ev) {
 void init() {
     if (!gLeaveSub) gLeaveSub = events::playerLeave().subscribe(dropFromLeaver);
     if (!gItemUseSub) gItemUseSub = events::itemUse().subscribe(answerDefuser);
+    if (!gTickSub) gTickSub = events::tick().subscribe(keepInSlot);
     gHandler = std::make_shared<C4IdleState>();
     auto initial = gHandler;
     scheduler().run([initial] {
@@ -95,7 +116,8 @@ void init() {
 void shutdown() {
     if (gLeaveSub) events::playerLeave().unsubscribe(gLeaveSub);
     if (gItemUseSub) events::itemUse().unsubscribe(gItemUseSub);
-    gLeaveSub = gItemUseSub = 0;
+    if (gTickSub) events::tick().unsubscribe(gTickSub);
+    gLeaveSub = gItemUseSub = gTickSub = 0;
     if (gTaskId != kNoTask) scheduler().clearRun(gTaskId);
     gTaskId = kNoTask;
     if (gGraveyardTask != kNoTask) scheduler().clearRun(gGraveyardTask);

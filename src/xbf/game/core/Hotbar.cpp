@@ -4,6 +4,9 @@
 #include "xbf/game/combat/weapon/systems/gun/GunWeight.h"
 #include "xbf/game/core/shop/ShopTypes.h"
 #include "xbf/game/settings/Ids.h"
+#include "xbf/game/util/Property.h"
+
+#include <utility>
 
 namespace xbf::game {
 
@@ -12,6 +15,11 @@ namespace HotbarManager {
 IHotbar getPlayerHotbar(Player& player) {
     IHotbar hotbar;
     hotbar.items = xbf::getHotbar(player);
+    for (auto& item : hotbar.items)
+        if (typeOf(item) == ItemIds::C4 && !prop::isShownItem(item)) {
+            std::swap(item, hotbar.items[C4_SLOT]);
+            break;
+        }
     return hotbar;
 }
 
