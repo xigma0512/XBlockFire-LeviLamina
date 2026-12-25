@@ -14,6 +14,7 @@
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
 #include "xbf/game/core/phase/deathmatch/Idle.h"
 #include "xbf/game/core/phase/deathmatch/PreStart.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
 
 namespace xbf::game {
@@ -34,7 +35,7 @@ void DeathmatchMode::prepareMatch() {
 void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker) {
     PlayerInventory::clear(deadPlayer);
     xbf::closeAllForms(deadPlayer);
-    xbf::setGameMode(deadPlayer, xbf::GameMode::Spectator);
+    TeammateView::start(deadPlayer);
 
     if (attacker) {
         auto attackerTeam   = MemberManager::getPlayerTeam(*attacker);

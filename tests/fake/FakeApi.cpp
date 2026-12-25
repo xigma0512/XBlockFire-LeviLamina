@@ -34,6 +34,7 @@ bool                                                             gInstalled = fa
 xbf::events::ProjectileHitBlockHandler                           gProjectileHandler;
 xbf::events::PlayerDropHandler                                   gDropHandler;
 xbf::events::PlayerPickUpHandler                                 gPickUpHandler;
+xbf::events::PlayerSwingHandler                                  gSwingHandler;
 std::vector<std::function<void()>>                               gAfterPacket;
 std::map<xbf::ActorId, std::string>                              gKnownActors;
 bool                                                             gActorsPrimed = false;
@@ -268,7 +269,11 @@ void drop(Actor& player) {
     xbf::events::flushAfterPacket();
 }
 
-void attack(Actor& player, ::Actor& target) { xbf::events::playerAttack().emit(player, target); }
+bool attack(Actor& player, ::Actor& target) {
+    if (gSwingHandler && gSwingHandler(player)) return false;
+    xbf::events::playerAttack().emit(player, target);
+    return true;
+}
 
 void pickUp(Actor& player, ::Actor& itemEntity) {
     auto& entity = of(itemEntity);
@@ -407,7 +412,11 @@ AABB hitbox(Actor const& actor) {
     return AABB{math::sub(a.pos, Vec3{width, 0, width}), math::add(a.pos, Vec3{width, height, width})};
 }
 std::optional<PlayerId> playerOwnerOf(Actor const& projectile) { return of(projectile).owner; }
-void                    teleport(Actor& actor, Vec3 const& pos) { of(actor).pos = pos; }
+void                    teleport(Actor& actor, Vec3 const& pos) { of(actor).pos = of(actor).viewPos = pos; }
+void                    teleport(Actor& actor, Vec3 const& pos, Vec2 const& rot) {
+    teleport(actor, pos);
+    of(actor).rot = rot;
+}
 
 bool addTag(Actor& actor, std::string const& tag) { return of(actor).tags.insert(tag).second; }
 bool removeTag(Actor& actor, std::string const& tag) { return of(actor).tags.erase(tag) > 0; }
@@ -479,6 +488,7 @@ void  addSlowness(Actor&, int) {}
 
 GameMode gameModeOf(Player const& player) { return of(player).mode; }
 void     setGameMode(Player& player, GameMode mode) { of(player).mode = mode; }
+void     setHovering(Player& player, bool hovering) { of(player).hovering = hovering; }
 void     restoreBlockUse(Player&) {}
 void     resetLevel(Player& player) { of(player).xp = 0; }
 void     addExperience(Player& player, int xp) { of(player).xp += xp; }
@@ -565,6 +575,7 @@ void             stopUsingItem(Player& player) {
     events::itemStopUse().emit(player, item, 0);
 }
 int              selectedSlot(Player& player) { return of(player).slot; }
+void             selectSlot(Player& player, int slot) { fake::select(of(player), slot); }
 ItemStack const& mainhandItem(Player& player) { return getSlot(player, of(player).slot); }
 Hotbar           getHotbar(Player& player) {
     Hotbar hotbar;
@@ -587,6 +598,10 @@ void setBossBarText(Player& player, std::string const& text) { of(player).bossBa
 void changeBossBarText(Player& player, std::string const& text) {
     if (!of(player).bossBar.empty()) of(player).bossBar = text;
 }
+void setVariantFor(Player& viewer, Player& target, int variant) {
+    if (variant) of(viewer).variants[idOf(target)] = variant;
+    else of(viewer).variants.erase(idOf(target));
+}
 void playSound(Player& player, std::string const& id, SoundOptions const&) { of(player).sounds.push_back(id); }
 void playSoundFor(std::vector<Player*> const& players, std::string const& id, Vec3 const&, float, float) {
     for (auto* player : players) of(*player).sounds.push_back(id);
@@ -599,10 +614,23 @@ void spawnParticle(int, std::string const&, Vec3 const&, MolangFloats const&) {}
 void spawnParticleFor(std::vector<Player*> const&, std::string const&, Vec3 const&, MolangFloats const&) {}
 void closeAllForms(Player& player) { ++of(player).formsClosed; }
 void cameraShake(Player&, float, float, bool) {}
-void cameraFade(Player&, float, float, float, float, float, float) {}
-void cameraFov(Player&, float, float) {}
-void clearCameraFov(Player&) {}
+void cameraFade(Player& player, float, float hold, float fadeOut, float, float, float) {
+    if (!hasLivingBody(player)) return;
+    if (hold + fadeOut > 0) of(player).white = {hold, fadeOut};
+    else of(player).white.reset();
+}
+void cameraFov(Player& player, float fov, float) {
+    if (hasLivingBody(player)) of(player).fov = fov;
+}
+void clearCameraFov(Player& player) {
+    if (hasLivingBody(player)) of(player).fov.reset();
+}
 void setCameraPreset(Player&, std::string const&) {}
+void movePlayerView(Player& player, Vec3 const& pos, Vec2 const&) { of(player).viewPos = pos; }
+void setBodyShown(Player& viewer, Player& target, bool shown) {
+    if (shown) of(viewer).hiddenBodies.erase(of(target).id);
+    else of(viewer).hiddenBodies.insert(of(target).id);
+}
 void hideHudElements(Player&, std::vector<std::string> const&) {}
 void showHudElement(Player&, std::string const&) {}
 void setSidebar(std::string const&, std::vector<std::string> const& lines) { world().sidebar = lines; }
@@ -749,6 +777,7 @@ void watchPlayerProperty(std::string const& name) {
 void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler) { gProjectileHandler = std::move(handler); }
 void setPlayerDropHandler(PlayerDropHandler handler) { gDropHandler = std::move(handler); }
 void setPlayerPickUpHandler(PlayerPickUpHandler handler) { gPickUpHandler = std::move(handler); }
+void setPlayerSwingHandler(PlayerSwingHandler handler) { gSwingHandler = std::move(handler); }
 void runAfterPacket(std::function<void()> fn) { gAfterPacket.push_back(std::move(fn)); }
 void flushAfterPacket() {
     while (!gAfterPacket.empty())

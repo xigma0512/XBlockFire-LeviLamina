@@ -35,6 +35,7 @@ void setRaised(Player& player, bool raised) {
 }
 
 void onSlotChange(Player& player, int newSlot) {
+    if (prop::isShownItem(getSlot(player, newSlot))) return;
     PlayerId id    = idOf(player);
     auto&    state = gStates[id];
     if (state.task != kNoTask) preciseClock::scheduler().clearRun(state.task);

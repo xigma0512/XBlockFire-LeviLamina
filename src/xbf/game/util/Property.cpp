@@ -12,4 +12,10 @@ std::optional<std::string> itemUuid(ItemStack const& item) { return getItemData(
 
 void setItemUuid(ItemStack& item, std::string const& uuid) { setItemData(item, kItemUuid, uuid); }
 
+namespace {
+constexpr const char* kShownItem = "xblockfire:shown";
+}
+bool isShownItem(ItemStack const& item) { return getItemData(item, kShownItem).has_value(); }
+void markShownItem(ItemStack& item) { setItemData(item, kShownItem, "1"); }
+
 } // namespace xbf::game::prop

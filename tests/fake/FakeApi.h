@@ -65,7 +65,13 @@ struct Actor {
     std::map<std::string, bool> permissions; // as sent; missing = allowed
     std::vector<std::string>    messages, sounds;
     std::string                 actionBar, title, subtitle, bossBar;
+    std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;
+    bool                        hovering = false;
+    std::optional<std::array<float, 2>> white;     // cameraFade: hold, fade out (seconds)
+    std::optional<float>        fov;               // a command: does not reach the dead
+    Vec3                        viewPos{0, 0, 0};  // where the client is: the last teleport or movePlayerView()
+    std::set<xbf::ActorId>      hiddenBodies;      // whom this player does not see
 
     operator Player&() { return *reinterpret_cast<Player*>(this); }
     Player& player() { return *this; }
@@ -110,12 +116,17 @@ void   use(Actor& player);     // begins to use the item in the hand
 void   release(Actor& player); // and ends it
 void   click(Actor& player);   // both
 void   drop(Actor& player);    // drop key
-void   attack(Actor& player, ::Actor& target);
+bool   attack(Actor& player, ::Actor& target);
 void   pickUp(Actor& player, ::Actor& itemEntity);
 bool   chat(Actor& player, std::string const& text); // false = cancelled
 void   respawn(Actor& player);
 // The client looks at this point: authInput now, viewDirection() from the next tick on, as in the level.
 void aimAt(Actor& player, Vec3 const& target);
+
+// ---- the x-ray (GameStubs.cpp): who may see whom. Without distance, walls and packets, which are the engine's part ----
+// The mark of a target behind a wall, see TeamXray.h. 0 = not shown.
+int         xrayMark(Player& viewer, Player& target);
+std::size_t xrayExtras(Player& viewer); // how many other things, i.e. the C4
 
 // ---- the world ----
 // Damage with a source; the death comes with it.
