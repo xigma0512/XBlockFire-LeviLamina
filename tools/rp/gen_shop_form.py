@@ -42,7 +42,9 @@ LAYOUTS = {  # columns of (group letter, heading)
 }
 # LobbyMenu.cpp: the letter is the column. MENU_ROWS is its CARD_ROWS.
 MENU_COLUMNS = [("E", "選擇隊伍"), ("M", "地圖"), ("G", "模式"), ("K", "管理")]
-MENU_W = {"E": 102, "M": 122, "G": 96, "K": 104}  # map names are the longest texts
+# All columns are equally wide: the pages behind the first one fill them row by row. The longest text is the author of a
+# map, 作者 xigma0512, with 70 of the 75 px a label has.
+MENU_COL_W = 106
 MENU_ROWS, TEAM_ROWS, INFO_W = 5, 4, 146
 HINT = {"full": "點一下購買，再點一次退還", "guns": ""}
 
@@ -68,7 +70,7 @@ def card(cat):
     # a card of the shop is in both layouts, whose columns differ. In the narrow one the text has 53 px and
     # would wrap to a third line, for which there is no room: the longest is 重型護甲(35) with 48 (smooth font: a Chinese
     # character takes about 9 px, a digit 5).
-    label_w = MENU_W[cat] - ICON - 9 if cat in MENU_W else f"100% - {ICON + 9}px"
+    label_w = MENU_COL_W - ICON - 9 if cat in dict(MENU_COLUMNS) else f"100% - {ICON + 9}px"
     is_state = lambda s: [text_binding(), view(f"(('%.4s' * #form_button_text) = 'xs{cat}{s}')")]
     label = "#form_button_text"
     for s in STATE:
@@ -196,8 +198,8 @@ def menu_panel():
     on_first_page = {"bindings": [{"binding_name": "#title_text"}, view(contains(HEADINGS))]}
     columns, x = [], PAD
     for letter, title in MENU_COLUMNS:
-        columns.append(column(x, [(letter, title)], MENU_W[letter], **on_first_page))
-        x += MENU_W[letter] + COL_GAP
+        columns.append(column(x, [(letter, title)], MENU_COL_W, **on_first_page))
+        x += MENU_COL_W + COL_GAP
     return frame(
         MENU, [x - COL_GAP + PAD, TOP_H + HEADER_H + MENU_ROWS * (CARD_H + GAP) + PAD],
         f"((#title_text - '{MENU}') - '{HEADINGS}')",
@@ -206,7 +208,7 @@ def menu_panel():
 
 
 def team_panel():
-    team_w = MENU_W["E"]
+    team_w = MENU_COL_W
     return frame(
         TEAM, [2 * PAD + team_w + 10 + INFO_W, TOP_H + HEADER_H + TEAM_ROWS * (CARD_H + GAP) + PAD],
         f"(#title_text - '{TEAM}')",

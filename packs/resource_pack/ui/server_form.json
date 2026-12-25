@@ -1270,7 +1270,7 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            102,
+            106,
             "100%c"
           ],
           "layer": 2,
@@ -1332,14 +1332,14 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            122,
+            106,
             "100%c"
           ],
           "layer": 2,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            112,
+            116,
             26
           ],
           "controls": [
@@ -1394,14 +1394,14 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            96,
+            106,
             "100%c"
           ],
           "layer": 2,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            238,
+            226,
             26
           ],
           "controls": [
@@ -1456,14 +1456,14 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            104,
+            106,
             "100%c"
           ],
           "layer": 2,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            338,
+            336,
             26
           ],
           "controls": [
@@ -1518,7 +1518,7 @@
   "xbf_shop_panel_team": {
     "type": "panel",
     "size": [
-      270,
+      274,
       157
     ],
     "layer": 2,
@@ -1618,7 +1618,7 @@
             "default"
           ],
           "offset": [
-            118,
+            122,
             39
           ],
           "anchor_from": "top_left",
@@ -1649,7 +1649,7 @@
           "type": "stack_panel",
           "orientation": "vertical",
           "size": [
-            102,
+            106,
             "100%c"
           ],
           "layer": 2,
@@ -4719,7 +4719,7 @@
                 "text_alignment": "left",
                 "line_padding": 0,
                 "size": [
-                  71,
+                  75,
                   "default"
                 ],
                 "offset": [
@@ -5131,7 +5131,7 @@
                 "text_alignment": "left",
                 "line_padding": 0,
                 "size": [
-                  91,
+                  75,
                   "default"
                 ],
                 "offset": [
@@ -5543,7 +5543,7 @@
                 "text_alignment": "left",
                 "line_padding": 0,
                 "size": [
-                  65,
+                  75,
                   "default"
                 ],
                 "offset": [
@@ -5955,7 +5955,7 @@
                 "text_alignment": "left",
                 "line_padding": 0,
                 "size": [
-                  73,
+                  75,
                   "default"
                 ],
                 "offset": [
