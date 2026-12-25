@@ -115,7 +115,7 @@ ui → command → core → combat → event → player → media → util → s
 
 | 腳本 | 產生的檔案 |
 |---|---|
-| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、SSG 08 的狙擊鏡）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、觀戰者看到的血條與 C4 圖示（圖示取自 `gen_glyphs.py` 產生的字型圖）、客戶端預測開火、揮刀、第三人稱持槍與丟投擲物的動畫與控制器、被閃光彈閃到的發光外殼 |
+| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、SSG 08 的狙擊鏡）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、頭頂的血條與 C4 圖示（圖示取自 `gen_glyphs.py` 產生的字型圖）、客戶端預測開火、揮刀、第三人稱持槍與丟投擲物的動畫與控制器、被閃光彈閃到的發光外殼 |
 | `gen_guns.py` | 新槍、Deagle 與 P90 的模型（手持與地上）、貼圖、圖示、手持姿勢與 attachable；原始模型與授權見 `tools/rp/source/README.md`。之後要再執行 `gen_gun_anim.py` |
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫，以及投擲物的舉起、拉保險、丟出動畫：`animations/xbf_{gun,grenade}.animation.json`、`animation_controllers/xbf_{gun,grenade}_fpp…`、`attachables/{gun,grenade}/*.json`，並在 `models/entity/{gun,grenade}/*.geo.json` 加上外層骨架。槍口火光（`muzzle_flash.py`）也由它產生：槍口的骨架、`textures/models/gun_held/*.png`（槍的貼圖加上火光；修改 `textures/models/gun/` 的貼圖後要重新執行）、`render_controllers/xbf_gun.render_controllers.json` |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖）。之後要再執行 `gen_gun_anim.py` |
@@ -198,7 +198,7 @@ TEST("deathmatch: a kill counts and the dead come back") {
 | `test_weapons`、`test_damage`、`test_space` | 舉槍、換彈、射速、部位與護甲傷害、延遲補償、牆壁、掉落物的位置 |
 | `test_c4`、`test_shop`、`test_chat`、`test_hud` | 安裝與拆除、購買規則、聊天過濾、計分列與擊殺訊息 |
 | `test_push` | 玩家互相推擠 |
-| `test_xray` | 透視與觀戰者的頭頂資訊：誰看得到誰 |
+| `test_xray` | 透視與頭頂資訊：誰看得到誰 |
 | `test_lobby`、`test_maps`、`test_records`、`test_pure` | 自動開始、地圖輪替、比賽紀錄、不需要世界的計算 |
 
 新增測試：在對應的檔案加一個 `TEST("...")`，`GameTest.h` 有推進到某個階段、擊殺等共用工具；`tests/` 的新檔案會自動編譯。修正錯誤時先讓測試失敗，再修正。
@@ -214,7 +214,7 @@ python scripts/check.py      # 約 10 秒，不會改到儲存庫
 ```
 
 - 分層、地上槍枝的順序、行為包與資源包的版本（包含「改了內容卻沒有提高版本」）。
-- 插件與包兩邊都有的舉槍、換彈、射速與 C4 時間，以及觀戰者頭頂資訊的標記，見[要一起修改的地方](CONFIGURATION.md#要一起修改的地方)。
+- 插件與包兩邊都有的舉槍、換彈、射速與 C4 時間，以及頭頂資訊的標記，見[要一起修改的地方](CONFIGURATION.md#要一起修改的地方)。
 - `tools/rp/` 產生的檔案是最新的：在暫存目錄重新產生後比對。
 
 最後一行會列出沒檢查的項目。小地圖需要世界存檔、音效需要錄音，所以固定不檢查；沒有 numpy 時還會略過 `gen_guns` 與 `gen_grenade_particles`。

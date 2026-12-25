@@ -215,9 +215,9 @@ def check_other_times():
     )
 
 
-def check_spectator_tags():
-    plugin = int(find(SRC / "ui/hud/components/SpectatorTags.cpp", r"WITH_C4\s*=\s*(\d+)")[1])
-    return differences("攜帶 C4 的標記", ("SpectatorTags.cpp", plugin), ("gen_rp.py 的 TAG_C4", constant("gen_rp", "TAG_C4")))
+def check_overhead_tags():
+    plugin = int(find(SRC / "ui/hud/components/OverheadTags.cpp", r"WITH_C4\s*=\s*(\d+)")[1])
+    return differences("攜帶 C4 的標記", ("OverheadTags.cpp", plugin), ("gen_rp.py 的 TAG_C4", constant("gen_rp", "TAG_C4")))
 
 
 def git(*args):
@@ -315,7 +315,7 @@ def main():
         "槍的清單與順序": check_gun_lists,
         "槍的時間與射擊模式": check_gun_times,
         "C4、投擲物與刀的時間": check_other_times,
-        "觀戰者的頭頂資訊": check_spectator_tags,
+        "頭頂資訊": check_overhead_tags,
         "包的版本": lambda: check_versions(skipped),
         "產生的檔案": lambda: check_generated(skipped),
     }

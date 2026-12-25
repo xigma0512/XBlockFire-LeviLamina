@@ -673,9 +673,9 @@ for who, (silhouette, outline) in XRAY_COLORS.items():
     Image.new("RGBA", (64, 64), outline).save(tex_dir / f"{who}_outline.png")
 Image.new("RGBA", (32, 32), (255, 140, 30, 255)).save(tex_dir / "c4.png")
 
-# Spectator tags (SpectatorTags.cpp): a health bar and the C4 icon above the head, always there and through walls. Not a name
+# Overhead tags (OverheadTags.cpp): a health bar and the C4 icon above the head, always there and through walls. Not a name
 # tag: the client shows those only while the crosshair is on the player, whatever the server says to a single viewer.
-# query.variant = the health in percent, 1-100, plus TAG_C4 with the C4; 0 = no tag, as for everybody who does not spectate.
+# query.variant = the health in percent, 1-100, plus TAG_C4 with the C4; 0 = no tag, as for every enemy.
 TAG_C4 = 1000
 TAG_HEALTH = f"math.mod(query.variant, {TAG_C4})"
 TAG_COLORS = {"high": (70, 225, 80), "medium": (255, 205, 40), "low": (240, 60, 45)}  # above 50 %, above 25 %, below

@@ -93,7 +93,7 @@ XBlockFire 的設定分成兩種：
 | 投擲物的舉起時間（`ItemRaise.cpp`） | `gen_gun_anim.py` 投擲物的 `draw` 長度 |
 | 煙霧的持續時間（`SmokeGrenade.cpp`） | `gen_sounds.py` 的 `smoke_explode()`（長度，淡出到煙霧消失前） |
 | 刀的攻擊頻率（`weapon.json`） | 揮刀動畫固定每 0.5 秒一次（`gen_rp.py` 的 `KNIFE_PERIOD`） |
-| 觀戰者頭頂資訊裡代表 C4 的數值（`SpectatorTags.cpp` 的 `WITH_C4`） | `gen_rp.py` 的 `TAG_C4` |
+| 頭頂資訊裡代表 C4 的數值（`OverheadTags.cpp` 的 `WITH_C4`） | `gen_rp.py` 的 `TAG_C4` |
 
 `tools/rp/` 的腳本改完要[重新產生](DEVELOPMENT.md#資源包產生工具)，行為包與資源包有改動要[提高版本](DEVELOPMENT.md#更新行為包或資源包時)。
 

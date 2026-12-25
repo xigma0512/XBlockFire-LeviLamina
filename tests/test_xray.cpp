@@ -1,10 +1,11 @@
-// Who sees whom through the walls, and what spectators see above the heads. How it is drawn and sent is not tested here.
+// Who sees whom through the walls, and what they see above the heads. How it is drawn and sent is not tested here.
 
 #include "GameTest.h"
 
 #include "xbf/api/Events.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/players/TeamSelection.h"
+#include "xbf/game/settings/Ids.h"
 #include "xbf/xray/TeamXray.h"
 
 using namespace xbf;
@@ -155,12 +156,12 @@ TEST("above the heads: spectators see the health of everybody alive, and who has
     CHECK(!MemberManager::isFighting(cid));
     CHECK(!eve.variants.contains(cid.id));
     CHECK(eve.variants.contains(dan.id));
-    for (auto* player : {&ann, &cid, &dan}) CHECK(player->variants.empty()); // nor the dead
 
-    // In a team now: nothing stays.
+    // In a team now: nothing of the other one stays.
     TeamSelection::apply(eve, TeamEnum::Attacker, false);
     fake::ticks(2);
-    CHECK(eve.variants.empty());
+    CHECK_EQ(eve.variants.size(), 1u);
+    CHECK_EQ(above(ann), 100);
     TeamSelection::apply(cid, TeamEnum::Spectator, true);
     fake::ticks(2);
     CHECK_EQ(cid.variants.size(), 2u);
@@ -168,6 +169,62 @@ TEST("above the heads: spectators see the health of everybody alive, and who has
     game.stop(false);
     fake::ticks(20);
     CHECK(cid.variants.empty());
+    CHECK_EQ(fake::logged("E "), 0);
+}
+
+TEST("above the heads: players see their teammates, never an enemy") {
+    constexpr int WITH_C4 = 1000;
+    using Variants        = std::map<PlayerId, int>;
+
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& bob = game.attacker("Bob");
+    auto& cid = game.defender("Cid");
+    auto& dan = game.defender("Dan");
+    game.start();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    fake::ticks(5);
+
+    auto& carrier = fake::countItems(ann, ItemIds::C4) ? ann : bob;
+    auto& other   = &carrier == &ann ? bob : ann;
+    CHECK(other.variants == Variants{{carrier.id, WITH_C4 + 100}});
+    CHECK(carrier.variants == Variants{{other.id, 100}}); // not the own one
+    CHECK(cid.variants == Variants{{dan.id, 100}});
+    CHECK(dan.variants == Variants{{cid.id, 100}});
+
+    C4Manager::dropFrom(carrier);
+    dan.health = 10;
+    fake::ticks(2);
+    CHECK(other.variants == Variants{{carrier.id, 100}});
+    CHECK(cid.variants == Variants{{dan.id, 25}});
+
+    // The dead: gone for the teammates, who are still there for them. No enemy either.
+    shootDown(ann, cid);
+    fake::ticks(2);
+    CHECK(!MemberManager::isFighting(cid));
+    CHECK(dan.variants.empty());
+    CHECK(cid.variants == Variants{{dan.id, 25}});
+
+    // Still connecting: nothing yet.
+    fake::leave(bob);
+    auto& again = beginToJoin("Bob");
+    CHECK(MemberManager::getPlayerTeam(again) == TeamEnum::Spectator);
+    fake::ticks(5);
+    CHECK(again.variants.empty());
+    events::playerJoin().emit(again);
+    fake::ticks(2);
+    CHECK_EQ(again.variants.size(), 1u);
+    CHECK(again.variants.contains(ann.id));
+
+    // The other team: only that one from now on.
+    TeamSelection::apply(cid, TeamEnum::Attacker, true);
+    fake::ticks(2);
+    CHECK(!cid.variants.contains(dan.id));
+    CHECK(cid.variants.contains(ann.id));
+
+    game.stop(false);
+    fake::ticks(20);
+    for (auto* player : {&ann, &again, &cid, &dan}) CHECK(player->variants.empty());
     CHECK_EQ(fake::logged("E "), 0);
 }
 
