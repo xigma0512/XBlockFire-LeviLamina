@@ -3,7 +3,11 @@
 #include "GameTest.h"
 
 #include "xbf/api/Raycast.h"
+#include "xbf/game/combat/AreaDamage.h"
+#include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeFlight.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/core/bots/BotBrain.h"
@@ -15,8 +19,11 @@
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
+#include "xbf/game/util/Lifetime.h"
+#include "xbf/game/util/Property.h"
 #include "xbf/game/util/Variable.h"
 
 #include <algorithm>
@@ -172,6 +179,9 @@ private:
     }
 };
 
+// A bullet or the knife, from wherever the attacker is.
+void hit(fake::Actor& attacker, fake::Actor& victim) { DamageSystem::applyPlayerDamage(attacker, victim, 1, "knife"); }
+
 // The only grenade it carries.
 void giveGrenade(Player& player, char const* productId) {
     takeGrenades(player);
@@ -226,6 +236,17 @@ TEST("bots find a way: they drop three blocks, but do not get up there again") {
     CHECK(room.way(room.east, above).empty());
     room.walls = {box(0, 86, 0, 5, 91, 10)};
     CHECK(room.way(math::v3(0.5, 91, 5.5), room.east).empty());
+}
+
+TEST("bots find a way: not through the floor into the hollow below it") {
+    Room room;
+    room.walls = {box(0, 88, 0, 10, 89, 10)}; // two blocks above the ground
+    Vec3 west = math::v3(0.5, 89, 5.5), east = math::v3(9.5, 89, 5.5);
+    CHECK(!room.way(west, east).empty());
+    CHECK(std::ranges::none_of(room.graph.nodes(), [](auto const& node) { return node.pos.y < 89; }));
+
+    room.walls = {box(0, 88, 0, 10, 89, 5), box(0, 88, 6, 10, 89, 10), box(0, 88, 5, 5, 89, 6)}; // open in the east
+    CHECK(!room.way(west, room.east).empty());
 }
 
 TEST("bots find a way: rather where no teammate goes, but also past them when there is no other") {
@@ -551,7 +572,7 @@ TEST("bots send the nearest one to the C4, but not one that has to fight") {
         eve.health = 1000; // also for a sniper
         if (fights) {
             eve.pos = math::v3(154.5, 86, 12.5); // behind the wall for the other bot
-            fake::hurt(near, &eve.player(), 1);
+            hit(eve, near);
         }
         int  nearHolds = 0;
         bool farHolds  = false;
@@ -676,7 +697,10 @@ TEST("bots that are hit while they plant turn round, and go on when nobody is th
     fake::ticks(15);
     CHECK(holdsC4Item(bot)); // it has not seen or heard anybody
     eve.pos = math::add(eve.pos, Vec3{0, -26, 0});
-    fake::hurt(bot, &eve.player(), 1);
+    applyAreaDamage(bot, 1, eve.id, "fragmentation"); // tells nothing about where she is
+    fake::ticks(5);
+    CHECK(holdsC4Item(bot));
+    hit(eve, bot);
     fake::ticks(3);
     CHECK(!holdsC4Item(bot));
     CHECK(angleTo(bot, eve.pos) < 10);
@@ -1188,7 +1212,7 @@ struct TwoSites : Match {
         for (int i = 0; i < seconds * SECOND; ++i) {
             teammate.pos = place;
             teammate.health = 1000;
-            if (i % 10 == 0) for (auto* enemy : enemies) fake::hurt(teammate, &enemy->player(), 1);
+            if (i % 10 == 0) for (auto* enemy : enemies) hit(*enemy, teammate);
             fake::ticks();
             eachTick();
         }
@@ -1274,10 +1298,10 @@ TEST("bots go on to the fight of one teammate, even if another one fights somewh
     for (int i = 0; i < 20 * SECOND && !reached; ++i) {
         cid.pos    = match.east;
         cid.health = 1000;
-        if (i % 10 == 0) fake::hurt(cid, &eve.player(), 1);
+        if (i % 10 == 0) hit(eve, cid);
         bob.pos    = match.west;
         bob.health = 1000;
-        if (i % 10 == 0) fake::hurt(bob, &ann.player(), 1);
+        if (i % 10 == 0) hit(ann, bob);
         fake::ticks();
         reached = math::distance(bot.pos, bob.pos) < 9 || math::distance(bot.pos, cid.pos) < 9;
     }
@@ -1549,7 +1573,7 @@ TEST("bots that shoot at the C4 behind smoke turn round when they are hit from b
     fake::use(bob);
     CHECK(match.within(2 * SECOND, [&] { return isUsingItem(bot) && angleTo(bot, place) < 10; }));
     cid.pos = math::v3(138.5, 86, 5.5);
-    fake::hurt(bot, &cid.player(), 1);
+    hit(cid, bot);
     CHECK(match.within(2 * SECOND, [&] { return isUsingItem(bot) && angleTo(bot, cid.pos) < 10; }));
 }
 
@@ -1580,4 +1604,73 @@ TEST("bots go into the smoke to stop a defuser who is near") {
     }
     std::cout << "    stopped " << stopped << " of " << RUNS << "\n";
     CHECK(stopped >= RUNS / 2);
+}
+
+TEST("bots do not shoot blinded or at somebody invincible, and rather take the pistol than reload") {
+    Match match;
+    auto& ann = match.attacker("Ann");
+    auto& bot = match.bot(TeamEnum::Defender);
+    match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
+    BotBrain::setActive(true);
+    ann.pos = UNDERGROUND;
+    fake::ticks(8 * SECOND);
+    CHECK(!LoadoutManager::setPrimaryFree(bot, "ak47"));
+    int  shots = 0;
+    Subs subs;
+    subs.add(gameEvents::loudShot(), [&](Player& shooter) { shots += &shooter == &bot.player(); });
+    auto face = [&](auto eachTick) {
+        shots = 0;
+        for (int i = 0; i < 3 * SECOND; ++i) {
+            bot.pos    = math::v3(130.5, 86, 0.5);
+            ann.pos    = math::v3(142.5, 86, 0.5);
+            ann.health = 1000;
+            if (i < 4) fake::aimAt(bot, ann.pos);
+            eachTick();
+            fake::ticks();
+        }
+        ann.pos = UNDERGROUND;
+        fake::ticks(4 * SECOND);
+        return shots;
+    };
+    CHECK_EQ(face([&] { prop::setNative(bot, prop::kFlashGlow, 2); }), 0);
+    prop::setNative(bot, prop::kFlashGlow, 0);
+    CHECK_EQ(face([&] { InvincibilitySystem::setInvincible(ann, 2); }), 0);
+    CHECK(face([] {}) > 0);
+
+    bool empty = false, pistol = false, reloads = false;
+    face([&] {
+        if (!empty && shots > 0) { // in the middle of the fight
+            ActorManager::getActor(bot.inventory[0])->ammo = 0;
+            bot.sounds.clear();
+            empty = true;
+        }
+        pistol  |= bot.slot == 1;
+        reloads |= !pistol && fake::heard(bot, "xblockfire.reload.ak47");
+    });
+    CHECK(empty);
+    CHECK(pistol);
+    CHECK(!reloads);
+    subs.clear();
+}
+
+TEST("bots that fall to death just before the next round are back in it") {
+    for (int later : {0, 3, 5}) {
+        Match match;
+        auto& ann = match.attacker("Ann");
+        auto& bot = match.bot(TeamEnum::Defender);
+        match.begin(GameModeEnum::BombPlant, "bombplant.action");
+        fake::hurt(ann, nullptr, 1000); // decides the round
+        CHECK(runUntil("bombplant.roundend", 20));
+        fake::respawn(ann);
+        for (int i = 0; i < 10 * SECOND && !PhaseManager::isPhaseTransitioning(); ++i) fake::ticks();
+        CHECK(!bot.deathScreen);
+        fake::ticks(later);
+        fake::hurt(bot, nullptr, 1000);
+        CHECK(runUntil("bombplant.buying", 20));
+        fake::ticks(2 * SECOND);
+        CHECK(!bot.deathScreen);
+        CHECK(MemberManager::isFighting(bot));
+        CHECK_EQ(bot.health, bot.maxHealth);
+        CHECK(math::distance(bot.pos, fake::world().spawn) > 50);
+    }
 }

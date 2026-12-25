@@ -347,7 +347,8 @@ void openWeapons(Player& viewer) {
 std::vector<Card> ownTeamCards(Player& player, TeamCounts const& counts) {
     return teamCards(shownTeam(player), counts, [](Player& p, std::string const& team) {
         run(p, CommandPermissionLevel::Any, [&] { return RoomCommand::selectTeam(&p, team); });
-        open(p);
+        // To show the new choice; not over the picture of a match that runs or is about to begin.
+        if (PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning()) open(p);
     });
 }
 

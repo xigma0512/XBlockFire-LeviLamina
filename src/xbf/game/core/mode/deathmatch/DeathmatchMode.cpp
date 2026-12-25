@@ -32,7 +32,7 @@ void DeathmatchMode::prepareMatch() {
     DeathmatchState::reset(players);
 }
 
-void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker) {
+void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 const& /*place*/) {
     PlayerInventory::clear(deadPlayer);
     xbf::closeAllForms(deadPlayer);
     TeammateView::start(deadPlayer);

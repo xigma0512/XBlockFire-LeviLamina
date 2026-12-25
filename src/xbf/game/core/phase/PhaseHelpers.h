@@ -33,6 +33,13 @@ void playActionStartSound();
 // The result of a round or of the match: one sound for the losing team, one for everybody else. No winner is silent.
 void playResultSound(TeamEnum winner, bool matchOver);
 
+// The first round begins: whoever still has the lobby menu open could change the team or the map with it.
+void closeLobbyMenus();
+
+// The fight begins: a grenade that has been held since the freeze time is let go of, without throwing it. The pin is only
+// pulled when the button is pressed again.
+void letGoOfThrowable(Player& player);
+
 // Bomb plant: every defender carries a defuse kit in slot 3.
 void giveDefusers();
 

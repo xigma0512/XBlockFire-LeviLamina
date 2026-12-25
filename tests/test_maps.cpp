@@ -3,6 +3,7 @@
 #include "GameTest.h"
 
 #include "xbf/game/settings/MatchSettings.h"
+#include "xbf/game/world/MapRegister.h"
 
 #include <algorithm>
 #include <vector>
@@ -45,15 +46,15 @@ TEST("map rotation: the next map after every match, in both modes") {
     for (auto [mode, name] : {std::pair{GameModeEnum::BombPlant, "bombplant"}, std::pair{GameModeEnum::Deathmatch, "deathmatch"}}) {
         std::string prefix = name;
         Game        game;
-        setRotation({3, 0, 99, 0, 4});
+        setRotation({4, 0, 99, 0});
         restartPlugin();
-        CHECK_EQ(map(), 3); // nothing saved yet: the first of the list
+        CHECK_EQ(map(), 4); // nothing saved yet: the first of the list
         CHECK_EQ(fake::logged("there is no map 99"), 1);
         CHECK_EQ(fake::logged("map 0 is in the list twice"), 1);
         game.setMode(mode);
 
         auto& ann = game.attacker("Ann");
-        for (int next : {0, 4, 3}) {
+        for (int next : {0, 4}) {
             int before = map(), seen = announced(ann);
             playMatch(game, prefix);
             fake::ticks(5 * 20);
@@ -80,7 +81,7 @@ TEST("map rotation: the next map after every match, in both modes") {
         fake::leave(cid);
         playMatch(game, prefix);
         CHECK(runUntil(prefix + ".idle", 15 * 20));
-        CHECK_EQ(map(), 3);
+        CHECK_EQ(map(), 4);
         CHECK_EQ(fake::logged("E "), 0);
     }
 }
@@ -103,9 +104,9 @@ TEST("map rotation: an empty list, or only this map, changes and says nothing") 
 TEST("the map outlives a restart, the mode does not") {
     Game game;
     CHECK_EQ(map(), 0);
-    GameRoomFactory::createRoom(GameModeEnum::Deathmatch, 3);
+    GameRoomFactory::createRoom(GameModeEnum::Deathmatch, 2);
     restartPlugin();
-    CHECK_EQ(map(), 3);
+    CHECK_EQ(map(), 2);
     CHECK(gameroom().gameMode() == GameModeEnum::BombPlant);
 
     // a map that no longer exists
@@ -113,4 +114,21 @@ TEST("the map outlives a restart, the mode does not") {
     setRotation({4, 0});
     restartPlugin();
     CHECK_EQ(map(), 4);
+}
+
+TEST("a map that is taken out for now is skipped, also by a server that still has it in its files") {
+    Game game;
+    CHECK(!MapRegister::hasMap(3));
+    GameRoomFactory::createRoom(GameModeEnum::BombPlant, 3); // data/room.json of an older version
+    setRotation({0, 2, 3, 4});                               // match.json of an older version
+    restartPlugin();
+    CHECK_EQ(map(), 0);
+    CHECK_EQ(fake::logged("there is no map 3"), 1);
+
+    game.attacker("Ann");
+    for (int next : {2, 4, 0}) {
+        playMatch(game, "bombplant");
+        CHECK(runUntil("bombplant.idle", 15 * 20));
+        CHECK_EQ(map(), next);
+    }
 }

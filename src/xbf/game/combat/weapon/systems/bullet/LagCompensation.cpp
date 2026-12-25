@@ -4,6 +4,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/PreciseClock.h"
+#include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/util/Lifetime.h"
 
@@ -64,7 +65,7 @@ void shutdown() {
 
 double rewindMs(Player const& shooter) {
     auto const& settings = WeaponSettings::get().lagCompensation;
-    if (!settings.enabled) return 0;
+    if (!settings.enabled || isSimulated(shooter)) return 0; // a bot sees everybody where they are
     return std::min(pingOf(shooter).value_or(0) + settings.interpolationMs, settings.maxRewindMs);
 }
 

@@ -22,21 +22,23 @@
 namespace xbf {
 
 namespace {
-// Latency packets the clients have answered, by connection. Only connections that finished() has asked once.
-std::unordered_map<NetworkIdentifier, std::uint64_t> gAnswers;
-
-std::uint64_t answersOf(Player const& player) {
-    auto it = gAnswers.find(player.getNetworkIdentifier());
-    return it == gAnswers.end() ? 0 : it->second;
-}
+// Latency packets sent by finished(), and answered by the client, in the same order. Split-screen players share them.
+struct Latency {
+    std::uint64_t sent = 0, answered = 0;
+};
+std::unordered_map<NetworkIdentifier, Latency> gLatency;
 } // namespace
 
 void ChunkLoading::forget(Player const& player) {
-    // Split-screen players share the connection, which lasts until the first one leaves.
-    if (player.getClientSubId() == SubClientId::PrimaryClient) gAnswers.erase(player.getNetworkIdentifier());
+    auto it = gLatency.find(player.getNetworkIdentifier());
+    if (it == gLatency.end()) return;
+    // The connection lasts until the first of the split-screen players leaves. When another one does, an answer may never
+    // come: the rest must not wait for it.
+    if (player.getClientSubId() == SubClientId::PrimaryClient) gLatency.erase(it);
+    else it->second.answered = it->second.sent;
 }
 
-void ChunkLoading::forgetAll() { gAnswers.clear(); }
+void ChunkLoading::forgetAll() { gLatency.clear(); }
 
 bool ChunkLoading::allSent(Player& player) const {
     auto const& publisher = player.mChunkPublisherView;
@@ -72,11 +74,12 @@ bool ChunkLoading::finished(Player& player) {
         );
         packet->mCreateTime = std::chrono::steady_clock::now();
         packet->mFromServer = true;
-        mAnswered           = gAnswers[player.getNetworkIdentifier()];
+        mTicket             = ++gLatency[player.getNetworkIdentifier()].sent;
         packet->sendTo(player);
         mStage = Stage::Confirming;
-    } else if (mStage == Stage::Confirming && answersOf(player) != mAnswered) {
-        mStage = Stage::Done;
+    } else if (mStage == Stage::Confirming) {
+        auto it = gLatency.find(player.getNetworkIdentifier());
+        if (it != gLatency.end() && it->second.answered >= mTicket) mStage = Stage::Done;
     }
     return mStage == Stage::Done;
 }
@@ -94,6 +97,8 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     NetworkIdentifier const&         source,
     NetworkStackLatencyPacket const& packet
 ) {
-    if (auto it = xbf::gAnswers.find(source); it != xbf::gAnswers.end()) ++it->second;
+    if (auto it = xbf::gLatency.find(source); it != xbf::gLatency.end() && it->second.answered < it->second.sent) {
+        ++it->second.answered;
+    }
     origin(source, packet);
 }

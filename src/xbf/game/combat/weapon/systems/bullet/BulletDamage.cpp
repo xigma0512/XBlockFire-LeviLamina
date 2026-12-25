@@ -25,8 +25,8 @@ bool isTeamDamage(Player& attacker, Player& target) {
     return MemberManager::getPlayerTeam(attacker) == MemberManager::getPlayerTeam(target);
 }
 
-DamageDistanceType getDistance(Player& attacker, Player& target) {
-    double distance = math::distance(location(attacker), location(target));
+DamageDistanceType getDistance(Vec3 const& from, AABB const& box) {
+    double distance = math::distance(from, math::v3((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2));
     if (distance <= NEAR_DISTANCE) return DamageDistanceType::Near;
     if (distance <= MEDIUM_DISTANCE) return DamageDistanceType::Medium;
     return DamageDistanceType::Far;
@@ -43,10 +43,17 @@ BulletHitPartType getHitPart(double hitHeight, AABB const& box) {
 }
 } // namespace
 
-void applyBulletDamage(Player& attacker, Player& target, GunActor const& gunActor, Vec3 const& hitLocation, AABB const& targetBox) {
+void applyBulletDamage(
+    Player&         attacker,
+    Player&         target,
+    GunActor const& gunActor,
+    Vec3 const&     from,
+    Vec3 const&     hitLocation,
+    AABB const&     targetBox
+) {
     if (isTeamDamage(attacker, target)) return;
 
-    DamageDistanceType distance  = getDistance(attacker, target);
+    DamageDistanceType distance  = getDistance(from, targetBox);
     BulletHitPartType  hitPart   = getHitPart(hitLocation.y, targetBox);
     bool               headshot  = hitPart == BulletHitPartType::Head;
     playHitEffect(target, hitLocation, headshot);
@@ -70,6 +77,7 @@ void applyPlayerDamage(
     int damage = combatRules().applyArmor(target, rawDamage);
 
     MatchStats::addDamage(attacker, target, damage);
+    gameEvents::playerHurt().emit({target, attacker, true});
     float current = currentHealth(target);
     if (current - damage > 0) {
         setHealth(target, current - (float)damage);

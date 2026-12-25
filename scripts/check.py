@@ -1,4 +1,4 @@
-"""檢查不需要建置就能發現的錯誤：分層、插件與包兩邊重複的數值、包的版本、tools/rp/ 產生的檔案是不是最新的。
+"""檢查不需要建置就能發現的錯誤：分層、插件與包兩邊重複的數值、包的內容與版本、tools/rp/ 產生的檔案是不是最新的。
 
 用法：python scripts/check.py
 不會改到儲存庫：產生的檔案在暫存目錄重新產生後比對。最後一行列出沒檢查的項目與原因（例如沒有安裝 Pillow 或 numpy）。
@@ -14,7 +14,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
+from collections import defaultdict
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src/xbf/game"
@@ -44,12 +45,42 @@ RELOAD_SOUND_LONGER = 100  # 毫秒，gen_sounds.py 在換彈時間之後留的�
 PLANTING_SOUND_SHORTER = 100  # 毫秒，安裝的聲音在完成前結束
 SMOKE_SOUND_SHORTER = 1000  # 毫秒，煙霧的聲音在消失前淡出
 
+# 包用到的名稱都要在包裡找得到，包裡有的也都要用到，除了這些原版的名稱（原版的檔案不在儲存庫中）
+VANILLA = {
+    "entity_alphatest", "entity_alphatest_glint", "entity_alphablend", "particles_add", "particles_alpha", "particles_blend",
+    "textures/misc/enchanted_item_glint",
+    "controller.render.default", "controller.render.item_default",
+    "sounds/armor/equip_chain1", "sounds/armor/equip_chain3", "sounds/armor/equip_chain5",
+    "spyglass",  # 圖示：AWP 是原版的望遠鏡
+}
+# 由原版的檔案改成，或同時使用原版資源的程式：只有名稱看得出是專案的（is_ours）才要找得到
+MIXED = (
+    "packs/resource_pack/entity/player.entity.json", "packs/resource_pack/attachables/leather_leggings.player.json",
+    "packs/resource_pack/ui/", "src/",
+)
+SHARED_FOLDERS = {"textures/items", "textures/ui"}  # 原版也有的資料夾；其他放了圖片的資料夾都是專案的
+LOADED_BY_GAME = ["pack_icon", "font/glyph_E2"]  # 遊戲依檔名讀取的圖片，沒有檔案會提到
+
 
 # ---- 讀取 ----
 
 
 def read(path):
     return path.read_text(encoding="utf-8")
+
+
+def read_json(path):
+    """包的 JSON 可以有註解；註解換成同樣行數的空白，錯誤的行數才正確。"""
+    tokens = r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/'
+    return json.loads(re.sub(tokens, lambda m: m[0] if m[0][0] == '"' else re.sub(r"[^\n]", " ", m[0]), read(path), flags=re.S))
+
+
+def strings(value):
+    """值裡面所有的字串，不包含鍵。"""
+    if isinstance(value, str):
+        return [value]
+    parts = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
+    return [text for part in parts for text in strings(part)]
 
 
 def find(path, pattern):
@@ -242,6 +273,139 @@ def check_overhead_tags():
     return differences("攜帶 C4 的標記", ("OverheadTags.cpp", plugin), ("gen_rp.py 的 TAG_C4", constant("gen_rp", "TAG_C4")))
 
 
+def pack_names(file, doc):
+    """包的一個檔案：(定義的 [(種類, 名稱)], 用到的 [(種類, 名稱)])。"""
+    _, pack, folder, *_ = PurePosixPath(file).parts
+    defined, used = [], []
+
+    def define(kind, names):
+        defined.extend((kind, name) for name in names)
+
+    def use(kind, names):
+        used.extend((kind, name) for name in names)
+
+    if pack == "behavior_pack":
+        use("音效", re.findall(r"xblockfire\.[\w.]+", " ".join(strings(doc))))  # /playsound
+        if folder == "items":
+            item = doc["minecraft:item"]
+            define("物品", [item["description"]["identifier"]])
+            use("圖示", strings(item["components"].get("minecraft:icon")))
+        elif folder == "entities":
+            entity = doc["minecraft:entity"]["description"]
+            define("實體", [entity["identifier"]])
+            use("行為包動畫控制器", strings(entity.get("animations")))
+        elif folder == "animation_controllers":
+            define("行為包動畫控制器", doc["animation_controllers"])
+    elif folder in ("attachables", "entity"):
+        key, kind = ("minecraft:attachable", "物品") if folder == "attachables" else ("minecraft:client_entity", "實體")
+        shown = doc[key]["description"]
+        define(f"{kind}的外觀", [shown["identifier"]])
+        if shown["identifier"].startswith("xblockfire:"):
+            use(kind, [shown["identifier"]])
+        for field, kind in (
+            ("materials", "材質"), ("textures", "貼圖"), ("geometry", "模型"), ("animations", "動畫"), ("animation_controllers", "動畫"),
+            ("particle_effects", "粒子"), ("sound_effects", "音效"),
+        ):
+            use(kind, strings(shown.get(field)))
+        for controller in shown["render_controllers"]:  # 名稱，或 {名稱: 條件}
+            use("渲染控制器", [controller] if isinstance(controller, str) else controller)
+    elif folder == "models":
+        define("模型", [model["description"]["identifier"] for model in doc["minecraft:geometry"]])
+    elif folder in ("animations", "animation_controllers"):
+        define("動畫", doc[folder])
+    elif folder == "render_controllers":
+        define("渲染控制器", doc[folder])
+    elif folder == "materials":
+        for material in doc["materials"].keys() - {"version"}:  # 名稱:繼承的材質
+            name, *parent = material.split(":")
+            define("材質", [name])
+            use("材質", parent)
+    elif folder == "particles":
+        particle = doc["particle_effect"]["description"]
+        define("粒子", [particle["identifier"]])
+        use("貼圖", [particle["basic_render_parameters"]["texture"]])
+        use("材質", [particle["basic_render_parameters"]["material"]])
+    elif folder == "sounds":
+        define("音效", doc["sound_definitions"])
+        for sound in doc["sound_definitions"].values():
+            use("音效檔", [entry if isinstance(entry, str) else entry["name"] for entry in sound["sounds"]])
+    elif folder == "textures" and PurePosixPath(file).name == "item_texture.json":
+        define("圖示", doc["texture_data"])
+        use("貼圖", strings(doc["texture_data"]))
+    elif folder == "ui":
+        use("貼圖", re.findall(r"textures/[\w/.]+", "\n".join(strings(doc))))
+    return defined, used
+
+
+def source_names(sounds):
+    """插件用到的 [(種類, 名稱, 檔案)]。sounds：定義了的音效，用來展開 "xblockfire.fire." + 槍的名稱。"""
+    guns, used = gun_configs(), []
+    for path in sorted([*SRC.rglob("*.cpp"), *SRC.rglob("*.h")]):
+        file, code = path.relative_to(ROOT).as_posix(), read(path)
+        used += [("貼圖", name, file) for name in re.findall(r'"(textures/[\w/.]*\w)"', code)]
+        for name in re.findall(r'"(xblockfire\.[\w.]+)"', code):
+            built = [sound for sound in sounds if sound.removeprefix(name).removesuffix(".3d") in guns] if name.endswith(".") else []
+            used += [("音效", sound, file) for sound in built or [name]]
+        if path.relative_to(SRC).parts[0] in ("combat", "core"):  # 其他資料夾還有指令與標籤的名稱
+            used += [(None, name, file) for name in re.findall(r'"(xblockfire:\w+)"', code)]
+    return used
+
+
+def check_contents():
+    documents, problems = {}, []
+    for path in sorted([*BEHAVIOR.rglob("*"), *RESOURCE.rglob("*")]):
+        if path.suffix in (".json", ".material"):
+            file = path.relative_to(ROOT).as_posix()
+            try:
+                documents[file] = read_json(path)
+            except ValueError as error:
+                problems.append(f"{file} 不是正確的 JSON：{error}")
+    if problems:
+        return problems  # 不知道這些檔案用到什麼，其他的結果會是錯的
+
+    defined, used = defaultdict(dict), [("貼圖", name, "check.py 的 LOADED_BY_GAME") for name in LOADED_BY_GAME]
+    for kind, folder, suffixes in (("貼圖", RESOURCE, (".png", ".tga", ".jpg")), ("音效檔", RESOURCE / "sounds", (".ogg", ".wav", ".fsb"))):
+        for path in sorted(folder.rglob("*")):
+            if path.suffix in suffixes:
+                defined[kind][path.relative_to(RESOURCE).with_suffix("").as_posix()] = path.relative_to(ROOT).as_posix()
+    for file, doc in documents.items():
+        try:
+            defines, uses = pack_names(file, doc)
+        except (LookupError, TypeError, AttributeError, ValueError) as error:
+            problems.append(f"{file} 的格式和預期的不同：{type(error).__name__}: {error}")
+            continue
+        for kind, name in defines:
+            if name in defined[kind]:
+                problems.append(f"{file} 的{kind} {name} 在 {defined[kind][name]} 已經有了")
+            defined[kind].setdefault(name, file)
+        used += [(kind, name, file) for kind, name in uses]
+    behavior = json.dumps([doc for file, doc in documents.items() if file.startswith("packs/behavior_pack/")])
+    in_behavior = set(re.findall(r"xblockfire:\w+", behavior))
+    for kind, name, file in source_names(list(defined["音效"])):
+        if kind or name not in in_behavior:
+            used.append((kind or "粒子", name, file))
+
+    folders = {str(PurePosixPath(name).parent) for name in defined["貼圖"]} - SHARED_FOLDERS
+
+    def is_ours(kind, name):
+        return "xbf" in name or "xblockfire" in name or kind == "貼圖" and str(PurePosixPath(name).parent) in folders
+
+    needed = set()
+    for kind, name, file in used:
+        if kind == "貼圖":
+            name = re.sub(r"\.(png|tga|jpg)$", "", name)
+        if name not in defined[kind] and name not in VANILLA and (not file.startswith(MIXED) or is_ours(kind, name)):
+            problems.append(f"{file} 用到的{kind} {name} 不存在（原版的要加進 check.py 的 VANILLA）")
+        needed.add((kind, name))
+    for kind in ("圖示", "貼圖", "模型", "材質", "動畫", "行為包動畫控制器", "渲染控制器", "粒子", "音效", "音效檔"):
+        problems += [
+            f"{file} 的{kind} {name} 沒有用到（取代原版的要加進 check.py 的 VANILLA）"
+            for name, file in defined[kind].items()
+            if (kind, name) not in needed and name not in VANILLA
+        ]
+    return list(dict.fromkeys(problems))
+
+
 def git(*args):
     """不是 git 儲存庫或沒有安裝 git 時是 None。"""
     try:
@@ -338,6 +502,7 @@ def main():
         "槍的時間與射擊模式": check_gun_times,
         "C4、投擲物與刀的時間": check_other_times,
         "頭頂資訊": check_overhead_tags,
+        "包的內容": check_contents,
         "包的版本": lambda: check_versions(skipped),
         "產生的檔案": lambda: check_generated(skipped),
     }

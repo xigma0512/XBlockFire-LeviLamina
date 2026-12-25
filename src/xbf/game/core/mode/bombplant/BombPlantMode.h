@@ -12,7 +12,7 @@ public:
     std::unique_ptr<IPhaseHandler> createForceStartPhase() override;
 
     void prepareMatch() override;
-    void onPlayerDeath(Player& deadPlayer, Player* attacker) override;
+    void onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 const& place) override;
     char const* shopClosedReason(Player& player) override;
     void applyLoadout(Player& player) override;
 };

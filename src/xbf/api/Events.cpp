@@ -34,9 +34,7 @@
 #include "mc/server/ServerPlayer.h"
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/ActorDamageSource.h"
-#include "mc/world/actor/ActorHurtResult.h"
 #include "mc/world/actor/ActorSwingSource.h"
-#include "mc/world/actor/HurtParameters.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/player/PlayerItemInUse.h"
 #include "mc/world/Minecraft.h"
@@ -75,7 +73,6 @@ XBF_SIGNAL(itemCompleteUse, Player&, ItemStack const&, int)
 XBF_SIGNAL(playerJoin, Player&)
 XBF_SIGNAL(playerLeave, Player&)
 XBF_SIGNAL(playerDie, Player&, Actor*)
-XBF_SIGNAL(actorHurt, Actor&, Actor*, float)
 XBF_SIGNAL(playerAttack, Player&, Actor&)
 XBF_SIGNAL(leftClick, Player&)
 XBF_SIGNAL(actorSpawn, Actor&)
@@ -487,26 +484,6 @@ LL_AUTO_TYPE_INSTANCE_HOOK(XbfCompleteUsingItemHook, HookPriority::Normal, Playe
         events::gDeferredStopItem.reset();
         events::itemStopUse().emit(*this, stopItem, events::gDeferredStopDuration);
     }
-}
-
-LL_AUTO_TYPE_INSTANCE_HOOK(
-    XbfActorHurtHook,
-    HookPriority::Normal,
-    Actor,
-    &Actor::hurt,
-    ActorHurtResult,
-    ActorDamageSource const& source,
-    float                    damage,
-    HurtParameters const&    params
-) {
-    using namespace xbf;
-    auto result = origin(source, damage, params);
-    if (result) {
-        float applied = damage;
-        if (result.mDamageAmount->has_value()) applied = **result.mDamageAmount;
-        events::actorHurt().emit(*this, events::damagingEntity(source), applied);
-    }
-    return result;
 }
 
 LL_AUTO_TYPE_INSTANCE_HOOK(

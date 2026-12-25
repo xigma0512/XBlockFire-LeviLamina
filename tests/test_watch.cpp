@@ -179,14 +179,17 @@ TEST("watching: the next teammate when the watched one dies, leaves or changes t
     Round game;
     kill(game.cid);
     CHECK(sees(game.cid, game.dee));
-    // The body of the watched one is at the world spawn before the death is counted: the picture stays.
+    // The picture stays until the death counts. It does not follow the body to the world spawn.
     Vec3 at = game.cid.pos;
     fake::hurt(game.dee, nullptr, 1000);
-    fake::respawn(game.dee);
-    game.dee.pos = Vec3{500, 86, 500};
     fake::ticks(3);
     CHECK(math::distance(game.cid.pos, at) < 0.01);
-    fake::ticks(4);
+    fake::respawn(game.dee);
+    game.dee.pos = Vec3{500, 86, 500};
+    for (int i = 0; i < 4; ++i) {
+        fake::ticks();
+        CHECK(math::distance(game.cid.pos, Vec3{500, 86, 500}) > 100);
+    }
     CHECK(sees(game.cid, game.eve));
     CHECK(sees(game.dee, game.eve));
     CHECK(math::distance(game.cid.pos, game.eve.pos) < 0.01);
@@ -303,6 +306,7 @@ TEST("watching: the dead still on the death screen are taken along when they pre
     fake::ticks(1);
     CHECK(sees(game.cid, game.dee));
     game.cid.deathScreen = true;
+    game.cid.health      = 0;
     fake::ticks(1);
     CHECK(!watched(game.cid) && shownItems(game.cid) == 0);
     fake::respawn(game.cid);

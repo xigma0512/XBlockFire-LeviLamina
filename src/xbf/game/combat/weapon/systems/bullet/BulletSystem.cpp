@@ -53,6 +53,7 @@ Vec3 scattered(Vec3 direction, double spread) {
 
 Shot prepare(Player& owner, GunActor const& gunActor) {
     return Shot{
+        .feet   = location(owner),
         .eye    = math::add(headLocation(owner), math::v3(0, 0.1, 0)), // the camera
         .offset = spreadOf(owner, gunActor),
     };
@@ -77,7 +78,7 @@ void shoot(Player& owner, GunActor const& gunActor, Shot const& shot) {
 
     Vec3 hitLocation = math::add(eyeLocation, math::scale(shootVector, distance));
     BulletAnimation::spawnBulletEffects(owner, eyeLocation, shot.view, hitLocation, hitBlock, !gunActor.config.fire.silenced);
-    if (hit) DamageSystem::applyBulletDamage(owner, *hit->target, gunActor, hitLocation, hit->box);
+    if (hit) DamageSystem::applyBulletDamage(owner, *hit->target, gunActor, shot.feet, hitLocation, hit->box);
 }
 
 } // namespace xbf::game::BulletSystem

@@ -5,6 +5,7 @@
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MatchStats.h"
+#include "xbf/game/player/MemberManager.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -21,7 +22,10 @@ void applyAreaDamage(
     std::string const&      weapon
 ) {
     if (InvincibilitySystem::isInvincible(player)) return;
-    if (auto* source = attacker ? findPlayer(*attacker) : nullptr) MatchStats::addDamage(*source, player, damage);
+    if (auto* source = attacker ? findPlayer(*attacker) : nullptr) {
+        MatchStats::addDamage(*source, player, damage);
+        if (MemberManager::getPlayerTeam(*source) != MemberManager::getPlayerTeam(player)) gameEvents::playerHurt().emit({player, *source, false});
+    }
     double current = currentHealth(player);
     if (current - damage > 0) {
         setHealth(player, (float)(current - damage));

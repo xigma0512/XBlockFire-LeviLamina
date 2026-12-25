@@ -2,8 +2,9 @@
 
 namespace xbf::game {
 
-std::map<int, GameMapType> const& gameMaps() {
-    static const std::map<int, GameMapType> maps = {
+namespace {
+std::map<int, GameMapType> allMaps() {
+    return {
     {0, {
         0,
         "Melon Map",
@@ -57,6 +58,7 @@ std::map<int, GameMapType> const& gameMaps() {
             },
         },
         {1952, -17, 2},
+        true,
     }},
     {4, {
         4,
@@ -77,6 +79,15 @@ std::map<int, GameMapType> const& gameMaps() {
         {2947, -328, 2},
     }},
     };
+}
+} // namespace
+
+std::map<int, GameMapType> const& gameMaps() {
+    static const auto maps = [] {
+        auto all = allMaps();
+        std::erase_if(all, [](auto const& entry) { return entry.second.disabled; });
+        return all;
+    }();
     return maps;
 }
 

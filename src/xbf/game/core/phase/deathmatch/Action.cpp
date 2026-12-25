@@ -9,8 +9,10 @@
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
+#include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
+#include "xbf/game/core/players/BodyPlacement.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Chat.h"
@@ -41,6 +43,7 @@ void DeathmatchActionPhase::on_entry() {
     for (auto* player : MemberManager::getPlayers()) {
         if (prop::isAlive(*player).value_or(false)) {
             xbf::setInputPermission(*player, "lateral_movement", true);
+            PhaseHelpers::letGoOfThrowable(*player);
             prop::setNative(*player, prop::kCanUseItem, true);
 
             openShop(xbf::idOf(*player));
@@ -168,14 +171,13 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     if (team != TeamEnum::Attacker && team != TeamEnum::Defender) return;
 
     TeammateView::stop(*player);
-    xbf::teleport(*player, DeathmatchSpawn::randomSpawn(team).toVec3());
+    BodyPlacement::put(*player, DeathmatchSpawn::randomSpawn(team).toVec3());
     xbf::setGameMode(*player, xbf::GameMode::Adventure);
     xbf::setInputPermission(*player, "lateral_movement", true);
     prop::setAlive(*player, true);
     prop::setNative(*player, prop::kCanUseItem, true);
     InvincibilitySystem::setInvincible(*player, 100);
 
-    xbf::resetHealthToMax(*player);
     MatchStats::startLife(*player);
 
     gameroom().activeMode().applyLoadout(*player);

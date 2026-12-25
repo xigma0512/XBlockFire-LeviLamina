@@ -7,6 +7,7 @@
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/players/PlayerDeathHandler.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
 
@@ -18,6 +19,7 @@ void StoppedPhase::on_running() {
 }
 
 void StoppedPhase::on_exit() {
+    PlayerDeathHandler::finishRound();
     LateShop::closeAll(); // opened by the end of the buying phase
     resetC4ToIdle();
     gameEvents::matchStopped().emit();

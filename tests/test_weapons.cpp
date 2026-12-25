@@ -378,13 +378,16 @@ TEST("Q during the cooldown reloads as soon as it is over, unless the gun is put
     }
 
     // the trigger of an empty gun is no shot, and Q need not wait for it
-    range.ready("sawed_off");
-    CHECK(range.clickUntilShot() == 0 && range.clickUntilShot() == 300);
-    fake::ticks(1 * SECOND);
-    fake::click(ann);
-    CHECK(fake::heard(ann, "xblockfire.empty_gun"));
-    fake::drop(ann);
-    CHECK(fake::heard(ann, "xblockfire.reload.sawed_off"));
+    for (auto const* gun : allGuns()) {
+        range.ready(gun->id);
+        range.gun().ammo = 0;
+        ann.sounds.clear();
+        fake::click(ann);
+        CHECK(fake::heard(ann, "xblockfire.empty_gun"));
+        fake::drop(ann);
+        CHECK_EQ(gun->id + (fake::heard(ann, "xblockfire.reload." + gun->id) ? " reloads" : " waits"), gun->id + " reloads");
+        CHECK_EQ(text(range.shots()), "");
+    }
 
     // Q lets go of the trigger
     range.ready("ak47");
@@ -658,4 +661,73 @@ TEST("bullets on a wall: heard near the hole only, once for all pellets, and not
     fake::click(ann);
     fake::ticks(2);
     CHECK_EQ(timesHeard(cid, SOUND), 0);
+}
+
+TEST("bomb plant: a reload takes the bullets from the spare ammo, as long as there are any") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    fake::select(ann, SECONDARY);
+    fake::ticks(1 * SECOND);
+    auto& gun      = *ActorManager::getActor(ann.inventory[SECONDARY]);
+    int   magazine = gun.config.magazine.ammo, spare = gun.storageAmmo;
+    auto  reload   = [&] {
+        fake::drop(ann);
+        fake::ticks(5 * SECOND);
+    };
+    CHECK(spare >= magazine);
+    gun.ammo = 5;
+    reload();
+    CHECK_EQ(gun.ammo, magazine);
+    CHECK_EQ(gun.storageAmmo, spare - (magazine - 5));
+
+    gun.ammo        = 1;
+    gun.storageAmmo = 3;
+    reload();
+    CHECK_EQ(gun.ammo, 4);
+    CHECK_EQ(gun.storageAmmo, 0);
+    ann.sounds.clear();
+    reload();
+    CHECK_EQ(gun.ammo, 4);
+    CHECK(!fake::heard(ann, "xblockfire.reload.glock17"));
+}
+
+TEST("the client is told which gun a press would fire right now") {
+    Range range;
+    auto& ann  = range.ann;
+    auto  told = [&] { return getPropertyString(ann, "player:predict_gun").value_or("none"); };
+    for (auto const* gun : allGuns()) {
+        range.ready(gun->id);
+        fake::ticks();
+        bool predicted = gun->fire.mode == FireModeEnum::FullyAuto || (!gun->fire.releaseToFire && gun->fire.rate > 600);
+        CHECK_EQ(gun->id + " " + told(), gun->id + " " + (predicted ? gun->id : "none"));
+    }
+
+    range.ready("ak47"); // one shot in 150 ms
+    CHECK_EQ(told(), "ak47");
+    fake::click(ann);
+    fake::ticks();
+    CHECK_EQ(told(), "none");
+    fake::ticks(3);
+    CHECK_EQ(told(), "ak47");
+    fake::drop(ann);
+    CHECK_EQ(told(), "none");
+    fake::ticks(1 * SECOND);
+    CHECK_EQ(told(), "none");
+    fake::ticks(4 * SECOND);
+    CHECK_EQ(told(), "ak47");
+    range.gun().ammo = 0;
+    fake::ticks();
+    CHECK_EQ(told(), "none");
+    range.gun().ammo = 1;
+    fake::select(ann, KNIFE);
+    fake::ticks(2);
+    CHECK_EQ(told(), "none");
+    fake::select(ann, PRIMARY);
+    fake::ticks(5);
+    CHECK_EQ(told(), "none"); // being raised
+    fake::ticks(1 * SECOND);
+    CHECK_EQ(told(), "ak47");
 }

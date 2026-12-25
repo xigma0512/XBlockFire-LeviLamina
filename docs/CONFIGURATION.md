@@ -9,14 +9,14 @@ XBlockFire 的設定分成兩種：
 
 ## 設定檔
 
-設定檔在第一次啟動時自動產生。缺少的欄位會補上預設值並寫回檔案。檔案內容有錯（例如 JSON 格式不對）時，檔案保持原樣，這次啟動改用預設值，並在主控台顯示錯誤。
+設定檔在第一次啟動時自動產生。缺少的欄位會補上預設值並寫回檔案，這時自己加在檔案裡的註解會消失。檔案內容有錯（例如 JSON 格式不對）時，檔案保持原樣，這次啟動改用預設值，並在主控台顯示錯誤。
 
 ### `match.json`：比賽
 
 | 欄位 | 預設 | 說明 |
 |---|---|---|
 | `autoStartPlayers` | `10` | 大廳裡有幾個人就自動開始倒數（20 秒）。可設定 2–20，不要大於伺服器的 `max-players` |
-| `mapRotation` | `[0, 2, 3, 4]` | 每場比賽結束後依序換到下一張[地圖](#地圖)，填地圖編號。空的 `[]` 表示不換 |
+| `mapRotation` | `[0, 2, 4]` | 每場比賽結束後依序換到下一張[地圖](#地圖)，填地圖編號。空的 `[]` 表示不換 |
 | `playerPush` | `0.1` | 玩家重疊時互相推開的強度。`0.1` 與 Java 版相同，`0` 關閉，最大 `0.5` |
 
 選擇觀戰的人不算，機器人算，但至少要有一位真人，而且兩隊都要有人。設得很低時，比賽結束後只會在大廳停留 20 秒就開始下一場。管理員強制開始不受這個設定限制。
@@ -56,14 +56,15 @@ XBlockFire 的設定分成兩種：
 
 ## 地圖
 
-遊戲固定使用以下四張地圖，每場比賽結束後自動輪替（`match.json` 的 `mapRotation`），管理員也可以在大廳選單或以[指令](GUIDE.md#指令)切換。不支援加入其他地圖。
+遊戲固定使用以下三張地圖，每場比賽結束後自動輪替（`match.json` 的 `mapRotation`），管理員也可以在大廳選單或以[指令](GUIDE.md#指令)切換。不支援加入其他地圖。
 
 | 編號 | 地圖 | 作者 |
 |---|---|---|
 | `0` | Melon Map | xigma0512 |
 | `2` | Dust II v0.6.2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
-| `3` | Inferno CS1.6 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 | `4` | Mirage CS2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
+
+`3` Inferno CS1.6（作者 [\_Codre\_](https://www.planetminecraft.com/member/_codre_/)）暫時停用，不能選也不會輪替。
 
 ## 遊戲常數
 

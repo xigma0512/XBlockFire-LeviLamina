@@ -73,8 +73,8 @@ TEST("team mates push each other, spectators and the dead do not") {
     CHECK_EQ(ann.velocity.x, 0.0f);
     CHECK_EQ(bob.velocity.x, 0.0f);
 
-    bob.mode        = xbf::GameMode::Adventure;
-    bob.deathScreen = true;
+    bob.mode = xbf::GameMode::Adventure;
+    fake::hurt(bob, nullptr, 1000);
     overlapFor(ann, bob, Vec3{0.3f, 0, 0});
     CHECK_EQ(ann.velocity.x, 0.0f);
 }
