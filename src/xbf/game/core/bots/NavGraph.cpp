@@ -23,6 +23,7 @@ constexpr double JUMP       = 1.2;
 constexpr double DROP       = 3; // no damage
 constexpr double TOUCHING   = 0.01;
 constexpr int    MAX_NODES  = 40000; // a map has about a fourth of it
+constexpr double CROWDED    = 0.5;   // longer for each of the others who go there
 
 Vec3 middleOf(int x, int z, double y) { return math::v3(x + 0.5, y, z + 0.5); }
 
@@ -156,7 +157,7 @@ std::optional<int> NavGraph::nearest(Vec3 const& feet) const {
     return best;
 }
 
-std::vector<int> NavGraph::findPath(int from, int to, std::uint32_t variation) const {
+std::vector<int> NavGraph::findPath(int from, int to, std::uint32_t variation, Crowd const& crowd) const {
     if (from == to) return {to};
     using Entry = std::pair<double, int>; // estimated length of the whole way, node
     std::priority_queue<Entry, std::vector<Entry>, std::greater<>> open;
@@ -174,7 +175,9 @@ std::vector<int> NavGraph::findPath(int from, int to, std::uint32_t variation) c
         if (index == to) break;
         if (estimate > cost[index] + left(index) + 1e-6) continue; // a shorter way has been found since
         for (auto const& edge : mNodes[index].edges) {
-            double next = cost[index] + edge.cost * detour(mNodes[edge.to].pos, variation);
+            double next = edge.cost * detour(mNodes[edge.to].pos, variation);
+            if (edge.to < (int)crowd.size()) next *= 1 + CROWDED * crowd[edge.to];
+            next += cost[index];
             if (next >= cost[edge.to]) continue;
             cost[edge.to]     = next;
             previous[edge.to] = index;

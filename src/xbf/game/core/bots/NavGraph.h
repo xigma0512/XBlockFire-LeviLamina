@@ -39,8 +39,11 @@ public:
     [[nodiscard]] std::vector<Node> const& nodes() const { return mNodes; }
     // The node a player at `feet` stands on or next to.
     [[nodiscard]] std::optional<int> nearest(Vec3 const& feet) const;
-    // The nodes after `from` up to `to`; empty when there is no way. Another `variation` prefers other ways round.
-    [[nodiscard]] std::vector<int> findPath(int from, int to, std::uint32_t variation) const;
+    // How many others go past each node; empty: nobody.
+    using Crowd = std::vector<std::uint8_t>;
+    // The nodes after `from` up to `to`; empty when there is no way. Another `variation` prefers other ways round, and
+    // a way past others counts as longer.
+    [[nodiscard]] std::vector<int> findPath(int from, int to, std::uint32_t variation, Crowd const& crowd = {}) const;
 
 private:
     int  nodeAt(int x, int z, double y); // creates it

@@ -19,13 +19,26 @@ constexpr int    GIVE_UP      = 60;   // and the way is dropped
 constexpr double UNKNOWN_FAR  = std::numeric_limits<double>::max();
 } // namespace
 
-bool BotWalk::start(Player& bot, NavGraph const& graph, int target) {
+bool BotWalk::start(Player& bot, NavGraph const& graph, int target, NavGraph::Crowd const& crowd) {
     forget(bot);
     auto from = graph.nearest(location(bot));
     if (!from) return false;
-    mPath    = graph.findPath(*from, target, (std::uint32_t)(math::random() * 1e9));
+    mPath    = graph.findPath(*from, target, (std::uint32_t)(math::random() * 1e9), crowd);
     mNearest = UNKNOWN_FAR;
     return !mPath.empty();
+}
+
+void BotWalk::addTo(NavGraph::Crowd& crowd, NavGraph const& graph) const {
+    crowd.resize(graph.nodes().size());
+    std::vector<int> passed;
+    for (std::size_t step = mNext; step < mPath.size(); ++step) {
+        passed.push_back(mPath[step]);
+        for (auto const& edge : graph.nodes()[mPath[step]].edges) passed.push_back(edge.to);
+    }
+    std::ranges::sort(passed);
+    auto twice = std::ranges::unique(passed);
+    passed.erase(twice.begin(), twice.end());
+    for (int node : passed) ++crowd[node];
 }
 
 void BotWalk::update(Player& bot, NavGraph const& graph) {

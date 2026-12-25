@@ -11,6 +11,8 @@
 #include "xbf/game/settings/Ids.h"
 
 #include <algorithm>
+#include <cmath>
+#include <map>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -58,6 +60,8 @@ void makeBombSite(int x, int z) {
         for (int dz = 0; dz < 3; ++dz) fake::world().blocks[{x + dx, 80, z + dz}] = "minecraft:redstone_block";
 }
 
+Vec3 const UNDERGROUND = math::v3(180.5, 60, -15.5); // where no bot finds anybody
+
 struct Match : Game {
     Match() { closeMap(); }
     fake::Actor& bot(TeamEnum team) { return fake::of(*findPlayerByName(*BotManager::add(team))); }
@@ -71,7 +75,31 @@ struct Match : Game {
         for (; ticks > 0 && !condition(); --ticks) fake::ticks();
         return condition();
     }
+    // Takes 2 ms of each tick, so more ticks on a busy computer.
+    void learnMap() { CHECK(within(300 * SECOND, [] { return fake::logged("Bots: the map has") > 0; })); }
+    // By a person who is under the ground; the C4 lies on it.
+    fake::Actor& plant(fake::Actor& ann, int x, int z) {
+        fake::world().blocks[{x, 40, z}] = "minecraft:redstone_block";
+        ann.pos = math::v3(x + 0.5, 60, z + 0.5);
+        fake::select(ann, 3);
+        fake::ticks(1 * SECOND);
+        fake::use(ann);
+        CHECK(runUntil("bombplant.c4planted", 6 * SECOND));
+        fake::release(ann);
+        auto& c4 = *fake::ofType(EntityIds::PlantedC4)[0];
+        c4.pos.y = 86;
+        return c4;
+    }
 };
+
+bool holdsC4Item(fake::Actor& player) { return isUsingItem(player) && player.slot == 3; }
+double angleTo(fake::Actor& player, Vec3 const& place) {
+    Vec3 way = math::sub(place, player.pos);
+    way.y    = 0;
+    Vec3 view = viewDirection(player);
+    view.y    = 0;
+    return std::acos(std::clamp((double)math::dot(math::normalize(way), math::normalize(view)), -1.0, 1.0)) * 57.3;
+}
 
 } // namespace
 
@@ -112,6 +140,28 @@ TEST("bots find a way: they drop three blocks, but do not get up there again") {
     CHECK(room.way(room.east, above).empty());
     room.walls = {box(0, 86, 0, 5, 91, 10)};
     CHECK(room.way(math::v3(0.5, 91, 5.5), room.east).empty());
+}
+
+TEST("bots find a way: rather where no teammate goes, but also past them when there is no other") {
+    Room room;
+    room.walls = {box(5, 86, 0, 6, 90, 1), box(5, 86, 2, 6, 90, 8), box(5, 86, 9, 6, 90, 10)}; // two doors, at z = 1 and 8
+    auto doorOf = [&](std::vector<int> const& path) {
+        for (int node : path)
+            if (Vec3 pos = room.graph.nodes()[node].pos; pos.x > 5 && pos.x < 6) return (int)pos.z;
+        return -1;
+    };
+    int door = doorOf(room.way(room.west, room.east));
+    CHECK(door == 1 || door == 8);
+    NavGraph::Crowd crowd(room.graph.nodes().size());
+    for (std::size_t i = 0; i < crowd.size(); ++i)
+        if (std::abs(room.graph.nodes()[i].pos.z - (door + 0.5)) < 1.1) crowd[i] = 4;
+    int from = *room.graph.nearest(room.west), to = *room.graph.nearest(room.east);
+    CHECK_EQ(doorOf(room.graph.findPath(from, to, 1, crowd)), door == 1 ? 8 : 1);
+
+    room.walls.push_back(box(5, 86, door == 1 ? 8 : 1, 6, 90, door == 1 ? 9 : 2));
+    CHECK_EQ(doorOf(room.way(room.west, room.east)), door);
+    crowd.assign(room.graph.nodes().size(), 4);
+    CHECK_EQ(doorOf(room.graph.findPath(*room.graph.nearest(room.west), *room.graph.nearest(room.east), 1, crowd)), door);
 }
 
 TEST("bots wait for the map to be loaded") {
@@ -254,16 +304,9 @@ TEST("bots defuse the C4") {
     auto& bot = match.bot(TeamEnum::Defender);
     BotBrain::setActive(true);
     match.begin(GameModeEnum::BombPlant, "bombplant.action");
-    fake::world().blocks[{150, 40, 5}] = "minecraft:redstone_block";
-    ann.pos = math::v3(150.5, 60, 5.5);
-    fake::select(ann, 3);
-    fake::ticks(1 * SECOND);
-    fake::use(ann);
-    CHECK(runUntil("bombplant.c4planted", 6 * SECOND));
-    fake::ofType(EntityIds::PlantedC4)[0]->pos.y = 86; // Ann stays below
+    match.plant(ann, 150, 5);
     CHECK(match.within(40 * SECOND, [&] { return MatchStats::get(bot.name).defuses == 1; }));
     CHECK(runUntil("bombplant.roundend", 1 * SECOND));
-
 }
 
 TEST("bots pick up a C4 that lies on the ground") {
@@ -308,4 +351,194 @@ TEST("bots that rest at a place go at once when the C4 is dropped") {
         cid.pos = math::v3(180.5, 60, -15.5);
         fake::ticks(1 * SECOND);
     }
+}
+
+TEST("bots cover a person who defuses, and take over when nobody goes on") {
+    Match match;
+    auto& ann = match.attacker("Ann");
+    auto& cid = match.defender("Cid");
+    fake::Actor* bots[] = {&match.bot(TeamEnum::Defender), &match.bot(TeamEnum::Defender)};
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.action");
+    auto& c4  = match.plant(ann, 150, 5);
+    auto  any = [&] { return holdsC4Item(*bots[0]) || holdsC4Item(*bots[1]); };
+    cid.pos   = c4.pos;
+    fake::select(cid, 3);
+    fake::ticks(1 * SECOND);
+
+    int held = 0;
+    for (int time = 0; time < 4; ++time) { // always lets go before the end
+        fake::use(cid);
+        for (int i = 0; i < 5 * SECOND; ++i) fake::ticks(), held += any();
+        fake::release(cid);
+        for (int i = 0; i < 1 * SECOND; ++i) fake::ticks(), held += any();
+    }
+    CHECK_EQ(held, 0);
+    for (auto* bot : bots) CHECK(math::distance(bot->pos, c4.pos) < 11); // they have come
+
+    cid.pos = UNDERGROUND;
+    CHECK(match.within(8 * SECOND, any));
+    CHECK(!(holdsC4Item(*bots[0]) && holdsC4Item(*bots[1])));
+    CHECK(match.within(8 * SECOND, [] { return phase() == "bombplant.roundend"; }));
+    CHECK_EQ(MatchStats::get(bots[0]->name).defuses + MatchStats::get(bots[1]->name).defuses, 1);
+}
+
+TEST("bots let go of the defuser when they are no longer the one who defuses") {
+    Match match;
+    auto& ann = match.attacker("Ann");
+    auto& cid = match.defender("Cid");
+    auto& bot = match.bot(TeamEnum::Defender);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.action");
+    auto& c4 = match.plant(ann, 150, 5);
+    CHECK(match.within(30 * SECOND, [&] { return holdsC4Item(bot); }));
+    bot.pos = math::add(c4.pos, Vec3{6, 0, 0}); // in the same tick a person begins
+    cid.pos = c4.pos;
+    fake::select(cid, 3);
+    fake::ticks(1 * SECOND);
+    bot.pos = math::add(c4.pos, Vec3{6, 0, 0});
+    fake::use(cid);
+    fake::ticks(5);
+    CHECK(!holdsC4Item(bot));
+    fake::ticks(2 * SECOND);
+    CHECK(bot.slot != 3); // has a gun in the hand
+}
+
+TEST("bots stop planting and defusing for an enemy, but not right before the end") {
+    for (bool planting : {true, false}) {
+        for (bool late : {false, true}) {
+            Match match;
+            makeBombSite(150, 5);
+            auto& eve = planting ? match.defender("Eve") : match.attacker("Eve");
+            auto& bot = match.bot(planting ? TeamEnum::Attacker : TeamEnum::Defender);
+            BotBrain::setActive(true);
+            match.begin(GameModeEnum::BombPlant, "bombplant.action");
+            eve.pos = UNDERGROUND;
+            if (!planting) match.plant(eve, 140, 5);
+            CHECK(match.within(40 * SECOND, [&] { return holdsC4Item(bot); }));
+            fake::ticks(planting ? (late ? 55 : 10) : (late ? 105 : 10));
+            CHECK(holdsC4Item(bot));
+            Vec3 view = viewDirection(bot);
+            view.y    = 0;
+            eve.pos   = math::add(bot.pos, math::scale(math::normalize(view), 6));
+            fake::ticks(10);
+            CHECK_EQ(holdsC4Item(bot), late);
+            if (late) CHECK(match.within(2 * SECOND, [&] { return planting ? MatchStats::get(bot.name).plants == 1 : MatchStats::get(bot.name).defuses == 1; }));
+            else CHECK(match.within(20 * SECOND, [&] { return !MemberManager::isFighting(eve); }));
+        }
+    }
+}
+
+TEST("bots that are hit while they plant turn round, and go on when nobody is there") {
+    Match match;
+    makeBombSite(150, 5);
+    auto& eve = match.defender("Eve");
+    auto& bot = match.bot(TeamEnum::Attacker);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.action");
+    eve.pos = UNDERGROUND;
+    CHECK(match.within(40 * SECOND, [&] { return holdsC4Item(bot); }));
+    fake::ticks(10);
+    Vec3 view = viewDirection(bot);
+    view.y    = 0;
+    eve.pos   = math::sub(bot.pos, math::scale(math::normalize(view), 10));
+    fake::ticks(15);
+    CHECK(holdsC4Item(bot)); // it has not seen or heard anybody
+    eve.pos = math::add(eve.pos, Vec3{0, -26, 0});
+    fake::hurt(bot, &eve.player(), 1);
+    fake::ticks(3);
+    CHECK(!holdsC4Item(bot));
+    CHECK(angleTo(bot, eve.pos) < 10);
+    CHECK(match.within(15 * SECOND, [] { return phase() == "bombplant.c4planted"; }));
+}
+
+TEST("bots hear shots, but not those of teammates, from far away or of a silenced gun") {
+    struct Case { double distance; char const* gun; bool teammate; bool turns; };
+    for (auto [distance, gun, teammate, turns] : {Case{25, "ak47", false, true}, Case{25, "ak47", true, false}, Case{38, "ak47", false, false}, Case{25, "usp_s", false, false}}) {
+        Match match;
+        auto& ann = match.attacker("Ann");
+        auto& bob = match.defender("Bob");
+        auto& bot = match.bot(TeamEnum::Defender);
+        match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
+        BotBrain::setActive(true);
+        ann.pos = bob.pos = UNDERGROUND;
+        fake::ticks(10 * SECOND);
+        auto& shooter = teammate ? bob : ann;
+        bool  pistol  = std::string(gun) == "usp_s";
+        CHECK(!(pistol ? LoadoutManager::setSecondaryFree(shooter, gun) : LoadoutManager::setPrimaryFree(shooter, gun)));
+        fake::select(shooter, pistol ? 1 : 0);
+        fake::ticks(2 * SECOND);
+        fake::world().walls.push_back(box(119, 86, 8, 191, 95, 9)); // sees nobody
+        int turned = 0;
+        for (int time = 0; time < 10; ++time) {
+            bot.pos     = math::v3(125.5, 86, 0.5);
+            shooter.pos = math::add(bot.pos, math::v3(distance * 0.8, 0, distance * 0.6));
+
+            fake::click(shooter);
+            fake::ticks(3);
+            bot.pos = math::v3(125.5, 86, 0.5);
+            turned += angleTo(bot, shooter.pos) < 15;
+            shooter.pos = UNDERGROUND;
+            fake::ticks(4 * SECOND);
+
+        }
+        CHECK(turns ? turned >= 8 : turned <= 6);
+    }
+}
+
+TEST("bots defend one site in a round and come when the C4 has been planted") {
+    for (int time = 0; time < 6; ++time) {
+        Match match;
+        makeBombSite(130, 5);
+        makeBombSite(178, 5);
+        auto& ann = match.attacker("Ann");
+        auto& bot = match.bot(TeamEnum::Defender);
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.action");
+        ann.pos = UNDERGROUND;
+        match.learnMap();
+        fake::ticks(35 * SECOND); // it may have rested somewhere before
+        bool   atWest = false, atEast = false;
+        Vec3   first    = bot.pos;
+        double farthest = 0;
+        for (int i = 0; i < 30 * SECOND; ++i) {
+            fake::ticks();
+            atWest |= bot.pos.x < 150;
+            atEast |= bot.pos.x > 160;
+            farthest = std::max(farthest, (double)math::distance(bot.pos, first));
+        }
+        CHECK(atWest != atEast);
+        CHECK(farthest > 4); // walks about there
+        auto& c4 = match.plant(ann, atWest ? 178 : 130, 5);
+        CHECK(match.within(30 * SECOND, [&] { return math::distance(bot.pos, c4.pos) < 2; }));
+    }
+}
+
+TEST("bots do not walk or stand in each other") {
+    Match match;
+    makeBombSite(150, 5);
+    auto& eve = match.defender("Eve");
+    std::vector<fake::Actor*> bots;
+    for (int i = 0; i < 5; ++i) bots.push_back(&match.bot(TeamEnum::Attacker));
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.preroundstart");
+    match.learnMap();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    eve.pos = UNDERGROUND;
+    int pairs = 0, longest = 0, ticks = 0;
+    std::map<std::pair<int, int>, int> together;
+    for (; ticks < 60 * SECOND && phase() != "bombplant.roundend"; ++ticks) {
+        fake::ticks();
+        for (int a = 0; a < 5; ++a)
+            for (int b = a + 1; b < 5; ++b) {
+                bool close = math::distance(bots[a]->pos, bots[b]->pos) < 0.8;
+                pairs += close;
+                auto& time = together[{a, b}];
+                time       = close ? time + 1 : 0;
+                longest    = std::max(longest, time);
+            }
+    }
+    std::cout << "    together: " << 100.0 * pairs / ticks << " %, longest " << longest << " ticks\n";
+    CHECK(pairs < ticks / 20);
+    CHECK(longest < 30);
 }

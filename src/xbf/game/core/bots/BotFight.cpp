@@ -35,6 +35,10 @@ constexpr int    AIM_INTERVAL   = 7;    // it aims anew
 constexpr double AT_HEAD        = 0.2;  // how often, when it sees the chest too
 constexpr double CHEST          = 0.7;  // between the feet and the head
 constexpr int    SUSPECTS       = 60;   // ticks
+constexpr int    LISTENS        = 40;
+constexpr double HEARS_WRONG    = 0.15; // blocks per block of distance
+constexpr int    ALARM          = 30;   // ticks
+constexpr int    NEXT_ALARM     = 90;   // who stands in a fire is hurt all the time
 
 constexpr int PRIMARY = 0, SECONDARY = 1; // slots
 
@@ -122,7 +126,9 @@ void BotFight::aim(Player& bot, Player& enemy) {
 
 void BotFight::shoot(Player& bot, Player const& enemy) {
     if (isUsingItem(bot)) {
-        if (now() >= mRelease) stop(bot);
+        if (mPressed && now() < mRelease) return;
+        simulated::release(bot); // the trigger, or the C4 or defuser it had in the hand
+        mPressed = false;
         return;
     }
     if (gunRuntimeState().isReloading(idOf(bot))) return;
@@ -146,6 +152,7 @@ void BotFight::shoot(Player& bot, Player const& enemy) {
         pause = between(6, 12);
     }
     simulated::use(bot);
+    mPressed   = true;
     mRelease   = now() + hold;
     mNextPress = mRelease + pause;
 }
@@ -158,12 +165,25 @@ std::optional<Vec3> BotFight::tooFar(Player& bot) const {
 }
 
 void BotFight::stop(Player& bot) {
-    if (isUsingItem(bot)) simulated::release(bot);
+    if (mPressed && isUsingItem(bot)) simulated::release(bot);
+    mPressed = false;
 }
 
 void BotFight::hurtFrom(Vec3 const& place) {
     mSuspect    = place;
     mSuspectEnd = now() + SUSPECTS;
+    if (mEnemy || now() < mNextAlarm) return;
+    mAlarmEnd  = now() + ALARM;
+    mNextAlarm = now() + NEXT_ALARM;
+}
+
+bool BotFight::isAlarmed() const { return !mEnemy && now() < mAlarmEnd; }
+
+void BotFight::hears(Player& bot, Vec3 const& place) {
+    if (mEnemy || now() < mSuspectEnd) return;
+    double wrong = HEARS_WRONG * math::distance(location(bot), place);
+    mSuspect     = math::add(place, math::scale(math::v3(math::random() * 2 - 1, 0, math::random() * 2 - 1), wrong));
+    mSuspectEnd  = now() + LISTENS;
 }
 
 std::optional<Vec3> BotFight::suspect() const {

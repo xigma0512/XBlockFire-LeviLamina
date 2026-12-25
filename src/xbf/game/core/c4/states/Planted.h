@@ -16,6 +16,7 @@ public:
 
     [[nodiscard]] C4StateEnum           stateTag() const override { return C4StateEnum::Planted; }
     [[nodiscard]] std::optional<ActorId> entityId() const override { return mEntity; }
+    [[nodiscard]] std::optional<C4Work> work() const override;
 
     void on_entry() override;
     void on_running() override;

@@ -14,7 +14,9 @@ namespace xbf::game {
 class BotWalk {
 public:
     // Finds the way. False: there is none, or the graph does not know one of the two places yet.
-    bool start(Player& bot, NavGraph const& graph, int target);
+    bool start(Player& bot, NavGraph const& graph, int target, NavGraph::Crowd const& crowd = {});
+    // Counts the bot at the nodes it still goes past, and next to them.
+    void addTo(NavGraph::Crowd& crowd, NavGraph const& graph) const;
     // Every tick while it shall walk. The way ends when it has arrived, or when the bot got stuck.
     void update(Player& bot, NavGraph const& graph);
     // Stands still. The way is kept for the next update(); forget() drops it.

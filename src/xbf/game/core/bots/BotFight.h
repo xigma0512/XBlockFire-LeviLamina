@@ -19,9 +19,14 @@ public:
     bool update(Player& bot);
     // Somebody hit the bot: it turns round.
     void hurtFrom(Vec3 const& place);
+    // A shot from there: it looks about there, unless it knows better.
+    void hears(Player& bot, Vec3 const& place);
+    [[nodiscard]] bool hasEnemy() const { return mEnemy.has_value(); }
+    // Just hit, by somebody it does not see yet: no time to go on with the C4.
+    [[nodiscard]] bool isAlarmed() const;
     // The enemy in sight is too far away for the gun in the hand: the place to go to.
     [[nodiscard]] std::optional<Vec3> tooFar(Player& bot) const;
-    // Lets the trigger go.
+    // Lets the trigger go. Not the C4 or the defuser.
     void stop(Player& bot);
 
     // Where the enemy was last seen or shot from, for a few seconds after it.
@@ -40,8 +45,10 @@ private:
     Vec3                    mSuspect{0, 0, 0};
     Vec3                    mMiss{0, 0, 0}; // how far it aims past the enemy: a unit vector scaled by the distance later
     bool                    mAtHead     = false;
+    bool                    mPressed    = false; // the trigger
     std::uint64_t           mNextPress  = 0;
     std::uint64_t           mRelease    = 0;
+    std::uint64_t           mAlarmEnd = 0, mNextAlarm = 0;
 };
 
 } // namespace xbf::game
