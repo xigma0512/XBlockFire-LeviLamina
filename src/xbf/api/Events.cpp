@@ -91,6 +91,7 @@ std::atomic<bool>         gInstalled = false; // the tick does nothing while fal
 ProjectileHitBlockHandler gProjectileHandler;
 PlayerDropHandler         gDropHandler;
 PlayerPickUpHandler       gPickUpHandler;
+PlayerSwingHandler        gSwingHandler;
 std::vector<std::function<void()>> gAfterPacket;
 
 std::vector<ll::event::ListenerPtr> gListeners;
@@ -305,6 +306,7 @@ void watchPlayerProperty(std::string const& name) {
 void setProjectileHitBlockHandler(ProjectileHitBlockHandler handler) { gProjectileHandler = std::move(handler); }
 void setPlayerDropHandler(PlayerDropHandler handler) { gDropHandler = std::move(handler); }
 void setPlayerPickUpHandler(PlayerPickUpHandler handler) { gPickUpHandler = std::move(handler); }
+void setPlayerSwingHandler(PlayerSwingHandler handler) { gSwingHandler = std::move(handler); }
 void runAfterPacket(std::function<void()> fn) { gAfterPacket.push_back(std::move(fn)); }
 void flushAfterPacket() {
     while (!gAfterPacket.empty()) {
@@ -387,6 +389,13 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     using namespace xbf;
     Vec2 rot  = *packet.mRot;
     bool jump = packet.mInputData->contains(PlayerAuthInputPacket::InputData::StartJumping);
+    auto& input = const_cast<PlayerAuthInputPacket&>(packet).mInputData.get();
+    if (events::gInstalled && events::gSwingHandler && input.contains(PlayerAuthInputPacket::InputData::MissedSwing)) {
+        auto* swinging = events::playerOf(source, packet.mSenderSubId);
+        if (swinging && events::gSwingHandler(*swinging)) {
+            input.mContainer.set((std::size_t)PlayerAuthInputPacket::InputData::MissedSwing, false);
+        }
+    }
     origin(source, packet);
     events::flushAfterPacket();
     if (!events::gInstalled) return;
@@ -569,7 +578,8 @@ void install() {
     }));
 
     gListeners.push_back(bus.emplaceListener<ll::event::PlayerAttackEvent>([](ll::event::PlayerAttackEvent& ev) {
-        playerAttack().emit(ev.self(), ev.target());
+        if (gSwingHandler && gSwingHandler(ev.self())) ev.cancel();
+        else playerAttack().emit(ev.self(), ev.target());
     }));
 }
 

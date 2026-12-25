@@ -67,6 +67,11 @@ struct Actor {
     std::string                 actionBar, title, subtitle, bossBar;
     std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;
+    bool                        hovering = false;
+    std::optional<std::array<float, 2>> white;     // cameraFade: hold, fade out (seconds)
+    std::optional<float>        fov;               // a command: does not reach the dead
+    Vec3                        viewPos{0, 0, 0};  // where the client is: the last teleport or movePlayerView()
+    std::set<xbf::ActorId>      hiddenBodies;      // whom this player does not see
 
     operator Player&() { return *reinterpret_cast<Player*>(this); }
     Player& player() { return *this; }
@@ -111,7 +116,7 @@ void   use(Actor& player);     // begins to use the item in the hand
 void   release(Actor& player); // and ends it
 void   click(Actor& player);   // both
 void   drop(Actor& player);    // drop key
-void   attack(Actor& player, ::Actor& target);
+bool   attack(Actor& player, ::Actor& target);
 void   pickUp(Actor& player, ::Actor& itemEntity);
 bool   chat(Actor& player, std::string const& text); // false = cancelled
 void   respawn(Actor& player);

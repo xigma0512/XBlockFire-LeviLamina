@@ -7,7 +7,7 @@
         "default": {
           "transitions": [
             {
-              "swing_a": "query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item') && query.property('player:item_raised')"
+              "swing_a": "((variable.xbf_in_world ? query.property('player:view') : 0.0) > 0.0 ? ((variable.xbf_in_world ? query.property('player:view') : 0.0) == 2.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 4.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 6.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 8.0) : query.is_using_item) && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item') && query.property('player:item_raised')"
             }
           ]
         },
@@ -17,10 +17,10 @@
           ],
           "transitions": [
             {
-              "swing_b": "query.state_time >= 0.5 && (query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item') && query.property('player:item_raised'))"
+              "swing_b": "query.state_time >= 0.5 && (((variable.xbf_in_world ? query.property('player:view') : 0.0) > 0.0 ? ((variable.xbf_in_world ? query.property('player:view') : 0.0) == 2.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 4.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 6.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 8.0) : query.is_using_item) && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item') && query.property('player:item_raised'))"
             },
             {
-              "default": "query.state_time >= 0.5 && !(query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item') && query.property('player:item_raised'))"
+              "default": "query.state_time >= 0.5 && !(((variable.xbf_in_world ? query.property('player:view') : 0.0) > 0.0 ? ((variable.xbf_in_world ? query.property('player:view') : 0.0) == 2.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 4.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 6.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 8.0) : query.is_using_item) && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item') && query.property('player:item_raised'))"
             }
           ]
         },
@@ -30,10 +30,10 @@
           ],
           "transitions": [
             {
-              "swing_a": "query.state_time >= 0.5 && (query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item') && query.property('player:item_raised'))"
+              "swing_a": "query.state_time >= 0.5 && (((variable.xbf_in_world ? query.property('player:view') : 0.0) > 0.0 ? ((variable.xbf_in_world ? query.property('player:view') : 0.0) == 2.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 4.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 6.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 8.0) : query.is_using_item) && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item') && query.property('player:item_raised'))"
             },
             {
-              "default": "query.state_time >= 0.5 && !(query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item') && query.property('player:item_raised'))"
+              "default": "query.state_time >= 0.5 && !(((variable.xbf_in_world ? query.property('player:view') : 0.0) > 0.0 ? ((variable.xbf_in_world ? query.property('player:view') : 0.0) == 2.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 4.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 6.0 || (variable.xbf_in_world ? query.property('player:view') : 0.0) == 8.0) : query.is_using_item) && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') && query.property('player:can_use_item') && query.property('player:item_raised'))"
             }
           ]
         }

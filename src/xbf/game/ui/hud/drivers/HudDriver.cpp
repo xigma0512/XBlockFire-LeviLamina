@@ -31,6 +31,7 @@ using QueueMap = std::unordered_map<PlayerId, Queue>;
 QueueMap titleQueue;
 QueueMap subtitleQueue;
 QueueMap actionbarQueue;
+QueueMap actionbarLines;
 
 // Must match SCOPE_MARKER in tools/rp/gen_rp.py. Format codes only: nothing of it is drawn.
 constexpr char const* SCOPE_MARKER = "§s§c§o§p§e§r";
@@ -102,6 +103,8 @@ void updateTitleSubtitle(Player& player) {
 void updateActionbar(Player& player) {
     auto id   = idOf(player);
     auto text = getActiveMessageText(id, actionbarQueue);
+    auto line = getActiveMessageText(id, actionbarLines);
+    if (!line.empty()) text += (text.empty() ? "" : cat("\n", FC::Reset)) + line;
     if (text != lastActionbarText[id]) {
         setActionBar(player, text);
         lastActionbarText[id] = text;
@@ -119,6 +122,7 @@ void cleanupPlayer(PlayerId id) {
     titleQueue.erase(id);
     subtitleQueue.erase(id);
     actionbarQueue.erase(id);
+    actionbarLines.erase(id);
     scopedPlayers.erase(id);
     lastTitleText.erase(id);
     lastSubtitleText.erase(id);
@@ -149,6 +153,7 @@ void shutdown() {
     titleQueue.clear();
     subtitleQueue.clear();
     actionbarQueue.clear();
+    actionbarLines.clear();
     scopedPlayers.clear();
     lastTitleText.clear();
     lastSubtitleText.clear();
@@ -172,6 +177,10 @@ void pushActionbar(Targets const& target, std::string const& text, int duration)
         actionbarQueue[idOf(*p)].clear(); // Last one wins logic
         pushMessage(*p, actionbarQueue, text, duration, "default");
     }
+}
+
+void pushActionbarLine(Player& player, std::string const& text, int duration) {
+    pushMessage(player, actionbarLines, text, duration, "line");
 }
 
 void setScoped(Player& player, bool scoped) {

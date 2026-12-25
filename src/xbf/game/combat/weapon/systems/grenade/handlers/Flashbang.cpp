@@ -38,7 +38,6 @@ void FlashbangHandler::execute() {
             }
         }
 
-        cameraFade(*player, 0.1f, (float)duration, (float)fadeOut, 1.0f, 0.95f, 0.95f);
         FlashGlow::start(*player, duration, fadeOut);
     }
 

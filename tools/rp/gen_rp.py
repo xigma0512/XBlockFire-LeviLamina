@@ -947,7 +947,12 @@ dump(RP / "animation_controllers" / "xbf_predicted_fire.animation_controllers.js
     },
 })
 
-knife_use = ("query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') "
+# player:view: the dead see a teammate's knife in their own hand, see VIEW in gen_gun_anim.py. Only a real player has
+# the property: see xbf_in_world.
+view = "(variable.xbf_in_world ? query.property('player:view') : 0.0)"
+view_uses = " || ".join(f"{view} == {n}.0" for n in (2, 4, 6, 8))
+knife_use = (f"({view} > 0.0 ? ({view_uses}) : query.is_using_item) "
+             "&& query.is_item_name_any('slot.weapon.mainhand', 0, 'xblockfire:knife') "
              "&& query.property('player:can_use_item') && query.property('player:item_raised')")
 knife_states = {"default": {"transitions": [{"swing_a": knife_use}]}}
 for cur, nxt in (("swing_a", "swing_b"), ("swing_b", "swing_a")):

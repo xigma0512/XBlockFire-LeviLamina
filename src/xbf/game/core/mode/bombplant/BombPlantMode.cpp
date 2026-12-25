@@ -14,6 +14,7 @@
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/bombplant/Idle.h"
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Variable.h"
@@ -59,7 +60,7 @@ void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/) {
     C4Manager::dropFrom(deadPlayer, spots[0]); // before the inventory is cleared
     DroppedWeapons::dropOnDeath(deadPlayer, spots[1]);
     PlayerInventory::clear(deadPlayer);
-    xbf::setGameMode(deadPlayer, xbf::GameMode::Spectator);
+    TeammateView::start(deadPlayer);
 }
 
 char const* BombPlantMode::shopClosedReason(Player& player) {

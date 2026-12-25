@@ -3,6 +3,7 @@
 #include "GameTest.h"
 
 #include "xbf/game/core/players/BotManager.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
 
@@ -36,7 +37,8 @@ TEST("bomb plant: a round is won by shooting everybody") {
 
     shootDown(ann, cid);
     CHECK(!MemberManager::isFighting(cid));
-    CHECK(cid.mode == xbf::GameMode::Spectator);
+    fake::ticks();
+    CHECK(TeammateView::watchedBy(cid) == &dee.player());
     CHECK_EQ(phase(), "bombplant.action");
     CHECK_EQ(fake::ofType("xblockfire:dropped_gun").size(), 1u);
     shootDown(ann, dee);
@@ -185,7 +187,8 @@ TEST("both modes: restart, stop, and disabling the plugin during a match") {
         CHECK_EQ(score("attacker") + score("defender"), 0);
 
         shootDown(ann, cid);
-        CHECK(cid.mode == xbf::GameMode::Spectator);
+        fake::ticks();
+        CHECK(TeammateView::watchedBy(cid)); // the bot
         game.stop(false);
         CHECK(runUntil(prefix + ".idle", 20));
         CHECK(!MemberManager::isFighting(ann));
