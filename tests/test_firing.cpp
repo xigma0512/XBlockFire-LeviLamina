@@ -267,3 +267,26 @@ TEST("firing: a wide shot sounds lower, for the shooter alone") {
     fake::ticks(5);
     CHECK_EQ(predicted(), "ak47");
 }
+
+TEST("firing: Q while the trigger is held stops the AK47 and the UMP45, but the item stays in use") {
+    Duel duel;
+    for (auto const* gun : {"ak47", "ump45", "m4a4", "awp"}) {
+        duel.ready(gun);
+        bool slowed = gun == std::string("ak47") || gun == std::string("ump45");
+        fake::click(duel.ann); // a reload needs an empty place
+        fake::ticks(2 * SECOND);
+        fake::use(duel.ann);
+        fake::ticks(5);
+        fake::drop(duel.ann);
+        int ammo = duel.gun().ammo;
+        CHECK_EQ(isUsingItem(duel.ann), slowed);
+        fake::ticks(10);
+        CHECK_EQ(duel.gun().ammo, ammo); // reloading, no shot
+        fake::ticks(4 * SECOND);
+        CHECK_EQ(duel.gun().ammo, gunConfig(gun).magazine.ammo);
+        CHECK_EQ(isUsingItem(duel.ann), slowed);
+        fake::release(duel.ann);
+        fake::ticks(5);
+        CHECK_EQ(duel.gun().ammo, gunConfig(gun).magazine.ammo);
+    }
+}
