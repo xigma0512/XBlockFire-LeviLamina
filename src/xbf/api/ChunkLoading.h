@@ -23,7 +23,7 @@ private:
 
     int           mRadius;
     Stage         mStage    = Stage::Sending;
-    std::uint64_t mAnswered = 0; // answers of this player when the packet was sent
+    std::uint64_t mTicket = 0; // which of the packets to this connection was ours
 };
 
 } // namespace xbf
