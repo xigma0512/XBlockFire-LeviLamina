@@ -412,6 +412,7 @@ Vec2 rotation(Actor const& actor) { return of(actor).rot; }
 void setRotation(Actor& actor, Vec2 const& rot) { of(actor).rot = rot; }
 Vec3 velocity(Actor const& actor) { return of(actor).velocity; }
 void setVelocity(Actor& actor, Vec3 const& v) { of(actor).velocity = v; }
+void addPlayerVelocity(Player& player, Vec3 const& change) { of(player).velocity = math::add(of(player).velocity, change); }
 bool isSneaking(Actor const& actor) { return of(actor).sneaking; }
 bool isOnGround(Actor const& actor) { return of(actor).onGround; }
 AABB hitbox(Actor const& actor) {
@@ -599,6 +600,10 @@ void setTitle(Player& player, std::string const& title, std::string const& subti
 void setBossBarText(Player& player, std::string const& text) { of(player).bossBar = text; }
 void changeBossBarText(Player& player, std::string const& text) {
     if (!of(player).bossBar.empty()) of(player).bossBar = text;
+}
+void setVariantFor(Player& viewer, Player& target, int variant) {
+    if (variant) of(viewer).variants[idOf(target)] = variant;
+    else of(viewer).variants.erase(idOf(target));
 }
 void playSound(Player& player, std::string const& id, SoundOptions const&) { of(player).sounds.push_back(id); }
 void playSoundFor(std::vector<Player*> const& players, std::string const& id, Vec3 const&, float, float) {

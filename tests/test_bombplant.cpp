@@ -93,14 +93,6 @@ void plant(fake::Actor& player) {
     fake::release(player);
 }
 
-// On the server, but the client is still loading: nobody has been told that the player joined.
-fake::Actor& beginToJoin(std::string const& name) {
-    auto& player     = fake::of(*spawnSimulatedPlayer(name, fake::world().spawn));
-    player.simulated = false;
-    player.xuid      = "xuid of " + name;
-    return player;
-}
-
 } // namespace
 
 // ---- teams ----

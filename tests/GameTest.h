@@ -4,6 +4,7 @@
 #include "fake/FakeApi.h"
 
 #include "xbf/api/Math.h"
+#include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/Stopped.h"
@@ -67,6 +68,14 @@ private:
 };
 
 inline constexpr int SECOND = 20;
+
+// On the server, but the client is still loading: nobody has been told that the player joined.
+inline fake::Actor& beginToJoin(std::string const& name) {
+    auto& player     = fake::of(*xbf::spawnSimulatedPlayer(name, fake::world().spawn));
+    player.simulated = false;
+    player.xuid      = "xuid of " + name;
+    return player;
+}
 
 // Head shots with the pistol until the victim is dead. Crouched, where it has no random spread.
 inline void shootDown(fake::Actor& shooter, fake::Actor& victim) {

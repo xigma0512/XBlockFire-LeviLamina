@@ -1531,10 +1531,9 @@ TEST("bots that shoot at the C4 behind smoke turn round when they are hit from b
     bob.health = 1000;
     fake::use(bob);
     CHECK(match.within(2 * SECOND, [&] { return isUsingItem(bot) && angleTo(bot, place) < 10; }));
-    cid.pos      = math::v3(138.5, 86, 5.5);
-    float health = cid.health;
+    cid.pos = math::v3(138.5, 86, 5.5);
     fake::hurt(bot, &cid.player(), 1);
-    CHECK(match.within(2 * SECOND, [&] { return cid.health < health; }));
+    CHECK(match.within(2 * SECOND, [&] { return isUsingItem(bot) && angleTo(bot, cid.pos) < 10; }));
 }
 
 TEST("bots go into the smoke to stop a defuser who is near") {

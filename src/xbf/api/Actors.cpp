@@ -1,11 +1,15 @@
 #include "xbf/api/Actors.h"
 
 #include "xbf/api/Items.h"
+#include "xbf/api/Math.h"
 #include "xbf/api/Scheduler.h"
 
 #include "mc/deps/core/string/HashedString.h"
 #include "mc/deps/ecs/gamerefs_entity/EntityContext.h"
 #include "mc/deps/shared_types/legacy/actor/ActorDamageCause.h"
+#include "mc/network/MinecraftPackets.h"
+#include "mc/network/packet/PlayerInputTick.h"
+#include "mc/network/packet/SetActorMotionPacket.h"
 #include "mc/server/commands/CommandUtils.h"
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/ActorDefinitionIdentifier.h"
@@ -48,6 +52,19 @@ Vec3 velocity(Actor const& actor) { return actor.getPosDelta(); }
 void setVelocity(Actor& actor, Vec3 const& v) {
     const_cast<Vec3&>(actor.getPosDelta()) = v;
     actor.sendMotionPacketIfNeeded();
+}
+
+void addPlayerVelocity(Player& player, Vec3 const& change) {
+    auto& velocity = const_cast<Vec3&>(player.getPosDelta());
+    velocity       = math::add(velocity, change);
+    if (player.isSimulatedPlayer()) return;
+    // As the engine reports a knockback. With the tick of the input this velocity belongs to, the client can apply it
+    // there and repeat what came after, so that a jump or a turn made in the meantime is not lost.
+    auto packet = std::static_pointer_cast<SetActorMotionPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetActorMotion));
+    packet->mRuntimeId = player.getRuntimeID();
+    packet->mMotion    = velocity;
+    packet->mTick      = PlayerInputTick(player.getEntityContext());
+    packet->sendTo(player);
 }
 
 bool isSneaking(Actor const& actor) { return actor.isSneaking(); }
