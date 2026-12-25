@@ -17,6 +17,9 @@ class BotFight {
 public:
     // Every tick. True: an enemy is in sight, the bot turns to them and shoots.
     bool update(Player& bot, bool mayCrouch = true);
+    // Every tick, when nobody is in sight: shoots at somebody it only hears there, also through smoke. False: a wall is
+    // in between, or it is too far away.
+    bool shootBlindly(Player& bot, Vec3 const& feet);
     // Somebody hit the bot: it turns round.
     void hurtFrom(Vec3 const& place);
     // A shot from there: it looks about there, unless it knows better.
@@ -41,7 +44,7 @@ public:
 private:
     Player* findEnemy(Player& bot) const;
     void    aim(Player& bot, Player& enemy);
-    void    shoot(Player& bot, Player const& enemy);
+    void    shoot(Player& bot, double distance);
     void    crouch(Player& bot, Player& enemy, bool mayCrouch);
     void    releaseTrigger(Player& bot);
 
@@ -52,6 +55,7 @@ private:
     Vec3                    mMiss{0, 0, 0}; // how far it aims past the enemy: a unit vector scaled by the distance later
     bool                    mAtHead     = false;
     bool                    mPressed    = false; // the trigger
+    bool                    mBlindly    = false; // in the last tick
     std::uint64_t           mNextPress  = 0;
     std::uint64_t           mRelease    = 0;
     std::uint64_t           mLostAt     = 0; // 0: not lately

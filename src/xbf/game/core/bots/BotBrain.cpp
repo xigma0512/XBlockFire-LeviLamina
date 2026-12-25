@@ -72,6 +72,9 @@ constexpr double HELPS_AT       = 6;            // how near to the teammate it g
 constexpr int    REMEMBERS_HELP = 200;          // ticks: counted as somebody who comes
 constexpr int    NEWS           = 40;           // ticks: the enemy a teammate has seen may still be there
 constexpr double LEAVES_FIRE    = 7;
+constexpr double HEARS_DEFUSING = 50;
+constexpr double RUSHES_FROM    = 12;           // blocks: nearer it goes into the smoke, further away it stands and shoots
+constexpr int    STOPS_DEFUSING = 15;           // ticks after it has heard it, up to twice as long
 constexpr int    DETOURS        = 100;          // ticks
 constexpr int    HURRIES        = 300;          // ticks left: who plants or defuses does not stop to throw
 
@@ -113,6 +116,7 @@ std::vector<int>        gBombSites; // nodes
 std::vector<int>        gFires;     // burning nodes and those next to them, sorted
 std::optional<int>      gSite;      // where the attackers go in this round
 std::string             gPhase;
+bool                    gDecided = false; // the round: the C4 does not matter any more, they only fight
 std::uint64_t           gMapWait = 0; // until this tick for the rest of the map; 0: nobody has fought yet
 std::optional<PlayerId> gRunner;    // the one bot that goes to pick up or defuse the C4
 std::uint64_t           gSearched = 0; // tick of the last search for a way: one per tick, they cost the most
@@ -121,6 +125,10 @@ struct {
     std::optional<PlayerId> id;
     std::uint64_t           until = 0;
 } gPerson; // who has just defused, and may go on
+
+std::uint64_t gDefusedSince = 0, gDefusedLast = 0; // ticks, of the noise that somebody defuses
+
+bool isPhase(char const* phase) { return !gDecided && gPhase == phase; }
 
 template <class T>
 T const& anyOf(std::vector<T> const& list) { return list[between(0, (int)list.size() - 1)]; }
@@ -139,7 +147,9 @@ void forgetRound() {
     for (auto& [id, bot] : gBots) letGo(id, bot);
     gSite.reset();
     gRunner.reset();
-    gPerson = {};
+    gPerson       = {};
+    gDecided      = false;
+    gDefusedSince = gDefusedLast = 0;
     BotTeam::clear();
     BotGrenades::clear();
 }
@@ -415,7 +425,7 @@ bool isGuarded(std::vector<Player*> const& others, int site) {
 void helpTeammates(Player& player, Bot& bot) {
     PlayerId id   = idOf(player);
     auto     team = MemberManager::getPlayerTeam(player);
-    if (gPhase != BombPlantPhaseEnum::Action || now() < bot.nextHelp || BotTeam::contacts(team).empty()) return;
+    if (!isPhase(BombPlantPhaseEnum::Action) || now() < bot.nextHelp || BotTeam::contacts(team).empty()) return;
     bot.nextHelp = now() + between(8, 12);
     if (id == gRunner || carriesC4(player)) return;
 
@@ -459,7 +469,7 @@ std::vector<BotGrenades::Place> placesToThrow(Player& player, Bot& bot) {
     std::vector<BotGrenades::Place> places;
     auto                            team     = MemberManager::getPlayerTeam(player);
     bool                            attacker = team == TeamEnum::Attacker;
-    auto*                           c4       = gPhase == BombPlantPhaseEnum::C4Planted ? C4Manager::entity() : nullptr;
+    auto*                           c4       = isPhase(BombPlantPhaseEnum::C4Planted) ? C4Manager::entity() : nullptr;
     if (c4) {
         bool isDefused = C4Manager::getHandler().work().has_value();
         if (attacker && isDefused) places.push_back({Why::Defuser, location(*c4)});
@@ -468,7 +478,7 @@ std::vector<BotGrenades::Place> placesToThrow(Player& player, Bot& bot) {
     if (auto lost = bot.fight.lost()) places.push_back({Why::Enemy, *lost});
     for (auto const& contact : BotTeam::contacts(team))
         if (contact.teammate != idOf(player) && now() <= contact.last + NEWS) places.push_back({Why::Enemy, contact.enemyAt});
-    bool enters = attacker && gPhase == BombPlantPhaseEnum::Action && gSite && bot.walk.isOnTheWay();
+    bool enters = attacker && isPhase(BombPlantPhaseEnum::Action) && gSite && bot.walk.isOnTheWay();
     if (enters && math::distance(location(player), gMap->nodes()[*gSite].pos) > AROUND_SITE) places.push_back({Why::Entry, gMap->nodes()[*gSite].pos});
     return places;
 }
@@ -478,12 +488,13 @@ bool throwsGrenade(Player& player, Bot& bot) {
     if (!bot.throwing.isBusy()) {
         auto work = C4Manager::getHandler().work();
         if (now() < bot.nextThrow || (work && work->player == idOf(player))) return false;
-        bool hasJob = idOf(player) == gRunner || carriesC4(player);
+        bool hasJob = !gDecided && (idOf(player) == gRunner || carriesC4(player));
         if (hasJob && PhaseManager::getPhase().currentTick() < HURRIES) return false;
         if (std::ranges::any_of(gBots, [](auto const& entry) { return entry.second.throwing.isBusy(); })) return false;
         bot.nextThrow = now() + between(8, 16);
         auto plan     = BotGrenades::choose(player, placesToThrow(player, bot));
         if (!plan) return false;
+        bot.fight.stop(player); // the trigger
         bot.thrown = *plan;
         bot.throwing.start(player, plan->productId, plan->target, plan->within);
     } else if (!bot.throwing.isLettingGo() && !BotGrenades::isSafe(player, bot.thrown)) {
@@ -521,7 +532,7 @@ void findRunner() {
     }
     if (isPersonAt(*c4)) return gRunner.reset();
 
-    auto                    team = gPhase == BombPlantPhaseEnum::C4Planted ? TeamEnum::Defender : TeamEnum::Attacker;
+    auto                    team = isPhase(BombPlantPhaseEnum::C4Planted) ? TeamEnum::Defender : TeamEnum::Attacker;
     std::optional<PlayerId> best;
     double                  bestDistance = 0;
     for (auto const& [id, bot] : gBots) {
@@ -550,20 +561,69 @@ void chooseRunner() {
     bot.triesC4 = 0;
 }
 
+std::vector<Player*> enemiesOf(Player& player) {
+    auto players = MemberManager::getPlayers({.is_alive = true});
+    std::erase_if(players, [&](Player* other) {
+        return !MemberManager::isFighting(*other) || MemberManager::getPlayerTeam(*other) == MemberManager::getPlayerTeam(player);
+    });
+    return players;
+}
+
+// Somebody defuses, perhaps behind smoke: everybody hears it, and the attackers know where the C4 lies.
+void listenToC4() {
+    if (!isPhase(BombPlantPhaseEnum::C4Planted) || !C4Manager::getHandler().work()) return;
+    if (now() > gDefusedLast + LET_GO) gDefusedSince = now(); // who lets go for a moment does not surprise them again
+    gDefusedLast = now();
+}
+
+// True: it shoots at the C4 or goes there.
+bool stopsDefuser(Player& player, Bot& bot) {
+    constexpr int GOES_ON = 5; // ticks after the noise has ended
+    auto* c4 = isPhase(BombPlantPhaseEnum::C4Planted) ? C4Manager::entity() : nullptr;
+    if (!c4 || gDefusedLast == 0 || now() > gDefusedLast + GOES_ON || MemberManager::getPlayerTeam(player) != TeamEnum::Attacker) return false;
+    if (bot.fight.isAlarmed()) return false; // looks who has hit it first
+    Vec3 place = location(*c4);
+    if (math::distance(location(player), place) > HEARS_DEFUSING || now() < gDefusedSince + STOPS_DEFUSING + bot.reaction % STOPS_DEFUSING) return false;
+    constexpr double BESIDE   = 1.5; // blocks: there it sees them also in smoke, on the other side of the C4 too
+    double           distance = math::distance(location(player), place);
+    bool             shoots   = bot.fight.shootBlindly(player, place);
+    if (shoots && (distance > RUSHES_FROM || distance < BESIDE + 0.5)) {
+        bot.walk.pause(player);
+        return true;
+    }
+    if (!gMap->nearest(place)) return shoots; // nobody gets there
+    bool goes = bot.walk.isOnTheWay() && bot.plan && math::distance(gMap->nodes()[*bot.plan].pos, place) <= BESIDE;
+    if (!goes && now() >= bot.retriesAt && gSearched != now()) findWay(player, bot, freePlaceNear(player, place, BESIDE));
+    walkOn(player, bot);
+    if (shoots) return true;
+    simulated::lookAt(player, math::add(place, math::v3(0, 1, 0)));
+    bot.fight.prepare(player);
+    return true;
+}
+
 void playDeathmatch(Player& player, Bot& bot) {
     if (!bot.walk.isOnTheWay()) bot.waitsTo = std::min(bot.waitsTo, now() + 20); // no rest
     wander(player, bot, [&] {
-        std::vector<Player*> enemies;
-        for (auto* other : MemberManager::getPlayers({.is_alive = true}))
-            if (MemberManager::isFighting(*other) && MemberManager::getPlayerTeam(*other) != MemberManager::getPlayerTeam(player)) enemies.push_back(other);
+        auto enemies = enemiesOf(player);
         return enemies.empty() ? between(0, (int)gMap->nodes().size() - 1) : freePlaceNear(player, location(*anyOf(enemies)), 6);
+    });
+}
+
+// The round is decided: to the nearest enemy, there are only a few seconds left.
+void playDecided(Player& player, Bot& bot) {
+    auto enemies = enemiesOf(player);
+    if (enemies.empty()) return bot.walk.pause(player);
+    if (!bot.walk.isOnTheWay()) bot.waitsTo = std::min(bot.waitsTo, now() + 20);
+    wander(player, bot, [&] {
+        auto* nearest = *std::ranges::min_element(enemies, {}, [&](Player* enemy) { return math::distance(location(*enemy), location(player)); });
+        return freePlaceNear(player, location(*nearest), 3); // further away there may be a wall in between
     });
 }
 
 // True: it holds the C4 or the defuser, or is about to.
 bool playBombPlant(Player& player, Bot& bot) {
     bool  attacker = MemberManager::getPlayerTeam(player) == TeamEnum::Attacker;
-    bool  planted  = gPhase == BombPlantPhaseEnum::C4Planted;
+    bool  planted  = isPhase(BombPlantPhaseEnum::C4Planted);
     auto* c4       = C4Manager::entity();
 
     if (c4 && attacker != planted && idOf(player) == gRunner) { // to be picked up or defused
@@ -617,7 +677,7 @@ void lookAround(Player& player, Bot& bot) {
     if (now() < bot.looksAt) return;
     bot.looksAt = now() + between(30, 80);
     // Around the planted C4 it looks away from it, to where somebody may come from.
-    auto* c4   = gPhase == BombPlantPhaseEnum::C4Planted ? C4Manager::entity() : nullptr;
+    auto* c4   = isPhase(BombPlantPhaseEnum::C4Planted) ? C4Manager::entity() : nullptr;
     int   node = placeNear(location(player), 12, [&](Vec3 const& place) {
         return !c4 || math::distance(place, location(*c4)) > math::distance(location(player), location(*c4)) + 3;
     });
@@ -626,7 +686,7 @@ void lookAround(Player& player, Bot& bot) {
 
 void play(Player& player, Bot& bot) {
     auto work     = C4Manager::getHandler().work();
-    bool finishes = work && work->player == idOf(player) && work->ticksLeft <= FINISHES;
+    bool finishes = !gDecided && work && work->player == idOf(player) && work->ticksLeft <= FINISHES;
     if (bot.throwing.isLettingGo()) {
         throwsGrenade(player, bot);
         return;
@@ -655,6 +715,8 @@ void play(Player& player, Bot& bot) {
         helpTeammates(player, bot);
         if (bot.throwing.awaitsBlast() || (bot.walk.isOnTheWay() && (BotGrenades::isBlastNear(player) || yields(player, bot)))) bot.walk.pause(player);
         else if (gameroom().gameMode() == GameModeEnum::Deathmatch) playDeathmatch(player, bot);
+        else if (gDecided) playDecided(player, bot);
+        else if (stopsDefuser(player, bot)) return;
         else holdsC4Item = playBombPlant(player, bot);
     }
     if (holdsC4Item) return;
@@ -674,9 +736,22 @@ void hearShot(Player& shooter) {
         if (math::distance(location(*player), place) > HEARS_SHOTS) continue;
         bot.fight.hears(*player, place);
         // Who only rests may go and look; not away from the planted C4.
-        if (gPhase != BombPlantPhaseEnum::Action || bot.plan || now() < bot.nextCheck) continue;
+        if (!isPhase(BombPlantPhaseEnum::Action) || bot.plan || now() < bot.nextCheck) continue;
         bot.nextCheck = now() + NEXT_CHECK;
         if (math::random() < CHECKS_NOISE) bot.noise = gMap->nearest(place);
+    }
+}
+
+// They leave the C4 and go for the enemies who are left.
+void decide() {
+    if (!gActive || !gMap || gDecided) return;
+    gDecided = true;
+    gRunner.reset();
+    for (auto& [id, bot] : gBots) {
+        if (auto* player = findPlayer(id)) bot.walk.forget(*player);
+        bot.waitsTo = now() + between(0, 10);
+        bot.plan.reset();
+        bot.noise.reset();
     }
 }
 
@@ -687,6 +762,7 @@ void update() {
         return;
     }
     std::string phase{PhaseManager::getPhase().phaseId()};
+    if (phase == BombPlantPhaseEnum::RoundEnd && gDecided) gPhase = phase; // they are fighting already
     if (phase != gPhase) {
         bool goesOn = phase == BombPlantPhaseEnum::C4Planted || phase == DeathmatchPhaseEnum::Action; // with what they have bought
         std::set<PlayerId> equipped; // not once more after the buying phase
@@ -701,14 +777,16 @@ void update() {
             bot.plan.reset();
             bot.noise.reset();
         }
-        gPhase = phase;
+        gPhase   = phase;
+        gDecided = phase == BombPlantPhaseEnum::RoundEnd; // they have been told to play just now
     }
     learnMap();
     findFires();
     BotTeam::update();
+    listenToC4();
 
-    bool fighting = phase == BombPlantPhaseEnum::Action || phase == BombPlantPhaseEnum::C4Planted || phase == DeathmatchPhaseEnum::Action;
-    if (fighting && gameroom().gameMode() == GameModeEnum::BombPlant) chooseRunner();
+    bool fighting = gDecided || phase == BombPlantPhaseEnum::Action || phase == BombPlantPhaseEnum::C4Planted || phase == DeathmatchPhaseEnum::Action;
+    if (fighting && !gDecided && gameroom().gameMode() == GameModeEnum::BombPlant) chooseRunner();
     for (auto* player : allPlayers()) {
         if (!BotManager::isBot(*player)) continue;
         PlayerId id  = idOf(*player);
@@ -718,7 +796,7 @@ void update() {
             continue;
         }
         buy(*player, bot);
-        if (fighting && !PhaseManager::isPhaseTransitioning() && !gMap->nodes().empty()) play(*player, bot);
+        if (fighting && (gDecided || !PhaseManager::isPhaseTransitioning()) && !gMap->nodes().empty()) play(*player, bot);
     }
 }
 } // namespace
@@ -736,6 +814,7 @@ void init() {
         BotTeam::report(*enemy, *player, location(*player));
     });
     gSubs.add(gameEvents::loudShot(), hearShot);
+    gSubs.add(gameEvents::roundDecided(), [](RoundDecidedEvent const&) { decide(); });
     gSubs.add(events::playerLeave(), [](Player& player) { gBots.erase(idOf(player)); });
 }
 

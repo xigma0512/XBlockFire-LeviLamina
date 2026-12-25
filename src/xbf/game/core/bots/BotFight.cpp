@@ -26,6 +26,7 @@ namespace {
 // How good it is. A match against bots shall be winnable for a new player.
 constexpr int    LOOK_INTERVAL  = 3;    // ticks
 constexpr double VIEW_COSINE    = 0.34; // 70 degrees to each side
+constexpr double SEES_IN_SMOKE  = 3;    // blocks
 constexpr double HEARS          = 4;    // blocks, also behind its back
 constexpr int    REACTION       = 9;    // ticks, up to twice as long
 constexpr double MISS_FIRST     = 0.07; // blocks per block of distance, right after it has seen the enemy
@@ -40,6 +41,7 @@ constexpr double HEARS_WRONG    = 0.15; // blocks per block of distance
 constexpr double CROUCHES_FROM  = 6;    // blocks: closer it rather stays quick
 constexpr double CROUCH_LOWERS  = 0.35; // its eyes
 constexpr int    CROUCHES_AFTER = 4;    // ticks
+constexpr double BLIND_MISS     = 1.5;  // blocks to each side: from so far somebody can defuse
 constexpr int    LOST_FROM = 6, LOST_TO = 60; // ticks after it has lost sight
 constexpr int    ALARM          = 30;   // ticks
 constexpr int    NEXT_ALARM     = 90;   // who stands in a fire is hurt all the time
@@ -59,6 +61,12 @@ double reachOf(GunActor const& gun) {
     return product && product->category == ShopCategoryId::Primary && product->role != GunRole::Near ? 40 : 20;
 }
 
+// Rather the pistol than reloading in front of the enemy.
+int slotToShoot(Player& bot) {
+    auto primary = gunIn(bot, PRIMARY), secondary = gunIn(bot, SECONDARY);
+    return primary && (primary->ammo > 0 || !secondary || secondary->ammo == 0) ? PRIMARY : SECONDARY;
+}
+
 bool isBlinded(Player& bot) { return prop::nativeInt(bot, prop::kFlashGlow).value_or(0) >= 2; }
 
 bool canSee(Player& bot, Player& enemy) {
@@ -68,7 +76,7 @@ bool canSee(Player& bot, Player& enemy) {
     if (distance > HEARS && math::dot(math::normalize(way), viewDirection(bot)) < VIEW_COSINE) return false;
     Vec3 chest = math::add(location(enemy), math::v3(0, 1, 0));
     int  dim   = dimensionOf(bot);
-    if (AreaEffectSystem::isSmokeBetween(dim, eye, head)) return false;
+    if (distance > SEES_IN_SMOKE && AreaEffectSystem::isSmokeBetween(dim, eye, head)) return false;
     return !isLineBlocked(dim, eye, head) || !isLineBlocked(dim, eye, chest);
 }
 } // namespace
@@ -108,15 +116,29 @@ bool BotFight::update(Player& bot, bool mayCrouch) {
     if (!enemy || !MemberManager::isFighting(*enemy)) {
         if (mEnemy) mLostAt = 0; // dead
         mEnemy.reset();
-        releaseTrigger(bot);
+        if (!mBlindly) releaseTrigger(bot);
+        mBlindly = false;
         if (now() >= mStandsUp && isSneaking(bot)) simulated::sneak(bot, false);
         return false;
     }
+    mBlindly    = false;
     mSuspect    = mLastSeen;
     mSuspectEnd = now() + SUSPECTS;
     aim(bot, *enemy);
     crouch(bot, *enemy, mayCrouch);
-    shoot(bot, *enemy);
+    shoot(bot, math::distance(location(bot), location(*enemy)));
+    return true;
+}
+
+bool BotFight::shootBlindly(Player& bot, Vec3 const& feet) {
+    Vec3   chest    = math::add(feet, math::v3(0, 1, 0));
+    double distance = math::distance(location(bot), feet);
+    auto   gun      = gunIn(bot, slotToShoot(bot));
+    if (!gun || isBlinded(bot) || isLineBlocked(dimensionOf(bot), headLocation(bot), chest) || distance > reachOf(*gun)) return false;
+    if (now() % AIM_INTERVAL == 0) mMiss = math::v3((math::random() * 2 - 1) * BLIND_MISS, (math::random() - 0.5) * 0.8, (math::random() * 2 - 1) * BLIND_MISS);
+    simulated::lookAt(bot, math::add(chest, mMiss));
+    mBlindly = true;
+    shoot(bot, distance);
     return true;
 }
 
@@ -135,7 +157,7 @@ void BotFight::aim(Player& bot, Player& enemy) {
     simulated::lookAt(bot, math::add(mAtHead ? head : chest, math::scale(mMiss, miss * distance)));
 }
 
-void BotFight::shoot(Player& bot, Player const& enemy) {
+void BotFight::shoot(Player& bot, double distance) {
     if (isUsingItem(bot)) {
         if (mPressed && now() < mRelease) return;
         // The trigger, or what it had in the hand: the C4, the defuser or a grenade, which it does not throw then.
@@ -146,16 +168,13 @@ void BotFight::shoot(Player& bot, Player const& enemy) {
     }
     if (gunRuntimeState().isReloading(idOf(bot))) return;
 
-    auto primary = gunIn(bot, PRIMARY), secondary = gunIn(bot, SECONDARY);
-    // Rather the pistol than reloading in front of the enemy.
-    int  slot = primary && (primary->ammo > 0 || !secondary || secondary->ammo == 0) ? PRIMARY : SECONDARY;
-    auto gun  = slot == PRIMARY ? primary : secondary;
+    int  slot = slotToShoot(bot);
+    auto gun  = gunIn(bot, slot);
     if (!gun) return;
     if (selectedSlot(bot) != slot) return simulated::selectSlot(bot, slot);
     if (gun->ammo == 0) return simulated::drop(bot); // reloads
     if (now() < mNextPress || !GunRaiseSystem::isRaised(bot) || gun->fireCooldownLeft() > 0) return;
 
-    double distance = math::distance(location(bot), location(enemy));
     if (distance > 1.5 * reachOf(*gun)) return;
     int    hold     = 1;
     int    pause    = between(3, 8);

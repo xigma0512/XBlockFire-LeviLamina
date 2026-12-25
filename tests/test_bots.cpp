@@ -9,12 +9,15 @@
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/bots/BotGrenades.h"
 #include "xbf/game/core/bots/NavGraph.h"
+#include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
+#include "xbf/game/util/Variable.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1321,4 +1324,244 @@ TEST("bots do not walk into the blast of a teammate, and do not stop to throw wh
         grenades.ticks(8 * SECOND);
         CHECK_EQ(grenades.count("smoke_grenade"), late ? 0 : 1);
     }
+}
+
+namespace {
+// The C4 lies at 150, 5, a person has just defused it, and a bot stands behind a wall where nobody sees it.
+struct Defused : Match {
+    fake::Actor &ann = attacker("Ann"), &cid = defender("Cid");
+    fake::Actor& bot;
+    explicit Defused(TeamEnum team) : bot(Match::bot(team)) {
+        fake::world().walls.push_back(box(140, 86, -4, 141, 95, 12));
+        makeBombSite(180, 5);
+        BotBrain::setActive(true);
+        begin(GameModeEnum::BombPlant, "bombplant.buying");
+        cid.pos = UNDERGROUND;
+        learnMap();
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        takeGrenades(bot);
+        auto stays = [&] { bot.pos = math::v3(136.5, 86, 5.5); };
+        Vec3 place = plant(ann, 150, 5, stays).pos;
+        cid.pos    = place;
+        fake::select(cid, 3);
+        for (int i = 0; i < 1 * SECOND; ++i) stays(), fake::ticks();
+        fake::use(cid);
+        CHECK(within(8 * SECOND, [&] {
+            stays();
+            return MatchStats::get("Cid").defuses == 1;
+        }));
+        fake::release(cid);
+        cid.pos = ann.pos = UNDERGROUND;
+        (team == TeamEnum::Attacker ? cid : ann).pos = place;
+    }
+};
+} // namespace
+
+TEST("bots go on fighting after the C4 has been defused, until the next round") {
+    for (auto team : {TeamEnum::Attacker, TeamEnum::Defender}) {
+        Defused match(team);
+        auto&   enemy  = team == TeamEnum::Attacker ? match.cid : match.ann;
+        float   health = enemy.health;
+        CHECK(match.within(130, [&] { return enemy.health < health; }));
+        CHECK_EQ(phase(), "bombplant.roundend");
+        CHECK(runUntil("bombplant.buying", 10 * SECOND));
+        fake::ticks(5);
+        Vec3 place = match.bot.pos;
+        fake::ticks(3 * SECOND);
+        CHECK(math::distance(match.bot.pos, place) < 0.1);
+    }
+}
+
+TEST("bots that have defused the C4 turn to an enemy at once") {
+    Match match;
+    auto& ann = match.attacker("Ann");
+    auto& bot = match.bot(TeamEnum::Defender);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.action");
+    match.plant(ann, 150, 5);
+    CHECK(match.within(40 * SECOND, [&] { return MatchStats::get(bot.name).defuses == 1; }));
+    Vec3 view = viewDirection(bot);
+    view.y    = 0;
+    ann.pos   = math::add(bot.pos, math::scale(math::normalize(view), 6));
+    float health = ann.health;
+    CHECK(match.within(3 * SECOND, [&] { return ann.health < health; }));
+    CHECK(bot.slot != 3);
+}
+
+TEST("bots rest after a round when nobody is left to fight, and after the match") {
+    {
+        Match match;
+        auto& ann = match.attacker("Ann");
+        auto& bot = match.bot(TeamEnum::Defender);
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        ann.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        CHECK(match.within(20 * SECOND, [&] { return bool(bot.walksTo); }));
+        fake::hurt(ann, nullptr, 2000);
+        CHECK(runUntil("bombplant.roundend", 2 * SECOND));
+        fake::ticks(5);
+        Vec3 place = bot.pos;
+        fake::ticks(4 * SECOND);
+        CHECK(math::distance(bot.pos, place) < 0.1);
+    }
+    Defused match(TeamEnum::Attacker);
+    setVariable("defender_score", BombPlantConfig::WINNING_SCORE);
+    match.cid.pos = UNDERGROUND;
+    CHECK(runUntil("bombplant.gameover", 2 * SECOND));
+    fake::ticks(5);
+    match.cid.pos = math::add(match.bot.pos, math::v3(3, 0, 0));
+    Vec3  place   = match.bot.pos;
+    float health  = match.cid.health;
+    fake::ticks(4 * SECOND);
+    CHECK_EQ(match.cid.health, health);
+    CHECK(math::distance(match.bot.pos, place) < 0.1);
+}
+
+TEST("bots do not plant any more when the round is decided") {
+    Match match;
+    makeBombSite(150, 5);
+    auto& eve = match.defender("Eve");
+    auto& bot = match.bot(TeamEnum::Attacker);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.action");
+    eve.pos = UNDERGROUND;
+    CHECK(match.within(40 * SECOND, [&] {
+        auto work = C4Manager::getHandler().work();
+        return work && work->ticksLeft <= 25;
+    }));
+    fake::hurt(eve, nullptr, 2000);
+    CHECK(runUntil("bombplant.roundend", 2 * SECOND));
+    fake::ticks(2 * SECOND);
+    CHECK(fake::ofType(EntityIds::PlantedC4).empty());
+    CHECK_EQ(fake::countItems(bot, ItemIds::C4), 1);
+    CHECK(!isUsingItem(bot));
+}
+
+TEST("bots go for the enemies when the time is up, also when they are told to play only then") {
+    for (bool later : {false, true}) {
+        Match match;
+        makeBombSite(180, 5);
+        fake::world().walls.push_back(box(140, 86, -4, 141, 95, 12));
+        auto& eve = match.defender("Eve");
+        auto& bot = match.bot(TeamEnum::Attacker);
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        eve.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        takeGrenades(bot);
+        if (later) BotBrain::setActive(false);
+        eve.pos = later ? math::v3(148.5, 86, 5.5) : math::v3(130.5, 86, 5.5);
+        CHECK(match.within(125 * SECOND, [&] {
+            bot.pos = math::v3(144.5, 86, 5.5);
+            return PhaseManager::isPhaseTransitioning();
+        }));
+        float health = eve.health;
+        if (later) {
+            CHECK(runUntil("bombplant.roundend", 1 * SECOND));
+            BotBrain::setActive(true);
+        }
+        CHECK(match.within(130, [&] { return eve.health < health; }));
+    }
+}
+
+TEST("bots do not let somebody defuse behind smoke: they shoot at the C4 or go there") {
+    enum class Case { Clear, Walled, OnlyStands, OnTop };
+    int hit = 0;
+    // Where a bot could hit him by chance only, he stands as far from the C4 as he may.
+    for (auto kind : {Case::Clear, Case::Walled, Case::Clear, Case::Walled, Case::OnlyStands, Case::OnTop}) {
+        Match match;
+        if (kind == Case::Walled) fake::world().walls.push_back(box(156, 86, -1, 157, 95, 12));
+        auto& ann = match.attacker("Ann");
+        auto& bob = match.defender("Bob");
+        auto& bot = match.bot(TeamEnum::Attacker);
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        bob.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        takeGrenades(bot);
+        LoadoutManager::setPrimaryFree(bot, "ak47");
+        Vec3 const start = kind == Case::OnTop ? math::v3(165.5, 86, 5.5) : math::v3(150.5, 86, 5.5);
+        Vec3 const place = match.plant(ann, 165, 5, [&] { bot.pos = start; }).pos;
+        ann.pos          = math::v3(125.5, 60, -15.5);
+        AreaEffectSystem::createSmoke(0, place, 15 * SECOND);
+        fake::select(bob, 3);
+        for (int i = 0; i < 1 * SECOND; ++i) bot.pos = start, fake::ticks();
+        bob.pos      = math::add(place, kind == Case::OnTop ? math::v3(1.4, 0, 0) : math::v3(0.4, 0, 1.2));
+        float health = bob.health;
+        if (kind != Case::OnlyStands) fake::use(bob);
+        for (int i = 0; i < 6 * SECOND && bob.health == health; ++i) {
+            if (kind == Case::OnlyStands || kind == Case::OnTop) bot.pos = start;
+            fake::ticks();
+            if (kind != Case::Walled || i != 35) continue;
+            CHECK(bot.walksTo); // straight there, with the eyes on the C4
+            CHECK(angleTo(bot, place) < 5);
+        }
+        if (kind == Case::OnlyStands) CHECK_EQ(bob.health, health);
+        else if (kind == Case::OnTop) CHECK(bob.health < health); // beside it, not at its own feet
+        else hit += bob.health < health;
+    }
+    std::cout << "    hit " << hit << " of 4\n";
+    CHECK(hit >= 2);
+}
+
+TEST("bots that shoot at the C4 behind smoke turn round when they are hit from behind") {
+    Match match;
+    auto& ann = match.attacker("Ann");
+    auto& bob = match.defender("Bob");
+    auto& cid = match.defender("Cid");
+    auto& bot = match.bot(TeamEnum::Attacker);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+    bob.pos = cid.pos = UNDERGROUND;
+    match.learnMap();
+    CHECK(runUntil("bombplant.action", 15 * SECOND));
+    takeGrenades(bot);
+    LoadoutManager::setPrimaryFree(bot, "ak47");
+    Vec3 const start = math::v3(150.5, 86, 5.5);
+    Vec3 const place = match.plant(ann, 165, 5, [&] { bot.pos = start; }).pos;
+    ann.pos          = math::v3(125.5, 60, -15.5);
+    AreaEffectSystem::createSmoke(0, place, 15 * SECOND);
+    fake::select(bob, 3);
+    for (int i = 0; i < 1 * SECOND; ++i) bot.pos = start, fake::ticks();
+    bob.pos    = place;
+    bob.health = 1000;
+    fake::use(bob);
+    CHECK(match.within(2 * SECOND, [&] { return isUsingItem(bot) && angleTo(bot, place) < 10; }));
+    cid.pos      = math::v3(138.5, 86, 5.5);
+    float health = cid.health;
+    fake::hurt(bot, &cid.player(), 1);
+    CHECK(match.within(2 * SECOND, [&] { return cid.health < health; }));
+}
+
+TEST("bots go into the smoke to stop a defuser who is near") {
+    int stopped = 0;
+    constexpr int RUNS = 8;
+    for (int run = 0; run < RUNS; ++run) {
+        Match match;
+        auto& ann = match.attacker("Ann");
+        auto& bob = match.defender("Bob");
+        auto& bot = match.bot(TeamEnum::Attacker);
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        bob.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 15 * SECOND));
+        takeGrenades(bot);
+        Vec3 const start = math::v3(157.5, 86, 5.5);
+        Vec3 const place = match.plant(ann, 165, 5, [&] { bot.pos = start; }).pos;
+        ann.pos          = math::v3(125.5, 60, -15.5);
+        AreaEffectSystem::createSmoke(0, place, 15 * SECOND);
+        fake::select(bob, 3);
+        for (int i = 0; i < 1 * SECOND; ++i) bot.pos = start, fake::ticks();
+        bob.pos = math::add(place, math::v3(0.4, 0, 1.2));
+        fake::use(bob);
+        for (int i = 0; i < 7 * SECOND && MemberManager::isFighting(bob); ++i) fake::ticks();
+        stopped += MatchStats::get("Bob").defuses == 0;
+    }
+    std::cout << "    stopped " << stopped << " of " << RUNS << "\n";
+    CHECK(stopped >= RUNS / 2);
 }
