@@ -128,11 +128,11 @@ TEST("x-ray: attackers and spectators see the C4") {
     CHECK_EQ(xrayExtras(cid), 0u);
 }
 
-TEST("x-ray: smoke counts as a wall, for spectators only") {
+TEST("x-ray: smoke counts as a wall, but shows no enemy") {
     Game  game;
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
-    game.defender("Dan");
+    auto& dan = game.defender("Dan");
     auto& eve = fake::join("Eve");
     MemberManager::chooseTeam(eve, TeamEnum::Spectator);
     game.start();
@@ -150,10 +150,12 @@ TEST("x-ray: smoke counts as a wall, for spectators only") {
     CHECK(!fake::xrayHidden(eve, math::add(above, Vec3{20, 0, 0}), above));   // over it
     CHECK(!AreaEffectSystem::isSmokeBetween(dimensionOf(ann) + 1, before, behind));
 
-    CHECK(!fake::xrayHidden(ann, before, behind));
-    shootDown(ann, cid);
-    CHECK(!MemberManager::isFighting(cid));
-    CHECK(!fake::xrayHidden(cid, before, behind)); // nor the dead
+    // For the players too, but only their teammates have a mark at all.
+    CHECK(fake::xrayHidden(ann, before, behind));
+    CHECK(fake::xrayHidden(cid, before, behind));
+    CHECK_EQ(xrayMark(cid, dan), ALLY);
+    CHECK_EQ(xrayMark(cid, ann), NOTHING);
+    CHECK_EQ(xrayMark(ann, cid), NOTHING);
 
     AreaEffectSystem::clearAll();
     CHECK(!fake::xrayHidden(eve, before, behind));

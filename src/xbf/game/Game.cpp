@@ -102,9 +102,9 @@ void init() {
                      && (MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker || MemberManager::isWatching(viewer));
             return sees ? std::vector<Actor*>{c4} : std::vector<Actor*>{};
         },
-        // Spectators see the players in and behind smoke as if behind a wall. In the match smoke hides also the teammates.
+        // Whom a viewer may see is also seen in and behind smoke, as if behind a wall.
         [](Player& viewer, Vec3 const& from, Vec3 const& to) {
-            return MemberManager::isWatching(viewer) && AreaEffectSystem::isSmokeBetween(dimensionOf(viewer), from, to);
+            return AreaEffectSystem::isSmokeBetween(dimensionOf(viewer), from, to);
         }
     );
 }
