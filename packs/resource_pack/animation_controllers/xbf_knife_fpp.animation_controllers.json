@@ -56,7 +56,7 @@
               "swing_a": "v.xbf_seq != v.xbf_seen"
             },
             {
-              "inspect": "q.life_time - v.xbf_rest_from > 8.0"
+              "inspect": "v.xbf_look"
             }
           ]
         },
@@ -64,7 +64,6 @@
           "on_entry": [
             "v.xbf_last_a = 1.0;",
             "v.xbf_swung = q.life_time;",
-            "v.xbf_rest_from = q.life_time;",
             "v.xbf_armed = 0.0;",
             "v.xbf_owed = v.xbf_owed + 1.0;",
             "v.xbf_owed_until = q.life_time + 0.6;"
@@ -98,7 +97,6 @@
           "on_entry": [
             "v.xbf_last_a = 0.0;",
             "v.xbf_swung = q.life_time;",
-            "v.xbf_rest_from = q.life_time;",
             "v.xbf_armed = 0.0;",
             "v.xbf_owed = v.xbf_owed + 1.0;",
             "v.xbf_owed_until = q.life_time + 0.6;"
@@ -132,7 +130,6 @@
           "on_entry": [
             "v.xbf_last_a = 1.0;",
             "v.xbf_swung = q.life_time;",
-            "v.xbf_rest_from = q.life_time;",
             "v.xbf_seen = v.xbf_seq;"
           ],
           "animations": [
@@ -164,7 +161,6 @@
           "on_entry": [
             "v.xbf_last_a = 0.0;",
             "v.xbf_swung = q.life_time;",
-            "v.xbf_rest_from = q.life_time;",
             "v.xbf_seen = v.xbf_seq;"
           ],
           "animations": [
@@ -193,6 +189,9 @@
           ]
         },
         "inspect": {
+          "on_entry": [
+            "v.xbf_look_from = -1.0;"
+          ],
           "animations": [
             "xbf_inspect"
           ],
@@ -214,29 +213,7 @@
               "swing_a": "v.xbf_seq != v.xbf_seen"
             },
             {
-              "rested": "q.all_animations_finished"
-            }
-          ]
-        },
-        "rested": {
-          "transitions": [
-            {
-              "draw": "v.xbf_gap > 0.4"
-            },
-            {
-              "press_b": "v.xbf_using && v.xbf_armed && v.xbf_can_swing && v.xbf_next_b"
-            },
-            {
-              "press_a": "v.xbf_using && v.xbf_armed && v.xbf_can_swing"
-            },
-            {
-              "swing_b": "v.xbf_seq != v.xbf_seen && v.xbf_seq_b"
-            },
-            {
-              "swing_a": "v.xbf_seq != v.xbf_seen"
-            },
-            {
-              "hold": "q.life_time - v.xbf_rest_from < 8.0"
+              "hold": "q.all_animations_finished || v.xbf_using"
             }
           ]
         }
@@ -251,8 +228,7 @@
             "v.xbf_last_a = (v.xbf_seq != v.xbf_seen) ? (v.xbf_seq_b ? 0.0 : 1.0) : v.xbf_last_a;",
             "v.xbf_armed = v.xbf_using ? 0.0 : 1.0;",
             "v.xbf_seen = v.xbf_seq;",
-            "v.xbf_third = 1.0;",
-            "v.xbf_rest_from = q.life_time;"
+            "v.xbf_third = 1.0;"
           ],
           "transitions": [
             {
@@ -266,8 +242,7 @@
             "v.xbf_last_a = (v.xbf_seq != v.xbf_seen) ? (v.xbf_seq_b ? 0.0 : 1.0) : v.xbf_last_a;",
             "v.xbf_armed = v.xbf_using ? 0.0 : 1.0;",
             "v.xbf_seen = v.xbf_seq;",
-            "v.xbf_third = 1.0;",
-            "v.xbf_rest_from = q.life_time;"
+            "v.xbf_third = 1.0;"
           ],
           "transitions": [
             {

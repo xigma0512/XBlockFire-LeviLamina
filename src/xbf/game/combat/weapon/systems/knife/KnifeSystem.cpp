@@ -10,8 +10,10 @@
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
+#include "xbf/game/combat/weapon/systems/WallSounds.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
+#include "xbf/game/combat/weapon/systems/knife/KnifeMark.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
@@ -23,6 +25,8 @@
 #include "mc/world/item/ItemStack.h"
 
 #include <algorithm>
+#include <numbers>
+#include <optional>
 #include <unordered_map>
 
 namespace xbf::game::KnifeSystem {
@@ -110,6 +114,28 @@ void playSlash(Player& player, bool back) {
     );
 }
 
+// The block that a swing without a victim reaches: seen from the eye and within the range, like the victims. Nothing when
+// somebody stands in front of it, a teammate for example.
+std::optional<BlockHit> findWall(Player& attacker) {
+    int  dim = dimensionOf(attacker);
+    Vec3 eye = headLocation(attacker), dir = math::normalize(viewDirection(attacker));
+    auto wall = getBlockFromRay(dim, eye, dir, (float)settings().range);
+    if (!wall) return std::nullopt;
+    double distance = math::distance(eye, wall->hitPos);
+    for (auto* other : allPlayers()) {
+        if (other == &attacker || dimensionOf(*other) != dim || !MemberManager::isFighting(*other)) continue;
+        if (rayBox(eye, dir, hitbox(*other), distance)) return std::nullopt;
+    }
+    return wall;
+}
+
+// The two slashes follow the same line there and back; the marks differ a little, as no two cuts are the same.
+void markWall(Player& player, BlockHit const& wall, bool back) {
+    double degrees = (back ? 24 : 42) + (math::random() * 2 - 1) * 6;
+    KnifeMark::spawn(dimensionOf(player), wall, math::normalize(viewDirection(player)), degrees * std::numbers::pi / 180);
+    WallSounds::knife(dimensionOf(player), wall.hitPos);
+}
+
 bool canAttack(Player& player) {
     return MemberManager::isFighting(player) && prop::nativeBool(player, prop::kCanUseItem).value_or(false)
         && ItemRaise::isRaised(player);
@@ -138,6 +164,7 @@ void trySwing(Player& player) {
         DamageSystem::applyPlayerDamage(player, *target, settings().damage, "knife");
     } else {
         Sound::playAt(kMissSound, dimensionOf(player), at);
+        if (auto wall = findWall(player)) markWall(player, *wall, state.back);
     }
 }
 

@@ -1,4 +1,4 @@
-"""Make every sound of the resource pack from free recordings: packs/resource_pack/sounds/{gun,grenade,c4,game}/*.ogg
+"""Make every sound of the resource pack from free recordings: packs/resource_pack/sounds/{gun,grenade,impact,c4,game}/*.ogg
 
 Usage (from the repository root): python tools/rp/gen_sounds.py <source directory> [name filter, e.g. gun/fire]
 Requires numpy and ffmpeg (libvorbis). The recordings are not in the repository: tools/rp/source/README.md lists where each
@@ -393,6 +393,29 @@ def bounce(number, speed):
     return finish(match(x, HIT), -16, 0.4)
 
 
+def bullet_wall(number):
+    """A bullet on a block, without what flies past: a short dull knock and a little grit falling off."""
+    x = np.zeros(int(0.24 * RATE))
+    add(x, 0, unit(take(f"kenney/impact_mining_00{number}", 0, 0.20, 1.15)) * np.exp(-np.arange(int(0.20 * RATE)) / RATE / 0.035))
+    add(x, 0, unit(take(f"kenney/impact_generic_light_00{number}", 0, 0.12, 0.8)) * np.exp(-np.arange(int(0.12 * RATE)) / RATE / 0.02), 0.5)
+    t = np.arange(int(0.20 * RATE)) / RATE
+    grit = band(NOISE.standard_normal(len(t)), 1800, 6000) * (NOISE.random(len(t)) > 0.997) * np.exp(-t / 0.06)
+    add(x, 0.03, unit(grit), 0.12)
+    return finish(match(x, HIT), -20, 0.5)
+
+
+def knife_wall(number):
+    """The blade scrapes over a block: a light knock of metal, then the scratch along the wall."""
+    x = np.zeros(int(0.26 * RATE))
+    knock = unit(take(f"kenney/impact_plate_light_00{number}", 0, 0.16, 1.25 + 0.06 * number))
+    add(x, 0, knock * np.exp(-np.arange(len(knock)) / RATE / 0.03), 0.7)
+    t = np.arange(int(0.17 * RATE)) / RATE
+    scratch = band(NOISE.standard_normal(len(t)), 1500, 6500) * np.sin(np.pi * np.minimum(t / 0.16, 1)) ** 1.5
+    scratch *= 1 + 0.6 * np.sin(2 * np.pi * (70 + 9 * number) * t + 3 * np.sin(2 * np.pi * 11 * t))  # the grain of the wall
+    add(x, 0.01, unit(scratch), 0.45)
+    return finish(x, -20, 0.4)
+
+
 def pin(speed):
     """The pin is pulled: played when the throw is held. Two clicks close together over a little cloth."""
     x = np.zeros(int(0.30 * RATE))
@@ -561,6 +584,10 @@ SOUNDS = {
     "game/match_win": lambda: result(True, True),
     "game/match_lose": lambda: result(True, False),
 }
+for _i in range(5):
+    SOUNDS[f"impact/bullet_wall_{_i + 1}"] = lambda number=_i: bullet_wall(number)
+for _i in range(4):
+    SOUNDS[f"impact/knife_wall_{_i + 1}"] = lambda number=_i: knife_wall(number)
 for _gun in FIRE:
     for _i, _speed in enumerate(VARIANTS):
         SOUNDS[f"gun/fire/{_gun}" + (f"_{_i + 1}" if _i else "")] = lambda gun=_gun, speed=_speed: shot(gun, speed)
@@ -587,6 +614,6 @@ if __name__ == "__main__":
                 x = duller(lower(x, C4_DEEP[name]), 4)
             elif name in ("c4/c4_beep", "c4/planting"):
                 x = duller(x)
-            elif not (name.startswith(("grenade/throwing", "grenade/pin")) or "bounce" in name):  # those have their pitch
+            elif not (name.startswith(("grenade/throwing", "grenade/pin", "impact/")) or "bounce" in name):  # those have their pitch
                 x = lower(x)
             save(name, x)

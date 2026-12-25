@@ -117,14 +117,14 @@ ui → command → core → combat → event → player → media → util → s
 |---|---|
 | `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、SSG 08 的狙擊鏡）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、客戶端預測開火、第三人稱持槍、持刀與丟投擲物的動畫與控制器、被閃光彈閃到的發光外殼 |
 | `gen_guns.py` | 新槍、Deagle 與 P90 的模型（手持與地上）、貼圖、圖示、手持姿勢與 attachable，以及刀的模型、貼圖與圖示；原始模型與授權見 `tools/rp/source/README.md`。之後要再執行 `gen_gun_anim.py` |
-| `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈動畫，投擲物的舉起、拉保險、丟出動畫，以及刀的手持姿勢與拿出、揮砍、檢視動畫（平滑曲線在 `spline.py`，`gen_rp.py` 也使用）：`animations/xbf_{gun,grenade,knife}.animation.json`、`animation_controllers/xbf_{gun,grenade,knife}_fpp…`、`attachables/{gun,grenade,knife}/*.json`，並在 `models/entity/{gun,grenade,knife}/*.geo.json` 加上外層骨架。槍口火光（`muzzle_flash.py`）也由它產生：槍口的骨架、`textures/models/gun_held/*.png`（槍的貼圖加上火光；修改 `textures/models/gun/` 的貼圖後要重新執行）、`render_controllers/xbf_gun.render_controllers.json` |
+| `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈、檢視動畫，投擲物的舉起、拉保險、丟出動畫，以及刀的手持姿勢與拿出、揮砍、檢視動畫（平滑曲線在 `spline.py`，`gen_rp.py` 也使用）：`animations/xbf_{gun,grenade,knife}.animation.json`、`animation_controllers/xbf_{gun,grenade,knife}_fpp…`、`attachables/{gun,grenade,knife}/*.json`，並在 `models/entity/{gun,grenade,knife}/*.geo.json` 加上外層骨架。槍口火光（`muzzle_flash.py`）也由它產生：槍口的骨架、`textures/models/gun_held/*.png`（槍的貼圖加上火光；修改 `textures/models/gun/` 的貼圖後要重新執行）、`render_controllers/xbf_gun.render_controllers.json` |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖）。之後要再執行 `gen_gun_anim.py` |
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店、大廳選單與比賽結算頁面（`xbf_shop_*`） |
 | `gen_grenade_particles.py` | `textures/particles/xbf_smoke.png`（煙霧彈的煙團）、`xbf_flash_burst.png`（閃光彈爆炸的光） |
 | `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示） |
 | `gen_minimap.py` | `textures/ui/xbf_minimap/`（小地圖與標記的圖片，見下方） |
 | `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換；`gen_guns.py` 的槍除外），以及地上槍枝實體的模型清單 |
-| `gen_sounds.py` | 資源包的所有音效 `sounds/{gun,grenade,c4,game}/**/*.ogg`，由免費錄音剪輯與合成；需要 numpy 與 ffmpeg，錄音不在儲存庫中，來源與授權見 `tools/rp/source/README.md` |
+| `gen_sounds.py` | 資源包的所有音效 `sounds/{gun,grenade,impact,c4,game}/**/*.ogg`，由免費錄音剪輯與合成；需要 numpy 與 ffmpeg，錄音不在儲存庫中，來源與授權見 `tools/rp/source/README.md` |
 
 ```bash
 # 在專案根目錄執行

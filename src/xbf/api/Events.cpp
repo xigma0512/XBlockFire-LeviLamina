@@ -21,6 +21,7 @@
 #include "ll/api/utils/ErrorUtils.h"
 #include "ll/api/memory/Hook.h"
 
+#include "mc/entity/components/PlayerBlockActionData.h"
 #include "mc/entity/components_json_legacy/ProjectileComponent.h"
 #include "mc/network/NetworkIdentifier.h"
 #include "mc/network/ServerNetworkHandler.h"
@@ -30,11 +31,13 @@
 #include "mc/network/packet/ItemStackRequestPacket.h"
 #include "mc/network/packet/MobEquipmentPacket.h"
 #include "mc/network/packet/PlayerActionPacket.h"
+#include "mc/network/packet/PlayerActionType.h"
 #include "mc/network/packet/PlayerAuthInputPacket.h"
 #include "mc/server/ServerPlayer.h"
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/ActorDamageSource.h"
 #include "mc/world/actor/ActorHurtResult.h"
+#include "mc/world/actor/ActorSwingSource.h"
 #include "mc/world/actor/HurtParameters.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/player/PlayerItemInUse.h"
@@ -45,6 +48,7 @@
 #include "mc/world/level/block/actor/BlockActorType.h"
 #include "mc/world/phys/HitResult.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -76,6 +80,7 @@ XBF_SIGNAL(playerLeave, Player&)
 XBF_SIGNAL(playerDie, Player&, Actor*)
 XBF_SIGNAL(actorHurt, Actor&, Actor*, float)
 XBF_SIGNAL(playerAttack, Player&, Actor&)
+XBF_SIGNAL(leftClick, Player&)
 XBF_SIGNAL(actorSpawn, Actor&)
 XBF_SIGNAL(actorRemoved, ActorId, std::string const&)
 XBF_SIGNAL(hotbarSlotChange, Player&, int, int)
@@ -387,6 +392,11 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     using namespace xbf;
     Vec2 rot  = *packet.mRot;
     bool jump = packet.mInputData->contains(PlayerAuthInputPacket::InputData::StartJumping);
+    // A click on nothing, and one on a block. The second may come without a swing where the block cannot be broken.
+    bool left = packet.mInputData->contains(PlayerAuthInputPacket::InputData::MissedSwing)
+             || std::ranges::any_of(*packet.mPlayerBlockActions->mActions, [](PlayerBlockActionData const& action) {
+                    return action.mPlayerActionType == PlayerActionType::StartDestroyBlock;
+                });
     origin(source, packet);
     events::flushAfterPacket();
     if (!events::gInstalled) return;
@@ -394,6 +404,23 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     if (!player) return;
     events::authInput().emit(*player, rot);
     if (jump) events::playerJump().emit(*player);
+    if (left) events::leftClick().emit(*player);
+}
+
+// The client says why the arm swings. Item use, building and the drop key are not left clicks.
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfPlayerSwingHook,
+    HookPriority::Normal,
+    ServerPlayer,
+    &ServerPlayer::$swing,
+    bool,
+    ActorSwingSource swingSource,
+    HandSlot         handSlot
+) {
+    using namespace xbf;
+    if (events::gInstalled && (swingSource == ActorSwingSource::Attack || swingSource == ActorSwingSource::Mine))
+        events::leftClick().emit(*this);
+    return origin(swingSource, handSlot);
 }
 
 // The server's own log only says that a player is gone, not why.

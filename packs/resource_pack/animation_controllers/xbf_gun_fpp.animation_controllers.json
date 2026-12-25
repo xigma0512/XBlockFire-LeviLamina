@@ -34,6 +34,35 @@
             },
             {
               "shot_a": "v.xbf_seq != v.xbf_seen"
+            },
+            {
+              "inspect": "v.xbf_look"
+            }
+          ]
+        },
+        "inspect": {
+          "on_entry": [
+            "v.xbf_look_from = -1.0;"
+          ],
+          "animations": [
+            "xbf_inspect"
+          ],
+          "blend_transition": 0.1,
+          "transitions": [
+            {
+              "draw": "v.xbf_gap > 0.4"
+            },
+            {
+              "reload": "v.xbf_reloading"
+            },
+            {
+              "press": "v.xbf_using && v.xbf_armed && v.xbf_can_fire"
+            },
+            {
+              "shot_a": "v.xbf_seq != v.xbf_seen"
+            },
+            {
+              "hold": "q.all_animations_finished || v.xbf_using || v.xbf_away > 0.25"
             }
           ]
         },

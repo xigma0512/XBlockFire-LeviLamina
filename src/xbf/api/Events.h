@@ -68,6 +68,11 @@ Signal<Actor&, Actor*, float>& actorHurt();
 // Player melee hits (fires even when a damage_sensor negates damage).
 Signal<Player&, Actor&>& playerAttack();
 
+// The attack button of a living player's client: on nothing, on a block or on an actor (then playerAttack comes as well, before
+// or after it). Several times for one press, and again and again while it is held on a block. Not for using, building or
+// dropping an item, which swing the arm too.
+Signal<Player&>& leftClick();
+
 // Detected at the end of the tick the actor appeared; players excluded.
 Signal<Actor&>& actorSpawn();
 // Actor id + type id, after it disappeared from the world.

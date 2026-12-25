@@ -1,4 +1,4 @@
-"""Generate the first-person animations of the guns (draw / fire / reload), their muzzle flash, the grenades (draw / pull the pin /
+"""Generate the first-person animations of the guns (draw / fire / reload / inspect), their muzzle flash, the grenades (draw / pull the pin /
 throw) and the knife (draw / slash / inspect).
 
 Usage (from the repository root): python tools/rp/gen_gun_anim.py [resource_pack_dir]   (default: packs/resource_pack)
@@ -17,6 +17,7 @@ How it works
     released = thrown. The third-person arms are in gen_rp.py.
   - The knife (controller.animation.xbf.knife_fpp) counts its swings with player:shot_seq like the guns: odd = slash_a, even =
     slash_b (KnifeSystem.cpp). The first swing of a press is predicted.
+  - Guns and the knife are inspected on a left click: player:inspect_seq (InspectSystem.cpp), see look().
 The script is idempotent. Run it again after gen_item_models.py. Run gen_dropped_gun.py afterwards.
 """
 import json
@@ -105,6 +106,7 @@ def rotation(r):
 
 # ---- camera-space key poses: (time 0..1, pitch, yaw, roll, right, up, forward) ----
 REST = (0, 0, 0, 0, 0, 0)
+STILL = (0, 0, 0)
 DRAW = [(0.0, -40, 14, 18, 1.0, -6.5, -2), (0.4, -7, 3, 4, 0.2, -1.1, -0.4), (0.72, 4, -1, -1, 0, 0.35, 0.1), (1.0, *REST)]
 
 
@@ -177,6 +179,14 @@ FIRE = {
 }
 
 
+# Left click: the left side of the gun, then the right one, as (length, hand keys, wrist keys) for smooth(). The same for every
+# gun: each turns about its own grip.
+INSPECT = (3.0, [(0, *STILL), (0.3, -2.6, 1.2, -0.6), (0.6, -4.4, 1.9, -1.0), (1.25, -4.6, 2.1, -1.0), (1.6, -4.0, 1.6, -1.2),
+                 (1.95, -3.2, 1.8, -1.4), (2.45, -3.0, 1.7, -1.3), (2.75, -1.1, 0.5, -0.4), (3.0, *STILL)],
+           [(0, *STILL), (0.36, 13, 24, -14), (0.68, 20, 42, -26), (1.3, 22, 46, -29), (1.68, 24, 2, 14),
+            (2.02, 20, -40, 44), (2.5, 19, -43, 47), (2.8, 6, -13, 15), (3.0, *STILL)])
+
+
 def sample(keys, t):
     for a, b in zip(keys, keys[1:]):
         if t <= b[0]:
@@ -208,6 +218,27 @@ def animation(keys, length, step=0.05):
         r, p = pose(sample(keys, t / length))
         rot[f"{t:.3f}"], pos[f"{t:.3f}"] = r, p
     return {"animation_length": round(length, 3), "bones": {"xbf_anim": {"rotation": rot, "position": pos}}}
+
+
+def smooth(length, hand, wrist, fps=60, across=None):
+    """The hand and the wrist run through keys of their own without stopping: (seconds, right, up, forward) and (seconds, pitch,
+    yaw, roll[, turn in the plane `across`])."""
+    rotations, positions = {}, {}
+    before = STILL
+    frames = round(length * fps)
+    for i in range(frames + 1):
+        t = i / frames * length
+        pitch, yaw, roll, *about = spline(wrist, t)
+        _, at = pose((*STILL, *spline(hand, t)))
+        r = euler(mul(turned_by(pitch, yaw, roll), turn(*across, *about))) if about else euler(turned_by(pitch, yaw, roll))
+        if i:
+            # these turns are wide enough to pass 180 degrees: no jump by a whole turn between two keys
+            r = [v - 360 * round((v - b) / 360) for v, b in zip(r, before)]
+            assert max(abs(v - b) for v, b in zip(r, before)) < 60, "a jump between two keys"
+        rotations[f"{t:.3f}"], positions[f"{t:.3f}"] = [round(v, 3) + 0.0 for v in r], at
+        before = r
+    assert max(map(abs, before)) < 1, "a whole turn too far at the end"
+    return {"animation_length": length, "bones": {"xbf_anim": {"rotation": rotations, "position": positions}}}
 
 
 def load(path):
@@ -242,6 +273,20 @@ def grip_pivot(geo, gun, bone_name):
     back = (max(along) - min(along)) * 0.2
     return [round(c - back * f, 3) for c, f in zip(centre, FORWARD)]
 
+
+def look(owner, away):
+    """v.xbf_look: a left click a moment ago (player:inspect_seq, InspectSystem.cpp), for guns and the knife alike. It is the
+    property of the player who owns the item, so whoever watches through these eyes sees it too. Not kept for later: what
+    comes while the weapon is busy is over soon. After a switch only new ones count."""
+    return [
+        f"v.xbf_look_seq = {owner}q.property('player:inspect_seq');",
+        f"v.xbf_look_from = ({away} <= 0.4 && v.xbf_look_seq != (v.xbf_look_seen ?? v.xbf_look_seq)) ? q.life_time : (v.xbf_look_from ?? -1.0);",
+        "v.xbf_look_seen = v.xbf_look_seq;",
+        "v.xbf_look = !v.xbf_using && q.life_time >= v.xbf_look_from && q.life_time < v.xbf_look_from + 0.15;",
+    ]
+
+
+LOOKED = "v.xbf_look_from = -1.0;"
 
 animations = {}
 for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
@@ -289,7 +334,7 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
     desc["animations"] = {
         "fpp_hold": f"animation.{gun}.fpp_hold", "tpp_hold": f"animation.{gun}.tpp_hold",
         "xbf_draw": f"animation.xbf.{gun}.draw", "xbf_fire": f"animation.xbf.{gun}.fire",
-        "xbf_reload": f"animation.xbf.{gun}.reload", "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
+        "xbf_reload": f"animation.xbf.{gun}.reload", "xbf_inspect": "animation.xbf.gun.inspect", "xbf_gun_fpp": "controller.animation.xbf.gun_fpp",
         "xbf_gun_tpp": "controller.animation.xbf.gun_tpp",
     }
     owner = "c.owning_entity->"
@@ -313,6 +358,7 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             "v.xbf_away = q.life_time - (v.xbf_time ?? 0.0);",
             # it does not go through "draw", so the shots of other guns fired meanwhile are dropped here
             *(["v.xbf_seen = (v.xbf_away > 0.4) ? v.xbf_seq : v.xbf_seen;"] if gun == "awp" else []),
+            *look(owner, "v.xbf_away"),
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
         ],
@@ -332,6 +378,7 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
                                                              f"{owner}q.property('player:can_use_item')"})
     dump(path, doc)
 
+animations["animation.xbf.gun.inspect"] = smooth(*INSPECT, fps=30)
 animations["animation.xbf.scope_hide"] = {"loop": True, "bones": {"xbf_root": {"scale": 0.0}}}
 dump(RP / "animations" / "xbf_gun.animation.json", {"format_version": "1.8.0", "animations": animations})
 dump(RP / "render_controllers" / "xbf_gun.render_controllers.json", flash.RENDER_CONTROLLERS)
@@ -354,7 +401,13 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
                 # the previous gun, and the server does not start a reload before the gun is raised.
                 "draw": {"on_entry": [SEEN], "on_exit": [SEEN], "animations": ["xbf_draw"], "blend_transition": 0.05,
                          "transitions": [{"hold": f"{DONE} || v.xbf_third"}]},
-                "hold": {"transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT}]},
+                "hold": {"transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT},
+                                         {"inspect": "v.xbf_look"}]},
+                # Everything else comes first and ends it, also a trigger or a scope that only the server knows about, and
+                # the time that the AWP was hidden by its scope.
+                "inspect": {"on_entry": [LOOKED], "animations": ["xbf_inspect"], "blend_transition": 0.1,
+                            "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT},
+                                            {"hold": f"{DONE} || v.xbf_using || v.xbf_away > 0.25"}]},
                 # first shot of a press, predicted
                 "press": {"on_entry": [*flash.on_shot("fpp"), "v.xbf_armed = 0.0;", "v.xbf_owed = v.xbf_owed + 1.0;",
                                        "v.xbf_owed_until = q.life_time + 0.6;"],
@@ -518,12 +571,10 @@ dump(RP / "animation_controllers" / "xbf_grenade_fpp.animation_controllers.json"
 KNIFE_PERIOD = 0.5     # WeaponSettings knife.attacksPerSecond default: a press sooner after a swing is not predicted
 COMBO_SECONDS = 1.0    # KnifeSystem.cpp COMBO_MS: after a longer pause it starts with slash_a again
 SLASH_SECONDS = 0.3    # the cut itself, shorter than KNIFE_PERIOD; the rest of a slash is the way back
-INSPECT_AFTER = 8.0    # standing still without a swing
 KNIFE_SCALE = {"fpp": 0.85, "tpp": 0.75}
 KNIFE_HOLD = ((34, -24, 22), (0.0, 0.0, 0.0))        # pitch, yaw, roll; right, up, forward from KNIFE_GRIP
 KNIFE_GRIP = (-14.2, -10.6, -26.0)                    # where the grip is, along RIGHT / UP / FORWARD (the Deagle's grip)
 KNIFE_THIRD = {"rotation": [30, 0, 0], "position": [0, 22.6, -2.4]}  # blade at a right angle to the arm, a little down
-STILL = (0, 0, 0)
 KNIFE_MOVES = {
     # up from below with the blade down, then flipped forward; RAISE_MS in ItemRaise.cpp
     "draw": (0.4, [(0, 3.0, -9.0, -3.0), (0.09, 1.6, -3.6, -0.6), (0.18, -0.3, 0.7, 0.6), (0.27, -0.1, 0.2, 0.1), (0.4, *STILL)],
@@ -565,28 +616,6 @@ def knife_hold(view):
             "scale": KNIFE_SCALE[view]}
 
 
-def knife_keys(length, hand, wrist):
-    blade = apply(turned_by(*KNIFE_HOLD[0]), FORWARD)
-    side = norm(cross(blade, UP))
-    across = side, cross(blade, side)  # the plane of a turn about the blade
-    rotations, positions = {}, {}
-    before = STILL
-    frames = round(length * 60)
-    for i in range(frames + 1):
-        t = i / frames * length
-        pitch, yaw, roll, *about = spline(wrist, t)
-        _, at = pose((*STILL, *spline(hand, t)))
-        r = euler(mul(turned_by(pitch, yaw, roll), turn(*across, *about))) if about else euler(turned_by(pitch, yaw, roll))
-        if i:
-            # these turns are wide enough to pass 180 degrees: no jump by a whole turn between two keys
-            r = [v - 360 * round((v - b) / 360) for v, b in zip(r, before)]
-            assert max(abs(v - b) for v, b in zip(r, before)) < 60, "a jump between two keys"
-        rotations[f"{t:.3f}"], positions[f"{t:.3f}"] = [round(v, 3) + 0.0 for v in r], at
-        before = r
-    assert max(map(abs, before)) < 1, "a whole turn too far at the end"
-    return {"animation_length": length, "bones": {"xbf_anim": {"rotation": rotations, "position": positions}}}
-
-
 def knife_idle():
     """fpp_hold: breathing, and a wider sway while moving (v.xbf_run goes from 0 to 1)."""
     hold = knife_hold("fpp")
@@ -609,10 +638,12 @@ bone["parent"] = WRAPPERS[1]
 geo["bones"] = [{"name": "xbf_root", "pivot": [0, 0, 0], "binding": BINDING},
                 {"name": "xbf_anim", "parent": "xbf_root", "pivot": knife_hold("fpp")["position"]}, bone]
 dump(path, doc)
+blade = apply(turned_by(*KNIFE_HOLD[0]), FORWARD)
+side = norm(cross(blade, UP))
 dump(RP / "animations" / "xbf_knife.animation.json", {"format_version": "1.8.0", "animations": {
     "animation.xbf.knife.fpp_hold": knife_idle(),
     "animation.xbf.knife.tpp_hold": {"loop": True, "bones": {"knife": knife_hold("tpp")}},
-    **{f"animation.xbf.knife.{name}": knife_keys(*move) for name, move in KNIFE_MOVES.items()},
+    **{f"animation.xbf.knife.{name}": smooth(*move, across=(side, cross(blade, side))) for name, move in KNIFE_MOVES.items()},
 }})
 
 owner = "c.owning_entity->"
@@ -648,10 +679,10 @@ dump(RP / "attachables" / "knife" / "knife.json", {"format_version": "1.20.0", "
             # the server's rule for the side of the next swing, for the predicted one
             f"v.xbf_next_b = v.xbf_last_a && v.xbf_since < {COMBO_SECONDS};",
             "v.xbf_gap = ((v.xbf_time ?? 0.0) > q.life_time) ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",  # it restarts on respawn
+            *look(owner, "v.xbf_gap"),
             "v.xbf_run = (v.xbf_run ?? 0.0) + ((v.xbf_moving ? 1.0 : 0.0) - (v.xbf_run ?? 0.0)) * math.min(v.xbf_gap * 8.0, 1.0);",  # the sway of fpp_hold
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
-            "v.xbf_rest_from = (v.xbf_moving || v.xbf_using || v.xbf_gap > 0.4) ? q.life_time : (v.xbf_rest_from ?? q.life_time);",
         ],
         "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
                     {"xbf_knife_fpp": "c.is_first_person"}, {"xbf_knife_tpp": "!c.is_first_person"}],
@@ -666,7 +697,7 @@ SWINGS = [{"press_b": f"{CAN_PRESS} && v.xbf_next_b"}, {"press_a": CAN_PRESS},
 
 
 def swing_state(side, predicted):
-    begin = [f"v.xbf_last_a = {1.0 if side == 'a' else 0.0};", "v.xbf_swung = q.life_time;", "v.xbf_rest_from = q.life_time;"]
+    begin = [f"v.xbf_last_a = {1.0 if side == 'a' else 0.0};", "v.xbf_swung = q.life_time;"]
     begin += ["v.xbf_armed = 0.0;", "v.xbf_owed = v.xbf_owed + 1.0;", "v.xbf_owed_until = q.life_time + 0.6;"] if predicted else [SEEN]
     own = ("press_" if predicted else "swing_") + side  # wanted again (after a wrong guess of the side): once through "hold"
     return {"on_entry": begin, "animations": [f"xbf_slash_{side}"], "blend_transition": 0.06,
@@ -676,7 +707,7 @@ def swing_state(side, predicted):
 # In third person: keep up with the server, and do not predict a press that is already being held when the view changes back.
 KNIFE_AWAY = ["v.xbf_swung = (v.xbf_seq != v.xbf_seen) ? q.life_time : v.xbf_swung;",
               "v.xbf_last_a = (v.xbf_seq != v.xbf_seen) ? (v.xbf_seq_b ? 0.0 : 1.0) : v.xbf_last_a;",
-              "v.xbf_armed = v.xbf_using ? 0.0 : 1.0;", SEEN, "v.xbf_third = 1.0;", "v.xbf_rest_from = q.life_time;"]
+              "v.xbf_armed = v.xbf_using ? 0.0 : 1.0;", SEEN, "v.xbf_third = 1.0;"]
 dump(RP / "animation_controllers" / "xbf_knife_fpp.animation_controllers.json", {
     "format_version": "1.10.0",
     "animation_controllers": {
@@ -687,12 +718,10 @@ dump(RP / "animation_controllers" / "xbf_knife_fpp.animation_controllers.json", 
                 **{cur: {"on_entry": ["v.xbf_seen = v.xbf_third ? v.xbf_seen : v.xbf_seq;"], "animations": ["xbf_draw"],
                          "blend_transition": 0.05, "transitions": [{nxt: REDRAW}, {"hold": f"{DONE} || v.xbf_third"}]}
                    for cur, nxt in (("draw", "draw2"), ("draw2", "draw"))},
-                "hold": {"transitions": [{"draw": REDRAW}, *SWINGS, {"inspect": f"q.life_time - v.xbf_rest_from > {INSPECT_AFTER}"}]},
+                "hold": {"transitions": [{"draw": REDRAW}, *SWINGS, {"inspect": "v.xbf_look"}]},
                 **{f"{kind}_{side}": swing_state(side, kind == "press") for kind in ("press", "swing") for side in "ab"},
-                # once: "rested" waits for the next move or swing
-                "inspect": {"animations": ["xbf_inspect"], "blend_transition": 0.1,
-                            "transitions": [{"draw": REDRAW}, *SWINGS, {"rested": DONE}]},
-                "rested": {"transitions": [{"draw": REDRAW}, *SWINGS, {"hold": f"q.life_time - v.xbf_rest_from < {INSPECT_AFTER}"}]},
+                "inspect": {"on_entry": [LOOKED], "animations": ["xbf_inspect"], "blend_transition": 0.1,  # as for the guns
+                            "transitions": [{"draw": REDRAW}, *SWINGS, {"hold": f"{DONE} || v.xbf_using"}]},
             },
         },
         # keeps the counters current, like the one of the guns
