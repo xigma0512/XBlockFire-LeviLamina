@@ -8,7 +8,6 @@
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Property.h"
 
-#include <cmath>
 #include <optional>
 
 namespace xbf::game::GunAnimations {
@@ -19,10 +18,9 @@ constexpr float WIDE_PITCH = 0.9f; // what the shooter hears of a wide shot
 std::optional<RecoilConfig> shakeOf(Player& owner, GunActor const& gun, bool wide, double heat) {
     auto const& recoil = gun.config.recoil;
     if (Recoil::fans(gun)) {
-        // Standing from the light one to the strong one, crouching up to the light one: there the player is in control.
-        double light = recoil.scope.level;
-        double level = isSneaking(owner) ? std::lerp(light / 2, light, heat) : std::lerp(light, recoil.hipfire.level, heat);
-        return RecoilConfig{level, recoil.scope.duration};
+        if (heat <= 0) return std::nullopt;
+        auto const& fan = *gun.config.sprayFan;
+        return RecoilConfig{(isSneaking(owner) ? fan.shakeSneaking : fan.shake) * heat, recoil.scope.duration};
     }
     if (gun.config.triggerSpread) return wide ? std::optional(recoil.hipfire) : std::nullopt;
     return isSneaking(owner) ? recoil.scope : recoil.hipfire;

@@ -19,6 +19,7 @@
 #include <fstream>
 #include <functional>
 #include <string>
+#include <tuple>
 #include <utility>
 
 using namespace xbf;
@@ -461,29 +462,23 @@ TEST("recoil: less spread when crouching but not none, the same standing and wal
     CHECK_EQ(duel.nextSpread(500), 0.0);
 }
 
-TEST("recoil: the camera shakes harder the wider the fan, up to a limit, and the shots sound normal") {
+TEST("recoil: the camera shakes from the second shot on, harder the wider the fan, and the shots sound normal") {
     Duel duel("fan");
     auto predicted = [&] { return prop::nativeString(duel.ann, "player:predict_gun").value_or(""); };
-    duel.ready("ak47");
-    CHECK_EQ(duel.spray(1), 1);
-    CHECK(near(duel.ann.shake, 0.02, 1e-6));
-    fake::ticks(SECOND);
-    CHECK_EQ(duel.spray(6), 6);
-    CHECK(near(duel.ann.shake, 0.04, 1e-6));
-    CHECK_EQ(duel.spray(9), 9);
-    CHECK(near(duel.ann.shake, 0.06, 1e-6));
-    // crouching: far less, and still more with every shot
-    duel.ann.sneaking = true;
-    fake::ticks(SECOND);
-    duel.gun().ammo = 30;
-    CHECK_EQ(duel.spray(1), 1);
-    CHECK(near(duel.ann.shake, 0.01, 1e-6));
-    CHECK_EQ(duel.spray(14), 14);
-    CHECK(near(duel.ann.shake, 0.02, 1e-6));
-    duel.ann.sneaking = false;
-    CHECK_EQ(duel.ann.pitch["xblockfire.fire.ak47"], 1.0f);
-    fake::ticks(4);
-    CHECK_EQ(predicted(), "ak47"); // also for a shot in the middle of the spray
+    for (auto const& [gun, sneaking, most] : {std::tuple{"ak47", false, 0.03}, {"ak47", true, 0.01}, {"ump45", false, 0.03}, {"ump45", true, 0.01}}) {
+        duel.ready(gun);
+        duel.ann.sneaking = sneaking;
+        CHECK_EQ(duel.spray(1), 0);
+        fake::ticks(SECOND);
+        CHECK_EQ(duel.spray(6), 5);
+        CHECK(near(duel.ann.shake, most / 2, 1e-6));
+        CHECK_EQ(duel.spray(9), 9);
+        CHECK(near(duel.ann.shake, most, 1e-6));
+        CHECK_EQ(duel.ann.pitch[std::string("xblockfire.fire.") + gun], 1.0f);
+        fake::ticks(4);
+        CHECK_EQ(predicted(), gun); // also for a shot in the middle of the spray
+        fake::ticks(SECOND);
+    }
 }
 
 TEST("recoil: the mode of weapon.json, and of the command until the next start") {

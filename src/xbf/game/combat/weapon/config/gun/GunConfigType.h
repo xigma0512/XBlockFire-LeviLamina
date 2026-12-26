@@ -29,6 +29,8 @@ struct SprayFan {
     double random;         // radians, in every direction, at the widest. The first shot has none: it goes to the crosshair
     double randomSneaking;
     double sneaking = 0.6; // share of the fan when crouching
+    double shake         = 0.03; // of the camera, at the widest; none at the first shot
+    double shakeSneaking = 0.01;
     int    restMs   = 200; // after the last shot it stays this long; longer than the time from shot to shot
     int    coolMs   = 300; // and then closes, in this time from the widest
 };
