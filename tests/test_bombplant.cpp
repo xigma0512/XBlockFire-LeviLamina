@@ -2,6 +2,7 @@
 
 #include "GameTest.h"
 
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/TeamSelection.h"
@@ -458,9 +459,10 @@ TEST("match: the sides and the points change after the fourth round, five rounds
     CHECK(runUntil("bombplant.buying", 10 * SECOND));
     auto const& rifle = *ShopCatalogLookup::getProduct("ak47");
     CHECK(!BombPlantShopRules::toggle(ann, rifle, false, BombPlantShopRules::pointLimit()));
+    CHECK_EQ(fake::countItems(ann, "xblockfire:ak47"), 1);
     playRound(Attacker);
     CHECK(runUntil("bombplant.action", 30 * SECOND));
-    CHECK_EQ(fake::countItems(ann, "xblockfire:ak47"), 1); // equipment stays
+    CHECK_EQ(fake::countItems(ann, "xblockfire:ak47"), 0); // only for the round
     CHECK(fights(ann, Attacker));
     playRound(Defender);
     fake::ticks(5 * SECOND);
@@ -477,8 +479,7 @@ TEST("match: the sides and the points change after the fourth round, five rounds
     CHECK(fights(cid, Attacker)); // has survived with a defuser
     CHECK(fights(eve, Attacker));
     CHECK_EQ(fake::countItems(cid, ItemIds::C4) + fake::countItems(eve, ItemIds::C4), 1);
-    CHECK_EQ(fake::countItems(ann, "xblockfire:ak47"), 0); // more than the 10 points of the first round of a half
-    CHECK(wasTold(ann, "超出本回合點數上限"));
+    CHECK_EQ(fake::countItems(ann, "xblockfire:ak47"), 0);
 
     playRound(Attacker);
     playRound(Defender);
@@ -543,6 +544,10 @@ TEST("match: overtime from 4:4 on, the sides change every round, two points ahea
             CHECK(runUntil("bombplant.action", 30 * SECOND));
             CHECK(fights(ann, played % 2 ? Defender : Attacker));
             CHECK(fights(cid, played % 2 ? Attacker : Defender));
+            for (auto* player : {&ann, &cid}) { // both were given a rifle in the round before
+                CHECK(isEmpty(player->inventory[0]));
+                CHECK(!LoadoutManager::setPrimaryFree(*player, "ak47"));
+            }
             playRound(teamOf(winner == 'a' ? ann : cid));
             ++played;
         }

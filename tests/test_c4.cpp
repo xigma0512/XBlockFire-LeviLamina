@@ -13,6 +13,8 @@
 
 #include "xbf/api/Math.h"
 
+#include <algorithm>
+
 using namespace xbf;
 using namespace xbf::game;
 using namespace check;
@@ -846,4 +848,29 @@ TEST("late shop: closed when the match is stopped") {
             CHECK(!canBuy(ann));
         }
     }
+}
+
+TEST("c4: who watches the planter hears what the planter hears, until the planting ends") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& bob = game.attacker("Bob");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    auto& planter = fake::countItems(ann, ItemIds::C4) ? ann : bob;
+    auto& mate    = &planter == &ann ? bob : ann;
+    kill(mate);
+    fake::ticks(5);
+    makeBombSite(planter.pos);
+    hold(planter, ItemIds::C4);
+    fake::ticks(1 * SECOND);
+    for (auto* player : {&planter, &mate}) {
+        CHECK(fake::heard(*player, "xblockfire.planting.self"));
+        CHECK(!fake::heard(*player, "xblockfire.planting.broadcast"));
+    }
+    CHECK(fake::heard(cid, "xblockfire.planting.broadcast"));
+    CHECK(!fake::heard(cid, "xblockfire.planting.self"));
+    fake::release(planter);
+    fake::ticks(2);
+    for (auto* player : {&planter, &mate}) CHECK(std::ranges::contains(player->stoppedSounds, "xblockfire.planting.self"));
 }

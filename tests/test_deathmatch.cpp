@@ -4,6 +4,7 @@
 
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
+#include "xbf/game/core/mode/deathmatch/DeathmatchShopRules.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
@@ -157,8 +158,9 @@ TEST("deathmatch: back after 5 seconds with everything, and grenades only then")
                       "xblockfire:smoke_grenade_item", "xblockfire:flashbang_item"})
         CHECK_EQ(fake::countItems(cid, item), 1);
 
-    // Safe at first, and time to choose a gun.
+    // Safe at first, and time to choose a gun, which stays for the next lives.
     CHECK(gameroom().activeMode().shopClosedReason(cid) == nullptr);
+    CHECK(!DeathmatchShopRules::choose(cid, *ShopCatalogLookup::getProduct("ak47")));
     aimToKill(ann, cid);
     fake::click(ann);
     fake::ticks(5);
@@ -168,6 +170,8 @@ TEST("deathmatch: back after 5 seconds with everything, and grenades only then")
     kill(ann, cid);
     CHECK_EQ(score("attacker"), 2);
     CHECK_EQ(MatchStats::get("Cid").deaths, 2);
+    CHECK(isRespawnTime(ticksUntilBack(cid)));
+    CHECK_EQ(fake::countItems(cid, "xblockfire:ak47"), 1);
     CHECK_EQ(fake::logged("E "), 0);
 }
 

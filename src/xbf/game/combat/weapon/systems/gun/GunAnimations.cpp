@@ -41,14 +41,15 @@ void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfP
     std::string sound = "xblockfire.fire." + gunActor.config.id;
 
     Sound::playPerspective(PerspectiveSoundRequest{
-        .owner     = owner,
-        .listeners = Targets(),
+        .owner      = owner,
+        .listeners  = Targets(),
+        .self       = sound,
+        .world      = sound + ".3d",
+        .location   = location(owner),
+        .options    = SoundOptions{.volume = gunActor.config.fire.silenced ? 1.0f : 4.0f}, // above 1 it also carries further
         // The shooter's client already played the first shot of a press the moment the trigger was pressed
         // (FirePrediction); later full-auto shots keep the server sound, which is tick-exact.
-        .self      = firstOfPress && FirePrediction::predictsFor(owner) ? std::string() : sound,
-        .world     = sound + ".3d",
-        .location  = location(owner),
-        .options   = SoundOptions{.volume = gunActor.config.fire.silenced ? 1.0f : 4.0f}, // above 1 it also carries further
+        .ownerHasIt = firstOfPress && FirePrediction::predictsFor(owner),
     });
 }
 
@@ -61,7 +62,7 @@ void playGunBoltAnimation(Player& owner, GunActor const& gunActor) {
 }
 
 void playGunRaiseAnimation(Player& owner, GunActor const& gunActor) {
-    Sound::playTo("xblockfire.raise." + gunActor.config.id, owner);
+    Sound::playOwn("xblockfire.raise." + gunActor.config.id, owner);
 }
 
 } // namespace xbf::game::GunAnimations

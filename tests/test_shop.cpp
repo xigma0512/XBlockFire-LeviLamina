@@ -2,12 +2,16 @@
 
 #include "GameTest.h"
 
+#include "xbf/game/combat/weapon/GunActor.h"
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/players/TeamSelection.h"
+#include "xbf/game/settings/Ids.h"
 
 #include <algorithm>
+#include <array>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -31,6 +35,17 @@ std::string giveBack(fake::Actor& player, std::string const& id) { return click(
 int points(fake::Actor& player) { return EconomyManager::getUsedPoints(player); }
 int guns(fake::Actor& player, std::string const& id) { return fake::countItems(player, "xblockfire:" + id); }
 int grenades(fake::Actor& player, std::string const& id) { return fake::countItems(player, "xblockfire:" + id + "_item"); }
+
+// As at the start of the match: a full pistol, and all of the points.
+bool hasOnlyThePistol(fake::Actor& player) {
+    auto pistol = ActorManager::getActor(player.inventory[1]);
+    bool others = false;
+    for (auto const& product : shopCatalog())
+        if (product.productId != DEFAULT_SECONDARY) others |= guns(player, product.productId) + grenades(player, product.productId) > 0;
+    return !others && guns(player, DEFAULT_SECONDARY) == 1 && pistol && pistol->ammo == pistol->config.magazine.ammo && points(player) == 0
+        && LoadoutManager::getLoadout(player).armorTier == ArmorTier::None && fake::countItems(player, ItemIds::Knife) == 1
+        && fake::countItems(player, ItemIds::Defuser) == (MemberManager::getPlayerTeam(player) == TeamEnum::Defender);
+}
 
 // From the shop of one round to that of the next.
 void winRound(fake::Actor& winner, fake::Actor& loser) {
@@ -119,39 +134,78 @@ TEST("shop: another primary costs the difference only, and grenades have two lim
     CHECK_EQ(grenades(ann, "smoke_grenade") + grenades(ann, "flashbang") + grenades(ann, "fragmentation"), 3);
 }
 
-TEST("shop: the equipment is kept until a round has fewer points") {
+TEST("shop: every round begins with the pistol only, for the dead, the survivors and who comes in later") {
     Game  game;
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
     game.start();
     CHECK(runUntil("bombplant.buying", 20));
-    CHECK_EQ(BombPlantShopRules::pointLimit(), 10);
-    CHECK_EQ(buy(cid, "armor_light"), OK);
-    CHECK_EQ(buy(cid, "smoke_grenade"), OK);
-    for (int limit : {20, 33, 40}) {
-        winRound(ann, cid);
+    // the second half starts after the fourth round, on the other side
+    std::pair sides{&ann, &cid}; // who survives, who dies
+    for (int limit : {10, 20, 33, 40, 10, 20}) {
         CHECK_EQ(BombPlantShopRules::pointLimit(), limit);
-        if (limit == 20) CHECK_EQ(buy(ann, "ak47"), OK);
-        if (limit == 33) CHECK_EQ(buy(ann, "usp_s"), OK);
-        if (limit == 40) CHECK_EQ(buy(ann, "armor_heavy"), OK);
-        CHECK_EQ(guns(ann, "ak47"), 1);
+        for (auto* player : {&ann, &cid}) {
+            CHECK(hasOnlyThePistol(*player));
+            CHECK_EQ(buy(*player, "deagle"), OK);
+            CHECK_EQ(buy(*player, limit == 10 ? "flashbang" : "ump45"), OK);
+            CHECK_EQ(buy(*player, "armor_light"), OK);
+        }
+        auto old = std::array{ann.inventory[0], ann.inventory[1], cid.inventory[0], cid.inventory[1]};
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        for (auto* player : {&ann, &cid}) {
+            fake::select(*player, findItem(*player, limit == 10 ? "xblockfire:flashbang_item" : "xblockfire:ump45").value_or(8)); // what is in the hand goes too
+            ActorManager::getActor(player->inventory[1])->ammo = 3;
+        }
+        fake::hurt(*sides.second, nullptr, 1000);
+        CHECK(runUntil("bombplant.buying", 10 * SECOND));
+        fake::respawn(*sides.second);
+        std::swap(sides.first, sides.second);
+        for (auto const& gun : old) CHECK(!ActorManager::getActor(gun)); // also for a copy hidden somewhere
     }
-    CHECK_EQ(points(ann), 27);
-    ann.messages.clear();
-    cid.messages.clear();
-    winRound(ann, cid);
 
-    CHECK_EQ(BombPlantShopRules::pointLimit(), 10);
-    auto toldSo = [](fake::Actor const& player) {
-        return std::ranges::any_of(player.messages, [](auto const& line) { return line.contains("已重置部分裝備"); });
-    };
-    CHECK(toldSo(ann));
-    CHECK_EQ(guns(ann, "ak47"), 0);
-    CHECK_EQ(guns(ann, "usp_s"), 1); // the pistol fits
-    CHECK_EQ(points(ann), 2);
-    CHECK(!toldSo(cid)); // died in every round and keeps his
-    CHECK_EQ(grenades(cid, "smoke_grenade"), 1);
-    CHECK_EQ(points(cid), 7);
+    auto& eve = fake::join("Eve");
+    TeamSelection::apply(eve, TeamEnum::Defender, false);
+    winRound(ann, cid);
+    CHECK(hasOnlyThePistol(eve));
+    CHECK(runUntil("bombplant.action", 30 * SECOND)); // nobody buys
+    for (auto* player : {&ann, &cid, &eve}) CHECK(hasOnlyThePistol(*player));
+}
+
+TEST("shop: a gun taken from the dead does not come along into the next round") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.buying", 20));
+    winRound(ann, cid);
+    CHECK_EQ(buy(cid, "ak47"), OK);
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    shootDown(ann, cid);
+    auto onGround = fake::ofType("xblockfire:dropped_gun");
+    CHECK_EQ(onGround.size(), 1u);
+    fake::select(ann, 0);
+    fake::attack(ann, *onGround.front());
+    CHECK_EQ(guns(ann, "ak47"), 1);
+    auto rifle = ann.inventory[0];
+    CHECK(runUntil("bombplant.buying", 10 * SECOND));
+    CHECK(hasOnlyThePistol(ann));
+    CHECK(hasOnlyThePistol(cid));
+    CHECK(!ActorManager::getActor(rifle));
+}
+
+TEST("shop: what is bought stays for the round, also in the time after the buying phase") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.buying", 20));
+    CHECK_EQ(buy(ann, "deagle"), OK);
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    CHECK_EQ(buy(ann, "armor_light"), OK);
+    fake::ticks(25 * SECOND);
+    CHECK(!BombPlantShopRules::canBuy(ann));
+    CHECK_EQ(guns(ann, "deagle"), 1);
+    CHECK_EQ(points(ann), 8);
 }
 
 TEST("shop: only for those who fight, and only they are told how to open it") {

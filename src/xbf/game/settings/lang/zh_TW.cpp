@@ -109,7 +109,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"shop.error.throwable_total_limit_reached", "已達到投擲物總上限"},
         {"shop.error.product_not_found", "找不到該商品"},
         {"shop.error.not_buying", "現在不能使用商店"},
-        {"shop.loadout.reset", "上一回合配置超出本回合點數上限，已重置部分裝備。"},
 
         {"deathmatch.sudden_death", "驟死賽開始，下一個有效擊殺決定勝負"},
         {"deathmatch.respawn_in", "> 重生倒數 %1 秒 <"},
