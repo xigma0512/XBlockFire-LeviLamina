@@ -70,6 +70,7 @@ struct Actor {
     std::vector<std::string>    messages, sounds;
     std::map<std::string, float> pitch;      // of the last time this sound was played to this player alone
     int                         shakes = 0; // of the camera, so far
+    std::vector<Vec2>           turned;     // turnView(), so far: the test's client may obey
     std::string                 actionBar, title, subtitle, bossBar;
     std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;
@@ -140,6 +141,7 @@ bool   chat(Actor& player, std::string const& text); // false = cancelled
 void   respawn(Actor& player);
 // The client looks at this point: authInput now, viewDirection() from the next tick on, as in the level.
 void aimAt(Actor& player, Vec3 const& target);
+void look(Actor& player, Vec2 const& rot); // the same with the pitch and the yaw
 
 // ---- the x-ray (GameStubs.cpp): who may see whom. Without distance, walls and packets, which are the engine's part ----
 // The mark of a target behind a wall, see TeamXray.h. 0 = not shown.

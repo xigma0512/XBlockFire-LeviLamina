@@ -8,6 +8,7 @@
 #include "xbf/api/Raycast.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/gun/Recoil.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Lifetime.h"
 
@@ -15,6 +16,7 @@
 #include "mc/world/actor/player/Player.h"
 #include "nlohmann/json.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <ctime>
@@ -216,11 +218,32 @@ void shot(Player& shooter, Fired const& fired, Vec3 const& view, std::optional<B
     json["shot"]         = fired.shotOfSpray;
     json["spread"]       = !fired.ruled ? Json() : Json(fired.spread.wide() ? "wide" : "accurate");
     json["reason"]       = fired.spread.wide() ? Json(toString(fired.spread.reason)) : Json();
+    json["random"]       = fired.spread.radians;
+    json["mode"]         = fired.climb ? Recoil::toString(Recoil::mode()) : "step";
+    json["climb"]        = fired.climb ? Json(rounded(*fired.climb)) : Json();
+    json["pitch"]        = rounded(-std::asin(std::clamp((double)view.y, -1.0, 1.0)) * 180 / std::numbers::pi);
+    json["sent"]         = fired.sentPitch ? Json(rounded(*fired.sentPitch)) : Json();
     json["held"]         = fired.held;
     json["hit"]          = hit.has_value();
     json["distance"]     = target ? Json(rounded(target->distance)) : Json();
     json["shooterSpeed"] = rounded(speedOf(idOf(shooter)));
     json["targetSpeed"]  = target ? Json(rounded(speedOf(target->target))) : Json();
+    write(json);
+}
+
+void view(Player& player, double pitch, ViewKick::Ledger::Report const& report, double left) {
+    auto json       = line("view", idOf(player));
+    json["pitch"]   = rounded(pitch);
+    json["moved"]   = rounded(report.moved);
+    json["arrived"] = report.arrived;
+    json["lost"]    = report.lost;
+    json["left"]    = rounded(left);
+    write(json);
+}
+
+void viewReturns(Player& player, double sentPitch) {
+    auto json    = line("return", idOf(player));
+    json["sent"] = rounded(sentPitch);
     write(json);
 }
 

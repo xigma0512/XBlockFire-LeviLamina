@@ -7,7 +7,7 @@
 
 // Prototype: three kinds of recoil to compare, for the guns with a ClimbingRecoil and for the whole server.
 //  climb  the bullets fly above the crosshair, higher with every shot
-//  view   the view goes up instead (not yet), the bullets go where the crosshair is
+//  view   the view goes up instead (ViewKick.h), the bullets go where the crosshair is
 //  step   no climb: a number of accurate shots, then wide ones (TriggerSpread)
 namespace xbf::game::Recoil {
 

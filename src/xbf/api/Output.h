@@ -65,6 +65,9 @@ void setCameraPreset(Player& player, std::string const& preset);
 // Moves the player's own client there at once, without the server knowing: only for the steps between two teleports.
 // `pos` = the feet.
 void movePlayerView(Player& player, Vec3 const& pos, Vec2 const& rot);
+// Tells the player's own client where to look, without moving it. An experiment: it is not known whether the client obeys, and
+// whether it takes the yaw, too.
+void turnView(Player& player, Vec2 const& rot);
 // Whether this player sees the target's body and name. Hidden only until the client gets the entity anew (it came into
 // range).
 void setBodyShown(Player& viewer, Player& target, bool shown);
