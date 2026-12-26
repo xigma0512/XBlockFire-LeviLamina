@@ -522,11 +522,30 @@ std::string shownIn(fake::Actor const& viewer, char kind) {
 }
 std::string textOf(fake::Actor const& viewer, char kind) { // of S and W
     std::string text;
-    for (auto const& row : viewer.list) {
-        if (row[0] == kind) text += (text.empty() ? "" : " | ") + row.substr(1);
+    for (auto row : viewer.list) {
+        if (row[0] != kind) continue;
+        // Subtracting a text in the pack takes it out wherever it is, not only at the start.
+        auto prefix = row.substr(0, kind == 'W' ? 4 : 1);
+        for (size_t at; (at = row.find(prefix)) != std::string::npos;) row.erase(at, prefix.size());
+        text += (text.empty() ? "" : " | ") + row;
     }
     for (size_t color; (color = text.find("§")) != std::string::npos;) text.erase(color, std::string("§").size() + 1);
     return text;
+}
+
+TEST("sidebar: the round is the same when the match ends because a team has left") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    fake::ticks(5);
+    CHECK_EQ(fake::world().sidebar.back(), "§f第 §e1§f 回合");
+    fake::leave(cid);
+    CHECK(runUntil("bombplant.gameover", 5 * SECOND));
+    fake::ticks(5);
+    CHECK_EQ(fake::world().sidebar.back(), "§f第 §e1§f 回合"); // nobody got a point for it
+    CHECK_EQ(textOf(ann, 'S'), "0 : 0");
 }
 
 // As the menu does it in the lobby.
@@ -554,6 +573,16 @@ TEST("pause screen: the lobby shows the teams, but no results") {
     CHECK_EQ(shownIn(cid, 'L'), "*Cid // 30");
     CHECK_EQ(shownIn(eve, 'H'), "進攻方 // ms");
     CHECK_EQ(shownIn(eve, 'I'), "防守方 // ms");
+}
+
+TEST("pause screen: the names of those who watch are complete") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    pickTeam(ann, TeamEnum::Attacker);
+    fake::join("William W");
+    pickTeam(fake::join("SWAT 7"), TeamEnum::Spectator);
+    fake::ticks(2 * SECOND);
+    CHECK_EQ(textOf(ann, 'W'), "自動分配：William W | 觀戰：SWAT 7");
 }
 
 TEST("pause screen: own team on the left, most kills first, and nothing is sent again without a change") {

@@ -1,6 +1,7 @@
 #include "xbf/game/ui/hud/components/Sidebar.h"
 
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/player/MemberManager.h"
@@ -14,11 +15,13 @@
 namespace xbf::game::Sidebar {
 
 namespace {
-// The scores already count the round that has just ended.
+// The scores already count the round that has just ended, unless a team has left: that ends the match without a point.
 int roundNumber() {
-    auto phase = PhaseManager::getPhase().phaseId();
-    int  ended = (int)(variableNumber("attacker_score", 0) + variableNumber("defender_score", 0));
-    return phase == BombPlantPhaseEnum::RoundEnd || phase == BombPlantPhaseEnum::Gameover ? ended : ended + 1;
+    auto phase    = PhaseManager::getPhase().phaseId();
+    int  attacker = (int)variableNumber("attacker_score", 0), defender = (int)variableNumber("defender_score", 0);
+    bool counted  = phase == BombPlantPhaseEnum::RoundEnd
+                || (phase == BombPlantPhaseEnum::Gameover && MatchRules::winner(attacker, defender));
+    return attacker + defender + (counted ? 0 : 1);
 }
 
 std::string lastLine() {

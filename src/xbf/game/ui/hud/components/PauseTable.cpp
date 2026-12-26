@@ -117,7 +117,7 @@ void addTeam(std::vector<std::string>& out, char kind, TeamEnum team, Player& vi
     }
 }
 
-// "觀戰：A、B", nothing without players
+// "觀戰：A、B", nothing without players. The pack takes out "W§7" (gen_pause.py): a W alone would also be taken out of the names.
 void addWatching(std::vector<std::string>& out, std::string const& label, std::vector<Player*> const& players) {
     std::string names;
     for (auto* player : players) names += cat(names.empty() ? "" : "、", cleanName(*player));

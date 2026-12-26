@@ -10,7 +10,9 @@ no vanilla file is needed as a base. "controls" of pause_screen_content is repla
 The rows are the entries of the scoreboard's list (scoreboard_scored_list_collection), which every player gets from the
 server for themselves. Each part of the page runs the same factory over all of them and only shows its own kind (invisible
 controls take no room in a stack panel), like the shop in gen_shop_form.py. The values are cut out by their places:
-('%.9s' * #row) - ('%.3s' * #row) are the bytes 3 to 8. No label may hold much more than it shows: a page whose columns each
+('%.9s' * #row) - ('%.3s' * #row) are the bytes 3 to 8. The
+subtraction takes out every copy of the shorter text, not only the one at the start, so that text must not come again in
+the row: "W" alone would also vanish from the names of those who watch. No label may hold much more than it shows: a page whose columns each
 held the text of the whole table was drawn at a few frames per second.
 """
 import json
@@ -27,16 +29,22 @@ NAME_SCALES = {"a": 1.0, "b": 0.8, "c": 0.6, "d": 0.45}  # NAME_WIDTHS in PauseT
 
 # ---- sizes ----
 ROW_H, HEAD_H = 14, 16
-VALUE_W, PING_W, PAD, SCROLL_W = 22, 32, 5, 5
+VALUE_W, PING_W, PAD, SCROLL_W = 18, 26, 4, 4
 SCORE_W, SCORE_H = 80, 17
 BUTTON_H, BUTTON_W = 22, 96
 WHITE = "textures/ui/white_background"
+GRAY = [0.67, 0.67, 0.67]
 DARK, HEAD, OWN = [0.05, 0.06, 0.08], [0.13, 0.15, 0.19], [1, 0.85, 0.3]
 TOP_LEFT = {"anchor_from": "top_left", "anchor_to": "top_left"}
 TOP_RIGHT = {"anchor_from": "top_right", "anchor_to": "top_right"}
 LEFT = {"anchor_from": "left_middle", "anchor_to": "left_middle"}
 RIGHT = {"anchor_from": "right_middle", "anchor_to": "right_middle"}
 HALF = "50% - 3px"
+MARGIN = 4  # of the page, both sides together
+
+# The names need the first of the NAME_WIDTHS in PauseTable.cpp, or their ends are cut off. 400 px are about a 4:3 tablet.
+SCREEN_W, NAME_W = 400, 100
+assert (SCREEN_W - MARGIN) / 2 - 3 - 2 * PAD - SCROLL_W - 3 * VALUE_W - PING_W >= NAME_W
 
 
 def fill(color, alpha, layer, size=("100%", "100%"), **more):
@@ -99,7 +107,7 @@ def gap(name, size):
 def page():
     up = {"focus_change_up": "xbf_continue"}
     return {
-        "type": "stack_panel", "orientation": "vertical", "size": ["100% - 12px", "100% - 12px"], "max_size": [470, 320],
+        "type": "stack_panel", "orientation": "vertical", "size": [f"100% - {MARGIN}px", "100% - 12px"], "max_size": [470, 320],
         "anchor_from": "center", "anchor_to": "center", "layer": 2,
         "controls": [
             {"score": {"type": "panel", "size": ["100%", SCORE_H], "controls": [
@@ -148,7 +156,7 @@ def main():
         "namespace": "pause",
         "xbf_row_S": bound({"type": "panel", "size": ["100%", SCORE_H], "controls": [{"text": label(cut(1), scale=1.2)}]}, "(('%.1s' * #row) = 'S')"),
         "xbf_row_W": bound({"type": "panel", "size": ["100%", "100%c"], "controls": [
-            {"text": label(cut(1), text_alignment="center", size=["100%", "default"])}]}, "(('%.1s' * #row) = 'W')"),
+            {"text": label(cut(len("W§7".encode())), text_alignment="center", size=["100%", "default"], color=GRAY)}]}, "(('%.1s' * #row) = 'W')"),
         **{f"xbf_row_{kind}": grid(kind, HEAD_H, "a", {"box": fill(HEAD, 0.95, 1)}) for kind in "HI"},
         **{f"xbf_row_{kind}": grid(kind, ROW_H, NAME_SCALES, stripe, own) for kind in "LR"},
         "xbf_players": {"type": "panel", "size": ["100%", "100%cm"], **TOP_LEFT, "controls": [
