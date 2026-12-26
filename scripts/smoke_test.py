@@ -317,10 +317,12 @@ def smoke_test(directory, deploy):
             raise NotStarted("部署失敗")
 
     # 測試用預設的設定，不用來源伺服器的；插件會重新產生
+    config = directory / "mods/xblockfire/config"
+    config.mkdir(parents=True, exist_ok=True)
     for name in ("match.json", "weapon.json", "xray.json"):
-        (directory / "mods/xblockfire/config" / name).unlink(missing_ok=True)
+        (config / name).unlink(missing_ok=True)
     # 有已經拿掉的欄位也要能讀取，其他的值要留著：check_records()
-    (directory / "mods/xblockfire/config/match.json").write_text(json.dumps(OLD_MATCH_JSON), encoding="utf-8")
+    (config / "match.json").write_text(json.dumps(OLD_MATCH_JSON), encoding="utf-8")
 
     log = directory / "smoke_test.log"
     records = directory / "mods/xblockfire/data/matches"
