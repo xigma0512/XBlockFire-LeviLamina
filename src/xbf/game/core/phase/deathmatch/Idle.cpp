@@ -12,10 +12,10 @@ namespace xbf::game {
 void DeathmatchIdlePhase::on_entry() { MemberManager::restoreChosenTeams(); }
 
 void DeathmatchIdlePhase::on_running() {
-    PhaseHelpers::tickWaitingCountdown(mCurrentTick, DeathmatchConfig::IDLE_TIME);
+    mCountdown.tick();
     gameEvents::phaseTicked().emit();
     // The room's mode may have been changed since this phase began.
-    if (mCurrentTick <= 0) PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
+    if (mCountdown.left() <= 0) PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
 }
 
 // Of the room's mode: it may have been changed since this phase began.

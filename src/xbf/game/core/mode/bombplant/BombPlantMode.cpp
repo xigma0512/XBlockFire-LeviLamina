@@ -17,6 +17,7 @@
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/Variable.h"
 
 namespace xbf::game {
@@ -50,6 +51,7 @@ std::unique_ptr<IPhaseHandler> BombPlantMode::createIdlePhase() { return std::ma
 std::unique_ptr<IPhaseHandler> BombPlantMode::createForceStartPhase() { return std::make_unique<PreRoundStartPhase>(); }
 
 void BombPlantMode::prepareMatch() {
+    MatchSettings::beginMatch();
     MemberManager::assignTeams();
     initializePlayers();
     initializeVariable();

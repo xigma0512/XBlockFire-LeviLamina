@@ -379,6 +379,7 @@ PlayerId           idOf(Player const& player) { return of(player).id; }
 ActorId            actorIdOf(Actor const& actor) { return of(actor).id; }
 std::string        nameOf(Player const& player) { return of(player).name; }
 std::string        xuidOf(Player const& player) { return of(player).xuid; }
+bool               isOperator(Player& player) { return of(player).op; }
 std::optional<int> pingOf(Player const& player) { return of(player).ping; }
 std::string        connectionInfo(Player const&) { return "test"; }
 

@@ -103,4 +103,9 @@ Signal<Player&>& teammateListRequested() {
     return signal;
 }
 
+Signal<Player&>& adminMenuRequested() {
+    static Signal<Player&> signal;
+    return signal;
+}
+
 } // namespace xbf::game::gameEvents

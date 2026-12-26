@@ -4,30 +4,20 @@
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
 
 #include <algorithm>
-#include <array>
 
 namespace xbf::game::EquipmentPointManager {
 
-namespace {
-// Rounds 1-4 of each half, tuned against ShopCatalog.cpp prices (near / light sniper 11-12, rifle 14, M249 17, AWP 24,
+// The default limits (BombPlantRules::pointLimits) of rounds 1-4 of each half are tuned against ShopCatalog.cpp prices (near / light sniper 11-12, rifle 14, M249 17, AWP 24,
 // heavy armor 11, light armor 4, throwables 2-5, four of them 11-14):
 //   1: pistol round, the cheapest primary costs 11, heavy armor 11; two or three throwables, never four
 //   2: a rifle with light armor or a few throwables, or a cheaper primary with three throwables; no heavy armor
 //   3: rifle + heavy armor + 8 points of throwables; the AWP leaves 9 points (light armor and one or two throwables)
 //   4: M249 + heavy armor + 12 points of throwables, or AWP + heavy armor + 5 points of throwables
-// Every round of the overtime gets the full limit.
-constexpr std::array<int, BombPlantConfig::SWITCH_SIDE_ROUNDS> POINT_LIMITS{10, 20, 33, 40};
-constexpr int OVERTIME_POINT_LIMIT = POINT_LIMITS.back();
-}
-
-int getPointLimitForRound(int round) {
-    int safeRound = std::max(1, round);
-    return POINT_LIMITS[std::min<int>(safeRound, (int)POINT_LIMITS.size()) - 1];
-}
-
+// Every round of the overtime gets the last limit.
 int getPointLimit(int attackerScore, int defenderScore) {
-    if (MatchRules::isOvertime(attackerScore, defenderScore)) return OVERTIME_POINT_LIMIT;
-    return getPointLimitForRound((attackerScore + defenderScore) % BombPlantConfig::SWITCH_SIDE_ROUNDS + 1);
+    auto const& limits = BombPlantConfig::rules().pointLimits;
+    if (MatchRules::isOvertime(attackerScore, defenderScore)) return limits.back();
+    return limits[std::min<std::size_t>(MatchRules::roundOfHalf(attackerScore, defenderScore), limits.size()) - 1];
 }
 
 } // namespace xbf::game::EquipmentPointManager

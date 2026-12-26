@@ -11,6 +11,7 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Variable.h"
 
@@ -96,6 +97,27 @@ Json line(char const* type) {
     return {{"type", type}, {"round", gRecord->round}, {"t", rounded(seconds)}};
 }
 
+// Who wins, and when: matches by other rules cannot be compared.
+Json rulesOf(GameModeEnum mode) {
+    if (mode == GameModeEnum::Deathmatch) {
+        auto const& rules = MatchSettings::ofMatch().deathmatch;
+        return {{"winningScore", rules.winningScore}, {"matchSeconds", rules.matchSeconds}, {"respawnSeconds", rules.respawnSeconds}};
+    }
+    auto const& rules = MatchSettings::ofMatch().bombPlant;
+    return {
+        {"winningScore", rules.winningScore},
+        {"switchSidesAfter", rules.switchSidesAfter},
+        {"overtime", rules.overtime},
+        {"overtimeLead", rules.overtimeLead},
+        {"overtimeMaxScore", rules.overtimeMaxScore},
+        {"firstBuyingSeconds", rules.firstBuyingSeconds},
+        {"buyingSeconds", rules.buyingSeconds},
+        {"roundSeconds", rules.roundSeconds},
+        {"c4Seconds", rules.c4Seconds},
+        {"pointLimits", rules.pointLimits}
+    };
+}
+
 void open() {
     auto            mode   = toString(gameroom().gameMode());
     auto            folder = dataDir() / "matches";
@@ -120,7 +142,8 @@ void open() {
          {"version", modVersion()},
          {"time", localTime("%Y-%m-%dT%H:%M:%S%z")},
          {"mode", mode},
-         {"map", gameroom().gameMapId()}}
+         {"map", gameroom().gameMapId()},
+         {"rules", rulesOf(gameroom().gameMode())}}
     );
 }
 

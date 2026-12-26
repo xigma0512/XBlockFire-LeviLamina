@@ -35,6 +35,8 @@ PlayerId    idOf(Player const& player) { return player.getOrCreateUniqueID().raw
 ActorId     actorIdOf(Actor const& actor) { return actor.getOrCreateUniqueID().rawID; }
 std::string nameOf(Player const& player) { return player.getRealName(); }
 
+bool isOperator(Player& player) { return player.getCommandPermissionLevel() >= CommandPermissionLevel::GameDirectors; }
+
 std::string xuidOf(Player const& player) { return player.getXuid(); }
 
 std::optional<int> pingOf(Player const& player) {

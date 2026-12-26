@@ -8,6 +8,7 @@
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/world/MapRegister.h"
 
 #include <cmath>
@@ -407,6 +408,40 @@ TEST("deathmatch: after 10 minutes the team with more kills wins") {
     CHECK(!reads(ann, "驟死賽"));
     CHECK(fake::heard(cid, "xblockfire.match_win"));
     CHECK(fake::heard(ann, "xblockfire.match_lose"));
+}
+
+TEST("deathmatch: other kills, times and respawns, from the next match on") {
+    Deathmatch game;
+    auto&      ann = game.attacker("Ann");
+    auto&      cid = game.defender("Cid");
+    auto       set = [](MatchSettings::DeathmatchRules rules) {
+        auto config       = MatchSettings::get();
+        config.deathmatch = rules;
+        CHECK(MatchSettings::set(config).corrections.empty());
+    };
+    set({.winningScore = 2, .matchSeconds = 90, .respawnSeconds = 1});
+    game.begin();
+    ann.pos = place(0);
+    set({.winningScore = 1, .matchSeconds = 60, .respawnSeconds = 30}); // for the match after this one
+    kill(ann, cid);
+    CHECK(std::abs(ticksUntilBack(cid) - 1 * SECOND) <= 2);
+    CHECK_EQ(phase(), "deathmatch.action");
+    fake::ticks(6 * SECOND);
+    kill(ann, cid);
+    CHECK(runUntil("deathmatch.gameover", 10));
+    CHECK(fake::heard(ann, "xblockfire.match_win"));
+    CHECK(runUntil("deathmatch.idle", 15 * SECOND));
+
+    set({.winningScore = 9, .matchSeconds = 60, .respawnSeconds = 30});
+    game.begin();
+    cid.pos = place(1);
+    kill(cid, ann);
+    fake::ticks(20 * SECOND);
+    CHECK(!fights(ann));
+    game.runTo(59 * SECOND);
+    CHECK_EQ(phase(), "deathmatch.action");
+    CHECK(runUntil("deathmatch.gameover", 2 * SECOND));
+    CHECK_EQ(fake::logged("E "), 0);
 }
 
 TEST("deathmatch: a draw goes on until the next kill of an enemy") {
