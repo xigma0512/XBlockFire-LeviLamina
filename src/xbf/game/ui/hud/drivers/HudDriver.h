@@ -7,7 +7,7 @@
 
 namespace xbf::game {
 
-// Central output multiplexer (title / subtitle / actionbar queues + sidebar).
+// Central output multiplexer (title / subtitle / actionbar queues).
 namespace HudDriver {
 
 void init();
@@ -23,9 +23,10 @@ void pushActionbar(Targets const& target, std::string const& text, int duration)
 
 // Scope overlay of the resource pack (ui/hud_screen.json "xbf_scope"): a marker in the subtitle that shows no text.
 void setScoped(Player& player, bool scoped);
-
-void setSidebar(std::vector<std::string> const& lines);
-void clearSidebar();
+// Our crosshair ("xbf_crosshair"), another marker. Everybody has it in place of the vanilla one, unless it is taken away.
+void setCrosshair(Player& player, bool shown);
+// Hidden markers for the resource pack in the subtitle, besides that of the scope (HitMarker.h). Stays until changed.
+void setOverlay(Player& player, std::string const& markers);
 
 } // namespace HudDriver
 

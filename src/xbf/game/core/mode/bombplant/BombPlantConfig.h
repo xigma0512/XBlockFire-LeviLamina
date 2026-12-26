@@ -21,7 +21,7 @@ inline int firstBuyingTime() { return rules().firstBuyingSeconds * 20; }
 inline int buyingTime() { return rules().buyingSeconds * 20; }
 inline int roundTime() { return rules().roundSeconds * 20; }
 inline int c4Time() { return rules().c4Seconds * 20; }
-// "Sides switched" and "overtime", from the start of the buying phase: gone before the shortest one ends.
+// "Sides switched", from the start of the buying phase: gone before the shortest one ends.
 inline int newsTime() { return std::min({6 * 20, firstBuyingTime() - 20, buyingTime() - 20}); }
 
 } // namespace xbf::game::BombPlantConfig

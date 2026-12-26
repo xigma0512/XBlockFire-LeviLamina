@@ -32,6 +32,12 @@
 //  - ping, chunk loading and permissions are whatever the test says
 namespace fake {
 
+struct Particle {
+    std::string       id;
+    Vec3              at;
+    xbf::MolangFloats vars;
+};
+
 struct Actor {
     void const* vtable; // first, as in the engine; calling a virtual function ends the program with a message
 
@@ -75,6 +81,12 @@ struct Actor {
     std::string                 actionBar, title, subtitle, bossBar;
     std::vector<std::string>    list;          // setPlayerList()
     int                         listsSent = 0;
+    std::vector<std::string>    sidebar;
+    std::map<std::int64_t, std::string> sidebarTexts; // of every id so far: the client keeps the first one
+    std::string                 sidebarTitle;
+    std::string                 sidebarError; // what the plugin did wrong
+    int                         sidebarsSent = 0;
+    std::vector<Particle>       particles; // spawnParticleFor() with this player
     std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;
     int                         inventoriesSent = 0; // whole ones: each ends what the client does with the item in hand
@@ -93,12 +105,6 @@ struct Actor {
     Player& player() { return *this; }
 };
 
-struct Particle {
-    std::string       id;
-    Vec3              at;
-    xbf::MolangFloats vars;
-};
-
 struct World {
     std::vector<std::unique_ptr<Actor>>                 actors; // also those that are gone
     double                                              ground = 86; // of map 0
@@ -111,7 +117,6 @@ struct World {
     std::map<std::string, std::function<void(void*)>>   configs; // file name -> changes the config
     std::map<std::string, std::any>                     data;    // file name -> what was saved
     bool                                                diskFull = false; // saveConfigFile() fails
-    std::vector<std::string>                            sidebar;
     std::vector<Particle>                               particles; // every one so far
     std::vector<std::string>                            log; // "E ...", "W ...", "I ..."
 };

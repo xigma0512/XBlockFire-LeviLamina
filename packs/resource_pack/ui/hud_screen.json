@@ -13772,7 +13772,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§0') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§0') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -13800,7 +13800,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§1') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§1') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -13828,7 +13828,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§2') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§2') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -13856,7 +13856,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§3') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§3') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -13884,7 +13884,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§4') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§4') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -13912,7 +13912,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§5') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§5') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -13940,7 +13940,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§6') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§6') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -13968,7 +13968,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§7') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§7') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -13996,7 +13996,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§8') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§8') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14024,7 +14024,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§9') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§9') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14052,7 +14052,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§a') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§a') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14080,7 +14080,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§b') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§b') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14108,7 +14108,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§c') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§c') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14136,7 +14136,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§d') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§d') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14164,7 +14164,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§e') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§e') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14192,7 +14192,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§4§f') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§4§f') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14292,7 +14292,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§1§r') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§1§r') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14415,7 +14415,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§2§r') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§2§r') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14538,7 +14538,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§3§r') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§3§r') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14661,7 +14661,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§5§r') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§5§r') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14784,7 +14784,274 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((#xs - '§q§6§r') = #xs))",
+              "source_property_name": "(not ((#xs - '§u§6§r') = #xs))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      }
+    ]
+  },
+
+  // The crosshair (see ui/hud/drivers/HudDriver.h).
+  "xbf_crosshair": {
+    "type": "image",
+    "texture": "textures/ui/xbf_crosshair",
+    "size": [
+      16,
+      16
+    ],
+    "offset": [
+      0,
+      19
+    ],
+    "color": [
+      1,
+      1,
+      1
+    ],
+    "alpha": 1,
+    "layer": 32,
+    "property_bag": {
+      "#xs": ""
+    },
+    "bindings": [
+      {
+        "binding_name": "#hud_subtitle_text_string",
+        "binding_name_override": "#xs",
+        "binding_type": "global"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(not ((#xs - '§q§0§r') = #xs))",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+
+  // Marks of a hit or a kill at the crosshair (see ui/hud/components/HitMarker.h).
+  "xbf_hit_marker": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "offset": [
+      0,
+      19
+    ],
+    "controls": [
+      {
+        "mark_0_0": {
+          "type": "image",
+          "texture": "textures/ui/xbf_hit",
+          "size": [
+            14,
+            14
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.9,
+          "layer": 33,
+          "property_bag": {
+            "#xs": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string",
+              "binding_name_override": "#xs",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not ((#xs - '§m§0§0§r') = #xs))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mark_0_1": {
+          "type": "image",
+          "texture": "textures/ui/xbf_hit",
+          "size": [
+            14,
+            14
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.55,
+          "layer": 33,
+          "property_bag": {
+            "#xs": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string",
+              "binding_name_override": "#xs",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not ((#xs - '§m§0§1§r') = #xs))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mark_0_2": {
+          "type": "image",
+          "texture": "textures/ui/xbf_hit",
+          "size": [
+            14,
+            14
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.25,
+          "layer": 33,
+          "property_bag": {
+            "#xs": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string",
+              "binding_name_override": "#xs",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not ((#xs - '§m§0§2§r') = #xs))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mark_1_0": {
+          "type": "image",
+          "texture": "textures/ui/xbf_kill",
+          "size": [
+            18,
+            18
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "color": [
+            1.0,
+            0.2,
+            0.16
+          ],
+          "alpha": 1,
+          "layer": 33,
+          "property_bag": {
+            "#xs": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string",
+              "binding_name_override": "#xs",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not ((#xs - '§m§1§0§r') = #xs))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mark_1_1": {
+          "type": "image",
+          "texture": "textures/ui/xbf_kill",
+          "size": [
+            18,
+            18
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "color": [
+            1.0,
+            0.2,
+            0.16
+          ],
+          "alpha": 0.6,
+          "layer": 33,
+          "property_bag": {
+            "#xs": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string",
+              "binding_name_override": "#xs",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not ((#xs - '§m§1§1§r') = #xs))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mark_1_2": {
+          "type": "image",
+          "texture": "textures/ui/xbf_kill",
+          "size": [
+            18,
+            18
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "color": [
+            1.0,
+            0.2,
+            0.16
+          ],
+          "alpha": 0.25,
+          "layer": 33,
+          "property_bag": {
+            "#xs": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string",
+              "binding_name_override": "#xs",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not ((#xs - '§m§1§2§r') = #xs))",
               "target_property_name": "#visible"
             }
           ]
@@ -14803,6 +15070,8 @@
     "controls": [
       { "xbf_scope@hud.xbf_scope": {} },
       { "xbf_watch@hud.xbf_watch": {} },
+      { "xbf_crosshair@hud.xbf_crosshair": {} },
+      { "xbf_hit_marker@hud.xbf_hit_marker": {} },
       { "xbf_top_bar@hud.xbf_top_bar": {} },
       { "xbf_minimap@hud.xbf_minimap": {} },
       {
@@ -14933,7 +15202,7 @@
                     "binding_name_override": "#text",
                     "binding_type": "global"
                   },
-                  { "binding_type": "view", "source_property_name": "((#text - '§q§') = #text)", "target_property_name": "#visible" }
+                  { "binding_type": "view", "source_property_name": "((#text - '§u§') = #text)", "target_property_name": "#visible" }
                 ]
               }
             }
@@ -15896,7 +16165,7 @@
         "left_helpers@$left_helpers": {}
       },
       {
-        "right_helpers@hud.right_helpers": {}
+        "right_helpers@hud.right_helpers": { "offset": [ 0, -72 ] }
       },
 	  {
 		"subtitle_container_host": {
@@ -16007,9 +16276,11 @@
       },
       {
         "sidebar@scoreboard.scoreboard_sidebar": {
-          "anchor_from": "right_middle",
-          "anchor_to": "right_middle",
-          "offset": [ -4, 14 ],
+          "anchor_from": "bottom_right",
+          "anchor_to": "bottom_right",
+          "$xbf_offset|default": [ -4, -4 ],
+          "variables": [ { "requires": "$touch", "$xbf_offset": [ -4, -28 ] } ],
+          "offset": "$xbf_offset",
           "bindings": [
             {
               "binding_name": "#scoreboard_sidebar_visible",

@@ -321,20 +321,47 @@ SCOPE = {
     ],
 }
 
-# What the dead see below the crosshair (WatchHud.cpp): the subtitle's text in a box, drawn as the hidden marker in front of it
-# says. In the same panel as the scope, hence the offset of 19.
-WATCH_MARKER = "§q§"  # the beginning of all of them: such a text is not drawn at the usual place
-WATCH_BAR, WATCH_KILLER, WATCH_CAUSE, WATCH_KILLER_2, WATCH_CAUSE_2 = (f"§q§{i}§r" for i in (1, 2, 3, 5, 6))
-WATCH_DARK = {f"§q§4§{step:x}": round((step + 1) / 16, 3) for step in range(16)}  # the place of the own death turns black
-WATCH_BOTTOM = 82  # px: above the action bar, which has up to three lines (InvincibilitySystem.cpp)
-WATCH_YELLOW, WATCH_RED = [1.0, 0.8, 0.2], [0.9, 0.22, 0.2]
+# Marks of a hit or a kill around the crosshair, from hidden markers in the subtitle (HitMarker.h).
+# White pictures with a dark rim, coloured here. In the same panel as the scope, hence the offset of 19.
+def cross_picture(inner, outer, width, size=128, smooth=4):
+    """Four diagonal strokes around an empty centre; `inner` and `outer`: parts of half the picture, `width` in pixels."""
+    n = size * smooth
+    picture = Image.new("RGBA", (n, n), (255, 255, 255, 0))
+    draw = ImageDraw.Draw(picture)
+    for color, more in (((12, 12, 14, 200), 4 * smooth), ((255, 255, 255, 255), 0)):
+        for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            half, grow = (width * smooth / 2 + more) / 2 ** 0.5, more / 2 ** 0.5
+            x0, y0, x1, y1 = (n / 2 * (1 + v) for v in (sx * inner, sy * inner, sx * outer, sy * outer))
+            x0, y0, x1, y1 = x0 - sx * grow, y0 - sy * grow, x1 + sx * grow, y1 + sy * grow
+            draw.polygon([(x0 - sy * half, y0 + sx * half), (x0 + sy * half, y0 - sx * half),
+                          (x1 + sy * half, y1 - sx * half), (x1 - sy * half, y1 + sx * half)], fill=color)
+    return picture.resize((size, size), Image.LANCZOS)
 
 
-def subtitle_if(control, marker):
+cross_picture(0.56, 0.86, 8).save(RP / "textures" / "ui" / "xbf_hit.png", optimize=True)
+cross_picture(0.50, 0.90, 11).save(RP / "textures" / "ui" / "xbf_kill.png", optimize=True)
+
+KILL_RED = [1.0, 0.2, 0.16]
+MARKS = (  # kinds of HitMarker.cpp: (texture, colour, size, alpha of each step)
+    ("xbf_hit", WHITE, 14, (0.9, 0.55, 0.25)),
+    ("xbf_kill", KILL_RED, 18, (1, 0.6, 0.25)),
+)
+
+
+def overlay_if(control, marker):
     """Visible while the subtitle holds the marker."""
     return {**control, "property_bag": {"#xs": ""}, "bindings": [
         {"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#xs", "binding_type": "global"},
         {"binding_type": "view", "source_property_name": f"(not ((#xs - '{marker}') = #xs))", "target_property_name": "#visible"}]}
+
+
+# What the dead see below the crosshair (WatchHud.cpp): the subtitle's text in a box, drawn as the hidden marker in front of it
+# says. In the same panel as the scope, hence the offset of 19.
+WATCH_MARKER = "§u§"  # the beginning of all of them: such a text is not drawn at the usual place
+WATCH_BAR, WATCH_KILLER, WATCH_CAUSE, WATCH_KILLER_2, WATCH_CAUSE_2 = (f"§u§{i}§r" for i in (1, 2, 3, 5, 6))
+WATCH_DARK = {f"§u§4§{step:x}": round((step + 1) / 16, 3) for step in range(16)}  # the place of the own death turns black
+WATCH_BOTTOM = 82  # px: above the action bar, which has up to three lines (InvincibilitySystem.cpp)
+WATCH_YELLOW, WATCH_RED = [1.0, 0.8, 0.2], [0.9, 0.22, 0.2]
 
 
 def watch_box(marker, height, color, heading=None):
@@ -350,13 +377,13 @@ def watch_box(marker, height, color, heading=None):
     controls = [{"text": text}, {"box": box}]
     if heading:
         controls.append({"heading": label(heading, [0, 5], [0.75, 0.75, 0.75], 0.9, layer=33, font="default")})
-    return subtitle_if({"type": "panel", "size": ["100%", height], "anchor_from": "bottom_middle", "anchor_to": "bottom_middle",
-                        "offset": [0, -WATCH_BOTTOM], "controls": controls}, marker)
+    return overlay_if({"type": "panel", "size": ["100%", height], "anchor_from": "bottom_middle", "anchor_to": "bottom_middle",
+                       "offset": [0, -WATCH_BOTTOM], "controls": controls}, marker)
 
 
 WATCH = {"type": "panel", "size": ["100%", "100%"], "offset": [0, 19], "layer": 1, "controls": [
-    *[{f"dark_{i}": subtitle_if({"type": "image", "texture": "textures/ui/Black", "alpha": alpha, "keep_ratio": False,
-                                 "size": ["100%", "100%"], "layer": 1}, marker)}
+    *[{f"dark_{i}": overlay_if({"type": "image", "texture": "textures/ui/Black", "alpha": alpha, "keep_ratio": False,
+                                "size": ["100%", "100%"], "layer": 1}, marker)}
       for i, (marker, alpha) in enumerate(WATCH_DARK.items())],
     {"bar": watch_box(WATCH_BAR, 20, WATCH_YELLOW)},
     {"killer": watch_box(WATCH_KILLER, 34, WATCH_RED, "擊殺者")},
@@ -365,6 +392,37 @@ WATCH = {"type": "panel", "size": ["100%", "100%"], "offset": [0, 19], "layer": 
     {"killer_2": watch_box(WATCH_KILLER_2, 48, WATCH_RED, "擊殺者")},
     {"cause_2": watch_box(WATCH_CAUSE_2, 48, WATCH_RED, "死因")},
 ]}
+
+
+def centred(texture, size, offset, color, alpha):
+    return {"type": "image", "texture": f"textures/ui/{texture}", "size": [size, size], "offset": offset, "color": color,
+            "alpha": alpha, "layer": 33}
+
+
+HIT_MARKER = {"type": "panel", "size": ["100%", "100%"], "offset": [0, 19], "controls": [
+    *[{f"mark_{kind}_{step}": overlay_if(centred(texture, size, [0, 0], color, alpha), f"§m§{kind}§{step}§r")}
+      for kind, (texture, color, size, alphas) in enumerate(MARKS) for step, alpha in enumerate(alphas)],
+]}
+
+
+# Our crosshair instead of the vanilla one, which the server hides (HudDriver.cpp): that one inverts the colour behind it, so
+# it is lost in front of grey. Four pixels of the picture are one of the interface.
+def crosshair_picture(gap=6, length=12, width=2, rim=1, size=64):
+    """Four bars around an empty centre, in pixels of the picture: where they begin, how long and wide they are."""
+    picture = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw, centre = ImageDraw.Draw(picture), size // 2
+    for more, color in ((rim, (0, 0, 0, 210)), (0, (60, 255, 90, 255))):
+        near, far, half = gap - more, gap + length + more, width // 2 + more
+        for sign in (1, -1):
+            a, b = sorted((centre + sign * near, centre + sign * far))
+            draw.rectangle([a, centre - half, b - 1, centre + half - 1], fill=color)
+            draw.rectangle([centre - half, a, centre + half - 1, b - 1], fill=color)
+    return picture
+
+
+CROSSHAIR_MARKER = "§q§0§r"
+crosshair_picture().save(RP / "textures" / "ui" / "xbf_crosshair.png", optimize=True)
+CROSSHAIR = overlay_if({**centred("xbf_crosshair", 16, [0, 19], WHITE, 1), "layer": 32}, CROSSHAIR_MARKER)
 
 hud = (SCRATCH / "hud_resolved.json").read_text(encoding="utf-8")
 
@@ -435,6 +493,8 @@ new_frame = '''    "propagate_alpha": true,
     "controls": [
       { "xbf_scope@hud.xbf_scope": {} },
       { "xbf_watch@hud.xbf_watch": {} },
+      { "xbf_crosshair@hud.xbf_crosshair": {} },
+      { "xbf_hit_marker@hud.xbf_hit_marker": {} },
       { "xbf_top_bar@hud.xbf_top_bar": {} },
       { "xbf_minimap@hud.xbf_minimap": {} },
       {
@@ -461,6 +521,12 @@ hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:
 
   // Who killed the player, and whom the dead are watching (see ui/hud/components/WatchHud.h).
   "xbf_watch": ''' + hud_control(WATCH) + ''',
+
+  // The crosshair (see ui/hud/drivers/HudDriver.h).
+  "xbf_crosshair": ''' + hud_control(CROSSHAIR) + ''',
+
+  // Marks of a hit or a kill at the crosshair (see ui/hud/components/HitMarker.h).
+  "xbf_hit_marker": ''' + hud_control(HIT_MARKER) + ''',
 
 ''' + anchor)
 # A name of our own: a control with a vanilla name is merged with the vanilla one, whose "orientation" does not suit a panel.
@@ -591,16 +657,22 @@ old_pos = '''                    "boss_health_grid@boss_health_grid": {
                       "offset": [ 0, 2 ]'''
 assert hud.count(old_pos) == 1, "boss grid position not found"
 # below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; five lines end
-# 117 px from the top. The sidebar has a title and three lines (Sidebar.cpp), 44 px: a little below the middle of the right
-# edge it stays clear of them, also on a 1080p screen at GUI scale 4, which is 270 px high, about 262 in a window.
+# 117 px from the top. The sidebar (Sidebar.cpp) is in the corner below, far from them, and 88 px wide: beside the hotbar,
+# which is 182, from a screen of 366 px on. On a touch screen the hotbar is wider and the screen may be narrower: above it.
+# The hints for a controller come from the same corner: above the sidebar, which is up to 64 px high.
 hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", f"[ -4, {FEED_TOP} ]"))
 old_sidebar = '''        "sidebar@scoreboard.scoreboard_sidebar": {
 '''
 assert hud.count(old_sidebar) == 1, "sidebar not found"
-hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "right_middle",
-          "anchor_to": "right_middle",
-          "offset": [ -4, 14 ],
+hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "bottom_right",
+          "anchor_to": "bottom_right",
+          "$xbf_offset|default": [ -4, -4 ],
+          "variables": [ { "requires": "$touch", "$xbf_offset": [ -4, -28 ] } ],
+          "offset": "$xbf_offset",
 ''')
+old_hints = '"right_helpers@hud.right_helpers": {}'
+assert hud.count(old_hints) == 1, "right_helpers not found"
+hud = hud.replace(old_hints, '"right_helpers@hud.right_helpers": { "offset": [ 0, -72 ] }')
 
 (RP / "ui" / "hud_screen.json").write_text(hud, encoding="utf-8", newline="\n")
 

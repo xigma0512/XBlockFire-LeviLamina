@@ -4,9 +4,11 @@
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/ui/form/results/MatchResults.h"
+#include "xbf/game/ui/hud/components/HitMarker.h"
 #include "xbf/game/ui/hud/components/KillFeed.h"
 #include "xbf/game/ui/hud/components/OverheadTags.h"
 #include "xbf/game/ui/hud/components/PauseTable.h"
+#include "xbf/game/ui/hud/components/Sidebar.h"
 #include "xbf/game/ui/hud/components/TopBar.h"
 #include "xbf/game/ui/hud/components/WatchHud.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
@@ -47,14 +49,16 @@ void finishMatch(MatchFinishedEvent const& ev) {
 // Nothing of the match stays on the screen.
 void clearMatch() {
     HudDriver::clearTitle(TopBar::CATEGORY);
-    HudDriver::clearSidebar();
+    Sidebar::clear();
 }
 } // namespace
 
 void init() {
     HudDriver::init();
+    Sidebar::init();
     OverheadTags::init();
     WatchHud::init();
+    HitMarker::init();
     gSubs.add(gameEvents::phaseTicked(), updateView);
     gSubs.add(gameEvents::phaseTicked(), PauseTable::update);
     gSubs.add(gameEvents::matchNotice(), showNotice);
@@ -70,14 +74,17 @@ void init() {
         HudDriver::pushActionbar(ev.player, ev.text, ev.ticks);
     });
     gSubs.add(gameEvents::scopeChanged(), HudDriver::setScoped);
+    gSubs.add(gameEvents::crosshairChanged(), HudDriver::setCrosshair);
 }
 
 void shutdown() {
     gSubs.clear();
     OverheadTags::shutdown();
     WatchHud::shutdown();
+    HitMarker::shutdown();
     KillFeed::shutdown();
     PauseTable::shutdown();
+    Sidebar::shutdown();
     HudDriver::shutdown();
     UiStateManager::clearState();
 }

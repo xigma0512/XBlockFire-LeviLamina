@@ -4,9 +4,12 @@
 
 #include "xbf/api/Events.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/player/MatchStats.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
 #include "xbf/game/util/Lang.h"
+#include "xbf/game/world/MapRegister.h"
 
 #include <algorithm>
 #include <map>
@@ -25,7 +28,7 @@ namespace {
 // What can be in a notification. The resource pack takes the letters G..S out of it (TopBar.h).
 char const* const NOTICES[] = {
     "round.buying", "round.start", "round.end.win", "round.end.loss", "results.attacker_win", "results.defender_win",
-    "c4.planted.title", "game.switch_side.title", "game.overtime.title", "match.loading",
+    "c4.planted.title", "game.switch_side.title", "round.overtime", "match.loading",
     "game.over.win", "game.over.loss", "game.over.spectator",
 };
 
@@ -123,7 +126,7 @@ private:
         if (bar.error.empty() && bar.red != (precise || bar.planted)) bar.error = "color of the time " + bar.time;
         if (bar.error.empty() && precise && bar.time >= "15") bar.error = "tenths at " + bar.time;
         if (bar.error.empty() && bar.map != gameroom().gameMapId()) bar.error = "map " + std::to_string(bar.map);
-        if (bar.error.empty() && fake::world().sidebar.empty()) bar.error = "no sidebar";
+        if (bar.error.empty() && player.sidebar.empty()) bar.error = "no sidebar";
         if (!bar.error.empty() && wrong.empty()) wrong = phase() + ", " + player.name + ": " + bar.error;
         notices.insert(bar.notices.begin(), bar.notices.end());
     }
@@ -136,6 +139,11 @@ std::string listed(std::set<std::string> const& notices) {
     std::string text;
     for (auto const& notice : notices) text += "[" + notice + "]";
     return text;
+}
+
+std::string noticesOf(fake::Actor const& player) {
+    auto bar = barOf(player);
+    return listed({bar.notices.begin(), bar.notices.end()});
 }
 
 // "own:enemy" as this player sees it
@@ -326,7 +334,7 @@ TEST("top bar: a whole match of bomb plant") {
     // Whatever else is shown has to go into NOTICES. The overtime has its own test.
     std::set<std::string> known;
     for (std::string key : NOTICES)
-        if (key != "game.overtime.title") known.insert(L::translate(key, 2, 3));
+        if (key != "round.overtime") known.insert(L::translate(key, 2, 3));
     CHECK_EQ(listed(watch.notices), listed(known));
     CHECK_EQ(fake::logged("E "), 0);
 }
@@ -406,11 +414,16 @@ TEST("top bar: the overtime, and a match that is started over") {
     CHECK(runUntil("bombplant.buying", 10 * SECOND));
     fake::ticks(5);
     CHECK_EQ(scoreFor(king), "4:4");
-    CHECK(reads(king, "加時賽"));
-    CHECK(reads(king, "購買階段"));
+    CHECK_EQ(noticesOf(king), listed({"攻守互換", "加時賽 · 購買階段"}));
     fake::ticks(6 * SECOND);
-    CHECK(!reads(king, "加時賽"));
-    CHECK(reads(king, "購買階段"));
+    CHECK_EQ(noticesOf(king), listed({"加時賽 · 購買階段"}));
+    CHECK(runUntil("bombplant.action", 20 * SECOND));
+    fake::ticks(5);
+    CHECK_EQ(noticesOf(king), listed({"回合開始"}));
+    CHECK(runUntil("bombplant.buying", 140 * SECOND)); // and in every other round of it
+    fake::ticks(PhaseManager::getPhase().currentTick() - 1);
+    CHECK_EQ(phase(), "bombplant.buying");
+    CHECK(reads(king, "加時賽 · 購買階段")); // to the end of the phase
 
     game.stop(true);
     CHECK(runUntil("bombplant.action", 30 * SECOND));
@@ -468,27 +481,44 @@ TEST("deathmatch: the respawn countdown is on the screen all the time") {
     CHECK(!cid.subtitle.contains("重生"));
 }
 
-TEST("sidebar: map, mode and round, however many players there are") {
+std::string withoutColors(std::string text) {
+    for (size_t color; (color = text.find("§")) != std::string::npos;) text.erase(color, std::string("§").size() + 1);
+    return text;
+}
+// The heading and the rows as "name: value", cut like in scoreboards.json: the first 15 bytes are the name.
+std::vector<std::string> sidebarOf(fake::Actor const& player) {
+    std::vector<std::string> lines{withoutColors(player.sidebarTitle)};
+    CHECK_EQ(player.sidebarError, "");
+    for (auto const& line : player.sidebar) {
+        CHECK(line.size() > 15 && line.starts_with("§7"));
+        CHECK(line.substr(15).starts_with("§"));
+        auto name = withoutColors(line.substr(0, 15));
+        lines.push_back(name.erase(name.find_last_not_of(' ') + 1) + ": " + withoutColors(line.substr(15)));
+    }
+    return lines;
+}
+std::string roundLine(fake::Actor const& player) { return sidebarOf(player).front(); }
+
+TEST("sidebar: map, mode, round and ping, however many players there are") {
     Game  game;
-    auto  sidebar = [] { return fake::world().sidebar; };
-    using Lines   = std::vector<std::string>;
-    game.attacker("Ann");
+    using Lines = std::vector<std::string>;
+    auto& ann   = game.attacker("Ann");
     fake::ticks(5);
     CHECK_EQ(phase(), "bombplant.idle");
-    CHECK(sidebar() == Lines({"§aMelon Map", "§e爆破模式", "§f房間人數: §e1§f"}));
+    CHECK(sidebarOf(ann) == Lines({"等待比賽開始", "地圖: Melon Map", "模式: 爆破模式", "在線人數: 1", "延遲: 30 ms"}));
 
     for (int i = 2; i <= 5; ++i) game.attacker("Attacker" + std::to_string(i));
     for (int i = 1; i <= 5; ++i) game.defender("Defender" + std::to_string(i));
     game.start();
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::ticks(5);
-    CHECK(sidebar() == Lines({"§aMelon Map", "§e爆破模式", "§f第 §e1§f 回合"}));
+    CHECK(sidebarOf(ann) == Lines({"第 1 回合", "地圖: Melon Map", "模式: 爆破模式", "延遲: 30 ms"}));
     CHECK(runUntil("bombplant.roundend", 300 * SECOND));
     fake::ticks(5);
-    CHECK_EQ(sidebar().back(), "§f第 §e1§f 回合"); // the score has changed, the round has not
+    CHECK_EQ(roundLine(ann), "第 1 回合"); // the score has changed, the round has not
     CHECK(runUntil("bombplant.action", 60 * SECOND));
     fake::ticks(5);
-    CHECK_EQ(sidebar().back(), "§f第 §e2§f 回合");
+    CHECK_EQ(roundLine(ann), "第 2 回合");
 
     game.stop(false);
     fake::ticks(10);
@@ -496,7 +526,95 @@ TEST("sidebar: map, mode and round, however many players there are") {
     game.start();
     CHECK(runUntil("deathmatch.action", 30 * SECOND));
     fake::ticks(5);
-    CHECK(sidebar() == Lines({"§aMelon Map", "§e團隊死鬥", "§f房間人數: §e10§f"}));
+    CHECK(sidebarOf(ann) == Lines({"團隊死鬥", "地圖: Melon Map", "在線人數: 10", "延遲: 30 ms"}));
+}
+
+TEST("sidebar: everybody sees the own ping") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    fake::ticks(5);
+    cid.ping = 162;
+    fake::ticks(2 * SECOND);
+    CHECK_EQ(sidebarOf(ann).back(), "延遲: 30 ms");
+    CHECK_EQ(sidebarOf(cid).back(), "延遲: 160 ms");
+    CHECK(ann.sidebar.back().ends_with("§a30 ms"));
+    CHECK(cid.sidebar.back().ends_with("§c160 ms"));
+
+    // nothing is sent while nothing changes
+    int sent = ann.sidebarsSent;
+    ann.ping = 31;
+    fake::ticks(5 * SECOND);
+    CHECK_EQ(ann.sidebarsSent, sent);
+    ann.ping = std::nullopt;
+    fake::ticks(2 * SECOND);
+    CHECK_EQ(sidebarOf(ann).back(), "延遲: --");
+}
+
+TEST("sidebar: the short names of the maps, which fit") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    for (auto const& [id, map] : MapRegister::availableMaps()) {
+        CHECK(!map.shortName.empty() && map.shortName.size() <= 9);
+        GameRoomFactory::createRoom(GameModeEnum::BombPlant, id);
+        fake::ticks(5);
+        CHECK_EQ(sidebarOf(ann)[1], "地圖: " + map.shortName);
+    }
+}
+
+struct Overtime {
+    int         winningScore, switchSidesAfter;
+    bool        overtime;
+    int         regular; // rounds before the overtime
+};
+
+TEST("sidebar: the rounds of the overtime count from 1, and it begins after the round that leads to it") {
+    // The time always runs out, so the defenders win every round.
+    std::string const regularRound = "第 ", overtimeRound = "加時賽 第 ", end = " 回合";
+    for (auto [winningScore, switchSidesAfter, overtime, regular] :
+         {Overtime{5, 4, true, 8}, Overtime{2, 1, true, 2}, Overtime{3, 2, true, 4}, Overtime{2, 1, false, 99}}) {
+        Game  game;
+        auto& ann = game.attacker("Ann");
+        game.defender("Cid");
+        auto config                       = MatchSettings::get();
+        config.bombPlant.winningScore     = winningScore;
+        config.bombPlant.switchSidesAfter = switchSidesAfter;
+        config.bombPlant.overtime         = overtime;
+        CHECK(MatchSettings::set(config).corrections.empty());
+        game.start();
+        CHECK(runUntil("bombplant.buying", 30 * SECOND));
+        // up to one round before the overtime, or before the end
+        int before = 2 * (winningScore - 1) - 1;
+        setVariable("attacker_score", winningScore - 1);
+        setVariable("defender_score", winningScore - 2);
+        for (int round = before + 1; round <= before + 3; ++round) {
+            auto shown = round > regular ? overtimeRound + std::to_string(round - regular) + end : regularRound + std::to_string(round) + end;
+            CHECK(runUntil("bombplant.buying", 20 * SECOND));
+            fake::ticks(5);
+            CHECK_EQ(roundLine(ann), shown);
+            CHECK(runUntil("bombplant.action", 30 * SECOND));
+            fake::ticks(5);
+            CHECK_EQ(roundLine(ann), shown);
+            CHECK(runUntil(!overtime && round == before + 2 ? "bombplant.gameover" : "bombplant.roundend", 130 * SECOND));
+            fake::ticks(5);
+            CHECK_EQ(roundLine(ann), shown); // the score counts the round, the sidebar still shows it
+            if (phase() == "bombplant.gameover") break;
+        }
+    }
+}
+
+TEST("sidebar: the overtime when the match ends because a team has left") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    setVariable("attacker_score", 5);
+    setVariable("defender_score", 4);
+    fake::leave(cid);
+    CHECK(runUntil("bombplant.gameover", 5 * SECOND));
+    fake::ticks(5);
+    CHECK_EQ(roundLine(ann), "加時賽 第 2 回合");
 }
 
 // ---- the pause screen ----
@@ -523,12 +641,12 @@ std::string shownIn(fake::Actor const& viewer, char kind) {
     for (auto const& row : pauseRows(viewer, kind)) text += (text.empty() ? "" : ", ") + row.shown;
     return text;
 }
-std::string textOf(fake::Actor const& viewer, char kind) { // of S and W
+std::string textOf(fake::Actor const& viewer, char kind) { // of S, M and W
     std::string text;
     for (auto row : viewer.list) {
         if (row[0] != kind) continue;
         // Subtracting a text in the pack takes it out wherever it is, not only at the start.
-        auto prefix = row.substr(0, kind == 'W' ? 4 : 1);
+        auto prefix = row.substr(0, kind == 'S' ? 1 : 4);
         for (size_t at; (at = row.find(prefix)) != std::string::npos;) row.erase(at, prefix.size());
         text += (text.empty() ? "" : " | ") + row;
     }
@@ -543,11 +661,11 @@ TEST("sidebar: the round is the same when the match ends because a team has left
     game.start();
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::ticks(5);
-    CHECK_EQ(fake::world().sidebar.back(), "§f第 §e1§f 回合");
+    CHECK_EQ(roundLine(ann), "第 1 回合");
     fake::leave(cid);
     CHECK(runUntil("bombplant.gameover", 5 * SECOND));
     fake::ticks(5);
-    CHECK_EQ(fake::world().sidebar.back(), "§f第 §e1§f 回合"); // nobody got a point for it
+    CHECK_EQ(roundLine(ann), "第 1 回合"); // nobody got a point for it
     CHECK_EQ(textOf(ann, 'S'), "0 : 0");
 }
 
@@ -568,8 +686,9 @@ TEST("pause screen: the lobby shows the teams, but no results") {
     pickTeam(fay, TeamEnum::Spectator);
     fake::ticks(2 * SECOND);
     CHECK_EQ(textOf(ann, 'S'), "等待比賽開始");
-    CHECK_EQ(shownIn(ann, 'H'), "隊友 · 進攻方 // ms");
-    CHECK_EQ(shownIn(ann, 'I'), "對手 · 防守方 // ms");
+    CHECK_EQ(textOf(ann, 'M'), "Melon Map · 爆破模式");
+    CHECK_EQ(shownIn(ann, 'H'), "進攻方 // ms");
+    CHECK_EQ(shownIn(ann, 'I'), "防守方 // ms");
     CHECK_EQ(shownIn(ann, 'L'), "*Ann // 30");
     CHECK_EQ(shownIn(ann, 'R'), "Cid // 30");
     CHECK_EQ(textOf(ann, 'W'), "自動分配：Eve | 觀戰：Fay");
@@ -613,6 +732,7 @@ TEST("pause screen: own team on the left, most kills first, and nothing is sent 
     CHECK_EQ(shownIn(bob, 'L'), "*bob 1/0/0 30, Ann 0/0/0 30");
     CHECK_EQ(shownIn(bob, 'R'), "Cid 0/1/0 30, Dan 0/0/0 30");
     CHECK_EQ(textOf(bob, 'S'), "1 : 0");
+    CHECK_EQ(textOf(bob, 'M'), "Melon Map · 團隊死鬥");
     CHECK_EQ(shownIn(dan, 'L'), "Cid 0/1/0 30, *Dan 0/0/0 30");
     CHECK_EQ(shownIn(dan, 'R'), "bob 1/0/0 30, Ann 0/0/0 30");
     CHECK_EQ(textOf(dan, 'S'), "0 : 1");
@@ -638,11 +758,12 @@ TEST("pause screen: after the switch of sides the own team is still on the left"
     game.start();
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::ticks(SECOND);
-    CHECK_EQ(shownIn(ann, 'H'), "隊友 · 進攻方 K/D/A ms");
+    CHECK_EQ(shownIn(ann, 'H'), "進攻方 K/D/A ms");
+    CHECK_EQ(textOf(ann, 'M'), "Melon Map · 爆破模式 · 第 1 回合");
     setVariable("attacker_score", 2);
     MemberManager::switchSides();
     fake::ticks(SECOND);
-    CHECK_EQ(shownIn(ann, 'H'), "隊友 · 防守方 K/D/A ms");
+    CHECK_EQ(shownIn(ann, 'H'), "防守方 K/D/A ms");
     CHECK_EQ(shownIn(ann, 'L'), "*Ann 0/0/0 30");
     CHECK_EQ(textOf(ann, 'S'), "0 : 2");
     CHECK_EQ(shownIn(cid, 'R'), "Ann 0/0/0 30");
@@ -653,8 +774,8 @@ TEST("pause screen: no name is shortened, the long ones get smaller letters") {
     auto& ann = game.attacker("Ann");
     pickTeam(ann, TeamEnum::Attacker);
     for (auto [name, size] : {
-             std::pair{"WWWWWWWWWWWWWWWW", 'a'}, std::pair{"十二個中文字的玩家名稱喔", 'b'}, std::pair{"ThisNameHas26CharactersXYZ", 'c'},
-             std::pair{"十七個中文字的玩家名稱喔喔喔喔喔喔", 'd'},
+             std::pair{"TwelveLetter", 'a'}, std::pair{"WWWWWWWWWWWWWWWW", 'b'},
+             std::pair{"十二個中文字的玩家名稱喔", 'c'}, std::pair{"十六個中文字的玩家名稱喔喔喔喔喔", 'd'},
          }) {
         auto& player = game.defender(name);
         pickTeam(player, TeamEnum::Defender);
@@ -783,9 +904,51 @@ TEST("kill messages: five lines, ten seconds each") {
     // nothing stays when the plugin is disabled
     events::tick().unsubscribe(count);
     CHECK(moss.title.starts_with("xbfhud:"));
-    CHECK(!fake::world().sidebar.empty());
+    CHECK(!moss.sidebar.empty());
     fake::disable();
     CHECK_EQ(moss.bossBar, "");
     CHECK_EQ(moss.title, " ");
-    CHECK(fake::world().sidebar.empty());
+    CHECK(moss.sidebar.empty());
+}
+
+// ---- the crosshair ----
+
+TEST("crosshair: in the lobby and the match, but not with a sniper rifle at the hip or the reticle of a scope") {
+    auto  shown = [](fake::Actor const& player) { return player.subtitle.contains("§q§0§r"); };
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    fake::ticks(2);
+    CHECK(shown(ann));
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    CHECK(shown(ann));
+    for (auto const* gun : {"ak47", "ssg08", "awp"}) {
+        bool sniper = gun != std::string("ak47"), ownReticle = gun == std::string("ssg08");
+        CHECK(!LoadoutManager::setPrimaryFree(ann, gun));
+        fake::select(ann, 1);
+        fake::ticks(2);
+        CHECK(shown(ann));
+        fake::select(ann, 0);
+        fake::ticks(3 * SECOND);
+        CHECK_EQ(shown(ann), !sniper);
+        if (!sniper) continue;
+        fake::use(ann);
+        fake::ticks(4);
+        CHECK_EQ(shown(ann), !ownReticle);
+        fake::release(ann);
+        fake::ticks(2);
+        CHECK(!shown(ann));
+    }
+    CHECK(shown(cid));
+}
+
+TEST("crosshair: sent again when the client has loaded") {
+    Game  game;
+    auto& ann = beginToJoin("Ann");
+    fake::ticks(5);
+    ann.subtitle.clear(); // lost
+    events::playerJoin().emit(ann);
+    fake::ticks(2);
+    CHECK(ann.subtitle.contains("§q§0§r"));
 }

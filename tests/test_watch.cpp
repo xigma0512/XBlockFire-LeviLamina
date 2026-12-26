@@ -2,6 +2,7 @@
 
 #include "xbf/api/PreciseClock.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
+#include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
@@ -490,12 +491,12 @@ TEST("death: the place of it stays on the screen for two seconds, with who it wa
         CHECK(hidden(game.cid, game.ann) && hidden(game.cid, game.dee));
         CHECK(game.cid.subtitle.contains("Ann") && !game.cid.subtitle.contains("觀戰"));
         CHECK(!MemberManager::isFighting(game.cid));
-        auto step = game.cid.subtitle.substr(game.cid.subtitle.find("§q§4§"), std::string("§q§4§0").size());
+        auto step = game.cid.subtitle.substr(game.cid.subtitle.find("§u§4§"), std::string("§u§4§0").size());
         CHECK(step >= dark);
         dark = step;
         fake::ticks(1);
     }
-    CHECK_EQ(dark, std::string("§q§4§f"));
+    CHECK_EQ(dark, std::string("§u§4§f"));
     CHECK(age > 25 && age <= DEATH);
     CHECK(sees(game.cid, game.dee));
     fake::ticks(5);
@@ -569,7 +570,7 @@ TEST("death: nothing of it is left when the next life begins earlier") {
 TEST("death: no gap in the picture while the phase changes") {
     auto gaps = [](fake::Actor& player) {
         int count = 0;
-        for (; seesDeath(player); fake::ticks(1)) count += !player.subtitle.contains("§q§4§");
+        for (; seesDeath(player); fake::ticks(1)) count += !player.subtitle.contains("§u§4§");
         return count;
     };
     {
@@ -591,6 +592,43 @@ TEST("death: no gap in the picture while the phase changes") {
     fake::ticks(4);
     CHECK(seesDeath(cid) && !cid.subtitle.contains("重生")); // nobody comes back any more
     CHECK_EQ(gaps(cid), 0);
+}
+
+TEST("death: the crosshair, the scope and the marks go along with the death and the view") {
+    auto crosshair = [](fake::Actor& player) { return player.subtitle.contains("§q§0§r"); };
+    auto killMark  = [](fake::Actor& player) { return player.subtitle.contains("§m§1§"); };
+    Round game;
+    CHECK(crosshair(game.cid));
+    die(game.cid);
+    fake::ticks(2);
+    for (; seesDeath(game.cid); fake::ticks(1)) CHECK(!crosshair(game.cid)); // it would be on the black screen
+    fake::ticks(2);
+    CHECK(sees(game.cid, game.dee) && crosshair(game.cid) && game.cid.subtitle.contains("正在觀戰"));
+
+    // The marks of the teammate, together with the bar.
+    DamageSystem::applyPlayerDamage(game.dee, game.bob, 1000, "ak47");
+    fake::ticks(2);
+    CHECK(killMark(game.cid) && crosshair(game.cid) && game.cid.subtitle.contains("正在觀戰"));
+    fake::ticks(1 * SECOND);
+    CHECK(!killMark(game.cid));
+
+    // The sniper rifle of the teammate: none at the hip, the overlay with its own while aiming.
+    CHECK(!LoadoutManager::setPrimaryFree(game.dee, "ssg08"));
+    fake::select(game.dee, 0);
+    fake::ticks(3 * SECOND);
+    CHECK(!crosshair(game.cid));
+    fake::use(game.dee);
+    fake::ticks(4);
+    CHECK(!crosshair(game.cid) && game.cid.subtitle.contains("§s§c§o§p§e§r") && game.cid.subtitle.contains("正在觀戰"));
+
+    kill(game.dee);
+    kill(game.eve); // nobody is left
+    fake::ticks(2);
+    CHECK(fliesFreely(game.cid) && crosshair(game.cid) && !game.cid.subtitle.contains("§s§c§o§p§e§r"));
+    CHECK(runUntil("bombplant.buying", 15 * SECOND));
+    fake::ticks(3);
+    CHECK(crosshair(game.cid) && !game.cid.subtitle.contains("§u§"));
+    CHECK(game.cid.subtitle.contains("羽毛")); // the usual subtitle, which only the text of the dead replaces
 }
 
 TEST("death: the body stays hidden from whoever loads it again") {

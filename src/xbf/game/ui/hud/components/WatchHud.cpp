@@ -21,13 +21,13 @@ namespace xbf::game::WatchHud {
 
 namespace {
 // WATCH_... in tools/rp/gen_rp.py. Nothing of them is drawn.
-constexpr const char* BAR    = "§q§1§r"; // one line
-constexpr const char* KILLER = "§q§2§r"; // below the heading "killer"
-constexpr const char* CAUSE  = "§q§3§r"; // below the heading "cause of death"
+constexpr const char* BAR    = "§u§1§r"; // one line
+constexpr const char* KILLER = "§u§2§r"; // below the heading "killer"
+constexpr const char* CAUSE  = "§u§3§r"; // below the heading "cause of death"
 // The same with a second line, the countdown to the respawn.
-constexpr const char* KILLER_2 = "§q§5§r";
-constexpr const char* CAUSE_2  = "§q§6§r";
-constexpr const char* DARK   = "§q§4§";  // and one of the steps, until the picture is black
+constexpr const char* KILLER_2 = "§u§5§r";
+constexpr const char* CAUSE_2  = "§u§6§r";
+constexpr const char* DARK   = "§u§4§";  // and one of the steps, until the picture is black
 constexpr const char* STEPS  = "0123456789abcdef";
 constexpr int         STEP   = 2; // ticks
 

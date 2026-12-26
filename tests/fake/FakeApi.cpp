@@ -645,7 +645,9 @@ void playSoundAt(int dimId, std::string const& id, Vec3 const& at, float volume,
 }
 void stopSound(Player& player, std::string const& id) { of(player).stoppedSounds.push_back(id); }
 void spawnParticle(int, std::string const& id, Vec3 const& at, MolangFloats const& vars) { fake::world().particles.push_back({id, at, vars}); }
-void spawnParticleFor(std::vector<Player*> const&, std::string const&, Vec3 const&, MolangFloats const&) {}
+void spawnParticleFor(std::vector<Player*> const& players, std::string const& id, Vec3 const& at, MolangFloats const& vars) {
+    for (auto* player : players) of(*player).particles.push_back({id, at, vars});
+}
 void closeAllForms(Player& player) { ++of(player).formsClosed; }
 void cameraShake(Player& player, float intensity, float, bool) {
     ++of(player).shakes;
@@ -672,7 +674,20 @@ void setBodyShown(Player& viewer, Player& target, bool shown) {
 }
 void hideHudElements(Player&, std::vector<std::string> const&) {}
 void showHudElement(Player&, std::string const&) {}
-void setSidebar(std::string const&, std::vector<std::string> const& lines) { world().sidebar = lines; }
+void setSidebar(Player& player, std::string const& title, std::vector<ListRow> const& before, std::vector<ListRow> const& rows) {
+    if (!before.empty() && (before.size() != of(player).sidebar.size() || (!rows.empty() && title != of(player).sidebarTitle))) {
+        of(player).sidebarError = "another sidebar before";
+    }
+    of(player).sidebarTitle = title;
+    of(player).sidebar.clear();
+    for (auto const& row : rows) {
+        auto [known, added] = of(player).sidebarTexts.emplace(row.id, row.text);
+        if (known->second != row.text) of(player).sidebarError = "an id with two texts: " + row.text;
+        of(player).sidebar.push_back(row.text);
+    }
+    ++of(player).sidebarsSent;
+}
+void removeSavedSidebar() {}
 
 // ---- Raycast.h ----
 namespace {
