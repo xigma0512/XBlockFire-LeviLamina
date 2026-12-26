@@ -39,7 +39,7 @@ void playPlantingSound(Player& source) {
     });
 }
 
-// It lasts as long as the planting: nobody may go on hearing it after an interruption.
+// It lasts almost as long as the planting: nobody may go on hearing it after an interruption.
 void stopPlantingSound(Player* source) {
     if (source) Sound::stopOwn(PLANTING_SELF_SOUND_ID, *source);
     for (auto* listener : allPlayers()) stopSound(*listener, PLANTING_BROADCAST_SOUND_ID);
@@ -69,7 +69,6 @@ void C4PlantingState::on_running() {
     auto* source = findPlayer(mSource);
     if (!source || !MemberManager::isFighting(*source) || !HoldToUse::isHolding(*source, ItemIds::C4) || !isPhaseForPlanting()
         || xbf::math::distance(location(*source), mStart) > MAX_DRIFT) {
-        stopPlantingSound(source);
         C4Manager::updateState(std::make_unique<C4IdleState>());
         return;
     }
@@ -77,7 +76,10 @@ void C4PlantingState::on_running() {
     gameEvents::playerHint().emit({*source, progressBar(PLANTING_TIME, mTicksLeft, 30), 2});
 }
 
-void C4PlantingState::on_exit() { HoldToUse::stop(mSource); }
+void C4PlantingState::on_exit() {
+    HoldToUse::stop(mSource);
+    stopPlantingSound(findPlayer(mSource)); // here: a death or a new round ends the state from outside
+}
 
 void C4PlantingState::complete(Player& source) {
     // Not when the round has just been decided.

@@ -878,4 +878,11 @@ TEST("c4: who watches the planter hears what the planter hears, until the planti
     fake::ticks(2);
     for (auto* player : {&planter, &mate}) CHECK(std::ranges::contains(player->stoppedSounds, "xblockfire.planting.self"));
     CHECK(std::ranges::contains(cid.stoppedSounds, "xblockfire.planting.broadcast"));
+
+    // Killed while planting: that ends it from outside.
+    hold(planter, ItemIds::C4);
+    fake::ticks(1 * SECOND);
+    cid.stoppedSounds.clear();
+    kill(planter);
+    CHECK(std::ranges::contains(cid.stoppedSounds, "xblockfire.planting.broadcast"));
 }
