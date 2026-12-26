@@ -32,6 +32,12 @@
 //  - ping, chunk loading and permissions are whatever the test says
 namespace fake {
 
+struct Particle {
+    std::string       id;
+    Vec3              at;
+    xbf::MolangFloats vars;
+};
+
 struct Actor {
     void const* vtable; // first, as in the engine; calling a virtual function ends the program with a message
 
@@ -75,6 +81,7 @@ struct Actor {
     std::string                 actionBar, title, subtitle, bossBar;
     std::vector<std::string>    list;          // setPlayerList()
     int                         listsSent = 0;
+    std::vector<Particle>       particles; // spawnParticleFor() with this player
     std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;
     int                         inventoriesSent = 0; // whole ones: each ends what the client does with the item in hand
@@ -86,12 +93,6 @@ struct Actor {
 
     operator Player&() { return *reinterpret_cast<Player*>(this); }
     Player& player() { return *this; }
-};
-
-struct Particle {
-    std::string       id;
-    Vec3              at;
-    xbf::MolangFloats vars;
 };
 
 struct World {

@@ -321,6 +321,70 @@ SCOPE = {
     ],
 }
 
+# Marks of a hit or a kill around the crosshair, from hidden markers in the subtitle (HitMarker.h).
+# White pictures with a dark rim, coloured here. In the same panel as the scope, hence the offset of 19.
+def cross_picture(inner, outer, width, size=128, smooth=4):
+    """Four diagonal strokes around an empty centre; `inner` and `outer`: parts of half the picture, `width` in pixels."""
+    n = size * smooth
+    picture = Image.new("RGBA", (n, n), (255, 255, 255, 0))
+    draw = ImageDraw.Draw(picture)
+    for color, more in (((12, 12, 14, 200), 4 * smooth), ((255, 255, 255, 255), 0)):
+        for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            half, grow = (width * smooth / 2 + more) / 2 ** 0.5, more / 2 ** 0.5
+            x0, y0, x1, y1 = (n / 2 * (1 + v) for v in (sx * inner, sy * inner, sx * outer, sy * outer))
+            x0, y0, x1, y1 = x0 - sx * grow, y0 - sy * grow, x1 + sx * grow, y1 + sy * grow
+            draw.polygon([(x0 - sy * half, y0 + sx * half), (x0 + sy * half, y0 - sx * half),
+                          (x1 + sy * half, y1 - sx * half), (x1 - sy * half, y1 + sx * half)], fill=color)
+    return picture.resize((size, size), Image.LANCZOS)
+
+
+cross_picture(0.56, 0.86, 8).save(RP / "textures" / "ui" / "xbf_hit.png", optimize=True)
+cross_picture(0.50, 0.90, 11).save(RP / "textures" / "ui" / "xbf_kill.png", optimize=True)
+
+KILL_RED = [1.0, 0.2, 0.16]
+MARKS = (  # kinds of HitMarker.cpp: (texture, colour, size, alpha of each step)
+    ("xbf_hit", WHITE, 14, (0.9, 0.55, 0.25)),
+    ("xbf_kill", KILL_RED, 18, (1, 0.6, 0.25)),
+)
+
+
+def overlay_if(control, marker):
+    """Visible while the subtitle holds the marker."""
+    return {**control, "property_bag": {"#xs": ""}, "bindings": [
+        {"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#xs", "binding_type": "global"},
+        {"binding_type": "view", "source_property_name": f"(not ((#xs - '{marker}') = #xs))", "target_property_name": "#visible"}]}
+
+
+def centred(texture, size, offset, color, alpha):
+    return {"type": "image", "texture": f"textures/ui/{texture}", "size": [size, size], "offset": offset, "color": color,
+            "alpha": alpha, "layer": 33}
+
+
+HIT_MARKER = {"type": "panel", "size": ["100%", "100%"], "offset": [0, 19], "controls": [
+    *[{f"mark_{kind}_{step}": overlay_if(centred(texture, size, [0, 0], color, alpha), f"§m§{kind}§{step}§r")}
+      for kind, (texture, color, size, alphas) in enumerate(MARKS) for step, alpha in enumerate(alphas)],
+]}
+
+
+# Our crosshair instead of the vanilla one, which the server hides (HudDriver.cpp): that one inverts the colour behind it, so
+# it is lost in front of grey. Four pixels of the picture are one of the interface.
+def crosshair_picture(gap=6, length=12, width=2, rim=1, size=64):
+    """Four bars around an empty centre, in pixels of the picture: where they begin, how long and wide they are."""
+    picture = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw, centre = ImageDraw.Draw(picture), size // 2
+    for more, color in ((rim, (0, 0, 0, 210)), (0, (60, 255, 90, 255))):
+        near, far, half = gap - more, gap + length + more, width // 2 + more
+        for sign in (1, -1):
+            a, b = sorted((centre + sign * near, centre + sign * far))
+            draw.rectangle([a, centre - half, b - 1, centre + half - 1], fill=color)
+            draw.rectangle([centre - half, a, centre + half - 1, b - 1], fill=color)
+    return picture
+
+
+CROSSHAIR_MARKER = "§q§0§r"
+crosshair_picture().save(RP / "textures" / "ui" / "xbf_crosshair.png", optimize=True)
+CROSSHAIR = overlay_if({**centred("xbf_crosshair", 16, [0, 19], WHITE, 1), "layer": 32}, CROSSHAIR_MARKER)
+
 hud = (SCRATCH / "hud_resolved.json").read_text(encoding="utf-8")
 
 # a) hide the plain title (text + background) while the top bar payload is shown
@@ -374,6 +438,8 @@ old_frame = '''    "propagate_alpha": true,
 new_frame = '''    "propagate_alpha": true,
     "controls": [
       { "xbf_scope@hud.xbf_scope": {} },
+      { "xbf_crosshair@hud.xbf_crosshair": {} },
+      { "xbf_hit_marker@hud.xbf_hit_marker": {} },
       { "xbf_top_bar@hud.xbf_top_bar": {} },
       { "xbf_minimap@hud.xbf_minimap": {} },
       {
@@ -397,6 +463,12 @@ hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:
 
   // Scope overlay of the SSG 08 (see weapon/systems/gun/ScopeSystem.h).
   "xbf_scope": ''' + hud_control(SCOPE) + ''',
+
+  // The crosshair (see ui/hud/drivers/HudDriver.h).
+  "xbf_crosshair": ''' + hud_control(CROSSHAIR) + ''',
+
+  // Marks of a hit or a kill at the crosshair (see ui/hud/components/HitMarker.h).
+  "xbf_hit_marker": ''' + hud_control(HIT_MARKER) + ''',
 
 ''' + anchor)
 # A name of our own: a control with a vanilla name is merged with the vanilla one, whose "orientation" does not suit a panel.

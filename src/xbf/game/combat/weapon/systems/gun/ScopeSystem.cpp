@@ -24,8 +24,6 @@ namespace {
 constexpr float kFov      = 30.0f; // degrees, the lowest the client accepts: about 2.6x at the default setting
 constexpr float kEaseTime = 0.1f;  // seconds
 
-constexpr const char* CROSSHAIR = "crosshair"; // element of the hud command
-
 TaskId                       gTask = kNoTask;
 Subs                         gSubs;
 std::unordered_set<PlayerId> gScoped;
@@ -68,14 +66,13 @@ void update() {
         bool scoping = own ? isScoping(*player, gun.get()) : holder && isAimingWith(*holder, gun.get());
         if (changed(gScoped, id, scoping)) gameEvents::scopeChanged().emit(*player, scoping);
 
+        if (bool hide = own ? hidesCrosshair(*player, gun.get()) : gun && gun->config.fire.releaseToFire; changed(gNoCrosshair, id, hide))
+            gameEvents::crosshairChanged().emit(*player, !hide);
+
         if (!living) continue; // the rest are commands: after the respawn
         if (changed(gZoomed, id, scoping)) {
             if (scoping) cameraFov(*player, kFov, kEaseTime);
             else clearCameraFov(*player);
-        }
-        if (bool hide = own ? hidesCrosshair(*player, gun.get()) : gun && gun->config.fire.releaseToFire; changed(gNoCrosshair, id, hide)) {
-            if (hide) hideHudElements(*player, {CROSSHAIR});
-            else showHudElement(*player, CROSSHAIR);
         }
     }
 }
@@ -100,7 +97,7 @@ void shutdown() {
     for (PlayerId id : gZoomed)
         if (auto* player = findPlayer(id)) clearCameraFov(*player);
     for (PlayerId id : gNoCrosshair)
-        if (auto* player = findPlayer(id)) showHudElement(*player, CROSSHAIR);
+        if (auto* player = findPlayer(id)) gameEvents::crosshairChanged().emit(*player, true);
     gScoped.clear();
     gZoomed.clear();
     gNoCrosshair.clear();

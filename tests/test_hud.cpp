@@ -4,6 +4,7 @@
 
 #include "xbf/api/Events.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
 #include "xbf/game/util/Lang.h"
@@ -785,4 +786,46 @@ TEST("kill messages: five lines, ten seconds each") {
     CHECK_EQ(moss.bossBar, "");
     CHECK_EQ(moss.title, " ");
     CHECK(fake::world().sidebar.empty());
+}
+
+// ---- the crosshair ----
+
+TEST("crosshair: in the lobby and the match, but not with a sniper rifle at the hip or the reticle of a scope") {
+    auto  shown = [](fake::Actor const& player) { return player.subtitle.contains("§q§0§r"); };
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    fake::ticks(2);
+    CHECK(shown(ann));
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    CHECK(shown(ann));
+    for (auto const* gun : {"ak47", "ssg08", "awp"}) {
+        bool sniper = gun != std::string("ak47"), ownReticle = gun == std::string("ssg08");
+        CHECK(!LoadoutManager::setPrimaryFree(ann, gun));
+        fake::select(ann, 1);
+        fake::ticks(2);
+        CHECK(shown(ann));
+        fake::select(ann, 0);
+        fake::ticks(3 * SECOND);
+        CHECK_EQ(shown(ann), !sniper);
+        if (!sniper) continue;
+        fake::use(ann);
+        fake::ticks(4);
+        CHECK_EQ(shown(ann), !ownReticle);
+        fake::release(ann);
+        fake::ticks(2);
+        CHECK(!shown(ann));
+    }
+    CHECK(shown(cid));
+}
+
+TEST("crosshair: sent again when the client has loaded") {
+    Game  game;
+    auto& ann = beginToJoin("Ann");
+    fake::ticks(5);
+    ann.subtitle.clear(); // lost
+    events::playerJoin().emit(ann);
+    fake::ticks(2);
+    CHECK(ann.subtitle.contains("§q§0§r"));
 }

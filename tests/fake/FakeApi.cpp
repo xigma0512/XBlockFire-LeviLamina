@@ -640,7 +640,9 @@ void playSoundAt(int dimId, std::string const& id, Vec3 const& at, float volume,
 }
 void stopSound(Player& player, std::string const& id) { of(player).stoppedSounds.push_back(id); }
 void spawnParticle(int, std::string const& id, Vec3 const& at, MolangFloats const& vars) { fake::world().particles.push_back({id, at, vars}); }
-void spawnParticleFor(std::vector<Player*> const&, std::string const&, Vec3 const&, MolangFloats const&) {}
+void spawnParticleFor(std::vector<Player*> const& players, std::string const& id, Vec3 const& at, MolangFloats const& vars) {
+    for (auto* player : players) of(*player).particles.push_back({id, at, vars});
+}
 void closeAllForms(Player& player) { ++of(player).formsClosed; }
 void cameraShake(Player& player, float intensity, float, bool) {
     ++of(player).shakes;
