@@ -57,6 +57,7 @@ struct View {
     double                  toMs = 0; // when `to` was taken
     Pose                    sent;
     double                  whiteUntil = 0;     // the end of the white screen that the viewer has, 0: none
+    double                  blackUntil = 0;     // the same for the black one between the death and the teammate's view
     double                  flashSeen  = -1;    // FlashGlow::endsAt() of the target, already handled; -1: nothing yet
     int                     ownSlot    = 0;     // the selected one, before and after
     int                     hand       = 0;     // the selected one that the client was told
@@ -220,10 +221,14 @@ void watch(Player& viewer, View& view, Player& target) {
 }
 
 // ---- the own death: the picture stays where it is, the HUD darkens it and says who it was (WatchHud) ----
-void turnBlack(Player& viewer, View& view, float fadeIn) {
-    cameraFade(viewer, fadeIn, 0.15f, 0.4f, 0, 0, 0); // still black when the teammate's view comes
-    view.whiteUntil = 0;                             // took the place of it
+void blackScreen(Player& viewer, View& view, float fadeIn, float hold, float fadeOut) {
+    cameraFade(viewer, fadeIn, hold, fadeOut, 0, 0, 0);
+    view.blackUntil = (double)now() + (fadeIn + hold + fadeOut) * 20;
+    view.whiteUntil = 0; // took the place of it
 }
+
+// Still black when the teammate's view comes.
+void turnBlack(Player& viewer, View& view, float fadeIn) { blackScreen(viewer, view, fadeIn, 0.15f, 0.4f); }
 
 // False when it is over.
 bool showDeath(Player& viewer, View& view) {
@@ -235,11 +240,12 @@ bool showDeath(Player& viewer, View& view) {
     if (!view.held) {
         hold(viewer, view);
         // Whoever fell is at the world spawn by now.
-        if (math::distance(location(viewer), view.place) > JUMP) cameraFade(viewer, 0, 0.1f, 0.3f, 0, 0, 0);
+        if (math::distance(location(viewer), view.place) > JUMP) blackScreen(viewer, view, 0, 0.1f, 0.3f);
         teleport(viewer, view.place, rotation(viewer)); // also stops the body
     }
     if (int slot = selectedSlot(viewer); slot != view.hand) selectSlot(viewer, view.hand);
     showItems(viewer, view, nullptr);
+    if (now() % REFRESH == 0) hideBody(viewer, true);
     if (view.deadUntil - now() == BLACK_TICKS) turnBlack(viewer, view, BLACK_TICKS / 20.0f);
     return true;
 }
@@ -268,6 +274,7 @@ void copyState(Player& viewer, View& view, Player& target) {
         view.flashSeen = until;
         if (FlashGlow::showTo(viewer, target)) {
             view.whiteUntil = until;
+            view.blackUntil = 0;
         } else if (view.whiteUntil > (double)now()) {
             FlashGlow::clearScreen(viewer);
             view.whiteUntil = 0;
@@ -398,7 +405,7 @@ void shutdown() {
 void start(Player& dead) {
     if (isActive(dead)) return;
     setGameMode(dead, GameMode::Spectator);
-    if (!isSimulated(dead)) gViews.try_emplace(idOf(dead)); // bots have no picture
+    if (!isSimulated(dead)) gViews[idOf(dead)].whiteUntil = FlashGlow::endsAt(dead); // bots have no picture
 }
 
 void die(Player& dead, Vec3 const& place) {
@@ -416,6 +423,8 @@ void stop(Player& player) {
     auto it = gViews.find(idOf(player));
     if (it == gViews.end()) return;
     letGo(player, it->second);
+    // Only here: on the way to the free flight it fades out as always.
+    if (std::max(it->second.blackUntil, it->second.whiteUntil) > (double)now()) FlashGlow::clearScreen(player);
     gViews.erase(it);
 }
 

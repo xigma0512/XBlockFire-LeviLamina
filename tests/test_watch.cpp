@@ -1,10 +1,13 @@
 #include "GameTest.h"
 
 #include "xbf/api/PreciseClock.h"
+#include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/phase/deathmatch/Gameover.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/event/GameEvents.h"
@@ -563,6 +566,76 @@ TEST("death: nothing of it is left when the next life begins earlier") {
     CHECK(isFree(ann));
 }
 
+TEST("death: no gap in the picture while the phase changes") {
+    auto gaps = [](fake::Actor& player) {
+        int count = 0;
+        for (; seesDeath(player); fake::ticks(1)) count += !player.subtitle.contains("§q§4§");
+        return count;
+    };
+    {
+        Round game;
+        for (auto* player : {&game.dee, &game.eve}) kill(*player);
+        die(game.cid); // the last one: the round is decided
+        CHECK_EQ(gaps(game.cid), 0);
+    }
+    Game  game;
+    auto& cid = game.defender("Cid");
+    game.attacker("Ann");
+    game.setMode(GameModeEnum::Deathmatch);
+    game.start();
+    CHECK(runUntil("deathmatch.action", 25 * SECOND));
+    die(cid);
+    fake::ticks(2);
+    CHECK(cid.subtitle.contains(" 秒後重生"));
+    PhaseManager::updatePhase(std::make_unique<DeathmatchGameOverPhase>());
+    fake::ticks(4);
+    CHECK(seesDeath(cid) && !cid.subtitle.contains("重生")); // nobody comes back any more
+    CHECK_EQ(gaps(cid), 0);
+}
+
+TEST("death: the body stays hidden from whoever loads it again") {
+    Round game;
+    die(game.cid);
+    CHECK(hidden(game.cid, game.ann));
+    game.ann.hiddenBodies.clear(); // back from the world spawn, it is a new entity for the client
+    fake::ticks(5);
+    CHECK(seesDeath(game.cid) && hidden(game.cid, game.ann));
+}
+
+TEST("death: the next life does not begin in the dark") {
+    Round game;
+    die(game.cid);
+    for (int i = 0; i < DEATH && (game.cid.fades.empty() || game.cid.fades.back().in == 0); ++i) fake::ticks(1);
+    CHECK(game.cid.fades.back().in > 0); // turns black
+    TeammateView::stop(game.cid);        // comes back right now
+    CHECK(game.cid.fades.back().in == 0 && game.cid.fades.back().hold == 0 && game.cid.fades.back().out <= 0.25f);
+
+    kill(game.dee);
+    kill(game.eve); // Cid is gone from the views, but does not fight: free flight, and that fade is not cut short
+    CHECK(fliesFreely(game.eve));
+    CHECK(game.eve.fades.back().in > 0);
+}
+
+TEST("death: out of the world while blinded, and before the body is back") {
+    Round game;
+    FlashGlow::start(game.dee, 1.5, 0.5);
+    game.dee.pos.y = -100;
+    die(game.dee);
+    fake::ticks(2);
+    CHECK(sees(game.dee, game.eve) || sees(game.dee, game.cid));
+    CHECK(!game.dee.white);
+
+    game.eve.pos.y = -100;
+    fake::hurt(game.eve, nullptr, 1000);
+    for (int i = 0; i < 20; ++i) { // the client takes its time
+        fake::ticks(1);
+        CHECK(!game.eve.subtitle.contains("自由視角"));
+    }
+    fake::respawn(game.eve);
+    fake::ticks(3);
+    CHECK(sees(game.eve, game.cid) && game.eve.subtitle.contains("Cid"));
+}
+
 TEST("death: moved to the spectators, leaving, and the whole team dead during it") {
     Round game;
     die(game.cid);
@@ -657,7 +730,7 @@ TEST("watching: the health is the teammate's, and full again afterwards") {
     CHECK_EQ(game.cid.health, game.cid.maxHealth);
 }
 
-TEST("watching: the ammunition and the reload of the teammate, also below the countdown") {
+TEST("watching: the ammunition and the reload of the teammate, alone in the action bar") {
     Game  game;
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
@@ -672,8 +745,8 @@ TEST("watching: the ammunition and the reload of the teammate, also below the co
     fake::ticks(3);
     auto gun = ActorManager::getActor(dee.inventory[1]);
     CHECK(gun != nullptr);
-    CHECK(cid.actionBar.contains(std::to_string(gun->ammo) + "/∞"));
-    CHECK(cid.actionBar.contains("重生倒數"));
+    CHECK(cid.actionBar.contains(std::to_string(gun->ammo) + "/∞") && !cid.actionBar.contains("\n"));
+    CHECK(cid.subtitle.contains("Dee") && cid.subtitle.contains(" 秒後重生") && !cid.subtitle.contains("\n"));
     gun->ammo = 3;
     fake::ticks(3);
     CHECK(cid.actionBar.contains("3/∞"));
@@ -684,8 +757,73 @@ TEST("watching: the ammunition and the reload of the teammate, also below the co
     CHECK(cid.actionBar.contains("||||") && !cid.actionBar.contains("∞"));
     fake::select(dee, 2); // the knife has none
     fake::ticks(5);
-    CHECK(cid.actionBar.contains("重生倒數") && !cid.actionBar.contains("∞") && !cid.actionBar.contains("||||"));
-    CHECK(!ann.actionBar.contains("重生倒數"));
+    CHECK(!cid.actionBar.contains("∞") && !cid.actionBar.contains("||||"));
+    CHECK(cid.subtitle.contains(" 秒後重生") && !ann.subtitle.contains("重生"));
+}
+
+TEST("watching: one line in the action bar, whatever the teammate or the player's own body has to say") {
+    Game  game;
+    auto& cid = game.defender("Cid");
+    auto& dee = game.defender("Dee");
+    game.attacker("Ann");
+    game.setMode(GameModeEnum::Deathmatch);
+    game.start();
+    CHECK(runUntil("deathmatch.action", 25 * SECOND));
+    fake::select(dee, 1);
+    fake::ticks(4 * SECOND);
+    kill(cid);
+    CHECK(sees(cid, dee));
+    InvincibilitySystem::setInvincible(dee, 100); // has just come back
+    InvincibilitySystem::setInvincible(cid, 100);
+    fake::ticks(3);
+    CHECK(dee.actionBar.contains("無敵時間"));
+    CHECK(cid.actionBar.contains("/∞") && !cid.actionBar.contains("\n"));
+    fake::select(dee, 2);
+    fake::ticks(3);
+    CHECK(!cid.actionBar.contains("無敵時間"));
+}
+
+TEST("death: the countdown to the respawn is there from the first moment, in free flight, and ends with the wait") {
+    Game  game;
+    auto& cid = game.defender("Cid");
+    game.attacker("Ann");
+    auto& eve = game.attacker("Eve");
+    auto  waits = [](fake::Actor& player) { return player.subtitle.contains(" 秒後重生"); };
+    game.setMode(GameModeEnum::Deathmatch);
+    game.start();
+    CHECK(runUntil("deathmatch.action", 25 * SECOND));
+    die(cid);
+    fake::ticks(2);
+    CHECK(seesDeath(cid) && waits(cid) && cid.subtitle.contains("5 秒後重生"));
+    fake::ticks(DEATH + 3);
+    CHECK(fliesFreely(cid) && waits(cid)); // the only defender
+    for (int i = 0; i < 5 * SECOND && !MemberManager::isFighting(cid); ++i) fake::ticks(1);
+    CHECK(MemberManager::isFighting(cid));
+    fake::ticks(3);
+    CHECK(!waits(cid));
+
+    die(eve);
+    fake::ticks(DEATH + 3);
+    CHECK(waits(eve));
+    TeamSelection::apply(eve, TeamEnum::Spectator, true);
+    fake::ticks(4);
+    CHECK(!waits(eve));
+
+    die(cid);
+    fake::ticks(DEATH + 3);
+    CHECK(waits(cid));
+    game.stop(false);
+    fake::ticks(4);
+    CHECK(!waits(cid));
+}
+
+TEST("death: no countdown in bomb plant") {
+    Round game;
+    die(game.cid);
+    fake::ticks(2);
+    CHECK(seesDeath(game.cid) && !game.cid.subtitle.contains("重生"));
+    fake::ticks(DEATH + 3);
+    CHECK(sees(game.cid, game.dee) && !game.cid.subtitle.contains("重生"));
 }
 
 TEST("watching: blinded with the teammate, not with the others") {

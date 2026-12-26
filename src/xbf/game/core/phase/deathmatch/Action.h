@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 
 namespace xbf::game {
 
@@ -28,19 +29,19 @@ public:
     // Called by DeathmatchMode::onPlayerDeath while this phase is active.
     void queueRespawn(Player& player);
     void cancelRespawn(PlayerId playerId);
+    // nullopt: not waiting.
+    [[nodiscard]] std::optional<int> ticksUntilRespawn(PlayerId playerId) const;
 
     // For SHOP_TIME after the start and after every respawn.
     [[nodiscard]] bool isShopOpen(PlayerId playerId) const { return mShopTasks.contains(playerId); }
 
 private:
     struct RespawnTask {
-        TaskId countdownTaskId;
-        TaskId respawnTaskId;
+        TaskId        id;
+        std::uint64_t tick;
     };
 
     void cleanup();
-    void clearRespawnTask(RespawnTask const& task);
-    void showRespawnCountdown(Player& player, int remainingTicks);
     void respawn(PlayerId playerId);
     // Players who got into a team after the start.
     void respawnNewMembers();

@@ -1,6 +1,7 @@
 #include "xbf/game/ui/hud/Hud.h"
 
 #include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/ui/form/results/MatchResults.h"
 #include "xbf/game/ui/hud/components/KillFeed.h"
@@ -65,6 +66,7 @@ void init() {
     gSubs.add(gameEvents::returningToLobby(), clearMatch);
     gSubs.add(gameEvents::deathCounted(), KillFeed::pushDeath);
     gSubs.add(gameEvents::playerHint(), [](PlayerHintEvent const& ev) {
+        if (TeammateView::isActive(ev.player)) return; // about the own body, and the teammate's ammunition is there
         HudDriver::pushActionbar(ev.player, ev.text, ev.ticks);
     });
     gSubs.add(gameEvents::scopeChanged(), HudDriver::setScoped);
