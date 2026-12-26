@@ -12,7 +12,7 @@ namespace xbf::game {
 void IdlePhase::on_entry() { MemberManager::restoreChosenTeams(); }
 
 void IdlePhase::on_running() {
-    PhaseHelpers::tickWaitingCountdown(mCurrentTick, BombPlantConfig::IDLE_TIME);
+    mCountdown.tick();
     gameEvents::phaseTicked().emit();
     transitions();
 }
@@ -24,7 +24,7 @@ void IdlePhase::transitions() {
     // Not straight to Buying: PreRoundStart teleports to the spawns and sets is_alive, team tags and the freeze. Without
     // them round 1 would end at once. It switches to Buying on the next tick.
     // The room's mode may have been changed since this phase began.
-    if (mCurrentTick <= 0) PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
+    if (mCountdown.left() <= 0) PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
 }
 
 } // namespace xbf::game

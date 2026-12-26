@@ -48,7 +48,7 @@ void restorePlayerDefaults() {
 
 void BuyingPhase::on_entry() {
     if (MatchRules::isFirstRound((int)variableNumber("attacker_score", 0), (int)variableNumber("defender_score", 0))) {
-        mCurrentTick = BombPlantConfig::FIRST_BUYING_TIME;
+        mCurrentTick = BombPlantConfig::firstBuyingTime();
     }
     sendShopItem();
 }

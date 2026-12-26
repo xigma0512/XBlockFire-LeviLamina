@@ -51,6 +51,7 @@ struct Actor {
 
     // ---- players only ----
     std::string        name, xuid;
+    bool               op = false; // an admin
     bool               simulated = false, sneaking = false, onGround = true;
     bool               deathScreen = false;
     bool               mapLoaded   = true;
@@ -101,6 +102,7 @@ struct World {
     bool                                                immediateRespawn = false; // only noted: a test calls respawn()
     std::map<std::string, std::function<void(void*)>>   configs; // file name -> changes the config
     std::map<std::string, std::any>                     data;    // file name -> what was saved
+    bool                                                diskFull = false; // saveConfigFile() fails
     std::vector<std::string>                            sidebar;
     std::vector<Particle>                               particles; // every one so far
     std::vector<std::string>                            log; // "E ...", "W ...", "I ..."

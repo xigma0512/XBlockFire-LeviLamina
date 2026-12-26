@@ -16,6 +16,7 @@
 #include "xbf/game/core/phase/deathmatch/PreStart.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/settings/MatchSettings.h"
 
 namespace xbf::game {
 
@@ -26,6 +27,7 @@ std::unique_ptr<IPhaseHandler> DeathmatchMode::createForceStartPhase() {
 }
 
 void DeathmatchMode::prepareMatch() {
+    MatchSettings::beginMatch();
     MemberManager::assignTeams();
     auto players = MemberManager::getPlayers();
     for (auto* player : players) LoadoutManager::initialize(*player);

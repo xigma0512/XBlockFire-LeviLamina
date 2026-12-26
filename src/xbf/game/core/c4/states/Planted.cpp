@@ -78,12 +78,10 @@ void C4PlantedState::on_running() {
     Actor* entity = c4();
     Vec3   loc    = entity ? location(*entity) : mPosition;
 
-    constexpr double TOTAL = BombPlantConfig::C4_PLANTED_TIME;
-
     int beepInterval = 3;
-    if (mCurrentTick > TOTAL / 2) beepInterval = 20;
-    else if (mCurrentTick > TOTAL / 3) beepInterval = 10;
-    else if (mCurrentTick > TOTAL / 6) beepInterval = 5;
+    if (mCurrentTick > mFullTime / 2.0) beepInterval = 20;
+    else if (mCurrentTick > mFullTime / 3.0) beepInterval = 10;
+    else if (mCurrentTick > mFullTime / 6.0) beepInterval = 5;
 
     // Defenders do not see the C4 through walls, so it is easier to locate: a red flash with each beep (faster as
     // the timer runs down) and a steady column of smoke. Both are depth tested, not visible through walls.

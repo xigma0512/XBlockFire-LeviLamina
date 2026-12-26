@@ -49,7 +49,7 @@ private:
     void transitions();
     void finish(TeamEnum winner);
 
-    int mCurrentTick = DeathmatchConfig::ACTION_TIME;
+    int mCurrentTick = DeathmatchConfig::matchTime();
 
     std::map<PlayerId, RespawnTask> mRespawnTasks;
     // The end of the shop time of everyone who can use the shop.

@@ -1,16 +1,18 @@
 """Generate the shop (buy menu), the lobby menu and the match results page in packs/resource_pack/ui/server_form.json.
 
 Usage (from the repository root): python tools/rp/gen_shop_form.py [resource_pack_dir]   (default: packs/resource_pack)
-Server side: src/xbf/game/ui/form/shop/ShopForm.cpp and lobby/LobbyMenu.cpp. Each form is a plain SimpleForm:
+Server side: src/xbf/game/ui/form/shop/ShopForm.cpp and lobby/MenuPages.cpp. Each form is a plain SimpleForm:
   - the title starts with a marker that selects the layout (and hides the other two form layouts);
   - every button text is "xs" + group letter (GROUPS) + state letter (O owned, N available, X not affordable) +
     ":" + the label. Each group runs the same button factory and only shows its own letter (invisible
     controls take no room in a stack panel).
-The lobby menu has two layouts of the same cards: "menu" for admins (four columns; its first page also shows the
-column headings, the lists behind it do not) and "team" for everybody else (the teams next to a text).
+The lobby menu ("team": the teams next to the lists of who is in them) and the admin menu ("menu": four columns; the page for maps and modes
+also shows the column headings, the others do not) have two layouts of the same cards.
 The results page (src/xbf/game/ui/form/results/ResultsTable.h) is a SimpleForm too: every button is a part of a team's
 table, "xr" + team (A D) + kind + ":" + text, drawn as a plain label. H (the team) and T (the title of a column) stay in
 place; N (names) and V (values of a column) have one line per player and are scrolled together (common.scrolling_panel).
+The lists of the lobby menu (src/xbf/game/ui/form/lobby/TeamLists.h) are buttons of the same kind: "xt" + list (A D U S) +
+H (heading) or N (names) + ":" + text.
 Only expressions already proven in game are used: '%.Ns' truncation, comparison, and subtracting a literal.
 The script replaces its own xbf_shop_* controls and leaves the rest of the file alone; it is idempotent.
 """
@@ -41,12 +43,13 @@ LAYOUTS = {  # columns of (group letter, heading)
     "full": [[("S", "副武器")], *PRIMARIES, [("T", "投擲物")], [("A", "護甲")]],
     "guns": [[("S", "副武器")], *PRIMARIES],
 }
-# LobbyMenu.cpp: the letter is the column. MENU_ROWS is its CARD_ROWS.
-MENU_COLUMNS = [("E", "選擇隊伍"), ("M", "地圖"), ("G", "模式"), ("K", "管理")]
-# All columns are equally wide: the pages behind the first one fill them row by row. The longest text is the author of a
+# MenuPages.h: the letter is the column. MENU_ROWS is CARD_ROWS of MenuPages.cpp.
+MENU_COLUMNS = [("E", "地圖"), ("M", "模式"), ("G", "地圖輪替"), ("K", "其他")]
+TEAM_COLUMN = ("E", "選擇隊伍")
+# All columns are equally wide: the pages without headings fill them row by row. The longest text is the author of a
 # map, 作者 xigma0512, with 70 of the 75 px a label has.
 MENU_COL_W = 106
-MENU_ROWS, TEAM_ROWS, INFO_W = 5, 4, 146
+MENU_ROWS, TEAM_ROWS = 5, 4
 HINT = {"full": "點一下購買，再點一次退還", "guns": ""}
 
 BG, HEAD = [0.04, 0.05, 0.07], [0.09, 0.11, 0.14]
@@ -196,26 +199,16 @@ def frame(marker, size, title, body, columns):
 
 
 def menu_panel():
-    on_first_page = {"bindings": [{"binding_name": "#title_text"}, view(contains(HEADINGS))]}
+    with_headings = {"bindings": [{"binding_name": "#title_text"}, view(contains(HEADINGS))]}
     columns, x = [], PAD
     for letter, title in MENU_COLUMNS:
-        columns.append(column(x, [(letter, title)], MENU_COL_W, **on_first_page))
+        columns.append(column(x, [(letter, title)], MENU_COL_W, **with_headings))
         x += MENU_COL_W + COL_GAP
     return frame(
         MENU, [x - COL_GAP + PAD, TOP_H + HEADER_H + MENU_ROWS * (CARD_H + GAP) + PAD],
         f"((#title_text - '{MENU}') - '{HEADINGS}')",
         {"text_alignment": "right", "offset": [-26, 7], "anchor_from": "top_right", "anchor_to": "top_right"},
         columns)
-
-
-def team_panel():
-    team_w = MENU_COL_W
-    return frame(
-        TEAM, [2 * PAD + team_w + 10 + INFO_W, TOP_H + HEADER_H + TEAM_ROWS * (CARD_H + GAP) + PAD],
-        f"(#title_text - '{TEAM}')",
-        {"text_alignment": "left", "line_padding": 2, "size": [INFO_W, "default"],
-         "offset": [PAD + team_w + 10, TOP_H + HEADER_H], "anchor_from": "top_left", "anchor_to": "top_left"},
-        [column(PAD, MENU_COLUMNS[:1], team_w)])
 
 
 # ---- match results ----
@@ -227,8 +220,8 @@ RESULTS_W = 2 * PAD + 6 + NAME_W + VALUES * VALUE_W + SCROLL_W
 TOP_LEFT = {"anchor_from": "top_left", "anchor_to": "top_left"}
 
 
-def result_cell(team, kind):
-    tag = f"xr{team}{kind}"
+def text_cell(tag, name_width=None):
+    # A button that is nothing but a text. With `name_width`: of player names.
     shown = [text_binding(), view(f"(('%.4s' * #form_button_text) = '{tag}')")]
     label = {
         "type": "label", "text": "#cell_text", "color": [1, 1, 1], "layer": 4, "font_type": "smooth", "line_padding": 2,
@@ -236,21 +229,21 @@ def result_cell(team, kind):
         **TOP_LEFT,
     }
     content = view(f"(#form_button_text - '{tag}:')", "#cell_text")
-    if kind in "TV":
+    if name_width is None:
         return {**label, "text_alignment": "center", "size": [VALUE_W, "default"], "bindings": [*shown, content]}
     # a name that is too long is cut off: on a second line it would push the names below it away from their values
     return {
-        "type": "panel", "size": [NAME_W, "100%c"], "clips_children": True, **TOP_LEFT, "bindings": shown,
+        "type": "panel", "size": [name_width, "100%c"], "clips_children": True, **TOP_LEFT, "bindings": shown,
         "controls": [{"text": {**label, "size": ["default", "default"], "bindings": [text_binding(), content]}}],
     }
 
 
-def result_group(team, kind):
+def text_group(cell, offset):
     # "100%cm": the height of the highest visible cell
     return {
         "type": "stack_panel", "orientation": "horizontal", "size": ["100%c", "100%cm"], "layer": 3,
-        **TOP_LEFT, "offset": [6 if kind in "HN" else 6 + NAME_W, 1],
-        "factory": {"name": "buttons", "control_name": f"server_form.xbf_shop_result_cell_{team}{kind}"},
+        **TOP_LEFT, "offset": offset,
+        "factory": {"name": "buttons", "control_name": f"server_form.{cell}"},
         "collection_name": "form_buttons",
         "bindings": [{"binding_name": "#form_button_length", "binding_name_override": "#collection_length"}],
     }
@@ -264,6 +257,16 @@ def result_rows(team):
     return {"type": "panel", "size": ["100%", "100%cm + 1px"], **TOP_LEFT, "controls": result_groups(team, "NV")}
 
 
+def scrolling(content, size):
+    # below the heading
+    return {
+        "size": size, "offset": [0, HEAD_H], "layer": 3, **TOP_LEFT,
+        "$show_background": False, "$scrolling_content": f"server_form.{content}",
+        "$scroll_size": [4, "100% - 4px"], "$scroll_size_touch": [4, "100% - 4px"],
+        # touch screens have no bar by default: nothing would say that there are more rows
+        "$scroll_box_visible_touch": True, "$allow_scrolling_even_when_content_fits": False}
+
+
 def result_table(index, team):
     return {
         "type": "panel", "size": [RESULTS_W - 2 * PAD, TABLE_H], "layer": 2,
@@ -273,14 +276,51 @@ def result_table(index, team):
             {"head": fill([0.19, 0.22, 0.27], 0.95, 2, ("100%", HEAD_H), **TOP_LEFT)},
             {"accent": fill(TEAM_COLOR[team], 1.0, 3, (2, "100%"), anchor_from="left_middle", anchor_to="left_middle")},
             *result_groups(team, "HT"),
-            {"rows@common.scrolling_panel": {
-                "size": ["100%", TABLE_H - HEAD_H], "offset": [0, HEAD_H], "layer": 3, **TOP_LEFT,
-                "$show_background": False, "$scrolling_content": f"server_form.xbf_shop_result_rows_{team}",
-                "$scroll_size": [4, "100% - 4px"], "$scroll_size_touch": [4, "100% - 4px"],
-                # touch screens have no bar by default: nothing would say that there are more rows
-                "$scroll_box_visible_touch": True, "$allow_scrolling_even_when_content_fits": False}},
+            {"rows@common.scrolling_panel": scrolling(f"xbf_shop_result_rows_{team}", ["100%", TABLE_H - HEAD_H])},
         ],
     }
+
+
+# ---- the lists of the lobby menu ----
+LIST_W, LIST_GAP, LIST_ROWS = 104, 2, 10  # ten players are visible, more can be scrolled to
+LIST_X, LIST_H = PAD + MENU_COL_W + 8, HEAD_H + LIST_ROWS * 16 + 3
+HALF_H = (LIST_H - 3) // 2
+LISTS = {  # TeamLists.cpp: x, y, height, color
+    "A": (0, 0, LIST_H, TEAM_COLOR["A"]),
+    "D": (1, 0, LIST_H, TEAM_COLOR["D"]),
+    "U": (2, 0, HALF_H, [1.0, 1.0, 1.0]),
+    "S": (2, LIST_H - HALF_H, HALF_H, [0.6, 0.6, 0.6]),
+}
+
+
+def team_list(letter):
+    x, y, height, color = LISTS[letter]
+    return {
+        "type": "panel", "size": [LIST_W, height], "layer": 2,
+        **TOP_LEFT, "offset": [LIST_X + x * (LIST_W + LIST_GAP), TOP_H + y],
+        "controls": [
+            {"bg": fill([0.12, 0.14, 0.18], 0.95)},
+            {"head": fill([0.19, 0.22, 0.27], 0.95, 2, ("100%", HEAD_H), **TOP_LEFT)},
+            {"accent": fill(color, 1.0, 3, ("100%", 1), **TOP_LEFT, offset=[0, HEAD_H - 1])},
+            {f"heading@server_form.xbf_shop_list_group_{letter}H": {}},
+            {"rows@common.scrolling_panel": scrolling(f"xbf_shop_list_rows_{letter}", ["100%", height - HEAD_H])},
+        ],
+    }
+
+
+def team_panel():
+    columns = [column(PAD, [TEAM_COLUMN], MENU_COL_W), *map(team_list, LISTS)]
+    return frame(
+        TEAM, [LIST_X + 3 * LIST_W + 2 * LIST_GAP + PAD, TOP_H + LIST_H + PAD], f"(#title_text - '{TEAM}')",
+        # the map and the mode, below the cards
+        {"text_alignment": "left", "line_padding": 2, "size": [MENU_COL_W, "default"],
+         "offset": [PAD + 1, TOP_H + HEADER_H + TEAM_ROWS * (CARD_H + GAP) + 4], **TOP_LEFT},
+        columns)
+
+
+def list_rows(letter):
+    return {"type": "panel", "size": ["100%", "100%cm + 1px"], **TOP_LEFT,
+            "controls": [{f"names@server_form.xbf_shop_list_group_{letter}N": {}}]}
 
 
 def results_panel():
@@ -324,8 +364,16 @@ def main():
     for team in "AD":
         doc[f"xbf_shop_result_rows_{team}"] = result_rows(team)
         for kind in "HTNV":
-            doc[f"xbf_shop_result_group_{team}{kind}"] = result_group(team, kind)
-            doc[f"xbf_shop_result_cell_{team}{kind}"] = result_cell(team, kind)
+            names = kind in "HN"
+            doc[f"xbf_shop_result_group_{team}{kind}"] = text_group(
+                f"xbf_shop_result_cell_{team}{kind}", [6 if names else 6 + NAME_W, 1])
+            doc[f"xbf_shop_result_cell_{team}{kind}"] = text_cell(f"xr{team}{kind}", NAME_W if names else None)
+    for letter in LISTS:
+        doc[f"xbf_shop_list_rows_{letter}"] = list_rows(letter)
+        for kind in "HN":
+            cell = f"xbf_shop_list_cell_{letter}{kind}"
+            doc[f"xbf_shop_list_group_{letter}{kind}"] = text_group(cell, [4, 1])
+            doc[cell] = text_cell(f"xt{letter}{kind}", LIST_W - 4 - SCROLL_W)
     doc["long_form"]["controls"] = forms
     for cat in GROUPS + "".join(letter for letter, _ in MENU_COLUMNS):
         doc[f"xbf_shop_group_{cat}"] = group(cat)

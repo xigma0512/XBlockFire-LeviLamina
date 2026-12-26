@@ -198,7 +198,7 @@ void copyState(Player& viewer, View& view, Player& target) {
         FlashGlow::showTo(viewer, target);
     }
     auto type = typeOf(mainhandItem(target));
-    if (type == ItemIds::Shop || type == ItemIds::LobbyMenu) type.clear(); // they open something
+    if (type == ItemIds::Shop || type == ItemIds::LobbyMenu || type == ItemIds::AdminMenu) type.clear(); // they open something
     if (type != view.item || typeOf(getSlot(viewer, HAND_SLOT)) != type) {
         view.item = type;
         setSlot(viewer, HAND_SLOT, type.empty() ? ItemStack{} : shownItem(type));

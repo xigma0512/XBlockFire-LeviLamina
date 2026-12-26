@@ -5,6 +5,7 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/Stopped.h"
 #include "xbf/game/core/players/TeamSelection.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/util/FormatCode.h"
@@ -209,6 +210,19 @@ void registerCommands() {
                 report(output, adminSelectTeam(players, toTeamString(p.team)));
             }
         );
+    }
+    {
+        // In a match the hotbar has no room for the clock.
+        auto& cmd = registrar.getOrCreateCommand(
+            "xblockfire:admin",
+            "[管理員] 開啟管理員選單",
+            CommandPermissionLevel::GameDirectors,
+            CommandFlagValue::None
+        );
+        cmd.overload().execute([](CommandOrigin const& origin, CommandOutput& output) {
+            if (auto* player = asPlayer(origin.getEntity())) gameEvents::adminMenuRequested().emit(*player);
+            else report(output, CommandResult::fail(L::translate("command.players_only")));
+        });
     }
     {
         auto& cmd = registrar.getOrCreateCommand(
