@@ -33,6 +33,11 @@ Signal<DeathCountedEvent const&>& deathCounted() {
     return s;
 }
 
+Signal<KillConfirmedEvent const&>& killConfirmed() {
+    static Signal<KillConfirmedEvent const&> s;
+    return s;
+}
+
 Signal<>& phaseTicked() {
     static Signal<> s;
     return s;
@@ -90,6 +95,11 @@ Signal<ItemWaitEvent const&>& itemWait() {
 
 Signal<Player&>& loudShot() {
     static Signal<Player&> s;
+    return s;
+}
+
+Signal<Player&, bool>& crosshairChanged() {
+    static Signal<Player&, bool> s;
     return s;
 }
 
