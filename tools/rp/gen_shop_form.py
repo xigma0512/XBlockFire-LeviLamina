@@ -8,8 +8,9 @@ Server side: src/xbf/game/ui/form/shop/ShopForm.cpp and lobby/LobbyMenu.cpp. Eac
     controls take no room in a stack panel).
 The lobby menu has two layouts of the same cards: "menu" for admins (four columns; its first page also shows the
 column headings, the lists behind it do not) and "team" for everybody else (the teams next to a text).
-The results page (src/xbf/game/ui/form/results/MatchResults.cpp) is a SimpleForm too: every button is a column of a
-team's table, "xr" + team (A D) + kind (N name, V value) + ":" + one line per row, drawn as a plain label.
+The results page (src/xbf/game/ui/form/results/ResultsTable.h) is a SimpleForm too: every button is a part of a team's
+table, "xr" + team (A D) + kind + ":" + text, drawn as a plain label. H (the team) and T (the title of a column) stay in
+place; N (names) and V (values of a column) have one line per player and are scrolled together (common.scrolling_panel).
 Only expressions already proven in game are used: '%.Ns' truncation, comparison, and subtracting a literal.
 The script replaces its own xbf_shop_* controls and leaves the rest of the file alone; it is idempotent.
 """
@@ -219,40 +220,64 @@ def team_panel():
 
 # ---- match results ----
 NAME_W, VALUE_W, VALUES = 110, 38, 7       # value columns: kills deaths assists damage headshots plants defuses
-TABLE_H, TABLE_GAP = 98, 5                 # a heading and MatchResults.cpp MAX_ROWS (7) lines
+TABLE_H, TABLE_GAP, HEAD_H = 98, 5, 16     # a line is 16 px: five rows are visible (ResultsTable.h VISIBLE_ROWS)
+SCROLL_W = 8                               # the scroll bar and the space around it
 TEAM_COLOR = {"A": [1.0, 0.67, 0.0], "D": [0.33, 1.0, 1.0]}
-RESULTS_W = 2 * PAD + 6 + NAME_W + VALUES * VALUE_W
+RESULTS_W = 2 * PAD + 6 + NAME_W + VALUES * VALUE_W + SCROLL_W
+TOP_LEFT = {"anchor_from": "top_left", "anchor_to": "top_left"}
 
 
 def result_cell(team, kind):
     tag = f"xr{team}{kind}"
-    return {
+    shown = [text_binding(), view(f"(('%.4s' * #form_button_text) = '{tag}')")]
+    label = {
         "type": "label", "text": "#cell_text", "color": [1, 1, 1], "layer": 4, "font_type": "smooth", "line_padding": 2,
-        "text_alignment": "left" if kind == "N" else "center", "size": [NAME_W if kind == "N" else VALUE_W, "default"],
-        "bindings": [text_binding(), view(f"(('%.4s' * #form_button_text) = '{tag}')"),
-                     view(f"(#form_button_text - '{tag}:')", "#cell_text")],
+        **TOP_LEFT,
+    }
+    content = view(f"(#form_button_text - '{tag}:')", "#cell_text")
+    if kind in "TV":
+        return {**label, "text_alignment": "center", "size": [VALUE_W, "default"], "bindings": [*shown, content]}
+    # a name that is too long is cut off: on a second line it would push the names below it away from their values
+    return {
+        "type": "panel", "size": [NAME_W, "100%c"], "clips_children": True, **TOP_LEFT, "bindings": shown,
+        "controls": [{"text": {**label, "size": ["default", "default"], "bindings": [text_binding(), content]}}],
     }
 
 
 def result_group(team, kind):
+    # "100%cm": the height of the highest visible cell
     return {
-        "type": "stack_panel", "orientation": "horizontal", "size": ["100%c", "100%"], "layer": 3,
-        "anchor_from": "top_left", "anchor_to": "top_left", "offset": [6 if kind == "N" else 6 + NAME_W, 5],
+        "type": "stack_panel", "orientation": "horizontal", "size": ["100%c", "100%cm"], "layer": 3,
+        **TOP_LEFT, "offset": [6 if kind in "HN" else 6 + NAME_W, 1],
         "factory": {"name": "buttons", "control_name": f"server_form.xbf_shop_result_cell_{team}{kind}"},
         "collection_name": "form_buttons",
         "bindings": [{"binding_name": "#form_button_length", "binding_name_override": "#collection_length"}],
     }
 
 
+def result_groups(team, kinds):
+    return [{f"group_{kind}@server_form.xbf_shop_result_group_{team}{kind}": {}} for kind in kinds]
+
+
+def result_rows(team):
+    return {"type": "panel", "size": ["100%", "100%cm + 1px"], **TOP_LEFT, "controls": result_groups(team, "NV")}
+
+
 def result_table(index, team):
     return {
         "type": "panel", "size": [RESULTS_W - 2 * PAD, TABLE_H], "layer": 2,
-        "anchor_from": "top_left", "anchor_to": "top_left", "offset": [PAD, TOP_H + index * (TABLE_H + TABLE_GAP)],
+        **TOP_LEFT, "offset": [PAD, TOP_H + index * (TABLE_H + TABLE_GAP)],
         "controls": [
             {"bg": fill([0.12, 0.14, 0.18], 0.95)},
-            {"head": fill([0.19, 0.22, 0.27], 0.95, 2, ("100%", 16), anchor_from="top_left", anchor_to="top_left")},
+            {"head": fill([0.19, 0.22, 0.27], 0.95, 2, ("100%", HEAD_H), **TOP_LEFT)},
             {"accent": fill(TEAM_COLOR[team], 1.0, 3, (2, "100%"), anchor_from="left_middle", anchor_to="left_middle")},
-            *[{f"group_{kind}@server_form.xbf_shop_result_group_{team}{kind}": {}} for kind in "NV"],
+            *result_groups(team, "HT"),
+            {"rows@common.scrolling_panel": {
+                "size": ["100%", TABLE_H - HEAD_H], "offset": [0, HEAD_H], "layer": 3, **TOP_LEFT,
+                "$show_background": False, "$scrolling_content": f"server_form.xbf_shop_result_rows_{team}",
+                "$scroll_size": [4, "100% - 4px"], "$scroll_size_touch": [4, "100% - 4px"],
+                # touch screens have no bar by default: nothing would say that there are more rows
+                "$scroll_box_visible_touch": True, "$allow_scrolling_even_when_content_fits": False}},
         ],
     }
 
@@ -296,7 +321,8 @@ def main():
         forms.append({f"xbf_shop_{name}@server_form.xbf_shop_panel_{name}": {}})
         doc[f"xbf_shop_panel_{name}"] = lobby
     for team in "AD":
-        for kind in "NV":
+        doc[f"xbf_shop_result_rows_{team}"] = result_rows(team)
+        for kind in "HTNV":
             doc[f"xbf_shop_result_group_{team}{kind}"] = result_group(team, kind)
             doc[f"xbf_shop_result_cell_{team}{kind}"] = result_cell(team, kind)
     doc["long_form"]["controls"] = forms
