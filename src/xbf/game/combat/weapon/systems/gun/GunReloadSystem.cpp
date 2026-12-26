@@ -15,6 +15,7 @@
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/Format.h"
 #include "xbf/game/util/Lifetime.h"
@@ -152,7 +153,7 @@ std::string progress(Player const& player) {
 bool cancel(Player& player) {
     auto session = gunRuntimeState().cancelReload(idOf(player));
     if (!session) return false;
-    stopSound(player, session->reloadSound);
+    Sound::stopOwn(session->reloadSound, player);
     setReloadState(player, GunReloadState::Fail);
     return true;
 }

@@ -4,8 +4,8 @@
 
 XBlockFire 的設定分成兩種：
 
-- **設定檔**：放在 `<伺服器目錄>/mods/xblockfire/config/`，修改後重新啟動伺服器即可生效。
-- **原始碼常數**：回合時間、武器數值等，修改後需要[重新建置](DEVELOPMENT.md#建置)。
+- **設定檔**：放在 `<伺服器目錄>/mods/xblockfire/config/`，修改後重新啟動伺服器即可生效。`match.json` 的大部分設定也可以由管理員在遊戲內調整。
+- **原始碼常數**：武器數值、商店價格等，修改後需要[重新建置](DEVELOPMENT.md#建置)。
 
 ## 設定檔
 
@@ -13,13 +13,32 @@ XBlockFire 的設定分成兩種：
 
 ### `match.json`：比賽
 
+除了 `playerPush`，都可以在遊戲內用時鐘或 `/xblockfire:admin` 調整，儲存時會寫回這個檔案：在大廳立即生效，比賽中從下一場開始生效。伺服器執行中手動修改的內容會被遊戲內的儲存蓋掉，請先關閉伺服器再改。原本的檔案內容有錯時，儲存前會先備份成 `match.json.bak`。
+
 | 欄位 | 預設 | 說明 |
 |---|---|---|
-| `autoStartPlayers` | `10` | 大廳裡有幾個人就自動開始倒數（20 秒）。可設定 2–20，不要大於伺服器的 `max-players` |
+| `autoStart` | `true` | 人數足夠時自動開始。`false` 時只有管理員能開始 |
+| `autoStartPlayers` | `10` | 大廳裡有幾個人就自動開始倒數。可設定 2–20，不要大於伺服器的 `max-players` |
+| `autoStartSeconds` | `20` | 倒數幾秒，5–120 |
 | `mapRotation` | `[0, 2, 4]` | 每場比賽結束後依序換到下一張[地圖](#地圖)，填地圖編號。空的 `[]` 表示不換 |
 | `playerPush` | `0.1` | 玩家重疊時互相推開的強度。`0.1` 與 Java 版相同，`0` 關閉，最大 `0.5` |
+| `bombPlant.winningScore` | `5` | 爆破：先贏幾回合獲勝，2–30 |
+| `bombPlant.switchSidesAfter` | `4` | 第幾回合後攻守互換，至少 1，必須小於 `winningScore` |
+| `bombPlant.overtime` | `true` | 兩隊都只差一回合獲勝時（預設 4:4）進入加時賽。`false` 時由下一回合決定勝負 |
+| `bombPlant.overtimeLead` | `2` | 加時賽領先幾分獲勝，2–5 |
+| `bombPlant.overtimeMaxScore` | `10` | 加時賽先到幾分也獲勝，最少是 `winningScore` − 1 + `overtimeLead`，最多 60 |
+| `bombPlant.firstBuyingSeconds` | `20` | 比賽、下半場與加時賽第一回合的購買時間（秒），5–120 |
+| `bombPlant.buyingSeconds` | `10` | 其他回合的購買時間（秒），5–120 |
+| `bombPlant.roundSeconds` | `120` | 每回合的時間（秒），30–600 |
+| `bombPlant.c4Seconds` | `50` | C4 安裝後幾秒爆炸，15–120 |
+| `bombPlant.pointLimits` | `[10, 20, 33, 40]` | 半場第 1、2、3… 回合的[裝備點數上限](#每回合的點數上限)，0–60。最後一個用到半場結束，也用於加時賽 |
+| `deathmatch.winningScore` | `50` | 死鬥：先到幾殺獲勝，1–99 |
+| `deathmatch.matchSeconds` | `600` | 比賽時間（秒），60–3600 |
+| `deathmatch.respawnSeconds` | `5` | 陣亡後幾秒重生，1–30 |
 
-選擇觀戰的人不算，機器人算，但至少要有一位真人，而且兩隊都要有人。設得很低時，比賽結束後只會在大廳停留 20 秒就開始下一場。管理員強制開始不受這個設定限制。
+`bombPlant.` 與 `deathmatch.` 開頭的欄位在檔案裡是巢狀的，例如 `"bombPlant": { "winningScore": 5 }`。超出範圍或互相矛盾的值會改成最接近的可用值，並在主控台警告。
+
+選擇觀戰的人不算，機器人算，但至少要有一位真人，而且兩隊都要有人。設得很低時，比賽結束後只會在大廳停留倒數的時間就開始下一場。管理員強制開始不受這個設定限制。
 
 強制停止或重新開始時不換地圖。管理員選了清單以外的地圖時，下一場回到清單的第一張。伺服器重新啟動後沿用上次的地圖（記在 `mods/xblockfire/data/room.json`）。
 
@@ -56,7 +75,7 @@ XBlockFire 的設定分成兩種：
 
 ## 地圖
 
-遊戲固定使用以下三張地圖，每場比賽結束後自動輪替（`match.json` 的 `mapRotation`），管理員也可以在大廳選單或以[指令](GUIDE.md#指令)切換。不支援加入其他地圖。
+遊戲固定使用以下三張地圖，每場比賽結束後自動輪替（`match.json` 的 `mapRotation`），管理員也可以在管理員設定或以[指令](GUIDE.md#指令)切換。不支援加入其他地圖。
 
 | 編號 | 地圖 | 作者 |
 |---|---|---|
@@ -72,9 +91,9 @@ XBlockFire 的設定分成兩種：
 |---|---|
 | `src/xbf/game/settings/Config.h` | 除錯模式（`DEBUG`，預設關閉；開啟後在側邊欄顯示 TPS、MSPT 與槍械時鐘的 Hz，正常為 100） |
 | `src/xbf/game/combat/TeamArmor.cpp` | 兩隊皮革裝甲的染色（進攻方 `#FBAC2D`、防守方 `#3AB3DA`） |
-| `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式各階段時間（大廳等待 20 秒、購買 10 秒（比賽、下半場與加時賽的第一回合 20 秒）、之後商店再開放 20 秒、回合 120 秒、C4 爆炸 50 秒、回合結束 6 秒）、勝利回合數（5）、換邊回合（第 4 回合後）與加時賽（領先 2 分，最多 10 分） |
-| `src/xbf/game/core/mode/bombplant/EquipmentPointManager.cpp` | 爆破模式每回合的裝備點數上限：上下半場各自從頭計算，依序為 10、20、33、40；加時賽每回合都是 40（見下方說明） |
-| `src/xbf/game/core/mode/deathmatch/DeathmatchConfig.h` | 死鬥各階段時間（大廳等待 20 秒、準備 10 秒、比賽 10 分鐘）、商店開放時間（10 秒）、勝利擊殺數（50）、重生等待（5 秒）、護甲等級 |
+| `src/xbf/game/core/mode/bombplant/BombPlantConfig.h` | 爆破模式中不能在 `match.json` 設定的時間：購買階段後商店再開放 20 秒、回合結束 6 秒、結算 10 秒 |
+| `src/xbf/game/core/mode/deathmatch/DeathmatchConfig.h` | 死鬥中不能在 `match.json` 設定的部分：準備時間（10 秒）、商店開放時間（10 秒）、結算 10 秒、護甲等級 |
+| `src/xbf/game/settings/MatchSettings.h` | `match.json` 各欄位的預設值與範圍 |
 | `src/xbf/game/core/shop/ShopCatalog.cpp` | 商店商品：點數價格、放置格子、投擲物攜帶上限 |
 | `src/xbf/game/combat/weapon/systems/ItemRaise.cpp` | 投擲物、刀、C4 的舉起時間（`RAISE_MS`，400 毫秒） |
 | `src/xbf/game/combat/weapon/systems/grenade/` | 投擲物的引信、範圍與傷害（見[投擲物與 C4](#投擲物與-c4)） |
@@ -135,7 +154,7 @@ XBlockFire 的設定分成兩種：
 | 煙霧彈 | 3.5／2 秒 | 煙霧半徑 6 格、高 4 格，持續 15 秒，牆擋得住 |
 | 破片手雷 | 2／1 秒 | 半徑 5.5 格，傷害 30（中心）到 5（邊緣），牆擋得住 |
 | 燃燒手雷 | 落地即燃燒 | 沿地面擴散最多 3 格，可以跨過 1 格的高低差，牆與樓板擋得住；持續 7 秒，站在火上每 0.5 秒 5 傷害 |
-| C4 爆炸 | 安裝後 50 秒 | 半徑 20 格，傷害 999 到 40，牆擋不住 |
+| C4 爆炸 | 安裝後 50 秒（可設定） | 半徑 20 格，傷害 999 到 40，牆擋不住 |
 
 丟出的力道在行為包 `entities/grenades/*.json` 的 `power`：上手 1.4、下手（蹲下）0.5。四個檔案要一起改，上手的還有 `GrenadeFlight.h` 的 `SPEED`。出手比準星高的角度是 `GrenadeFlight.cpp` 的 `TILT`（平常）與 `JUMP_TILT`（跳投），第一次反彈彈起的比例是同一個檔案的 `FIRST_REBOUND`。煙霧的大小在 `AreaEffectSystem.cpp` 的 `smokePuffs()`。
 
@@ -197,4 +216,4 @@ XBlockFire 的設定分成兩種：
 
 ### 每回合的點數上限
 
-半場第 1–4 回合依序為 10、20、33、40，加時賽每回合都是 40。上限與價格互相搭配，修改其中一邊時請一併檢查；各回合預期買得起的組合寫在 `EquipmentPointManager.cpp` 的註解。
+半場第 1–4 回合預設依序為 10、20、33、40，加時賽每回合都是 40，可以用 `match.json` 的 `pointLimits` 或在遊戲內調整。預設的上限與價格互相搭配，修改其中一邊時請一併檢查；各回合預期買得起的組合寫在 `EquipmentPointManager.cpp` 的註解。

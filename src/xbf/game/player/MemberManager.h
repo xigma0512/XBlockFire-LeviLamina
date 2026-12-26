@@ -67,8 +67,8 @@ void assignTeams();
 void restoreChosenTeams();
 
 struct StartCheck {
-    // what is missing, the first of these
-    enum class State { NeedPlayers, NeedHuman, NeedBothTeams, Ready };
+    // what is missing, the first of these. Off: only an admin starts a match (match.json)
+    enum class State { Off, NeedPlayers, NeedHuman, NeedBothTeams, Ready };
     State state;
     int   players; // who would play: test bots too, but nobody who chose to spectate
     int   needed;

@@ -7,26 +7,36 @@
 
 namespace xbf::game::MatchRules {
 
-using namespace BombPlantConfig;
+using BombPlantConfig::rules;
 
-bool isOvertime(int attackerScore, int defenderScore) { return std::min(attackerScore, defenderScore) >= WINNING_SCORE - 1; }
+bool isOvertime(int attackerScore, int defenderScore) {
+    return rules().overtime && std::min(attackerScore, defenderScore) >= rules().winningScore - 1;
+}
 
 std::optional<TeamEnum> winner(int attackerScore, int defenderScore) {
     int  best  = std::max(attackerScore, defenderScore);
     bool isWon = isOvertime(attackerScore, defenderScore)
-                   ? best >= OVERTIME_MAX_SCORE || std::abs(attackerScore - defenderScore) >= OVERTIME_LEAD
-                   : best >= WINNING_SCORE;
+                   ? best >= rules().overtimeMaxScore || std::abs(attackerScore - defenderScore) >= rules().overtimeLead
+                   : best >= rules().winningScore;
     if (!isWon) return std::nullopt;
     return attackerScore > defenderScore ? TeamEnum::Attacker : TeamEnum::Defender;
 }
 
 bool switchesSides(int attackerScore, int defenderScore) {
-    return attackerScore + defenderScore == SWITCH_SIDE_ROUNDS || isOvertime(attackerScore, defenderScore);
+    return attackerScore + defenderScore == rules().switchSidesAfter || isOvertime(attackerScore, defenderScore);
+}
+
+int roundOfHalf(int attackerScore, int defenderScore) {
+    int rounds = attackerScore + defenderScore;
+    return (rounds < rules().switchSidesAfter ? rounds : rounds - rules().switchSidesAfter) + 1;
+}
+
+bool overtimeBegins(int attackerScore, int defenderScore) {
+    return isOvertime(attackerScore, defenderScore) && attackerScore == defenderScore && attackerScore == rules().winningScore - 1;
 }
 
 bool isFirstRound(int attackerScore, int defenderScore) {
-    int rounds = attackerScore + defenderScore;
-    return rounds == 0 || rounds == SWITCH_SIDE_ROUNDS || (isOvertime(attackerScore, defenderScore) && rounds == 2 * SWITCH_SIDE_ROUNDS);
+    return roundOfHalf(attackerScore, defenderScore) == 1 || overtimeBegins(attackerScore, defenderScore);
 }
 
 } // namespace xbf::game::MatchRules

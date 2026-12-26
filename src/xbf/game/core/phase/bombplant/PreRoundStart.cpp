@@ -4,15 +4,13 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
-#include "xbf/api/Output.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/TeamArmor.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/Hotbar.h"
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Manager.h"
-#include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
-#include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
@@ -23,7 +21,6 @@
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
-#include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
 #include "xbf/game/util/Variable.h"
 #include "xbf/game/world/MapRegister.h"
@@ -35,7 +32,6 @@ namespace xbf::game {
 namespace {
 
 void initializePlayers() {
-    int pointLimit = BombPlantShopRules::pointLimit();
     for (auto* player : MemberManager::getPlayers()) {
         auto team = MemberManager::getPlayerTeam(*player);
         if (team == TeamEnum::Spectator) {
@@ -54,9 +50,6 @@ void initializePlayers() {
         xbf::removeTag(*player, "attacker");
         xbf::removeTag(*player, "defender");
         xbf::addTag(*player, team == TeamEnum::Attacker ? "attacker" : "defender");
-
-        bool reset = EconomyManager::sanitizeForCurrentRound(*player, pointLimit);
-        if (reset) xbf::sendMessage(*player, L::translate("shop.loadout.reset"));
     }
 }
 
@@ -82,8 +75,10 @@ void teleportPlayers() {
     }
 }
 
+// Everybody starts with the default loadout, and buys again.
 void resetPlayerInventory() {
     for (auto* player : MemberManager::getPlayers()) {
+        LoadoutManager::initialize(*player);
         xbf::clearItemType(*player, ItemIds::C4);
 
         if (!prop::isAlive(*player).value_or(false)) {
@@ -92,10 +87,8 @@ void resetPlayerInventory() {
             HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn());
         } else {
             PlayerInventory::clearOutsideHotbar(*player);
-            auto hotbar = HotbarManager::getPlayerHotbar(*player);
-            HotbarManager::resetItems(hotbar);
-            HotbarManager::sendHotbar(*player, hotbar);
         }
+        LoadoutManager::applyCurrentHotbar(*player); // new guns, no throwables
     }
 
     PhaseHelpers::giveDefusers();

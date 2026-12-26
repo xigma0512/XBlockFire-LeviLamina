@@ -63,8 +63,8 @@ std::optional<ActorId> getRecentAttacker(PlayerId deadPlayer) {
 }
 
 void playKillSounds(Player& deadPlayer, Player& attacker, bool headshot) {
-    Sound::playTo(headshot ? HEADSHOT_KILL_SOUND_ID : KILL_SOUND_ID, attacker);
-    Sound::playTo(PLAYER_DEATH_SOUND_ID, deadPlayer, SoundOptions{.volume = 1, .pitch = 0.9f});
+    Sound::playOwn(headshot ? HEADSHOT_KILL_SOUND_ID : KILL_SOUND_ID, attacker);
+    Sound::playOwn(PLAYER_DEATH_SOUND_ID, deadPlayer, SoundOptions{.volume = 1, .pitch = 0.9f});
 }
 
 void onPlayerDied(PlayerDiedEvent const& ev) {

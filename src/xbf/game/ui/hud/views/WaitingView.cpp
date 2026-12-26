@@ -22,6 +22,7 @@ void updateSubtitle() {
         text         = cat(FC::Green, L::translate("hud.start_in", std::to_string(seconds)));
         break;
     }
+    case Off: text = cat(FC::Yellow, L::translate("hud.waiting_admin")); break;
     case NeedBothTeams: text = cat(FC::Yellow, L::translate("game.wait_teams")); break;
     case NeedHuman: text = cat(FC::Yellow, L::translate("game.wait_human")); break;
     case NeedPlayers: text = cat(FC::Yellow, L::translate("hud.waiting", check.players, check.needed)); break;

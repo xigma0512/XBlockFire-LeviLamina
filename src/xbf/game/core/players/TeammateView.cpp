@@ -13,6 +13,7 @@
 #include "xbf/game/combat/weapon/systems/gun/ScopeSystem.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/event/GameEvents.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Lang.h"
@@ -135,6 +136,7 @@ void giveButtons(Player& viewer) {
 // Out of the teammate's eyes, whatever comes next.
 void detach(Player& viewer, View& view) {
     if (!view.target) return;
+    Sound::leaveEars(viewer);
     showAgain(viewer, *view.target);
     view.target.reset();
     view.item.clear();
@@ -162,6 +164,7 @@ void flyFreely(Player& viewer, View& view) {
 void watch(Player& viewer, View& view, Player& target) {
     if (view.target == idOf(target)) return;
     if (view.target) {
+        Sound::leaveEars(viewer);
         showAgain(viewer, *view.target);
     } else {
         view.ownSlot = selectedSlot(viewer);
@@ -198,7 +201,7 @@ void copyState(Player& viewer, View& view, Player& target) {
         FlashGlow::showTo(viewer, target);
     }
     auto type = typeOf(mainhandItem(target));
-    if (type == ItemIds::Shop || type == ItemIds::LobbyMenu) type.clear(); // they open something
+    if (type == ItemIds::Shop || type == ItemIds::LobbyMenu || type == ItemIds::AdminMenu) type.clear(); // they open something
     if (type != view.item || typeOf(getSlot(viewer, HAND_SLOT)) != type) {
         view.item = type;
         setSlot(viewer, HAND_SLOT, type.empty() ? ItemStack{} : shownItem(type));
@@ -296,6 +299,7 @@ void init() {
         if (auto* mate = neighbour(ev.player, view.target, 1)) watch(ev.player, view, *mate);
     });
     events::setPlayerSwingHandler([](Player& player) { return watchedBy(player) != nullptr; });
+    Sound::setEars(watchedBy);
     gFineTask = preciseClock::scheduler().runInterval(updateFine, 1);
 }
 
@@ -305,6 +309,7 @@ void shutdown() {
     if (gFineTask != kNoTask) preciseClock::scheduler().clearRun(gFineTask);
     gFineTask = kNoTask;
     for (auto* player : allPlayers()) stop(*player); // now in adventure mode, like those who are alive
+    Sound::setEars(nullptr);
     gViews.clear();
 }
 

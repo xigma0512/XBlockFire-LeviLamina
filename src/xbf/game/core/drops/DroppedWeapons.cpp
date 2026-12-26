@@ -16,6 +16,7 @@
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/drops/DropScatter.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MemberManager.h"
 
 #include "ll/api/io/Logger.h"
@@ -141,7 +142,7 @@ bool onPickUp(Player& player, Actor& entity) {
     hotbar.items[product->slot] = std::move(item);
     HotbarManager::sendHotbar(player, hotbar);
     if (have == 0 && selectedSlot(player) == product->slot) ItemRaise::itemChanged(player);
-    playSound(player, "random.pop");
+    Sound::playOwn("random.pop", player);
 
     int left = amountOf(*stack) - take;
     if (left <= 0) despawn(actorIdOf(entity), false);

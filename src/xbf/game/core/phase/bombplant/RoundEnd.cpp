@@ -41,7 +41,7 @@ void switchSide(const char* titleKey) {
         MemberManager::getPlayers(),
         SoundOptions{.volume = 1.0f, .pitch = 0.8f}
     );
-    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::News, cat(FC::Gold, L::translate(titleKey)), BombPlantConfig::NEWS_TIME});
+    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::News, cat(FC::Gold, L::translate(titleKey)), BombPlantConfig::newsTime()});
 }
 
 void processWinner() {
@@ -92,8 +92,7 @@ void RoundEndPhase::transitions() {
         int attackerScore = (int)variableNumber("attacker_score", 0);
         int defenderScore = (int)variableNumber("defender_score", 0);
         if (MatchRules::switchesSides(attackerScore, defenderScore)) {
-            bool overtimeBegins = MatchRules::isOvertime(attackerScore, defenderScore) && MatchRules::isFirstRound(attackerScore, defenderScore);
-            switchSide(overtimeBegins ? "game.overtime.title" : "game.switch_side.title");
+            switchSide(MatchRules::overtimeBegins(attackerScore, defenderScore) ? "game.overtime.title" : "game.switch_side.title");
         }
 
         PhaseManager::updatePhase(std::make_unique<PreRoundStartPhase>());
