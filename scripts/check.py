@@ -214,6 +214,17 @@ def check_gun_times():
     return problems
 
 
+def check_walking():
+    problems = []
+    for gun, config in gun_configs().items():
+        if "FullyAuto" not in config["mode"]:
+            continue
+        item = read_json(BEHAVIOR / f"items/guns/{gun}.json")["minecraft:item"]
+        pack = item["components"]["minecraft:use_modifiers"].get("movement_modifier", 1)
+        problems += differences(f"{gun} 按住扳機時的速度", ("GunConfigs.cpp", float(config.get("walkWhenHeld", 1))), (f"{gun}.json", pack))
+    return problems
+
+
 def check_other_times():
     planting = int(find(SRC / "core/c4/states/Planting.h", r"PLANTING_TIME = (\d+);")[1]) * 50 - PLANTING_SOUND_SHORTER
     sound = float(find(TOOLS / "gen_sounds.py", r"def planting\(\):.*?np\.zeros\(int\(([\d.]+) \* RATE\)\)")[1])
@@ -500,6 +511,7 @@ def main():
         "分層": check_layers,
         "槍的清單與順序": check_gun_lists,
         "槍的時間與射擊模式": check_gun_times,
+        "按住扳機時的減速": check_walking,
         "C4、投擲物與刀的時間": check_other_times,
         "頭頂資訊": check_overhead_tags,
         "包的內容": check_contents,

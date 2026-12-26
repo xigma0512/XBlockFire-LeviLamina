@@ -65,6 +65,7 @@ struct Actor {
     int                       slot = 0;
     std::optional<ItemStack>  inUse;
     std::optional<Vec3>       walksTo; // simulated players
+    double                    pace = 1;
 
     std::map<std::string, bool> permissions; // as sent; missing = allowed
     std::vector<std::string>    messages, sounds;

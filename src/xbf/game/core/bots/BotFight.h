@@ -15,8 +15,20 @@ namespace xbf::game {
 // could see: nothing behind walls or smoke, behind its back, or while it is blinded.
 class BotFight {
 public:
+    // What it asks of its feet, with the gun it shoots with.
+    struct Footing {
+        Vec3   enemyEyes;
+        double steady;      // the part of a long spray that still hits the enemy; from 1 on all of it
+        bool   stands;      // about to shoot, and the gun is much less accurate otherwise
+        bool   crouchHelps; // the spray gets clearly smaller
+        bool   isHurt;      // just now
+    };
+
     // Every tick. True: an enemy is in sight, the bot turns to them and shoots.
-    bool update(Player& bot, bool mayCrouch = true);
+    bool update(Player& bot, bool crouches = false);
+    [[nodiscard]] std::optional<Footing> footing(Player& bot) const; // while an enemy is in sight
+    // The gun it wants to fight with has to be loaded first.
+    [[nodiscard]] bool isEmpty(Player& bot) const;
     // Every tick, when nobody is in sight: shoots at somebody it only hears there, also through smoke. False: a wall is
     // in between, or it is too far away.
     bool shootBlindly(Player& bot, Vec3 const& feet);
@@ -44,8 +56,9 @@ public:
 private:
     Player* findEnemy(Player& bot) const;
     void    aim(Player& bot, Player& enemy);
-    void    shoot(Player& bot, double distance);
-    void    crouch(Player& bot, Player& enemy, bool mayCrouch);
+    void    lookAt(Player& bot, Vec3 const& point);
+    void    shoot(Player& bot, double distance, double halfSize);
+    void    crouch(Player& bot, Player& enemy, bool crouches);
     void    releaseTrigger(Player& bot);
 
     std::optional<PlayerId> mEnemy, mLost; // in sight; gone out of it
@@ -58,6 +71,14 @@ private:
     bool                    mBlindly    = false; // in the last tick
     std::uint64_t           mNextPress  = 0;
     std::uint64_t           mRelease    = 0;
+    double                  mHottest = 1, mCoolest = 0; // heat of the gun: lets go, and shoots on
+    double                  mControl = 0; // the part of the spray it pulls down
+    double                  mPull    = 0; // degrees
+    Vec3                    mPlace{0, 0, 0}; // in the last tick
+    int                     mStill      = 0; // ticks
+    Vec3                    mEnemyPlace{0, 0, 0};
+    double                  mCrosses    = 0; // blocks per tick, how fast the enemy moves across its view
+    std::uint64_t           mHurtAt     = 0;
     std::uint64_t           mLostAt     = 0; // 0: not lately
     std::uint64_t           mStandsUp   = 0;
     std::uint64_t           mNextCrouch = 0;

@@ -24,6 +24,9 @@ struct Shot {
 
 void shoot(Player& owner, GunActor const& gunActor, Shot const& shot);
 
+// Degrees from the crosshair up to the middle of a SprayFan of this size: so far the shooter has to pull down.
+[[nodiscard]] double middleOfFan(double fan);
+
 } // namespace BulletSystem
 
 } // namespace xbf::game

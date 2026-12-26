@@ -69,7 +69,7 @@ std::map<std::string, GunConfigType> build() {
         "ak47", "xblockfire:ak47", "AK47", 0.1, 750, 30, 3, FireModeEnum::FullyAuto, false, 1, 150,
         {0.02, 0.2}, {0.06, 0.2}, {15, 9, 7}, {15, 9, 7}, {13, 8, 6}, 2250, 0.001, 0.03, 0.04
     );
-    m["ak47"].fire.slowsWalk = true;
+    m["ak47"].fire.walkWhenHeld = 0.75;
     m["ak47"].sprayFan = SprayFan{.shots = 7, .most = 3.5, .random = 0.008, .randomSneaking = 0.004};
     m["m4a4"] = make(
         "m4a4", "xblockfire:m4a4", "M4A4", 0.1, 750, 30, 3, FireModeEnum::FullyAuto, false, 1, 120,
@@ -94,7 +94,7 @@ std::map<std::string, GunConfigType> build() {
         "ump45", "xblockfire:ump45", "UMP45", 0.108, 600, 25, 3, FireModeEnum::FullyAuto, false, 1, 140,
         {0.02, 0.2}, {0.06, 0.2}, {14, 12, 9}, {8, 6, 4}, {3, 2, 2}, 2250, 0.012, 0.025, 0.01
     );
-    m["ump45"].fire.slowsWalk = true;
+    m["ump45"].fire.walkWhenHeld = 0.85;
     m["ump45"].sprayFan = SprayFan{.shots = 5, .most = 2.5, .random = 0.020, .randomSneaking = 0.014};
     m["p90"] = make(
         "p90", "xblockfire:p90", "P90", 0.112, 600, 50, 3, FireModeEnum::FullyAuto, false, 1, 80,
