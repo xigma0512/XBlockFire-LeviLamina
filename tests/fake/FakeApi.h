@@ -71,6 +71,7 @@ struct Actor {
     std::string                 actionBar, title, subtitle, bossBar;
     std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;
+    int                         inventoriesSent = 0; // whole ones: each ends what the client does with the item in hand
     bool                        hovering = false;
     std::optional<std::array<float, 2>> white;     // cameraFade: hold, fade out (seconds)
     std::optional<float>        fov;               // a command: does not reach the dead

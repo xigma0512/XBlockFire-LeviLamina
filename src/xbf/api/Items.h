@@ -52,6 +52,8 @@ using Hotbar              = std::array<ItemStack, kHotbarSize>;
 int              inventorySize(Player& player);
 ItemStack const& getSlot(Player& player, int slot);
 void             setSlot(Player& player, int slot, ItemStack const& item);
+// Sends only this slot. setSlot() sends the whole inventory, which ends what the client does with the item in hand (a burst).
+void             setSlotAlone(Player& player, int slot, ItemStack const& item);
 void             clearSlot(Player& player, int slot);
 // The functions below also cover what is not in one of the slots above: the off hand, the cursor and the crafting grid
 // (the client puts the last two back into the inventory when it closes the screen). Their `slot` is kNotInInventory.

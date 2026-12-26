@@ -7,6 +7,7 @@
 #include "mc/deps/shared_types/legacy/actor/ArmorSlot.h"
 #include "mc/network/MinecraftPacketIds.h"
 #include "mc/network/MinecraftPackets.h"
+#include "mc/network/packet/InventorySlotPacket.h"
 #include "mc/network/packet/PlayerHotbarPacket.h"
 #include "mc/safety/RedactableString.h"
 #include "mc/server/ServerPlayer.h"
@@ -114,6 +115,13 @@ void setSlot(Player& player, int slot, ItemStack const& item) {
     inv.setItem(slot, item);
     inv.setContainerChanged(slot);
     player.refreshInventory();
+}
+
+void setSlotAlone(Player& player, int slot, ItemStack const& item) {
+    auto& inv = player.getInventory();
+    inv.setItem(slot, item);
+    inv.setContainerChanged(slot);
+    InventorySlotPacket(InventorySlotPacketPayload(ContainerID::Inventory, slot, inv.getItem(slot))).sendTo(player);
 }
 
 void clearSlot(Player& player, int slot) { setSlot(player, slot, ItemStack{}); }
