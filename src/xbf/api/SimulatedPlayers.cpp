@@ -31,8 +31,8 @@ namespace {
 SimulatedPlayer* of(Player& player) { return isSimulated(player) ? static_cast<SimulatedPlayer*>(&player) : nullptr; }
 } // namespace
 
-void walkTo(Player& player, Vec3 const& target) {
-    if (auto* p = of(player)) p->simulateMoveToLocation(target, 1.0f, false);
+void walkTo(Player& player, Vec3 const& target, double pace) {
+    if (auto* p = of(player)) p->simulateMoveToLocation(target, (float)pace, false);
 }
 
 void stopWalking(Player& player) {

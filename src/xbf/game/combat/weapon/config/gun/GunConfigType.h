@@ -48,7 +48,7 @@ struct GunConfigType {
         bool         silenced      = false; // quiet shot, no tracer
         bool         customScope   = false; // zoom and overlay by ScopeSystem (the AWP has the vanilla spyglass's)
         bool         workedByHand  = false; // bolt or pump action: heard after each shot (GunAnimations::playGunBoltAnimation)
-        bool         slowsWalk     = false; // the item of the behavior pack has a movement_modifier
+        double       walkWhenHeld  = 1;     // share of the walking speed while the trigger is held: movement_modifier of the behavior pack
     } fire;
     struct {
         RecoilConfig scope;

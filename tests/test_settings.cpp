@@ -15,6 +15,8 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <random>
+#include <string>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -197,7 +199,7 @@ TEST("settings: the points of one round, the others keep theirs, also from a lis
 
 TEST("settings: a file is replaced as a whole, or not at all") {
     namespace fs = std::filesystem;
-    auto folder  = fs::temp_directory_path() / "xblockfire-test-settings";
+    auto folder  = fs::temp_directory_path() / ("xblockfire-test-settings-" + std::to_string(std::random_device{}())); // tests may run twice at once
     auto path    = folder / "match.json";
     auto text    = [&] {
         std::ifstream file(path, std::ios::binary);

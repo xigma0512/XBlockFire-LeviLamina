@@ -16,6 +16,9 @@ struct Spread {
 void init();
 void shutdown();
 
+// Of the last shots of a long spray, on the ground and standing still. Guns without a SprayFan: of every shot.
+[[nodiscard]] Spread widest(GunConfigType const& gun, bool sneaking);
+
 // Of a shot fired now. `heat`: GunActor::countShot()
 [[nodiscard]] Spread of(Player& shooter, GunActor const& gun, double heat);
 
