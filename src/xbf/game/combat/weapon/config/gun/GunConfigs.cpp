@@ -53,6 +53,7 @@ std::map<std::string, GunConfigType> build() {
         "skorpion", "xblockfire:skorpion", "Skorpion", 0.12, 400, 20, 3, FireModeEnum::FullyAuto, false, 1, 130,
         {0.02, 0.2}, {0.05, 0.2}, {7, 5, 4}, {3, 2, 2}, {1, 1, 1}, 1600, 0.02, 0.028, 0.004
     );
+    m["skorpion"].sprayFan = SprayFan{.shots = 10, .most = 3.5, .random = 0.020, .randomSneaking = 0.016, .shake = 0.027};
     m["deagle"] = make(
         "deagle", "xblockfire:deagle", "Deagle", 0.115, 450, 7, 3, FireModeEnum::SemiAuto, false, 1, 500,
         {0.04, 0.2}, {0.09, 0.2}, {29, 19, 12}, {29, 19, 12}, {29, 19, 12}, 2000, 0.001, 0.008, 0.014
@@ -62,33 +63,37 @@ std::map<std::string, GunConfigType> build() {
         "ak47", "xblockfire:ak47", "AK47", 0.1, 750, 30, 3, FireModeEnum::FullyAuto, false, 1, 150,
         {0.02, 0.2}, {0.06, 0.2}, {15, 9, 7}, {15, 9, 7}, {13, 8, 6}, 2250, 0.001, 0.03, 0.04
     );
-    m["ak47"].triggerSpread = TriggerSpread{.accurate = 0.004, .wide = 0.035, .inAir = 0.10, .accurateShots = 5};
-    m["ak47"].sprayFan      = SprayFan{.shots = 10, .most = 3.5, .random = 0.008, .randomSneaking = 0.004};
+    m["ak47"].fire.slowsWalk = true;
+    m["ak47"].sprayFan = SprayFan{.shots = 10, .most = 3.5, .random = 0.008, .randomSneaking = 0.004};
     m["m4a4"] = make(
         "m4a4", "xblockfire:m4a4", "M4A4", 0.1, 750, 30, 3, FireModeEnum::FullyAuto, false, 1, 120,
         {0.02, 0.2}, {0.06, 0.2}, {9, 6, 5}, {8, 6, 5}, {7, 5, 4}, 2000, 0.001, 0.025, 0.025
     );
+    m["m4a4"].sprayFan = SprayFan{.shots = 12, .most = 3.0, .random = 0.007, .randomSneaking = 0.0035, .shake = 0.025};
     m["mdr"] = make(
         "mdr", "xblockfire:mdr", "MDR", 0.1, 750, 24, 3, FireModeEnum::Burst, false, 1, 350,
         {0.02, 0.2}, {0.05, 0.2}, {10, 7, 5}, {10, 7, 5}, {9, 6, 5}, 2250, 0.001, 0.02, 0.03
     );
+    m["mdr"].sprayFan = SprayFan{.shots = 8, .most = 2.5, .random = 0.006, .randomSneaking = 0.003, .shake = 0.025};
     m["mdr"].fire.burstCount    = 3;
     m["mdr"].fire.burstInterval = 60;
     m["m249"] = make(
         "m249", "xblockfire:m249", "M249", 0.08, 1200, 100, 2, FireModeEnum::FullyAuto, false, 1, 110,
         {0.03, 0.2}, {0.08, 0.2}, {10, 8, 6}, {10, 8, 6}, {8, 7, 5}, 4500, 0.04, 0.045, 0.07
     );
+    m["m249"].sprayFan = SprayFan{.shots = 10, .most = 4.5, .random = 0.025, .randomSneaking = 0.020, .sneaking = 0.85, .shake = 0.023, .shakeSneaking = 0.015};
     // ---- near ----
     m["ump45"] = make(
         "ump45", "xblockfire:ump45", "UMP45", 0.108, 600, 25, 3, FireModeEnum::FullyAuto, false, 1, 140,
         {0.02, 0.2}, {0.06, 0.2}, {14, 12, 9}, {8, 6, 4}, {3, 2, 2}, 2250, 0.012, 0.025, 0.01
     );
-    m["ump45"].triggerSpread = TriggerSpread{.accurate = 0.020, .wide = 0.035, .inAir = 0.10, .accurateShots = 6};
-    m["ump45"].sprayFan      = SprayFan{.shots = 10, .most = 2.5, .random = 0.020, .randomSneaking = 0.014};
+    m["ump45"].fire.slowsWalk = true;
+    m["ump45"].sprayFan = SprayFan{.shots = 10, .most = 2.5, .random = 0.020, .randomSneaking = 0.014};
     m["p90"] = make(
         "p90", "xblockfire:p90", "P90", 0.112, 600, 50, 3, FireModeEnum::FullyAuto, false, 1, 80,
         {0.02, 0.2}, {0.06, 0.2}, {9, 7, 5}, {4, 3, 2}, {2, 1, 1}, 2500, 0.015, 0.022, 0.008
     );
+    m["p90"].sprayFan = SprayFan{.shots = 16, .most = 3.0, .random = 0.020, .randomSneaking = 0.014, .shake = 0.018, .shakeSneaking = 0.007};
     m["sg200"] = make(
         "sg200", "xblockfire:sg200", "SG200", 0.1, 750, 6, 3, FireModeEnum::SemiAuto, false, 8, 800,
         {0.08, 0.2}, {0.12, 0.2}, {6, 5, 3}, {2, 2, 1}, {1, 0, 0}, 2000, 0.06, 0.08, 0.04
@@ -110,7 +115,6 @@ std::map<std::string, GunConfigType> build() {
         {0.06, 0.2}, {0.1, 0.2}, {100, 58, 45}, {100, 58, 43}, {100, 58, 40}, 3000, 0, 0, 0.5
     );
     m["awp"].fire.workedByHand = true;
-    m["awp"].triggerSpread     = TriggerSpread{.accurate = 0, .wide = 0.5, .inAir = 0.5, .scopeTime = 500};
 
     return m;
 }

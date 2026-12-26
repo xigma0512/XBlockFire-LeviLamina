@@ -4,24 +4,20 @@
 
 class Player;
 
-// How far a shot may go astray. Most guns: by stance and movement. Guns with a TriggerSpread: by the trigger, and whether the
-// shooter is in the air.
+// How far a shot may go astray. Guns with a SprayFan: by the shots before, and whether the shooter is in the air. The others: by
+// stance and movement.
 namespace xbf::game::ShotSpread {
 
-enum class Reason { None, InAir, Scope, Spray };
-
 struct Spread {
-    double radians;
-    Reason reason = Reason::None; // why it is wide
-    double fan    = 0;            // degrees, on top: the size of the SprayFan
-
-    [[nodiscard]] bool wide() const { return reason != Reason::None; }
+    double radians;       // in every direction
+    double fan   = 0;     // degrees, on top: the size of the SprayFan
+    bool   inAir = false; // that is why
 };
 
 void init();
 void shutdown();
 
-// Of a shot fired now. `scopedMs`: how long the scope has been open.
-[[nodiscard]] Spread of(Player& shooter, GunActor const& gun, GunActor::SprayShot const& shot, int scopedMs = 0);
+// Of a shot fired now.
+[[nodiscard]] Spread of(Player& shooter, GunActor const& gun, GunActor::SprayShot const& shot);
 
 } // namespace xbf::game::ShotSpread

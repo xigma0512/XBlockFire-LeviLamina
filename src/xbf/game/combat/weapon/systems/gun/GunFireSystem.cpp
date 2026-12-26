@@ -44,8 +44,6 @@ bool holdsGun(Player& player, GunActor const& gun) {
 
 bool isReloading(Player& player) { return gunRuntimeState().isReloading(idOf(player)); }
 
-bool canFire(Player& player, GunActor const& gun) { return GunRaiseSystem::isRaised(player) && gun.fireCooldownLeft() == 0; }
-
 // During a match only its living players; in the lobby everybody who was given a gun to test.
 bool mayShoot(Player& player) { return combatRules().inLobby() || MemberManager::isFighting(player); }
 
@@ -77,23 +75,7 @@ void shootBullets(Player& shooter, GunActor const& gun, BulletSystem::Shot const
     FiringLog::shot(shooter, fired, shot.view, hit);
 }
 
-// Quietly, when a shot out of the scope has become accurate: as soon as the gun can fire, too.
-TaskId clickWhenAccurate(PlayerId id, std::shared_ptr<GunActor> const& actor) {
-    auto const& rule = actor->config.triggerSpread;
-    if (!rule || rule->scopeTime <= 0) return kNoTask;
-    auto readyAt = preciseClock::nowMs() + rule->scopeTime;
-    auto done    = std::make_shared<bool>(false);
-    return preciseClock::scheduler().runInterval([id, actor, readyAt, done] {
-        if (*done || preciseClock::nowMs() < readyAt) return;
-        auto* player = findPlayer(id);
-        if (!player || !holdsGun(*player, *actor) || !canFire(*player, *actor) || isReloading(*player) || actor->ammo <= 0) return;
-        Sound::playTo("random.click", *player, SoundOptions{.volume = 0.4f, .pitch = 1.6f});
-        *done = true;
-    });
-}
-
-// `scopedMs`: how long the scope has been open, for guns that fire on release.
-bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstOfPress, int scopedMs = 0) {
+bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstOfPress) {
     if (gunActor->ammo <= 0) {
         Sound::playTo("xblockfire.empty_gun", player);
         return false;
@@ -101,12 +83,11 @@ bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstO
 
     gunActor->ammo--;
     auto             spray  = gunActor->countShot();
-    auto             spread = ShotSpread::of(player, *gunActor, spray, scopedMs);
+    auto             spread = ShotSpread::of(player, *gunActor, spray);
     auto             shot   = BulletSystem::prepare(player, spread.radians, spread.fan);
     FiringLog::Fired fired{
         .gun         = gunActor->config.id,
         .spread      = spread,
-        .ruled       = gunActor->config.triggerSpread.has_value(),
         .shot        = spray,
         .held        = isUsingItem(player),
         .feet        = shot.feet,
@@ -118,11 +99,13 @@ bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstO
         shootBullets(shooter, *gunActor, shot, fired);
     });
 
-    GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress, spread.wide(), spray.heat);
+    GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress, spray.heat);
     if (gunActor->config.fire.workedByHand) workBoltLater(idOf(player), gunActor);
     if (!gunActor->config.fire.silenced) gameEvents::loudShot().emit(player);
     return true;
 }
+
+bool canFire(Player& player, GunActor const& gun) { return GunRaiseSystem::isRaised(player) && gun.fireCooldownLeft() == 0; }
 
 void fullAutoFire(Player& player, std::shared_ptr<GunActor> const& actor) {
     PlayerId id       = idOf(player);
@@ -179,9 +162,9 @@ void burstFire(Player& player, std::shared_ptr<GunActor> const& actor) {
     gunRuntimeState().setFullAutoTask(id, taskId, true);
 }
 
-void singleFire(Player& player, std::shared_ptr<GunActor> const& actor, int scopedMs = 0) {
+void singleFire(Player& player, std::shared_ptr<GunActor> const& actor) {
     if (!canFire(player, *actor)) return;
-    if (!fire(player, actor, true, scopedMs)) return; // empty: a reload need not wait
+    if (!fire(player, actor, true)) return; // empty: a reload need not wait
     actor->startFireCooldown();
     emitCooldown(player, *actor);
 }
@@ -191,10 +174,8 @@ void pullTrigger(Player& player, std::shared_ptr<GunActor> const& actor) {
     case FireModeEnum::FullyAuto: fullAutoFire(player, actor); break;
     case FireModeEnum::Burst: burstFire(player, actor); break;
     case FireModeEnum::SemiAuto:
-        if (!actor->config.fire.releaseToFire) return singleFire(player, actor);
-        // Sent again while it is held: the scope has been open since the first time.
-        if (isUsingItem(player) && gunRuntimeState().hasPendingReleaseFire(idOf(player), *actor)) return;
-        gunRuntimeState().setPendingReleaseFire(idOf(player), actor, clickWhenAccurate(idOf(player), actor));
+        if (actor->config.fire.releaseToFire) gunRuntimeState().setPendingReleaseFire(idOf(player), actor);
+        else singleFire(player, actor);
         break;
     }
 }
@@ -215,9 +196,9 @@ void init() {
 
     // emitted before itemStopUse
     gSubs.add(events::itemReleaseUse(), [](Player& player, ItemStack const&, int) {
-        auto [actor, sinceMs, task] = gunRuntimeState().consumePendingReleaseFire(idOf(player));
+        auto actor = gunRuntimeState().consumePendingReleaseFire(idOf(player));
         if (!actor || !holdsGun(player, *actor)) return; // killed or re-equipped with the scope open
-        if (mayShoot(player) && !isReloading(player)) singleFire(player, actor, (int)(preciseClock::nowMs() - sinceMs));
+        if (mayShoot(player) && !isReloading(player)) singleFire(player, actor);
     });
 
     gSubs.add(events::itemStopUse(), [](Player& player, ItemStack const&, int) {

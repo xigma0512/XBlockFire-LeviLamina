@@ -17,7 +17,6 @@
 #include "xbf/game/combat/weapon/systems/gun/GunReloadSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
 #include "xbf/game/combat/weapon/systems/gun/GunWeight.h"
-#include "xbf/game/combat/weapon/systems/gun/Recoil.h"
 #include "xbf/game/combat/weapon/systems/gun/ScopeSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/combat/weapon/systems/knife/KnifeSystem.h"
@@ -27,7 +26,6 @@ namespace xbf::game::Combat {
 void init(CombatRules const& rules) {
     setCombatRules(rules);
     WeaponSettings::load();
-    Recoil::init();
 
     GrenadeBounce::init();
     GrenadeSystem::init();

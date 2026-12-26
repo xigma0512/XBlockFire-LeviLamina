@@ -8,7 +8,6 @@
 #include "xbf/api/Raycast.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
-#include "xbf/game/combat/weapon/systems/gun/Recoil.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Lifetime.h"
 
@@ -184,13 +183,6 @@ Player* nearCrosshair(Player& shooter, Vec3 const& eye, Vec3 const& view) {
     return found;
 }
 
-char const* toString(ShotSpread::Reason reason) {
-    switch (reason) {
-    case ShotSpread::Reason::InAir: return "air";
-    case ShotSpread::Reason::Scope: return "scope";
-    default: return "spray";
-    }
-}
 } // namespace
 
 void init() {
@@ -215,10 +207,8 @@ void shot(Player& shooter, Fired const& fired, Vec3 const& view, std::optional<B
     auto json            = line("shot", idOf(shooter));
     json["gun"]          = fired.gun;
     json["shot"]         = fired.shot.number;
-    json["spread"]       = !fired.ruled ? Json() : Json(fired.spread.wide() ? "wide" : "accurate");
-    json["reason"]       = fired.spread.wide() ? Json(toString(fired.spread.reason)) : Json();
-    json["mode"]         = Recoil::toString(Recoil::mode());
     json["random"]       = fired.spread.radians;
+    json["inAir"]        = fired.spread.inAir;
     json["fan"]          = rounded(fired.spread.fan);
     json["held"]         = fired.held;
     json["hit"]          = hit.has_value();

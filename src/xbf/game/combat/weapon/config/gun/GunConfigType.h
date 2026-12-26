@@ -12,27 +12,19 @@ struct RecoilConfig {
     double duration;
 };
 
-// Prototype: the spread depends on the trigger instead of on the feet. The same standing, crouching and walking.
-struct TriggerSpread { // radians
-    double accurate;
-    double wide;
-    double inAir;
-    int    accurateShots = 0; // of a spray, wide after them; 0: no limit
-    int    scopeTime     = 0; // ms the scope must have been open, wide before
-};
-
-// Prototype: the shots of a spray go astray more and more, into a fan that opens upwards from the crosshair (Recoil.h). Stands
-// in for accurate, wide and accurateShots of the TriggerSpread.
+// Automatic guns: the first shot goes to the crosshair, whatever the shooter does, and the following ones astray more and more,
+// into a fan that opens upwards. The camera shakes as far as the fan is open.
 struct SprayFan {
-    int    shots;          // from the first, which has no fan, to the widest
-    double most;           // degrees from the crosshair to the edge, at the widest
-    double random;         // radians, in every direction, at the widest. The first shot has none: it goes to the crosshair
+    int    shots;                // until it is open
+    double most;                 // degrees from the crosshair to the edge, when open
+    double random;               // radians, on top and in every direction, when open
     double randomSneaking;
-    double sneaking = 0.6; // share of the fan when crouching
-    double shake         = 0.03; // of the camera, at the widest; none at the first shot
+    double sneaking      = 0.6;  // share of the fan when crouching
+    double shake         = 0.03; // when open; guns with a higher rate need less, their shakes add up
     double shakeSneaking = 0.01;
-    int    restMs   = 200; // after the last shot it stays this long; longer than the time from shot to shot
-    int    coolMs   = 300; // and then closes, in this time from the widest
+    double inAir         = 0.10; // radians, instead of the fan
+    int    restMs        = 200;  // after the last shot it stays this long; longer than the time from shot to shot
+    int    coolMs        = 300;  // and then closes, in this time when it was open
 };
 
 struct GunConfigType {
@@ -56,6 +48,7 @@ struct GunConfigType {
         bool         silenced      = false; // quiet shot, no tracer
         bool         customScope   = false; // zoom and overlay by ScopeSystem (the AWP has the vanilla spyglass's)
         bool         workedByHand  = false; // bolt or pump action: heard after each shot (GunAnimations::playGunBoltAnimation)
+        bool         slowsWalk     = false; // the item of the behavior pack has a movement_modifier
     } fire;
     struct {
         RecoilConfig scope;
@@ -79,8 +72,7 @@ struct GunConfigType {
         double hipfire;
         double movement;
     } offset;
-    std::optional<TriggerSpread> triggerSpread; // takes the place of `offset`
-    std::optional<SprayFan>      sprayFan;
+    std::optional<SprayFan> sprayFan; // takes the place of `offset` and `recoil`
 };
 
 } // namespace xbf::game

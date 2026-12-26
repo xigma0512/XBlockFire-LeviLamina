@@ -1,7 +1,5 @@
 #pragma once
 
-#include <string>
-
 namespace xbf::game::WeaponSettings {
 
 // config/weapon.json
@@ -30,10 +28,6 @@ struct Config {
     double moveSpeedScale = 0.92;
     // Swift Sneak on the team leggings (TeamArmor.h): sneaking at 0.3 (0), 0.45 (1), 0.6 (2) or 0.75 (3) of the walking speed.
     int swiftSneakLevel = 1;
-    // The recoil of the AK47 and the UMP45 when the server starts: "fan" or "step" (Recoil.h).
-    std::string recoilMode = "fan";
-    // Only with "step": the guns scatter after the first shots of a spray; false = every shot is accurate.
-    bool sprayLimit = true;
     LagCompensation lagCompensation{};
     Knife knife{};
 };

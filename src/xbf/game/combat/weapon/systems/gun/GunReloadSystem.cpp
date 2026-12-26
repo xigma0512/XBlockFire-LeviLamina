@@ -118,8 +118,7 @@ bool onPlayerDrop(Player& player, ItemStack const& item) {
         gunRuntimeState().clearPendingReleaseFire(id);
         // Not for automatic guns that slow the shooter down while the trigger is held (movement_modifier): the client goes
         // on holding it, and would walk slower than the server thinks.
-        bool slows = actor->config.triggerSpread && !actor->config.fire.releaseToFire;
-        if (isUsingItem(*p) && !slows) stopUsingItem(*p);
+        if (isUsingItem(*p) && !actor->config.fire.slowsWalk) stopUsingItem(*p);
         FirePrediction::suppress(*p);
         requestReload(*p); // no-op while already reloading
     });

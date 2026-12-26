@@ -25,7 +25,6 @@ void shutdown();
 struct Fired {
     std::string        gun;
     ShotSpread::Spread spread;
-    bool               ruled; // the gun has a TriggerSpread: accurate or wide says something
     GunActor::SprayShot shot;
     bool               held;
     Vec3               feet, eye;

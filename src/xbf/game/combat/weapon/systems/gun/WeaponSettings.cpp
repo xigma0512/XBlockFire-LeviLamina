@@ -26,8 +26,8 @@ void load() {
     gConfig.swiftSneakLevel = std::clamp(gConfig.swiftSneakLevel, 0, 3);
     preciseClock::setFine(gConfig.preciseTiming);
     xbf::logger().info(
-        "Weapon: client-predicted fire={}, precise timing={}, move speed x{}, swift sneak level={}, spray limit={}, knife damage={} range={} rate={}/s speed={}", gConfig.clientPredictedFire,
-        gConfig.preciseTiming, gConfig.moveSpeedScale, gConfig.swiftSneakLevel, gConfig.sprayLimit, k.damage, k.range, k.attacksPerSecond, k.moveSpeed
+        "Weapon: client-predicted fire={}, precise timing={}, move speed x{}, swift sneak level={}, knife damage={} range={} rate={}/s speed={}", gConfig.clientPredictedFire,
+        gConfig.preciseTiming, gConfig.moveSpeedScale, gConfig.swiftSneakLevel, k.damage, k.range, k.attacksPerSecond, k.moveSpeed
     );
     xbf::logger().info("Lag compensation: enabled={}, max={} ms, interpolation={} ms", lag.enabled, lag.maxRewindMs, lag.interpolationMs);
 }

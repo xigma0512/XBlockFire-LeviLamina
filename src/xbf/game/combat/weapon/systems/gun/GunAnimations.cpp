@@ -4,7 +4,6 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
-#include "xbf/game/combat/weapon/systems/gun/Recoil.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Property.h"
 
@@ -13,17 +12,12 @@
 namespace xbf::game::GunAnimations {
 
 namespace {
-constexpr float WIDE_PITCH = 0.9f; // what the shooter hears of a wide shot
-
-std::optional<RecoilConfig> shakeOf(Player& owner, GunActor const& gun, bool wide, double heat) {
-    auto const& recoil = gun.config.recoil;
-    if (Recoil::fans(gun)) {
-        if (heat <= 0) return std::nullopt;
-        auto const& fan = *gun.config.sprayFan;
-        return RecoilConfig{(isSneaking(owner) ? fan.shakeSneaking : fan.shake) * heat, recoil.scope.duration};
-    }
-    if (gun.config.triggerSpread) return wide ? std::optional(recoil.hipfire) : std::nullopt;
-    return isSneaking(owner) ? recoil.scope : recoil.hipfire;
+std::optional<RecoilConfig> shakeOf(Player& owner, GunActor const& gun, double heat) {
+    auto const& recoil = isSneaking(owner) ? gun.config.recoil.scope : gun.config.recoil.hipfire;
+    auto const& fan    = gun.config.sprayFan;
+    if (!fan) return recoil;
+    if (heat <= 0) return std::nullopt;
+    return RecoilConfig{(isSneaking(owner) ? fan->shakeSneaking : fan->shake) * heat, recoil.duration};
 }
 
 void playForAll(Player& owner, std::string const& sound, float volume) {
@@ -38,9 +32,8 @@ void playForAll(Player& owner, std::string const& sound, float volume) {
 }
 } // namespace
 
-void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfPress, bool wide, double heat) {
-    bool fans = Recoil::fans(gunActor);
-    if (auto recoil = shakeOf(owner, gunActor, wide, heat)) cameraShake(owner, (float)recoil->level, (float)recoil->duration, true);
+void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfPress, double heat) {
+    if (auto recoil = shakeOf(owner, gunActor, heat)) cameraShake(owner, (float)recoil->level, (float)recoil->duration, true);
 
     // First-person fire animation: the attachable's controller (tools/rp/gen_gun_anim.py) kicks once per change.
     prop::setNative(owner, prop::kShotSeq, (prop::nativeInt(owner, prop::kShotSeq).value_or(0) + 1) % 16);
@@ -56,7 +49,6 @@ void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfP
         .world     = sound + ".3d",
         .location  = location(owner),
         .options   = SoundOptions{.volume = gunActor.config.fire.silenced ? 1.0f : 4.0f}, // above 1 it also carries further
-        .selfPitch = wide && !fans ? WIDE_PITCH : 1.0f,
     });
 }
 

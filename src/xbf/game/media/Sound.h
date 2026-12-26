@@ -14,7 +14,6 @@ struct PerspectiveSoundRequest {
     std::string  world;     // 3D variant played to every other listener at `location`
     Vec3         location;
     SoundOptions options = {}; // of the world sound; location is overridden by `location`
-    float        selfPitch = 1.0f;
 };
 
 namespace Sound {

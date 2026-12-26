@@ -34,22 +34,14 @@ void GunRuntimeState::releaseTrigger(PlayerId playerId) {
     if (!mPlayers[playerId].fireUntilDone) stopFiring(playerId);
 }
 
-void GunRuntimeState::setPendingReleaseFire(PlayerId playerId, std::shared_ptr<GunActor> actor, TaskId scopeTask) {
-    clearPendingReleaseFire(playerId);
-    mPlayers[playerId].pendingReleaseFire = {std::move(actor), preciseClock::nowMs(), scopeTask};
+void GunRuntimeState::setPendingReleaseFire(PlayerId playerId, std::shared_ptr<GunActor> actor) {
+    mPlayers[playerId].pendingReleaseFire = std::move(actor);
 }
 
-bool GunRuntimeState::hasPendingReleaseFire(PlayerId playerId, GunActor const& gun) const {
-    auto const* state = find(playerId);
-    return state && state->pendingReleaseFire.gun.get() == &gun;
-}
+void GunRuntimeState::clearPendingReleaseFire(PlayerId playerId) { mPlayers[playerId].pendingReleaseFire.reset(); }
 
-void GunRuntimeState::clearPendingReleaseFire(PlayerId playerId) { consumePendingReleaseFire(playerId); }
-
-GunRuntimeState::ReleaseFire GunRuntimeState::consumePendingReleaseFire(PlayerId playerId) {
-    auto pending = std::exchange(mPlayers[playerId].pendingReleaseFire, {});
-    preciseClock::scheduler().clearRun(pending.scopeTask);
-    return pending;
+std::shared_ptr<GunActor> GunRuntimeState::consumePendingReleaseFire(PlayerId playerId) {
+    return std::exchange(mPlayers[playerId].pendingReleaseFire, nullptr);
 }
 
 // Reload
@@ -88,7 +80,6 @@ std::optional<ReloadSession> GunRuntimeState::completeReload(PlayerId playerId) 
 
 void GunRuntimeState::cleanupPlayer(PlayerId playerId) {
     stopFiring(playerId);
-    clearPendingReleaseFire(playerId);
     cancelReload(playerId);
     mPlayers.erase(playerId);
 }
