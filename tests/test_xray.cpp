@@ -122,6 +122,7 @@ TEST("x-ray: attackers and spectators see the C4") {
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK_EQ(xrayExtras(eve), 0u);
     C4Manager::dropFrom(ann);
+    ann.pos = math::add(ann.pos, Vec3{3, 0, 0}); // or she would pick it up
     fake::ticks(2);
     CHECK_EQ(xrayExtras(ann), 1u);
     CHECK_EQ(xrayExtras(eve), 1u);
@@ -192,6 +193,7 @@ TEST("above the heads: spectators see the health of everybody alive, and who has
     CHECK_EQ(above(cid), 2);
 
     C4Manager::dropFrom(ann);
+    ann.pos = math::add(ann.pos, Vec3{3, 0, 0}); // or she would pick it up
     fake::ticks(2);
     CHECK_EQ(above(ann), 100);
 
@@ -247,6 +249,7 @@ TEST("above the heads: players see their teammates, never an enemy") {
     CHECK(dan.variants == (Variants{{cid.id, 100}, {fay.id, 100}}));
 
     C4Manager::dropFrom(*carrier);
+    for (auto* player : attackers) player->pos = math::add(player->pos, Vec3{3, 0, 0}); // or one would pick it up
     dan.health = 10;
     fake::ticks(2);
     checkAttackers(100);
