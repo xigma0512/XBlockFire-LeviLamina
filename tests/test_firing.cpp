@@ -155,9 +155,9 @@ TEST("firing: the MDR scatters more from burst to burst, but not when there is a
         fake::ticks(pause);
         return heat;
     };
-    CHECK_EQ(burst(8), 0.0); // as fast as it goes: 350 ms
-    CHECK(burst(8) > 0.1);
-    CHECK(burst(8) > 0.2);
+    CHECK_EQ(burst(8), 0.0); // as fast as clicking goes
+    CHECK(burst(8) > 0.5);
+    CHECK(burst(8) > 0.9);
     fake::ticks(SECOND);
     CHECK_EQ(burst(14), 0.0);
     CHECK_EQ(burst(14), 0.0);
@@ -178,7 +178,7 @@ TEST("firing: a pistol scatters more and more when clicked faster than it settle
         char const* gun;
         int         fast, slow; // ticks from click to click
     };
-    for (auto const& [id, fast, slow] : {Case{"glock17", 2, 7}, Case{"glock17", 4, 7}, Case{"usp_s", 2, 7}, Case{"usp_s", 4, 7}, Case{"deagle", 4, 15}}) {
+    for (auto const& [id, fast, slow] : {Case{"glock17", 2, 7}, Case{"glock17", 4, 7}, Case{"usp_s", 2, 7}, Case{"usp_s", 4, 7}, Case{"deagle", 4, 9}, Case{"deagle", 7, 9}}) {
         duel.ready(id);
         auto click = [&](int ticks) {
             double heat = duel.gun().nextShot().heat;
@@ -194,7 +194,7 @@ TEST("firing: a pistol scatters more and more when clicked faster than it settle
             CHECK(heat > last + 0.05 || heat == 1.0);
             last = heat;
         }
-        CHECK(last > 0.4);
+        CHECK(last > 0.4 || std::string(id) == "deagle"); // 350 ms is not its fastest
         fake::ticks(2 * SECOND);
         for (int i = 0; i < 3; ++i) CHECK_EQ(click(slow), 0.0);
         fake::ticks(2 * SECOND);

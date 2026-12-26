@@ -45,7 +45,7 @@ std::map<std::string, GunConfigType> build() {
         {0.02, 0.2}, {0.04, 0.2}, {8, 6, 5}, {6, 5, 4}, {5, 4, 2}, 1250, 0, 0.004, 0.002
     );
     // Clicked faster than it settles, a pistol scatters more and more: a shot opens the fan by 1 / shots, and it closes by
-    // (pause - restMs) / coolMs. Accurate for ever: one shot in 350 ms (Glock17), 330 ms (USP-S), 700 ms (Deagle).
+    // (pause - restMs) / coolMs. Accurate for ever: one shot in 350 ms (Glock17), 330 ms (USP-S), 450 ms (Deagle).
     // The fire rate is that of the finger, it only stops what is faster than clicking.
     m["glock17"].sprayFan = SprayFan{.shots = 4, .most = 4.0, .random = 0.012, .randomSneaking = 0.008, .restMs = 150, .coolMs = 800};
     m["usp_s"] = make(
@@ -63,7 +63,7 @@ std::map<std::string, GunConfigType> build() {
         "deagle", "xblockfire:deagle", "Deagle", 0.115, 450, 7, 3, FireModeEnum::SemiAuto, false, 1, 180,
         {0.04, 0.2}, {0.09, 0.2}, {29, 19, 12}, {29, 19, 12}, {29, 19, 12}, 2000, 0.001, 0.008, 0.014
     );
-    m["deagle"].sprayFan = SprayFan{.shots = 2, .most = 4.5, .random = 0.010, .randomSneaking = 0.006, .shake = 0.05, .shakeSneaking = 0.02, .restMs = 200, .coolMs = 1000};
+    m["deagle"].sprayFan = SprayFan{.shots = 2, .most = 4.5, .random = 0.010, .randomSneaking = 0.006, .shake = 0.05, .shakeSneaking = 0.02, .restMs = 150, .coolMs = 600};
     // ---- balanced: rifles and the machine gun ----
     m["ak47"] = make(
         "ak47", "xblockfire:ak47", "AK47", 0.1, 750, 30, 3, FireModeEnum::FullyAuto, false, 1, 150,
@@ -80,7 +80,8 @@ std::map<std::string, GunConfigType> build() {
         "mdr", "xblockfire:mdr", "MDR", 0.1, 750, 24, 3, FireModeEnum::Burst, false, 1, 350,
         {0.02, 0.2}, {0.05, 0.2}, {10, 7, 5}, {10, 7, 5}, {9, 6, 5}, 2250, 0.001, 0.02, 0.03
     );
-    m["mdr"].sprayFan = SprayFan{.shots = 6, .most = 2.5, .random = 0.006, .randomSneaking = 0.003, .shake = 0.025};
+    // It must not close from burst to burst when clicked fast: there are 230 ms between them at least.
+    m["mdr"].sprayFan = SprayFan{.shots = 5, .most = 2.5, .random = 0.006, .randomSneaking = 0.003, .shake = 0.025, .restMs = 300};
     m["mdr"].fire.burstCount    = 3;
     m["mdr"].fire.burstInterval = 60;
     m["m249"] = make(
