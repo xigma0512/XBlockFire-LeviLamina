@@ -401,6 +401,8 @@ TEST("drops: one gun and every grenade, for the living, as long as there is room
     CHECK(!LoadoutManager::setPrimaryFree(bob, "ak47"));
     for (auto id : {"flashbang", "flashbang", "smoke_grenade", "incendiary_grenade"}) LoadoutManager::addThrowable(bob, id);
     for (auto id : {"flashbang", "fragmentation"}) LoadoutManager::addThrowable(ann, id);
+    ann.pos = math::add(bob.pos, Vec3{10, 0, 0}); // or they would touch the gun
+    cid.pos = math::add(bob.pos, Vec3{-10, 0, 0});
     kill(bob);
     auto guns = fake::ofType("xblockfire:dropped_gun");
     CHECK_EQ(guns.size(), 1u);

@@ -4,13 +4,13 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
-#include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/weapon/systems/InspectSystem.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/drops/DropScatter.h"
+#include "xbf/game/core/drops/TouchPickup.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
@@ -30,11 +30,6 @@ namespace xbf::game {
 namespace {
 
 constexpr float CLEAR = 0.5f; // blocks between the thrower and the C4
-
-// No margin: whatever is between the two, a wall or a floor, keeps the boxes apart.
-bool overlap(AABB const& a, AABB const& b) {
-    return a.min.x < b.max.x && b.min.x < a.max.x && a.min.y < b.max.y && b.min.y < a.max.y && a.min.z < b.max.z && b.min.z < a.max.z;
-}
 
 // Seen from above: one that is thrown straight up comes down again.
 bool isClear(AABB const& a, AABB const& b) {
@@ -121,13 +116,10 @@ void C4DroppedState::pickUpByTouch(Actor& c4) {
 }
 
 Player* C4DroppedState::touching(Actor& c4) const {
-    auto const box     = hitbox(c4);
     Player*    nearest = nullptr;
     double     least   = 0;
     for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Attacker})) {
-        // A bot goes and clicks on it (BotBrain): one that only stands there must not catch what a person throws to another.
-        if (isSimulated(*player) || idOf(*player) == mThrower || !mayPickUp(*player) || !hasLivingBody(*player)) continue;
-        if (dimensionOf(*player) != dimensionOf(c4) || !overlap(hitbox(*player), box)) continue;
+        if (idOf(*player) == mThrower || !TouchPickup::isAble(*player) || !TouchPickup::touches(*player, c4)) continue;
         double distance = math::distance(location(*player), location(c4));
         if (nearest && distance >= least) continue;
         nearest = player;

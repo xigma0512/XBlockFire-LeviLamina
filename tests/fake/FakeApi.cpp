@@ -439,6 +439,7 @@ AABB hitbox(Actor const& actor) {
     auto const& a = of(actor);
     float       width = isPlayer(a) ? 0.3f : 0.125f, height = !isPlayer(a) ? 0.25f : a.sneaking ? 1.5f : 1.8f;
     if (a.type == game::EntityIds::DroppedC4) width = 0.25f, height = 0.5f; // as in the behavior pack
+    if (a.type == "xblockfire:dropped_gun") width = 0.4f, height = 0.4f;
     return AABB{math::sub(a.pos, Vec3{width, 0, width}), math::add(a.pos, Vec3{width, height, width})};
 }
 std::optional<PlayerId> playerOwnerOf(Actor const& projectile) { return of(projectile).owner; }
