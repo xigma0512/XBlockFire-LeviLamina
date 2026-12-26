@@ -166,6 +166,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
 
         // Match results
         {"results.title", "比賽結算"},
+        {"results.own", "你：第 %1 名，%2/%3/%4"},
         {"results.win", "勝利"},
         {"results.lose", "落敗"},
         {"results.draw", "平手"},
