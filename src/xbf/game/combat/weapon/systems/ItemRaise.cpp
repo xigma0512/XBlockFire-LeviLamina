@@ -55,7 +55,7 @@ void onSlotChange(Player& player, int newSlot) {
         preciseClock::steps(RAISE_MS)
     );
     gameEvents::itemWait().emit({player, ItemWaitEvent::Kind::Raise, RAISE_MS, RAISE_MS});
-    if (grenade) Sound::playTo(GRENADE_RAISE_SOUND_ID, player);
+    if (grenade) Sound::playOwn(GRENADE_RAISE_SOUND_ID, player);
 }
 } // namespace
 
