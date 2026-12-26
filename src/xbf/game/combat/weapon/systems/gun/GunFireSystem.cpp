@@ -64,7 +64,7 @@ void workBoltLater(PlayerId id, std::shared_ptr<GunActor> const& actor) {
 
 bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstOfPress) {
     if (gunActor->ammo <= 0) {
-        Sound::playTo("xblockfire.empty_gun", player);
+        Sound::playOwn("xblockfire.empty_gun", player);
         return false;
     }
 
