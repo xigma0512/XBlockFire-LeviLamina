@@ -21,7 +21,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"game.wait_teams", "兩隊都需要有人才能開始"},
         {"game.wait_human", "只有機器人，需要真人加入才能開始"},
         {"game.switch_side.title", "攻守互換"},
-        {"game.overtime.title", "加時賽"},
 
         // Kill feed
         {"killfeed.kill", "%1 §f擊殺 %2"},
@@ -31,6 +30,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"chat.format", "%1[%2] %3§r§7: §f%4"},
 
         {"round.buying", "購買階段"},
+        {"round.overtime", "加時賽"},
         {"round.start", "回合開始"},
         {"round.end.win", "回合勝利"},
         {"round.end.loss", "回合失敗"},
@@ -51,11 +51,12 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"watch.next", "下一位隊友"},
         {"watch.list", "隊友名單"},
         {"hud.pause.lobby", "等待比賽開始"},
-        {"hud.pause.mates", "隊友"},
-        {"hud.pause.enemies", "對手"},
-        {"hud.pause.heading", "%1 · %2"},
+        // the names in the sidebar: at most four Chinese characters (Sidebar.cpp)
+        {"hud.sidebar.map", "地圖"},
+        {"hud.sidebar.mode", "模式"},
         {"hud.sidebar.round", "第 %1 回合"},
-        {"hud.sidebar.players", "房間人數: %1"},
+        {"hud.sidebar.players", "在線人數"},
+        {"hud.sidebar.ping", "延遲"},
 
         {"member.join", "%1 加入了房間。"},
         {"member.leave", "%1 離開了房間。"},

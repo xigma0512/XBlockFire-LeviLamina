@@ -38,6 +38,7 @@ struct MinimapArea {
 struct GameMapType {
     int              id;
     std::string      name;
+    std::string      shortName; // in the sidebar, which has room for 9 letters
     std::string      author; // empty = not shown
     std::string      description;
     GameMapPositions positions;

@@ -19,6 +19,10 @@ bool switchesSides(int attackerScore, int defenderScore);
 // The number of the next round, from 1 in each of the two halves. The overtime counts on.
 int roundOfHalf(int attackerScore, int defenderScore);
 
+// The number of this round (from 1 in the match) within the overtime, or 0 before it. While a round ends, the score already
+// counts it: isOvertime() is then true after the last round before the overtime.
+int overtimeRound(int round);
+
 // The next round is the first one of the overtime.
 bool overtimeBegins(int attackerScore, int defenderScore);
 

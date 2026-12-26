@@ -14949,9 +14949,9 @@
       },
       {
         "sidebar@scoreboard.scoreboard_sidebar": {
-          "anchor_from": "right_middle",
-          "anchor_to": "right_middle",
-          "offset": [ -4, 14 ],
+          "anchor_from": "bottom_right",
+          "anchor_to": "bottom_right",
+          "offset": [ -4, -4 ],
           "bindings": [
             {
               "binding_name": "#scoreboard_sidebar_visible",
