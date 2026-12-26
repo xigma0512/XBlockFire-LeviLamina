@@ -26,6 +26,12 @@ Result change(Player& admin, std::function<void(MatchSettings::Config&)> const& 
     return result;
 }
 
+int& pointLimit(MatchSettings::Config& config, std::size_t index, std::size_t rounds) {
+    auto& limits = config.bombPlant.pointLimits;
+    if (limits.size() < rounds) limits.resize(rounds, limits.empty() ? 0 : limits.back());
+    return limits[index];
+}
+
 void toggleMap(MatchSettings::Config& config, int mapId) {
     if (std::erase(config.mapRotation, mapId) == 0) config.mapRotation.push_back(mapId);
 }
