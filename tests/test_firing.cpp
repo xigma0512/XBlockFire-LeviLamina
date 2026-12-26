@@ -342,7 +342,9 @@ TEST("recoil: the fan opens with every shot, up to a limit, and closes quickly a
             auto counted = other.countShot();
             CHECK_EQ(counted.number, shot + 1);
             CHECK(near(counted.heat, std::min(shot * 0.1, 1.0), 1e-9));
-            CHECK(near(ShotSpread::of(duel.ann, other, counted).fan, most * counted.heat, 1e-9));
+            auto spread = ShotSpread::of(duel.ann, other, counted);
+            CHECK(near(spread.fan, most * counted.heat, 1e-9));
+            CHECK(near(spread.radians, gunConfig(gun).sprayFan->random * counted.heat, 1e-9)); // the first goes to the crosshair
         }
     }
     auto heat = [&] { return duel.gun().nextShot().heat; };
@@ -396,14 +398,15 @@ TEST("recoil: the bullets scatter into a fan above the crosshair, further with e
     };
     for (bool sneaking : {false, true}) {
         duel.ann.sneaking = sneaking;
-        double error = sneaking ? 0.45 : 0.75; // `random` about two axes, and the plane of the wall
         double left = 0, right = 0;
         for (int spray = 0; spray < 5; ++spray) {
             auto found = holes(20);
             CHECK_EQ(found.size(), 20u);
             for (std::size_t i = 0; i < found.size(); ++i) {
                 auto [aside, up] = found[i];
-                double most      = 3.5 * std::min(0.1 * (double)i, 1.0) * (sneaking ? 0.6 : 1);
+                double heat      = std::min(0.1 * (double)i, 1.0);
+                double most      = 3.5 * heat * (sneaking ? 0.6 : 1);
+                double error     = 0.02 + (sneaking ? 0.45 : 0.75) * heat; // `random` about two axes, and the plane of the wall
                 CHECK(std::hypot(aside, up) < most + error);
                 CHECK(std::hypot(aside, up) > most / 2 - error);
                 CHECK(std::abs(aside) < up + 2 * error); // 45 degrees to either side
@@ -469,6 +472,15 @@ TEST("recoil: the camera shakes harder the wider the fan, up to a limit, and the
     CHECK(near(duel.ann.shake, 0.04, 1e-6));
     CHECK_EQ(duel.spray(9), 9);
     CHECK(near(duel.ann.shake, 0.06, 1e-6));
+    // crouching: far less, and still more with every shot
+    duel.ann.sneaking = true;
+    fake::ticks(SECOND);
+    duel.gun().ammo = 30;
+    CHECK_EQ(duel.spray(1), 1);
+    CHECK(near(duel.ann.shake, 0.01, 1e-6));
+    CHECK_EQ(duel.spray(14), 14);
+    CHECK(near(duel.ann.shake, 0.02, 1e-6));
+    duel.ann.sneaking = false;
     CHECK_EQ(duel.ann.pitch["xblockfire.fire.ak47"], 1.0f);
     fake::ticks(4);
     CHECK_EQ(predicted(), "ak47"); // also for a shot in the middle of the spray

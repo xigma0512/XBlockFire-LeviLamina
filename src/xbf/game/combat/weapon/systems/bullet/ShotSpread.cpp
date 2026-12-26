@@ -72,7 +72,8 @@ Spread of(Player& shooter, GunActor const& gun, GunActor::SprayShot const& shot,
     if (Recoil::fans(gun)) {
         auto const& fan      = *gun.config.sprayFan;
         bool        sneaking = isSneaking(shooter);
-        return {sneaking ? fan.randomSneaking : fan.random, Reason::None, fan.most * shot.heat * (sneaking ? fan.sneaking : 1)};
+        double      random   = sneaking ? fan.randomSneaking : fan.random;
+        return {random * shot.heat, Reason::None, fan.most * shot.heat * (sneaking ? fan.sneaking : 1)};
     }
     bool limited = rule->accurateShots > 0 && WeaponSettings::get().sprayLimit;
     if (limited && shot.number > rule->accurateShots) return {rule->wide, Reason::Spray};

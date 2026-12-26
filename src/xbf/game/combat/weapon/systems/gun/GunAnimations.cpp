@@ -18,8 +18,12 @@ constexpr float WIDE_PITCH = 0.9f; // what the shooter hears of a wide shot
 
 std::optional<RecoilConfig> shakeOf(Player& owner, GunActor const& gun, bool wide, double heat) {
     auto const& recoil = gun.config.recoil;
-    if (Recoil::fans(gun)) // from the light one to the strong one
-        return RecoilConfig{std::lerp(recoil.scope.level, recoil.hipfire.level, heat), recoil.scope.duration};
+    if (Recoil::fans(gun)) {
+        // Standing from the light one to the strong one, crouching up to the light one: there the player is in control.
+        double light = recoil.scope.level;
+        double level = isSneaking(owner) ? std::lerp(light / 2, light, heat) : std::lerp(light, recoil.hipfire.level, heat);
+        return RecoilConfig{level, recoil.scope.duration};
+    }
     if (gun.config.triggerSpread) return wide ? std::optional(recoil.hipfire) : std::nullopt;
     return isSneaking(owner) ? recoil.scope : recoil.hipfire;
 }

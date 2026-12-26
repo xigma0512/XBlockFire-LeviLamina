@@ -26,7 +26,7 @@ struct TriggerSpread { // radians
 struct SprayFan {
     int    shots;          // from the first, which has no fan, to the widest
     double most;           // degrees from the crosshair to the edge, at the widest
-    double random;         // radians, every shot in every direction
+    double random;         // radians, in every direction, at the widest. The first shot has none: it goes to the crosshair
     double randomSneaking;
     double sneaking = 0.6; // share of the fan when crouching
     int    restMs   = 200; // after the last shot it stays this long; longer than the time from shot to shot
