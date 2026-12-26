@@ -15,7 +15,7 @@ namespace xbf::game::KillFeed {
 
 namespace {
 constexpr int    LINE_TICKS = 10 * 20;
-constexpr size_t MAX_LINES  = 6; // FEED_LINES in tools/rp/gen_rp.py, which puts the sidebar right below
+constexpr size_t MAX_LINES  = 5; // FEED_LINES in tools/rp/gen_rp.py, which puts the sidebar right below
 // The last 2.5 seconds of a line: it fades out in steps.
 constexpr int FADE_STEPS = 10;
 constexpr int STEP_TICKS = 5;

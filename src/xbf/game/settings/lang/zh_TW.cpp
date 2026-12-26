@@ -49,8 +49,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"watch.previous", "上一位隊友"},
         {"watch.next", "下一位隊友"},
         {"watch.list", "隊友名單"},
-        {"hud.sidebar.map", "地圖: %1"},
-        {"hud.sidebar.mode", "模式: %1"},
+        {"hud.sidebar.map_mode", "%1 · %2"},
         {"hud.sidebar.players", "房間人數: %1"},
 
         {"member.join", "%1 加入了房間。"},
