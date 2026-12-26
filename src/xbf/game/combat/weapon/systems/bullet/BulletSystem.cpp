@@ -10,12 +10,20 @@
 #include "xbf/game/combat/weapon/systems/bullet/LagCompensation.h"
 #include "xbf/game/util/Property.h"
 
+#include <algorithm>
+#include <cmath>
+#include <numbers>
 #include <optional>
 
 namespace xbf::game::BulletSystem {
 
 namespace {
 constexpr double MAX_DISTANCE = 100;
+constexpr double DEGREE       = std::numbers::pi / 180;
+// The SprayFan: 90 degrees wide, and the bullets stay out of the half next to the crosshair, so that every shot of a spray is
+// further off than the ones before and pulling down helps.
+constexpr double FAN_HALF_ANGLE = 45;
+constexpr double FAN_NEAR       = 0.5;
 
 struct Hit {
     Player* target;
@@ -38,10 +46,17 @@ std::optional<Hit> findHit(Player& shooter, Vec3 const& eye, Vec3 const& directi
     return closest;
 }
 
-double spreadOf(Player& player, GunActor const& gun) {
-    auto const& offset = gun.config.offset;
-    if (isSneaking(player)) return offset.scope;
-    return prop::nativeBool(player, prop::kIsMoving).value_or(false) ? offset.hipfire + offset.movement : offset.hipfire;
+// Somewhere in the fan that opens upwards from the crosshair. `most`: degrees to its edge.
+Vec3 fanned(Vec3 const& direction, double most) {
+    if (most <= 0) return direction;
+    double away  = most * DEGREE * (FAN_NEAR + (1 - FAN_NEAR) * math::random());
+    double aside = FAN_HALF_ANGLE * DEGREE * (math::random() * 2 - 1); // 0: straight up
+    Vec3   right = math::cross(direction, Vec3{0, 1, 0});
+    if (math::length(right) < 1e-4) right = Vec3{1, 0, 0}; // looking straight up or down
+    right     = math::normalize(right);
+    Vec3 up   = math::cross(right, direction);
+    Vec3 edge = math::add(math::scale(up, std::cos(aside)), math::scale(right, std::sin(aside)));
+    return math::normalize(math::add(math::scale(direction, std::cos(away)), math::scale(edge, std::sin(away))));
 }
 
 // Turned about the world X, Y and Z axes in that order, by up to `spread` (radians) each.
@@ -51,18 +66,19 @@ Vec3 scattered(Vec3 direction, double spread) {
 }
 } // namespace
 
-Shot prepare(Player& owner, GunActor const& gunActor) {
+Shot prepare(Player& owner, double spread, double fan) {
     return Shot{
         .feet   = location(owner),
         .eye    = math::add(headLocation(owner), math::v3(0, 0.1, 0)), // the camera
-        .offset = spreadOf(owner, gunActor),
+        .offset = spread,
+        .fan    = fan,
     };
 }
 
 void shoot(Player& owner, GunActor const& gunActor, Shot const& shot) {
     int  dimId       = dimensionOf(owner);
     Vec3 eyeLocation = shot.eye;
-    Vec3 shootVector = scattered(shot.view, shot.offset);
+    Vec3 shootVector = scattered(fanned(shot.view, shot.fan), shot.offset);
 
     auto hitBlock = getBlockFromRay(dimId, eyeLocation, shootVector, (float)MAX_DISTANCE);
     // To the hit point, not to the corner of the block: that would hit players right behind a wall.

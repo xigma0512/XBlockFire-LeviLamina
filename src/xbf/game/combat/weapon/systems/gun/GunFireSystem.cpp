@@ -8,6 +8,7 @@
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/bullet/AimSync.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletSystem.h"
+#include "xbf/game/combat/weapon/systems/bullet/ShotSpread.h"
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
@@ -68,13 +69,15 @@ bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstO
     }
 
     gunActor->ammo--;
-    AimSync::aim(player, firstOfPress, [gunActor, shot = BulletSystem::prepare(player, *gunActor)](Player& shooter, Vec3 const& view, double waitedMs) mutable {
+    double heat   = gunActor->countShot();
+    auto   spread = ShotSpread::of(player, *gunActor, heat);
+    AimSync::aim(player, firstOfPress, [gunActor, shot = BulletSystem::prepare(player, spread.radians, spread.fan)](Player& shooter, Vec3 const& view, double waitedMs) mutable {
         shot.view     = view;
         shot.waitedMs = waitedMs;
         for (int i = 0; i < gunActor->config.fire.bulletSpread; ++i) BulletSystem::shoot(shooter, *gunActor, shot);
     });
 
-    GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress);
+    GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress, heat);
     if (gunActor->config.fire.workedByHand) workBoltLater(idOf(player), gunActor);
     if (!gunActor->config.fire.silenced) gameEvents::loudShot().emit(player);
     return true;

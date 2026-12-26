@@ -24,7 +24,8 @@
                 "can_always_eat": true
             },
             "minecraft:use_modifiers": {
-                "use_duration": 4000
+                "use_duration": 4000,
+                "movement_modifier": 0.75
             },
             "minecraft:hand_equipped": true
         }

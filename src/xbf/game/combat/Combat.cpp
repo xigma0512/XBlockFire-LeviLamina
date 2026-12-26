@@ -6,6 +6,7 @@
 #include "xbf/game/combat/weapon/systems/WallSounds.h"
 #include "xbf/game/combat/weapon/systems/bullet/AimSync.h"
 #include "xbf/game/combat/weapon/systems/bullet/LagCompensation.h"
+#include "xbf/game/combat/weapon/systems/bullet/ShotSpread.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeBounce.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
@@ -30,6 +31,7 @@ void init(CombatRules const& rules) {
     FlashGlow::init();
     LagCompensation::init();
     AimSync::init();
+    ShotSpread::init();
     GunFireSystem::init();
     FirePrediction::init();
     GunRaiseSystem::init();
@@ -55,6 +57,7 @@ void shutdown() {
     GunRaiseSystem::shutdown();
     FirePrediction::shutdown();
     GunFireSystem::shutdown();
+    ShotSpread::shutdown();
     AimSync::shutdown();
     LagCompensation::shutdown();
     FlashGlow::shutdown();

@@ -287,6 +287,8 @@ void drop(Actor& player) {
     xbf::events::flushAfterPacket();
 }
 
+void jump(Actor& player) { xbf::events::playerJump().emit(player); }
+
 bool attack(Actor& player, ::Actor& target) {
     if (gSwingHandler && gSwingHandler(player)) return false;
     xbf::events::leftClick().emit(player);
@@ -634,7 +636,10 @@ void stopSound(Player&, std::string const&) {}
 void spawnParticle(int, std::string const& id, Vec3 const& at, MolangFloats const& vars) { fake::world().particles.push_back({id, at, vars}); }
 void spawnParticleFor(std::vector<Player*> const&, std::string const&, Vec3 const&, MolangFloats const&) {}
 void closeAllForms(Player& player) { ++of(player).formsClosed; }
-void cameraShake(Player&, float, float, bool) {}
+void cameraShake(Player& player, float intensity, float, bool) {
+    ++of(player).shakes;
+    of(player).shake = intensity;
+}
 void cameraFade(Player& player, float, float hold, float fadeOut, float, float, float) {
     if (!hasLivingBody(player)) return;
     if (hold + fadeOut > 0) of(player).white = {hold, fadeOut};

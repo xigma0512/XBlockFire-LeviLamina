@@ -38,8 +38,8 @@ RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
 
 # id: (attachable, bone of the hold pose, raise, reload, fire rate, style) - GunConfigs.cpp's times in units of 50 ms
 GUNS = {
-    "glock17": ("main2", 7, 25, 3, "pistol"),
-    "deagle": ("bone", 9, 40, 10, "pistol"),
+    "glock17": ("main2", 7, 25, 1.6, "pistol"),
+    "deagle": ("bone", 9, 40, 3.6, "pistol"),
     "ak47": ("bone", 15, 45, 3, "rifle"),
     "m4a4": ("bone", 15, 40, 2.4, "rifle"),
     "p90": ("bone", 12, 50, 1.6, "rifle"),
@@ -51,7 +51,7 @@ GUNS = {
     "m249": ("bone", 24, 90, 2.2, "rifle"),
     "ssg08": ("bone", 16, 50, 18, "sniper"),
     "sawed_off": ("bone", 12, 40, 6, "double"),
-    "usp_s": ("bone", 7, 28, 3.2, "pistol"),
+    "usp_s": ("bone", 7, 28, 1.6, "pistol"),
 }
 # Size in first person, with the P90 (as it was modelled) as the measure: length of the gun and distance from its near end to
 # the camera, in 1/16 block. Not to scale: a gun that is much longer in reality is a little longer here.

@@ -2,6 +2,7 @@
 
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 
+#include <optional>
 #include <string>
 
 namespace xbf::game {
@@ -9,6 +10,21 @@ namespace xbf::game {
 struct RecoilConfig {
     double level;
     double duration;
+};
+
+// Automatic guns and pistols: the first shot goes to the crosshair, whatever the shooter does on the ground, and the following
+// ones astray more and more, into a fan that opens upwards. The camera shakes as far as the fan is open.
+struct SprayFan {
+    int    shots;                // until it is open
+    double most;                 // degrees from the crosshair to the edge, when open
+    double random;               // radians, on top and in every direction, when open
+    double randomSneaking;
+    double sneaking      = 0.6;  // share of the fan when crouching
+    double shake         = 0.03; // when open; guns with a higher rate need less, their shakes add up
+    double shakeSneaking = 0.01;
+    double inAir         = 0.10; // radians, instead of the fan
+    int    restMs        = 200;  // after the last shot it stays this long; automatic guns: longer than the time from shot to shot
+    int    coolMs        = 300;  // and then closes, in this time when it was open
 };
 
 struct GunConfigType {
@@ -32,6 +48,7 @@ struct GunConfigType {
         bool         silenced      = false; // quiet shot, no tracer
         bool         customScope   = false; // zoom and overlay by ScopeSystem (the AWP has the vanilla spyglass's)
         bool         workedByHand  = false; // bolt or pump action: heard after each shot (GunAnimations::playGunBoltAnimation)
+        bool         slowsWalk     = false; // the item of the behavior pack has a movement_modifier
     } fire;
     struct {
         RecoilConfig scope;
@@ -55,6 +72,7 @@ struct GunConfigType {
         double hipfire;
         double movement;
     } offset;
+    std::optional<SprayFan> sprayFan; // takes the place of `offset` and the level of `recoil`
 };
 
 } // namespace xbf::game

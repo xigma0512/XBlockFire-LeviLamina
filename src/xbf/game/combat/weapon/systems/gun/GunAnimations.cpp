@@ -7,9 +7,19 @@
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Property.h"
 
+#include <optional>
+
 namespace xbf::game::GunAnimations {
 
 namespace {
+std::optional<RecoilConfig> shakeOf(Player& owner, GunActor const& gun, double heat) {
+    auto const& recoil = isSneaking(owner) ? gun.config.recoil.scope : gun.config.recoil.hipfire;
+    auto const& fan    = gun.config.sprayFan;
+    if (!fan) return recoil;
+    if (heat <= 0) return std::nullopt;
+    return RecoilConfig{(isSneaking(owner) ? fan->shakeSneaking : fan->shake) * heat, recoil.duration};
+}
+
 void playForAll(Player& owner, std::string const& sound, float volume) {
     Sound::playPerspective(PerspectiveSoundRequest{
         .owner     = owner,
@@ -22,9 +32,8 @@ void playForAll(Player& owner, std::string const& sound, float volume) {
 }
 } // namespace
 
-void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfPress) {
-    auto const& recoil = isSneaking(owner) ? gunActor.config.recoil.scope : gunActor.config.recoil.hipfire;
-    cameraShake(owner, (float)recoil.level, (float)recoil.duration, true);
+void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfPress, double heat) {
+    if (auto recoil = shakeOf(owner, gunActor, heat)) cameraShake(owner, (float)recoil->level, (float)recoil->duration, true);
 
     // First-person fire animation: the attachable's controller (tools/rp/gen_gun_anim.py) kicks once per change.
     prop::setNative(owner, prop::kShotSeq, (prop::nativeInt(owner, prop::kShotSeq).value_or(0) + 1) % 16);
