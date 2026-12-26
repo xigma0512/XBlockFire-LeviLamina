@@ -34,12 +34,15 @@ constexpr char const* SMOKE = "xblockfire:smoke_grenade";
 struct Announcements {
     std::vector<RoundDecidedEvent> rounds;
     std::vector<std::string>       news;
+    std::string                    phase; // the last one, without colors
     Subs                           subs;
 
     Announcements() {
         subs.add(gameEvents::roundDecided(), [this](RoundDecidedEvent const& ev) { rounds.push_back(ev); });
         subs.add(gameEvents::matchNotice(), [this](MatchNoticeEvent const& ev) {
-            if (ev.kind == MatchNoticeEvent::Kind::News) news.push_back(ev.text);
+            if (ev.kind == MatchNoticeEvent::Kind::News) return news.push_back(ev.text);
+            phase = ev.text;
+            for (size_t color; (color = phase.find("§")) != std::string::npos;) phase.erase(color, std::string("§").size() + 1);
         });
     }
     ~Announcements() { subs.clear(); }
@@ -532,14 +535,14 @@ TEST("match: overtime from 4:4 on, the sides change every round, two points ahea
         CHECK_EQ(score("attacker"), 4);
         CHECK_EQ(score("defender"), 4);
         CHECK(teamOf(ann) == Defender);
-        CHECK_EQ(told.count("加時賽"), 0);
         CHECK_EQ(told.count("攻守互換"), 1);
 
         int played = 0;
         for (char winner : rounds) {
             CHECK_EQ(buyingSeconds(), played == 0 ? 20 : 10);
-            CHECK_EQ(told.count("加時賽"), 1);
-            CHECK_EQ(told.count("攻守互換"), 1 + played);
+            CHECK_EQ(told.count("攻守互換"), 2 + played);
+            fake::ticks();
+            CHECK_EQ(told.phase, "加時賽 · 購買階段");
             CHECK_EQ(BombPlantShopRules::pointLimit(), 40);
             CHECK(runUntil("bombplant.action", 30 * SECOND));
             CHECK(fights(ann, played % 2 ? Defender : Attacker));
@@ -608,8 +611,9 @@ TEST("rules: other scores, times and points, and the sides change where the admi
         bool first = round == 1 || round == 3 || round == 5;
         CHECK_EQ(buyingSeconds(), first ? 15 : 5);
         CHECK_EQ(BombPlantShopRules::pointLimit(), round == 1 || round == 3 ? 12 : 24);
-        CHECK_EQ(told.count("攻守互換"), std::max(0, round <= 2 ? 0 : round <= 4 ? 1 : round - 4));
-        CHECK_EQ(told.count("加時賽"), round >= 5);
+        CHECK_EQ(told.count("攻守互換"), round <= 2 ? 0 : round <= 4 ? 1 : round - 3);
+        fake::ticks();
+        CHECK_EQ(told.phase, round >= 5 ? "加時賽 · 購買階段" : "購買階段");
         CHECK(runUntil("bombplant.action", 20 * SECOND));
         CHECK(std::abs(ticksLeft() - 45 * SECOND) <= 1);
         playRound(round <= 4 ? Attacker : teamOf(ann));
@@ -626,11 +630,15 @@ TEST("rules: without an overtime, the round at 4:4 decides") {
     game.defender("Cid");
     setRules([](auto& rules) { rules.overtime = false; });
     game.start();
-    for (int round = 1; round <= 9; ++round) playRound(Attacker);
+    for (int round = 1; round <= 9; ++round) {
+        buyingSeconds();
+        fake::ticks();
+        CHECK_EQ(told.phase, "購買階段");
+        playRound(Attacker);
+    }
     CHECK(runUntil("bombplant.gameover", 20));
     CHECK_EQ(score("attacker"), 5);
     CHECK_EQ(score("defender"), 4);
-    CHECK_EQ(told.count("加時賽"), 0);
     CHECK_EQ(told.count("攻守互換"), 1);
 }
 

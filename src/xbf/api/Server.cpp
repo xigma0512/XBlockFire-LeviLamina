@@ -39,6 +39,11 @@ bool isOperator(Player& player) { return player.getCommandPermissionLevel() >= C
 
 std::string xuidOf(Player const& player) { return player.getXuid(); }
 
+bool onMobile(Player const& player) {
+    BuildPlatform platform = player.mBuildPlatform;
+    return platform == BuildPlatform::Google || platform == BuildPlatform::IOS || platform == BuildPlatform::Amazon;
+}
+
 std::optional<int> pingOf(Player const& player) {
     if (player.isSimulatedPlayer()) return std::nullopt;
     auto status = player.getNetworkStatus();

@@ -32,6 +32,7 @@ ActorId     actorIdOf(Actor const& actor);
 std::string nameOf(Player const& player);
 bool        isOperator(Player& player); // may use the commands of the admins
 std::string xuidOf(Player const& player); // empty without a Microsoft account (offline, simulated players)
+bool        onMobile(Player const& player); // a phone or tablet, by what the client says of itself
 // Round trip in ms, the average if the transport keeps one; nullopt without a connection (simulated players).
 [[nodiscard]] std::optional<int> pingOf(Player const& player);
 std::string                      connectionInfo(Player const& player); // both values as BDS reports them, for the log

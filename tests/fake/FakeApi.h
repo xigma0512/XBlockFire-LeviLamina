@@ -56,6 +56,7 @@ struct Actor {
     bool               deathScreen = false;
     bool               mapLoaded   = true;
     std::optional<int> ping        = 30;
+    bool               mobile      = false;
     xbf::GameMode      mode        = xbf::GameMode::Adventure;
     int                xp          = 0;
     float              food        = 20;
@@ -75,6 +76,11 @@ struct Actor {
     std::string                 actionBar, title, subtitle, bossBar;
     std::vector<std::string>    list;          // setPlayerList()
     int                         listsSent = 0;
+    std::vector<std::string>    sidebar;
+    std::map<std::int64_t, std::string> sidebarTexts; // of every id so far: the client keeps the first one
+    std::string                 sidebarTitle;
+    std::string                 sidebarError; // what the plugin did wrong
+    int                         sidebarsSent = 0;
     std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;
     int                         inventoriesSent = 0; // whole ones: each ends what the client does with the item in hand
@@ -106,7 +112,6 @@ struct World {
     std::map<std::string, std::function<void(void*)>>   configs; // file name -> changes the config
     std::map<std::string, std::any>                     data;    // file name -> what was saved
     bool                                                diskFull = false; // saveConfigFile() fails
-    std::vector<std::string>                            sidebar;
     std::vector<Particle>                               particles; // every one so far
     std::vector<std::string>                            log; // "E ...", "W ...", "I ..."
 };

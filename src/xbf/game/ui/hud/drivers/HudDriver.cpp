@@ -3,16 +3,15 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
-#include "xbf/api/Sidebar.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
 #include "xbf/game/ui/hud/components/PauseTable.h"
+#include "xbf/game/ui/hud/components/Sidebar.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Lifetime.h"
 
 #include <algorithm>
-#include <cctype>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -130,6 +129,7 @@ void cleanupPlayer(PlayerId id) {
     lastActionbarText.erase(id);
     Minimap::forget(id);
     PauseTable::forget(id);
+    Sidebar::forget(id);
     UiStateManager::forget(id);
 }
 
@@ -151,7 +151,6 @@ void shutdown() {
     for (auto* player : allPlayers()) {
         if (!lastTitleText[idOf(*player)].empty() || !lastSubtitleText[idOf(*player)].empty()) setTitle(*player, " ", " ", 0, 20, 0);
     }
-    clearSidebar();
     titleQueue.clear();
     subtitleQueue.clear();
     actionbarQueue.clear();
@@ -189,21 +188,5 @@ void setScoped(Player& player, bool scoped) {
     if (scoped) scopedPlayers.insert(idOf(player));
     else scopedPlayers.erase(idOf(player));
 }
-
-void setSidebar(std::vector<std::string> const& lines) {
-    std::vector<std::string> uniqueLines;
-    int                      blankCount = 0;
-    for (auto line : lines) {
-        bool blank = std::all_of(line.begin(), line.end(), [](unsigned char c) { return std::isspace(c) != 0; });
-        if (blank) {
-            ++blankCount;
-            line = std::string((size_t)blankCount, ' '); // each blank line unique: N spaces
-        }
-        uniqueLines.push_back(std::move(line));
-    }
-    xbf::setSidebar(cat(FC::Gold, FC::Bold, L::translate("system.name")), uniqueLines);
-}
-
-void clearSidebar() { setSidebar({}); }
 
 } // namespace xbf::game::HudDriver

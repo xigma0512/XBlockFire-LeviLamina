@@ -7,7 +7,7 @@
 
 namespace xbf::game {
 
-// Central output multiplexer (title / subtitle / actionbar queues + sidebar).
+// Central output multiplexer (title / subtitle / actionbar queues).
 namespace HudDriver {
 
 void init();
@@ -25,9 +25,6 @@ void pushActionbarLine(Player& player, std::string const& text, int duration);
 
 // Scope overlay of the resource pack (ui/hud_screen.json "xbf_scope"): a marker in the subtitle that shows no text.
 void setScoped(Player& player, bool scoped);
-
-void setSidebar(std::vector<std::string> const& lines);
-void clearSidebar();
 
 } // namespace HudDriver
 

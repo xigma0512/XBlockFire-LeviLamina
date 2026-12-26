@@ -1,5 +1,5 @@
 """Generate the pause screen of the resource pack (packs/resource_pack/ui/pause_screen.json): the score and the players with
-their kills, deaths and assists above the buttons.
+their kills, deaths and assists beside the buttons.
 
 Usage (from the repository root): python tools/rp/gen_pause.py [resource_pack_dir]   (default: packs/resource_pack)
 Server side: src/xbf/game/ui/hud/components/PauseTable.h, which describes the rows; PLACES must be the same.
@@ -30,21 +30,25 @@ NAME_SCALES = {"a": 1.0, "b": 0.8, "c": 0.6, "d": 0.45}  # NAME_WIDTHS in PauseT
 # ---- sizes ----
 ROW_H, HEAD_H = 14, 16
 VALUE_W, PING_W, PAD, SCROLL_W = 18, 26, 4, 4
-SCORE_W, SCORE_H = 80, 17
-BUTTON_H, BUTTON_W = 22, 96
+SCORE_W, SCORE_H, INFO_H = 206, 17, 11  # room for "Melon Map · 爆破模式 · 加時賽 第 12 回合"
+BUTTON_H, MENU_W, MENU_GAP = 22, 80, 6
 WHITE = "textures/ui/white_background"
 GRAY = [0.67, 0.67, 0.67]
 DARK, HEAD, OWN = [0.05, 0.06, 0.08], [0.13, 0.15, 0.19], [1, 0.85, 0.3]
+TOP = {"anchor_from": "top_middle", "anchor_to": "top_middle"}
 TOP_LEFT = {"anchor_from": "top_left", "anchor_to": "top_left"}
 TOP_RIGHT = {"anchor_from": "top_right", "anchor_to": "top_right"}
 LEFT = {"anchor_from": "left_middle", "anchor_to": "left_middle"}
 RIGHT = {"anchor_from": "right_middle", "anchor_to": "right_middle"}
 HALF = "50% - 3px"
 MARGIN = 4  # of the page, both sides together
+PAGE_W, PAGE_H = 476, 176  # at most: about eight players of a team fit without scrolling
 
-# The names need the first of the NAME_WIDTHS in PauseTable.cpp, or their ends are cut off. 400 px are about a 4:3 tablet.
-SCREEN_W, NAME_W = 400, 100
-assert (SCREEN_W - MARGIN) / 2 - 3 - 2 * PAD - SCROLL_W - 3 * VALUE_W - PING_W >= NAME_W
+# The names need the first of the widths in PauseTable.cpp, or their ends are cut off. 480 px are a 1080p screen with the
+# largest GUI, 400 px about a 4:3 tablet.
+for screen_w, name_w in {480: 100, 400: 60}.items():
+    results_w = min(screen_w - MARGIN, PAGE_W) - MENU_W - MENU_GAP
+    assert results_w / 2 - 3 - 2 * PAD - SCROLL_W - 3 * VALUE_W - PING_W >= name_w
 
 
 def fill(color, alpha, layer, size=("100%", "100%"), **more):
@@ -97,22 +101,45 @@ def rows(kind, **more):
 
 def button(pressed, caption, name, **more):
     return {f"{name}@common_buttons.light_text_button": {
-        "size": [BUTTON_W, BUTTON_H], "$pressed_button_name": pressed, "$button_text": caption, "focus_identifier": f"xbf_{name}", **more}}
+        "size": [MENU_W, BUTTON_H], "$pressed_button_name": pressed, "$button_text": caption, "focus_identifier": f"xbf_{name}", **more}}
 
 
 def gap(name, size):
     return {name: {"type": "panel", "size": size}}
 
 
-def page():
-    up = {"focus_change_up": "xbf_continue"}
+def menu():
+    names = ["continue", "settings", "social", "quit"]
+
+    def moves(name):
+        at = names.index(name)
+        return {**({"focus_change_up": f"xbf_{names[at - 1]}"} if at else {}),
+                **({"focus_change_down": f"xbf_{names[at + 1]}"} if at + 1 < len(names) else {})}
+
+    return {"type": "stack_panel", "orientation": "vertical", "size": ["100%", "100%c"], "controls": [
+        button("button.menu_continue", "menu.returnToGame", "continue", **moves("continue"),
+               **{"$button_focus_precedence": 1, "default_focus_precedence": 1}),
+        gap("gap_1", [0, 4]),
+        button("button.menu_settings", "menu.settings", "settings", **moves("settings")),
+        gap("gap_2", [0, 4]),
+        {"social_panel": {"type": "panel", "size": [MENU_W, BUTTON_H], "controls": [
+            button("button.friends_drawer", "#social_button_text", "social", **moves("social"),
+                   **{"$button_text_binding_type": "global", "property_bag": {"#context": "ingame"}}),
+            {"badge@friendsbutton.social_notification_icon_panel": {}},
+        ]}},
+        gap("gap_3", [0, 14]),  # not next to the others: it cannot be taken back
+        button("button.menu_quit", "deathScreen.leaveServer", "quit", **moves("quit")),
+    ]}
+
+
+def results():
     return {
-        "type": "stack_panel", "orientation": "vertical", "size": [f"100% - {MARGIN}px", "100% - 12px"], "max_size": [470, 320],
-        "anchor_from": "center", "anchor_to": "center", "layer": 2,
+        "type": "stack_panel", "orientation": "vertical", "size": ["fill", "100%"],
         "controls": [
-            {"score": {"type": "panel", "size": ["100%", SCORE_H], "controls": [
+            {"score": {"type": "panel", "size": ["100%", SCORE_H + INFO_H + 2], "controls": [
                 {"box": fill(DARK, 0.8, 1, (SCORE_W, "100%"))},
-                {"text": rows("S", layer=2)},
+                {"text": rows("S", layer=2, **TOP)},
+                {"info": rows("M", layer=2, **TOP, offset=[0, SCORE_H])},
             ]}},
             gap("gap_1", [0, 3]),
             {"headings": {"type": "panel", "size": ["100%", HEAD_H], "controls": [
@@ -127,24 +154,19 @@ def page():
             ]}},
             gap("gap_2", [0, 2]),
             {"watching": rows("W")},
-            gap("gap_3", [0, 3]),
-            {"first": {"type": "panel", "size": ["100%", BUTTON_H], "controls": [
-                button("button.menu_continue", "menu.returnToGame", "continue", focus_change_down="xbf_social",
-                       **{"$button_focus_precedence": 1, "default_focus_precedence": 1})]}},
-            gap("gap_4", [0, 3]),
-            {"second": {"type": "panel", "size": ["100%", BUTTON_H], "controls": [
-                {"buttons": {"type": "stack_panel", "orientation": "horizontal", "size": ["100%c", BUTTON_H], "controls": [
-                    button("button.menu_settings", "menu.settings", "settings", **up),
-                    gap("gap_1", [4, 0]),
-                    {"social_panel": {"type": "panel", "size": [BUTTON_W, BUTTON_H], "controls": [
-                        button("button.friends_drawer", "#social_button_text", "social", **up,
-                               **{"$button_text_binding_type": "global", "property_bag": {"#context": "ingame"}}),
-                        {"badge@friendsbutton.social_notification_icon_panel": {}},
-                    ]}},
-                    gap("gap_2", [4, 0]),
-                    button("button.menu_quit", "deathScreen.leaveServer", "quit", **up),
-                ]}},
-            ]}},
+        ],
+    }
+
+
+def page():
+    """The buttons on the left, the results beside them."""
+    return {
+        "type": "stack_panel", "orientation": "horizontal", "size": [f"100% - {MARGIN}px", "100% - 12px"], "max_size": [PAGE_W, PAGE_H],
+        "anchor_from": "center", "anchor_to": "center", "layer": 2,
+        "controls": [
+            {"menu": {"type": "panel", "size": [MENU_W, "100%"], "controls": [{"buttons": menu()}]}},
+            gap("gap", [MENU_GAP, 0]),
+            {"results": results()},
         ],
     }
 
@@ -155,6 +177,8 @@ def main():
     doc = {
         "namespace": "pause",
         "xbf_row_S": bound({"type": "panel", "size": ["100%", SCORE_H], "controls": [{"text": label(cut(1), scale=1.2)}]}, "(('%.1s' * #row) = 'S')"),
+        "xbf_row_M": bound({"type": "panel", "size": ["100%", INFO_H], "controls": [
+            {"text": label(cut(len("M§7".encode())))}]}, "(('%.1s' * #row) = 'M')"),
         "xbf_row_W": bound({"type": "panel", "size": ["100%", "100%c"], "controls": [
             {"text": label(cut(len("W§7".encode())), text_alignment="center", size=["100%", "default"], color=GRAY)}]}, "(('%.1s' * #row) = 'W')"),
         **{f"xbf_row_{kind}": grid(kind, HEAD_H, "a", {"box": fill(HEAD, 0.95, 1)}) for kind in "HI"},

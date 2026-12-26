@@ -31,6 +31,10 @@ int roundOfHalf(int attackerScore, int defenderScore) {
     return (rounds < rules().switchSidesAfter ? rounds : rounds - rules().switchSidesAfter) + 1;
 }
 
+int overtimeRound(int round) {
+    return rules().overtime ? std::max(0, round - 2 * (rules().winningScore - 1)) : 0;
+}
+
 bool overtimeBegins(int attackerScore, int defenderScore) {
     return isOvertime(attackerScore, defenderScore) && attackerScore == defenderScore && attackerScore == rules().winningScore - 1;
 }

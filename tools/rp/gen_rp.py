@@ -527,15 +527,15 @@ old_pos = '''                    "boss_health_grid@boss_health_grid": {
                       "offset": [ 0, 2 ]'''
 assert hud.count(old_pos) == 1, "boss grid position not found"
 # below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; five lines end
-# 117 px from the top. The sidebar has a title and three lines (Sidebar.cpp), 44 px: a little below the middle of the right
-# edge it stays clear of them, also on a 1080p screen at GUI scale 4, which is 270 px high, about 262 in a window.
+# 117 px from the top. The sidebar (Sidebar.cpp) is in the corner below, far from them, and 88 px wide: beside the hotbar,
+# which is 182, from a screen of 366 px on.
 hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", f"[ -4, {FEED_TOP} ]"))
 old_sidebar = '''        "sidebar@scoreboard.scoreboard_sidebar": {
 '''
 assert hud.count(old_sidebar) == 1, "sidebar not found"
-hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "right_middle",
-          "anchor_to": "right_middle",
-          "offset": [ -4, 14 ],
+hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "bottom_right",
+          "anchor_to": "bottom_right",
+          "offset": [ -4, -4 ],
 ''')
 
 (RP / "ui" / "hud_screen.json").write_text(hud, encoding="utf-8", newline="\n")

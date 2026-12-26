@@ -380,6 +380,7 @@ ActorId            actorIdOf(Actor const& actor) { return of(actor).id; }
 std::string        nameOf(Player const& player) { return of(player).name; }
 std::string        xuidOf(Player const& player) { return of(player).xuid; }
 bool               isOperator(Player& player) { return of(player).op; }
+bool               onMobile(Player const& player) { return of(player).mobile; }
 std::optional<int> pingOf(Player const& player) { return of(player).ping; }
 std::string        connectionInfo(Player const&) { return "test"; }
 
@@ -665,7 +666,20 @@ void setBodyShown(Player& viewer, Player& target, bool shown) {
 }
 void hideHudElements(Player&, std::vector<std::string> const&) {}
 void showHudElement(Player&, std::string const&) {}
-void setSidebar(std::string const&, std::vector<std::string> const& lines) { world().sidebar = lines; }
+void setSidebar(Player& player, std::string const& title, std::vector<ListRow> const& before, std::vector<ListRow> const& rows) {
+    if (!before.empty() && (before.size() != of(player).sidebar.size() || (!rows.empty() && title != of(player).sidebarTitle))) {
+        of(player).sidebarError = "another sidebar before";
+    }
+    of(player).sidebarTitle = title;
+    of(player).sidebar.clear();
+    for (auto const& row : rows) {
+        auto [known, added] = of(player).sidebarTexts.emplace(row.id, row.text);
+        if (known->second != row.text) of(player).sidebarError = "an id with two texts: " + row.text;
+        of(player).sidebar.push_back(row.text);
+    }
+    ++of(player).sidebarsSent;
+}
+void removeSavedSidebar() {}
 
 // ---- Raycast.h ----
 namespace {

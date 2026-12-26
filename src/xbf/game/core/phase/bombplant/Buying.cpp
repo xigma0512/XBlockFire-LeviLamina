@@ -56,7 +56,11 @@ void BuyingPhase::on_entry() {
 void BuyingPhase::begin() {
     mBegun = true;
     PhaseHelpers::playRoundStartSound();
-    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::Phase, cat(FC::Yellow, L::translate("round.buying")), mCurrentTick});
+    auto text = cat(FC::Yellow, L::translate("round.buying"));
+    if (MatchRules::isOvertime((int)variableNumber("attacker_score", 0), (int)variableNumber("defender_score", 0))) {
+        text = cat(FC::LightPurple, L::translate("round.overtime"), FC::Gray, " · ", text);
+    }
+    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::Phase, text, mCurrentTick});
 }
 
 void BuyingPhase::on_running() {

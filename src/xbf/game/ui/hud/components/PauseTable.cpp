@@ -2,14 +2,18 @@
 
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
+#include "xbf/game/ui/hud/components/PingText.h"
+#include "xbf/game/ui/hud/components/Sidebar.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Variable.h"
+#include "xbf/game/world/MapRegister.h"
 
 #include <algorithm>
 #include <array>
@@ -23,10 +27,10 @@ namespace xbf::game::PauseTable {
 namespace {
 constexpr int UPDATE_INTERVAL = 10;     // ticks
 constexpr int PING_INTERVAL   = 5 * 20; // ticks; every other ping is a new row for everybody
-constexpr int PING_STEP       = 5;      // ms
 
 // How wide a name may be, in pixels, for each size of the letters (gen_pause.py NAME_SCALES); the last one takes the rest.
-constexpr std::array NAME_WIDTHS{100, 125, 166};
+// On a phone or tablet the screen, and with it the column of the names, may be narrow.
+constexpr std::array NAME_WIDTHS{100, 125, 166}, MOBILE_NAME_WIDTHS{60, 75, 100};
 
 std::unordered_map<PlayerId, std::vector<ListRow>> gShown;
 std::unordered_map<PlayerId, std::optional<int>>   gPings;
@@ -60,13 +64,13 @@ std::string cleanName(Player& player) {
 }
 
 // 'a' = full size. Rather too wide: 6 px for a Latin letter of the default font, 10 for a Chinese one.
-char sizeOf(std::string const& name) {
+char sizeOf(std::string const& name, bool mobile) {
     int width = 0;
     for (unsigned char c : name) {
         if (c < 0x80 || (c >= 0xC0 && c < 0xE0)) width += 6;
         else if (c >= 0xE0) width += 10; // the first byte of a character, the others are below 0xC0
     }
-    return (char)('a' + std::ranges::count_if(NAME_WIDTHS, [&](int fits) { return width > fits; }));
+    return (char)('a' + std::ranges::count_if(mobile ? MOBILE_NAME_WIDTHS : NAME_WIDTHS, [&](int fits) { return width > fits; }));
 }
 
 struct Ping {
@@ -77,8 +81,8 @@ Ping pingOf(Player& player) {
     auto it    = gPings.find(idOf(player));
     auto known = BotManager::isBot(player) ? 0 : it != gPings.end() ? it->second : std::nullopt; // a bot has no connection
     if (!known) return {FC::Gray, "--"};
-    int ping = std::min(9999, (*known + PING_STEP / 2) / PING_STEP * PING_STEP);
-    return {ping < 80 ? FC::Green : ping < 150 ? FC::Yellow : FC::Red, std::to_string(ping)};
+    int ping = PingText::rounded(*known);
+    return {PingText::color(ping), std::to_string(ping)};
 }
 
 std::string number(int value) { return std::to_string(std::min(value, 999)); }
@@ -103,7 +107,8 @@ void addTeam(std::vector<std::string>& out, char kind, TeamEnum team, Player& vi
     for (auto* player : MemberManager::getPlayers({.team = team})) {
         entries.push_back({player, cleanName(*player), MatchStats::get(nameOf(*player))});
     }
-    bool lobby = PhaseManager::inLobby(); // the numbers there are those of the last match
+    bool mobile = onMobile(viewer);
+    bool lobby  = PhaseManager::inLobby(); // the numbers there are those of the last match
     std::ranges::stable_sort(entries, [&](Entry const& a, Entry const& b) {
         if (!lobby && a.stats.kills != b.stats.kills) return a.stats.kills > b.stats.kills;
         return localeCompare(a.name, b.name) < 0;
@@ -111,7 +116,7 @@ void addTeam(std::vector<std::string>& out, char kind, TeamEnum team, Player& vi
     for (auto const& [player, name, stats] : entries) {
         auto value = [&](int count) { return lobby ? std::string() : number(count); };
         out.push_back(gridRow(
-            kind, idOf(*player) == idOf(viewer), sizeOf(name), value(stats.kills), value(stats.deaths), value(stats.assists),
+            kind, idOf(*player) == idOf(viewer), sizeOf(name, mobile), value(stats.kills), value(stats.deaths), value(stats.assists),
             pingOf(*player), cat(teamColor(team), name)
         ));
     }
@@ -126,11 +131,10 @@ void addWatching(std::vector<std::string>& out, std::string const& label, std::v
 } // namespace
 
 std::vector<std::string> rows(Player& viewer) {
-    auto own    = MemberManager::getPlayerTeam(viewer);
-    auto left   = own == TeamEnum::Defender ? TeamEnum::Defender : TeamEnum::Attacker; // who watches has the attackers there
-    auto right  = left == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
-    bool member = own != TeamEnum::Spectator;
-    bool lobby  = PhaseManager::inLobby();
+    auto own   = MemberManager::getPlayerTeam(viewer);
+    auto left  = own == TeamEnum::Defender ? TeamEnum::Defender : TeamEnum::Attacker; // who watches has the attackers there
+    auto right = left == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
+    bool lobby = PhaseManager::inLobby();
 
     std::vector<std::string> out;
     auto score = [](TeamEnum team) {
@@ -139,14 +143,18 @@ std::vector<std::string> rows(Player& viewer) {
     };
     out.push_back(cat("S", lobby ? L::translate("hud.pause.lobby") : cat(score(left), FC::White, " : ", score(right))));
 
-    auto heading = [&](char kind, TeamEnum team, char const* relation) {
-        auto name = L::translate(cat("team.", toString(team)));
-        if (member) name = L::translate("hud.pause.heading", L::translate(relation), name);
+    // Like W in addWatching(): the pack takes out "M§7", for an M alone may come again in the name of the map.
+    auto info = cat("M", FC::Gray, MapRegister::getMap(gameroom().gameMapId()).shortName, " · ", L::translate(cat("mode.", toString(gameroom().gameMode()))));
+    if (auto round = Sidebar::roundText(); !round.empty()) info += cat(" · ", round);
+    out.push_back(std::move(info));
+
+    auto heading = [&](char kind, TeamEnum team) {
+        auto name  = L::translate(cat("team.", toString(team)));
         auto title = [&](char const* letter) { return lobby ? "" : letter; };
         out.push_back(gridRow(kind, false, 'a', title("K"), title("D"), title("A"), {FC::Gray, "ms"}, cat(teamColor(team), name)));
     };
-    heading('H', left, "hud.pause.mates");
-    heading('I', right, "hud.pause.enemies");
+    heading('H', left);
+    heading('I', right);
     addTeam(out, 'L', left, viewer);
     addTeam(out, 'R', right, viewer);
 
