@@ -58,6 +58,7 @@ std::vector<Correction> correct(Config& config) {
     limit("deathmatch.winningScore", deathmatch.winningScore, DeathmatchRules::WINNING_SCORE);
     limit("deathmatch.matchSeconds", deathmatch.matchSeconds, DeathmatchRules::MATCH);
     limit("deathmatch.respawnSeconds", deathmatch.respawnSeconds, DeathmatchRules::RESPAWN);
+    limit("deathmatch.healthPackSeconds", deathmatch.healthPackSeconds, DeathmatchRules::HEALTH_PACK);
     return corrections;
 }
 

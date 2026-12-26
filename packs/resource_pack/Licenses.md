@@ -46,6 +46,9 @@ Models marked "modified" were converted to Bedrock geometry where needed, got ex
 - **M249**
   - Made for this project (tools/rp/gen_guns.py)
 
+- **Health pack**
+  - Made for this project (tools/rp/gen_health_pack.py)
+
 # Sound Licenses
 
 All sounds are cut, mixed and processed by tools/rp/gen_sounds.py; tools/rp/source/README.md lists the recordings used.

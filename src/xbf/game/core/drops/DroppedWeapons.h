@@ -8,7 +8,7 @@ class Player;
 
 namespace xbf::game::DroppedWeapons {
 
-// Weapons left on the ground by dead players (bomb plant only; nothing is dropped in deathmatch).
+// Weapons left on the ground by dead players (bomb plant only; a deathmatch has HealthPacks.h).
 //
 // - Guns: one per death (the primary, else the secondary, else none), shown by the entity xblockfire:dropped_gun
 //   (int property xblockfire:gun_index selects the model). The gun's ItemStack is kept as is, so its GunActor

@@ -6,6 +6,7 @@
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
+#include "xbf/game/core/drops/HealthPacks.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchLoadout.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchShopRules.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
@@ -34,7 +35,7 @@ void DeathmatchMode::prepareMatch() {
     DeathmatchState::reset(players);
 }
 
-void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 const& /*place*/) {
+void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 const& place) {
     PlayerInventory::clear(deadPlayer);
     xbf::closeAllForms(deadPlayer);
     TeammateView::start(deadPlayer);
@@ -46,6 +47,7 @@ void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 co
         if (attackerTeam != deadPlayerTeam && (attackerTeam == TeamEnum::Attacker || attackerTeam == TeamEnum::Defender)
             && (deadPlayerTeam == TeamEnum::Attacker || deadPlayerTeam == TeamEnum::Defender)) {
             DeathmatchState::addTeamScore(attackerTeam);
+            if (DeathmatchState::getWinner() == TeamEnum::Spectator) HealthPacks::drop(place);
         }
     }
 

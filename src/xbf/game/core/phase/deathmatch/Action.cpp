@@ -7,6 +7,7 @@
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/drops/HealthPacks.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
@@ -62,6 +63,7 @@ void DeathmatchActionPhase::on_running() {
 void DeathmatchActionPhase::on_exit() { cleanup(); }
 
 void DeathmatchActionPhase::cleanup() {
+    HealthPacks::clearAll();
     if (mPlayerLeaveSub) {
         events::playerLeave().unsubscribe(mPlayerLeaveSub);
         mPlayerLeaveSub = 0;
