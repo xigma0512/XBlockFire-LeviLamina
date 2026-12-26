@@ -197,6 +197,7 @@ TEST("deathmatch: a kill counts and the dead come back") {
 |---|---|
 | `test_match`、`test_bombplant`、`test_deathmatch` | 比賽流程、分隊與重連、換邊、勝負條件、重生、助攻與擊殺歸屬 |
 | `test_weapons`、`test_damage`、`test_space` | 舉槍、換彈、射速、部位與護甲傷害、延遲補償、牆壁、掉落物的位置 |
+| `test_firing` | 逐發擴散、連點、空中的準度、鏡頭晃動、按住扳機時按 Q |
 | `test_c4`、`test_shop`、`test_chat`、`test_hud` | 安裝與拆除、購買規則、聊天過濾、計分列與擊殺訊息 |
 | `test_bots` | 機器人的尋路、視線、聽覺、蹲下、投擲物、避火、購買、安裝與拆除、掩護、選點、支援隊友、不重疊 |
 | `test_push` | 玩家互相推擠 |
