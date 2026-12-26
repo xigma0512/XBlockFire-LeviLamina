@@ -67,7 +67,7 @@ struct Actor {
     std::optional<Vec3>       walksTo; // simulated players
 
     std::map<std::string, bool> permissions; // as sent; missing = allowed
-    std::vector<std::string>    messages, sounds;
+    std::vector<std::string>    messages, sounds, stoppedSounds;
     int                         shakes = 0; // of the camera, so far
     float                       shake  = 0; // the last one
     std::string                 actionBar, title, subtitle, bossBar;

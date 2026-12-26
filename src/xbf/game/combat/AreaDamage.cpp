@@ -36,7 +36,7 @@ void applyAreaDamage(
     }
 
     xbf::applyDamage(player, 0.001f);
-    Sound::playTo(PLAYER_HURT_SOUND_ID, player);
+    Sound::playOwn(PLAYER_HURT_SOUND_ID, player);
 }
 
 } // namespace xbf::game
