@@ -622,6 +622,11 @@ void setBossBarText(Player& player, std::string const& text) { of(player).bossBa
 void changeBossBarText(Player& player, std::string const& text) {
     if (!of(player).bossBar.empty()) of(player).bossBar = text;
 }
+void setPlayerList(Player& player, std::vector<ListRow> const& rows) {
+    of(player).list.clear();
+    for (auto const& row : rows) of(player).list.push_back(row.text);
+    ++of(player).listsSent;
+}
 void setVariantFor(Player& viewer, Player& target, int variant) {
     if (variant) of(viewer).variants[idOf(target)] = variant;
     else of(viewer).variants.erase(idOf(target));

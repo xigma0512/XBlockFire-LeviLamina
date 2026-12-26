@@ -43,7 +43,7 @@ void updateTitle() {
 
 void update() {
     updateTitle();
-    Sidebar::update(true);
+    Sidebar::update();
 }
 
 } // namespace xbf::game::DeathmatchActionView

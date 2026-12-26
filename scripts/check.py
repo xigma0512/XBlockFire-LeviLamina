@@ -30,6 +30,7 @@ GENERATORS = {
     "gen_item_models": ["PIL"],
     "gen_gun_anim": ["PIL"],
     "gen_shop_form": [],
+    "gen_pause": [],
     "gen_glyphs": ["PIL"],
     "gen_grenade_particles": ["PIL", "numpy"],
     "gen_dropped_gun": ["PIL"],

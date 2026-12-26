@@ -4,6 +4,7 @@
 
 #include "xbf/api/Events.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
 #include "xbf/game/util/Lang.h"
 
@@ -464,37 +465,176 @@ TEST("deathmatch: the respawn countdown is on the screen all the time") {
     CHECK_EQ(seconds, 5);
 }
 
-TEST("sidebar: map and mode share a line, and ten players take twelve lines") {
+TEST("sidebar: map, mode and round, however many players there are") {
     Game  game;
     auto  sidebar = [] { return fake::world().sidebar; };
-    auto& ann     = game.attacker("Ann");
+    using Lines   = std::vector<std::string>;
+    game.attacker("Ann");
     fake::ticks(5);
     CHECK_EQ(phase(), "bombplant.idle");
-    CHECK_EQ(sidebar().size(), 3u);
-    CHECK_EQ(sidebar().front(), "§aMelon Map§f · §e爆破模式");
+    CHECK(sidebar() == Lines({"§aMelon Map", "§e爆破模式", "§f房間人數: §e1§f"}));
 
     for (int i = 2; i <= 5; ++i) game.attacker("Attacker" + std::to_string(i));
     for (int i = 1; i <= 5; ++i) game.defender("Defender" + std::to_string(i));
-    for (auto [mode, action, name] : {
-             std::tuple{GameModeEnum::BombPlant, "bombplant.action", "爆破模式"},
-             std::tuple{GameModeEnum::Deathmatch, "deathmatch.action", "團隊死鬥"},
-         }) {
-        if (mode != GameModeEnum::BombPlant) {
-            game.stop(false);
-            fake::ticks(10);
-            game.setMode(mode);
-        }
-        game.start();
-        CHECK(runUntil(action, 30 * SECOND));
-        fake::ticks(5);
-        // the height that tools/rp/gen_rp.py counts on
-        CHECK_EQ(sidebar().size(), 12u);
-        CHECK_EQ(sidebar()[0], "§aMelon Map§f · §e" + std::string(name));
-        CHECK_EQ(sidebar()[1], "§f房間人數: §e10");
-        CHECK(sidebar()[2].contains("Defender1"));
-        CHECK(sidebar().back().contains("Attacker5"));
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    fake::ticks(5);
+    CHECK(sidebar() == Lines({"§aMelon Map", "§e爆破模式", "§f第 §e1§f 回合"}));
+    CHECK(runUntil("bombplant.roundend", 300 * SECOND));
+    fake::ticks(5);
+    CHECK_EQ(sidebar().back(), "§f第 §e1§f 回合"); // the score has changed, the round has not
+    CHECK(runUntil("bombplant.action", 60 * SECOND));
+    fake::ticks(5);
+    CHECK_EQ(sidebar().back(), "§f第 §e2§f 回合");
+
+    game.stop(false);
+    fake::ticks(10);
+    game.setMode(GameModeEnum::Deathmatch);
+    game.start();
+    CHECK(runUntil("deathmatch.action", 30 * SECOND));
+    fake::ticks(5);
+    CHECK(sidebar() == Lines({"§aMelon Map", "§e團隊死鬥", "§f房間人數: §e10§f"}));
+}
+
+// ---- the pause screen ----
+
+// What gen_pause.py shows of a player: "name k/d/a ping", with * for the viewer. Cut out like there, by bytes.
+struct PauseRow {
+    std::string name;
+    std::string shown;
+};
+std::vector<PauseRow> pauseRows(fake::Actor const& viewer, char kind) {
+    std::vector<PauseRow> out;
+    auto trimmed = [](std::string text) { return text.erase(0, std::min(text.size(), text.find_first_not_of(' '))); };
+    for (auto const& row : viewer.list) {
+        if (row[0] != kind) continue;
+        CHECK(row.size() > 28u);
+        auto name = row.substr(28 + 3); // the color
+        out.push_back({name, (row[1] == 'Y' ? "*" : "") + name + " " + trimmed(row.substr(6, 3)) + "/" + trimmed(row.substr(12, 3)) + "/"
+            + trimmed(row.substr(18, 3)) + " " + trimmed(row.substr(24, 4))});
     }
-    CHECK(!ann.title.empty());
+    return out;
+}
+std::string shownIn(fake::Actor const& viewer, char kind) {
+    std::string text;
+    for (auto const& row : pauseRows(viewer, kind)) text += (text.empty() ? "" : ", ") + row.shown;
+    return text;
+}
+std::string textOf(fake::Actor const& viewer, char kind) { // of S and W
+    std::string text;
+    for (auto const& row : viewer.list) {
+        if (row[0] == kind) text += (text.empty() ? "" : " | ") + row.substr(1);
+    }
+    for (size_t color; (color = text.find("§")) != std::string::npos;) text.erase(color, std::string("§").size() + 1);
+    return text;
+}
+
+// As the menu does it in the lobby.
+void pickTeam(fake::Actor& player, TeamEnum team) {
+    MemberManager::chooseTeam(player, team);
+    MemberManager::setPlayerTeam(player, team);
+}
+
+TEST("pause screen: the lobby shows the teams, but no results") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    auto& eve = fake::join("Eve");
+    auto& fay = fake::join("Fay");
+    pickTeam(ann, TeamEnum::Attacker);
+    pickTeam(cid, TeamEnum::Defender);
+    pickTeam(fay, TeamEnum::Spectator);
+    fake::ticks(2 * SECOND);
+    CHECK_EQ(textOf(ann, 'S'), "等待比賽開始");
+    CHECK_EQ(shownIn(ann, 'H'), "隊友 · 進攻方 // ms");
+    CHECK_EQ(shownIn(ann, 'I'), "對手 · 防守方 // ms");
+    CHECK_EQ(shownIn(ann, 'L'), "*Ann // 30");
+    CHECK_EQ(shownIn(ann, 'R'), "Cid // 30");
+    CHECK_EQ(textOf(ann, 'W'), "自動分配：Eve | 觀戰：Fay");
+    CHECK_EQ(shownIn(cid, 'L'), "*Cid // 30");
+    CHECK_EQ(shownIn(eve, 'H'), "進攻方 // ms");
+    CHECK_EQ(shownIn(eve, 'I'), "防守方 // ms");
+}
+
+TEST("pause screen: own team on the left, most kills first, and nothing is sent again without a change") {
+    Game  game;
+    auto& bob = game.attacker("bob");
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    auto& dan = game.defender("Dan");
+    auto& eve = fake::join("Eve");
+    MemberManager::chooseTeam(eve, TeamEnum::Spectator);
+    game.setMode(GameModeEnum::Deathmatch);
+    game.start();
+    CHECK(runUntil("deathmatch.action", 30 * SECOND));
+    fake::ticks(5 * SECOND); // nobody is protected any more
+    CHECK_EQ(shownIn(bob, 'L'), "Ann 0/0/0 30, *bob 0/0/0 30"); // the same number: by name
+    int sent = bob.listsSent;
+    fake::ticks(20 * SECOND);
+    CHECK_EQ(bob.listsSent, sent);
+
+    float x = 0;
+    for (auto* player : {&bob, &ann, &dan, &eve}) player->pos.x = x += 20; // out of the way
+    shootDown(bob, cid);
+    fake::ticks(SECOND);
+    CHECK_EQ(MatchStats::get("bob").kills, 1);
+    CHECK_EQ(shownIn(bob, 'L'), "*bob 1/0/0 30, Ann 0/0/0 30");
+    CHECK_EQ(shownIn(bob, 'R'), "Cid 0/1/0 30, Dan 0/0/0 30");
+    CHECK_EQ(textOf(bob, 'S'), "1 : 0");
+    CHECK_EQ(shownIn(dan, 'L'), "Cid 0/1/0 30, *Dan 0/0/0 30");
+    CHECK_EQ(shownIn(dan, 'R'), "bob 1/0/0 30, Ann 0/0/0 30");
+    CHECK_EQ(textOf(dan, 'S'), "0 : 1");
+    // who watches has no own team
+    CHECK_EQ(shownIn(eve, 'H'), "進攻方 K/D/A ms");
+    CHECK_EQ(shownIn(eve, 'L'), "bob 1/0/0 30, Ann 0/0/0 30");
+    CHECK_EQ(textOf(eve, 'W'), "觀戰：Eve");
+
+    // the ping: rounded, and not at once
+    sent     = ann.listsSent;
+    ann.ping = 31;
+    fake::ticks(10 * SECOND);
+    CHECK_EQ(ann.listsSent, sent);
+    ann.ping = 212;
+    fake::ticks(10 * SECOND);
+    CHECK_EQ(shownIn(bob, 'L'), "*bob 1/0/0 30, Ann 0/0/0 210");
+}
+
+TEST("pause screen: after the switch of sides the own team is still on the left") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    fake::ticks(SECOND);
+    CHECK_EQ(shownIn(ann, 'H'), "隊友 · 進攻方 K/D/A ms");
+    setVariable("attacker_score", 2);
+    MemberManager::switchSides();
+    fake::ticks(SECOND);
+    CHECK_EQ(shownIn(ann, 'H'), "隊友 · 防守方 K/D/A ms");
+    CHECK_EQ(shownIn(ann, 'L'), "*Ann 0/0/0 30");
+    CHECK_EQ(textOf(ann, 'S'), "0 : 2");
+    CHECK_EQ(shownIn(cid, 'R'), "Ann 0/0/0 30");
+}
+
+TEST("pause screen: no name is shortened, the long ones get smaller letters") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    pickTeam(ann, TeamEnum::Attacker);
+    for (auto [name, size] : {
+             std::pair{"WWWWWWWWWWWWWWWW", 'a'}, std::pair{"十二個中文字的玩家名稱喔", 'b'}, std::pair{"ThisNameHas26CharactersXYZ", 'c'},
+             std::pair{"十七個中文字的玩家名稱喔喔喔喔喔喔", 'd'},
+         }) {
+        auto& player = game.defender(name);
+        pickTeam(player, TeamEnum::Defender);
+        fake::ticks(2 * SECOND);
+        auto row = std::ranges::find_if(ann.list, [&](std::string const& text) { return text.ends_with(name); });
+        CHECK(row != ann.list.end());
+        if (row != ann.list.end()) CHECK_EQ(row->substr(2, 1), std::string(1, size));
+        fake::leave(player);
+    }
+    pickTeam(game.defender("§cRed\nName 100%"), TeamEnum::Defender);
+    fake::ticks(2 * SECOND);
+    CHECK_EQ(shownIn(ann, 'R'), "cRedName 100％ // 30");
 }
 
 TEST("kill messages: weapon, head shot, and whom it is about") {
