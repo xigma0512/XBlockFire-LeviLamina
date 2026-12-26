@@ -334,6 +334,27 @@ TEST("health pack: nothing is left behind") {
     }
 }
 
+TEST("health pack: a kill just before or after the admin ends the match leaves none for the next one") {
+    for (bool restart : {false, true}) {
+        for (int offset = -6; offset <= 8; ++offset) { // ticks from the command to the kill, which counts five ticks later
+            Deathmatch game;
+            auto&      ann = game.attacker("Ann");
+            auto&      cid = game.defender("Cid");
+            game.begin();
+            ann.pos = place(5);
+            cid.pos = place(0);
+            if (offset > 0) game.stop(restart);
+            if (offset > 0) fake::ticks(offset);
+            if (MemberManager::isFighting(cid)) fake::hurt(cid, &ann.player(), 1000);
+            if (offset <= 0) fake::ticks(-offset);
+            if (offset <= 0) game.stop(restart);
+            fake::ticks(1 * SECOND);
+            if (!packs().empty()) std::cout << "    " << (restart ? "restart" : "stop") << ", kill at " << offset << "\n";
+            CHECK(packs().empty());
+        }
+    }
+}
+
 TEST("health pack: one of a server that crashed is removed as soon as its chunk is loaded") {
     Game  game;
     auto& ann = game.attacker("Ann");

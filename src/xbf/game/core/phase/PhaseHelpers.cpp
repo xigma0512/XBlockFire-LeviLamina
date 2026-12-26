@@ -13,6 +13,7 @@
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
+#include "xbf/game/core/drops/HealthPacks.h"
 #include "xbf/game/core/players/BodyPlacement.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
@@ -111,6 +112,7 @@ void giveDefusers() {
 
 void clearBattlefield() {
     DroppedWeapons::clearAll();
+    HealthPacks::clearAll(); // of a death that was counted after the fight phase
     GrenadeSystem::clearAll();
     AreaEffectSystem::clearAll();
 }
