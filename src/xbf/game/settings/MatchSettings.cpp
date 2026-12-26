@@ -40,12 +40,6 @@ std::vector<Correction> correct(Config& config) {
 
     auto& bomb = config.bombPlant;
     limit("bombPlant.winningScore", bomb.winningScore, BombPlantRules::WINNING_SCORE);
-    limit("bombPlant.switchSidesAfter", bomb.switchSidesAfter, {1, bomb.winningScore - 1});
-    limit("bombPlant.overtimeLead", bomb.overtimeLead, BombPlantRules::OVERTIME_LEAD);
-    // Within reach of the lead: a lower score would end the overtime where it begins, at a draw. Without an overtime it
-    // does not matter.
-    int lowest = bomb.overtime ? bomb.winningScore - 1 + bomb.overtimeLead : 1;
-    limit("bombPlant.overtimeMaxScore", bomb.overtimeMaxScore, {lowest, BombPlantRules::MAX_OVERTIME_SCORE});
     limit("bombPlant.firstBuyingSeconds", bomb.firstBuyingSeconds, BombPlantRules::BUYING);
     limit("bombPlant.buyingSeconds", bomb.buyingSeconds, BombPlantRules::BUYING);
     limit("bombPlant.roundSeconds", bomb.roundSeconds, BombPlantRules::ROUND);

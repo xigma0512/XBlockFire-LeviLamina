@@ -297,6 +297,15 @@ TEST("bots wait for the map to be loaded") {
     CHECK(match.within(60 * SECOND, [&] { return MatchStats::get(bot.name).kills > 0; }));
 }
 
+TEST("bots play unless an admin switches it off, also after a restart") {
+    Game game;
+    BotBrain::setActive(false);
+    fake::disable();
+    fake::ticks();
+    fake::enable();
+    CHECK(BotBrain::isActive());
+}
+
 TEST("bots stand still until they are told to play") {
     Match match;
     auto& ann = match.attacker("Ann");

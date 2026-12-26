@@ -111,10 +111,10 @@ Json rulesOf(GameModeEnum mode) {
     auto const& rules = MatchSettings::ofMatch().bombPlant;
     return {
         {"winningScore", rules.winningScore},
-        {"switchSidesAfter", rules.switchSidesAfter},
+        {"switchSidesAfter", rules.switchSidesAfter()},
         {"overtime", rules.overtime},
-        {"overtimeLead", rules.overtimeLead},
-        {"overtimeMaxScore", rules.overtimeMaxScore},
+        {"overtimeLead", rules.OVERTIME_LEAD},
+        {"overtimeMaxScore", rules.overtimeMaxScore()},
         {"firstBuyingSeconds", rules.firstBuyingSeconds},
         {"buyingSeconds", rules.buyingSeconds},
         {"roundSeconds", rules.roundSeconds},

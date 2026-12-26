@@ -38,6 +38,8 @@ struct Particle {
     xbf::MolangFloats vars;
 };
 
+struct Form; // FakeForm.h
+
 struct Actor {
     void const* vtable; // first, as in the engine; calling a virtual function ends the program with a message
 
@@ -89,6 +91,7 @@ struct Actor {
     std::vector<Particle>       particles; // spawnParticleFor() with this player
     std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;
+    std::shared_ptr<Form>       form; // the last one, also when it was closed since: the client may still answer
     int                         inventoriesSent = 0; // whole ones: each ends what the client does with the item in hand
     bool                        hovering = false;
     struct Fade {

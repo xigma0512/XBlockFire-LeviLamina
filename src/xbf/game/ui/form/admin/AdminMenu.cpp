@@ -3,7 +3,6 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/command/handlers/Bots.h"
-#include "xbf/game/command/handlers/DebugWeapons.h"
 #include "xbf/game/command/handlers/Rooms.h"
 #include "xbf/game/core/AdminSettings.h"
 #include "xbf/game/core/GameModeEnum.h"
@@ -11,11 +10,12 @@
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/players/BotManager.h"
-#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/MatchSettings.h"
+#include "xbf/game/ui/form/admin/AdminPage.h"
 #include "xbf/game/ui/form/admin/SettingsForm.h"
 #include "xbf/game/ui/form/lobby/MenuPages.h"
+#include "xbf/game/ui/form/lobby/TeamLists.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Variable.h"
@@ -24,25 +24,22 @@
 #include "mc/world/actor/player/Player.h"
 
 #include <algorithm>
-#include <format>
 #include <functional>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
 namespace xbf::game::AdminMenu {
 
-using namespace MenuPages;
+using AdminPage::Card;
+using AdminPage::Page;
+using AdminPage::Place;
 using MatchSettings::BombPlantRules;
 using MatchSettings::Config;
 using MatchSettings::DeathmatchRules;
-using SettingsForm::Field;
 
 namespace {
-
-constexpr char const* ICON_RULES = "textures/items/book_writable";
-constexpr char const* ICON_SCORE = "textures/items/gold_ingot";
-constexpr char const* ICON_SHOP  = "textures/items/emerald";
 
 using Click = std::function<void(Player&)>;
 
@@ -52,384 +49,325 @@ bool mayUse(Player& player) {
     return false;
 }
 
-// Every page of this menu is shown by one of these two.
-void page(Player& player, List list) {
-    if (mayUse(player)) MenuPages::show(player, std::move(list));
-}
-void columnsPage(Player& player, std::string const& title, std::string const& body, std::vector<Card> const& cards) {
-    if (mayUse(player)) MenuPages::show(player, Layout::Columns, title, body, cards);
-}
+bool        inMatch() { return !PhaseManager::inLobby(); }
+std::string label(char const* field) { return L::translate(cat("setting.", field)); }
 
-// Runs a handler of the commands, then opens a page again (`then` may be empty: the menu stays closed). Failures are
-// always told; successes only with `showSuccess`: the handlers for the room announce them in the chat themselves.
+// Runs a handler of the commands, then opens a page again (`then` may be empty: the menu stays closed). Only failures
+// are told: the handlers announce the rest in the chat, or the page shows it.
 template <class Action>
-Click action(Action run, Click then, bool showSuccess = false) {
+Click action(Action run, Click then) {
     return [=](Player& p) {
         if (!mayUse(p)) return;
         CommandResult result = run(p);
         if (!result.success) sendMessage(p, cat(FC::Red, result.message));
-        else if (showSuccess && !result.message.empty()) sendMessage(p, result.message);
         if (then) then(p);
     };
 }
 
-Card backCard(Click to) { return {L::translate("menu.back"), "", ICON_BACK, std::move(to)}; }
+void openMatch(Player& player, std::string const& result);
+void openTeams(Player& player);
 
-std::string label(char const* field) { return L::translate(cat("setting.", field)); }
-std::string minutes(int seconds) { return std::format("{}:{:02}", seconds / 60, seconds % 60); }
-bool        inMatch() { return !PhaseManager::inLobby(); }
+enum class Tab { Match, Teams };
 
-// ---- match ----
-void openMatch(Player& player) {
-    List list{.title = L::translate("admin.match"), .fixed = {backCard(open)}};
-    list.body = !inMatch() ? L::translate("admin.match.lobby")
-                           : L::translate("admin.match.score", variableNumber("attacker_score", 0), variableNumber("defender_score", 0));
-    list.items.push_back(
-        {.name      = L::translate(inMatch() ? "admin.match.restart" : "menu.force_start"),
-         .detail    = L::translate(inMatch() ? "admin.match.restart.sub" : "menu.force_start.sub"),
-         .icon      = ICON_CLOCK,
-         .onClick   = action([](Player&) { return RoomCommand::forcestart(); }, nullptr),
-         .nameColor = FC::LightPurple}
-    );
-    if (inMatch()) {
-        list.items.push_back(
-            {.name      = L::translate("command.force_stop"),
-             .detail    = L::translate("admin.match.stop.sub"),
-             .icon      = ICON_CLEAR,
-             .onClick   = action([](Player&) { return RoomCommand::forcestop(); }, nullptr),
-             .nameColor = FC::Red}
-        );
-    }
-    page(player, std::move(list));
-}
-
-// ---- mode, map and map rotation ----
-void openMaps(Player& player, std::string const& result) {
-    auto reopen = [](Player& p) { openMaps(p, ""); };
-    auto change = [](std::function<void(Config&)> edit) {
-        return [edit = std::move(edit)](Player& p) {
-            auto changed = AdminSettings::change(p, edit);
-            for (auto const& note : changed.notes) sendMessage(p, cat(FC::Yellow, note));
-            openMaps(p, cat(changed.ok ? FC::Green : FC::Red, L::translate(changed.ok ? "admin.rotation.saved" : "menu.no_permission")));
-        };
+// Every page of this menu is shown by this one.
+void show(Player& player, Tab tab, Page page) {
+    if (!mayUse(player)) return;
+    auto tabCard = [&](Tab of, char const* name, Click open) {
+        auto state = of == tab ? CardState::Owned : CardState::Available;
+        return Card{.place = Place::Tab, .name = L::translate(name), .onClick = std::move(open), .state = state};
     };
-
-    std::vector<Card> cards;
-    auto const&       rotation = MatchSettings::get().mapRotation;
-    for (auto const& [id, map] : MapRegister::availableMaps()) {
-        cards.push_back(
-            {.name        = map.name,
-             .detail      = inMatch() ? L::translate("admin.not_in_match") : map.author.empty() ? "" : L::translate("menu.map.author", map.author),
-             .icon        = ICON_MAP,
-             .onClick     = action([id](Player&) { return RoomCommand::settingMap(id); }, reopen),
-             .current     = id == gameroom().gameMapId(),
-             .column      = COLUMN_1,
-             .unavailable = inMatch()}
-        );
-        auto place = std::ranges::find(rotation, id);
-        cards.push_back(
-            {.name        = map.name,
-             .detail      = place == rotation.end() ? L::translate("admin.rotation.out") : L::translate("admin.rotation.place", place - rotation.begin() + 1),
-             .icon        = ICON_MAP,
-             .onClick     = change([id](Config& config) { AdminSettings::toggleMap(config, id); }),
-             .current     = place != rotation.end(),
-             .column      = COLUMN_3}
-        );
-    }
-    for (auto mode : kAllGameModes) {
-        cards.push_back(
-            {.name        = L::translate(cat("mode.", toString(mode))),
-             .detail      = inMatch() ? L::translate("admin.not_in_match") : "",
-             .icon        = mode == GameModeEnum::BombPlant ? ICON_BOMBPLANT : ICON_DEATHMATCH,
-             .onClick     = action([mode](Player&) { return RoomCommand::settingGamemode(toString(mode)); }, reopen),
-             .current     = mode == gameroom().gameMode(),
-             .column      = COLUMN_2,
-             .unavailable = inMatch()}
-        );
-    }
-    auto back   = backCard(open);
-    back.column = COLUMN_4;
-    cards.push_back(back);
-    cards.push_back(
-        {.name    = L::translate("admin.defaults"),
-         .detail  = L::translate("admin.rotation"),
-         .icon    = ICON_CLEAR,
-         .onClick = change([](Config& config) { config.mapRotation = Config{}.mapRotation; }),
-         .column  = COLUMN_4}
+    page.cards.insert(
+        page.cards.begin(),
+        {tabCard(Tab::Match, "admin.match", [](Player& p) { openMatch(p, ""); }), tabCard(Tab::Teams, "admin.teams", openTeams)}
     );
-    columnsPage(player, L::translate("admin.maps"), result.empty() ? L::translate("admin.maps.body") : result, cards);
+    AdminPage::show(player, page);
 }
 
 // ---- rules ----
-void openBombPlant(Player& player, std::string const& result);
-
-void openBombPlantScore(Player& player) {
-    SettingsForm::open(
-        player,
-        {.title  = L::translate("admin.bomb.score"),
-         .note   = L::translate("admin.bomb.score.note"),
-         .fields = {
-             {.label = label("bombPlant.winningScore"), .number = [](Config& c) -> int& { return c.bombPlant.winningScore; }, .range = BombPlantRules::WINNING_SCORE},
-             {.label = label("bombPlant.switchSidesAfter"), .number = [](Config& c) -> int& { return c.bombPlant.switchSidesAfter; }, .range = {1, BombPlantRules::WINNING_SCORE.max - 1}},
-             {.label = label("bombPlant.overtime"), .flag = [](Config& c) -> bool& { return c.bombPlant.overtime; }},
-             {.label = label("bombPlant.overtimeLead"), .number = [](Config& c) -> int& { return c.bombPlant.overtimeLead; }, .range = BombPlantRules::OVERTIME_LEAD},
-             {.label = label("bombPlant.overtimeMaxScore"), .number = [](Config& c) -> int& { return c.bombPlant.overtimeMaxScore; }, .range = {1, BombPlantRules::MAX_OVERTIME_SCORE}},
-         },
-         .reset = [](Config& config, Config const& defaults) {
-             auto&       rules        = config.bombPlant;
-             auto const& from         = defaults.bombPlant;
-             rules.winningScore       = from.winningScore;
-             rules.switchSidesAfter   = from.switchSidesAfter;
-             rules.overtime           = from.overtime;
-             rules.overtimeLead       = from.overtimeLead;
-             rules.overtimeMaxScore   = from.overtimeMaxScore;
-         },
-         .back = openBombPlant}
-    );
+// Saves, and shows the first page with what became of it.
+Click change(std::function<void(Config&)> edit) {
+    return [edit = std::move(edit)](Player& p) {
+        auto result = AdminSettings::change(p, edit);
+        for (auto const& note : result.notes) sendMessage(p, cat(FC::Yellow, note));
+        openMatch(p, cat(result.ok ? FC::Green : FC::Red, result.text));
+    };
 }
 
-void openBombPlantTimes(Player& player) {
-    SettingsForm::open(
-        player,
-        {.title  = L::translate("admin.bomb.times"),
-         .fields = {
-             {.label = label("bombPlant.firstBuyingSeconds"), .number = [](Config& c) -> int& { return c.bombPlant.firstBuyingSeconds; }, .range = BombPlantRules::BUYING, .step = 5},
-             {.label = label("bombPlant.buyingSeconds"), .number = [](Config& c) -> int& { return c.bombPlant.buyingSeconds; }, .range = BombPlantRules::BUYING, .step = 5},
-             {.label = label("bombPlant.roundSeconds"), .number = [](Config& c) -> int& { return c.bombPlant.roundSeconds; }, .range = BombPlantRules::ROUND, .step = 10},
-             {.label = label("bombPlant.c4Seconds"), .number = [](Config& c) -> int& { return c.bombPlant.c4Seconds; }, .range = BombPlantRules::C4, .step = 5},
-         },
-         .reset = [](Config& config, Config const& defaults) {
-             auto&       rules        = config.bombPlant;
-             auto const& from         = defaults.bombPlant;
-             rules.firstBuyingSeconds = from.firstBuyingSeconds;
-             rules.buyingSeconds      = from.buyingSeconds;
-             rules.roundSeconds       = from.roundSeconds;
-             rules.c4Seconds          = from.c4Seconds;
-         },
-         .back = openBombPlant}
-    );
+void openBombPlantRules(Player& player) {
+    SettingsForm::Page page{.title = L::translate("admin.bomb"), .note = L::translate("admin.bomb.note"), .back = openMatch};
+    page.fields = {
+        {.label  = label("bombPlant.winningScore"),
+         .number = [](Config& c) -> int& { return c.bombPlant.winningScore; },
+         .range  = BombPlantRules::WINNING_SCORE},
+        {.label = label("bombPlant.overtime"), .flag = [](Config& c) -> bool& { return c.bombPlant.overtime; }},
+    };
+    SettingsForm::open(player, std::move(page));
 }
 
-void openBombPlantPoints(Player& player) {
-    std::size_t        rounds = std::max(MatchSettings::get().bombPlant.pointLimits.size(), Config{}.bombPlant.pointLimits.size());
-    std::vector<Field> fields;
-    for (std::size_t i = 0; i < rounds; ++i) {
-        fields.push_back(
-            {.label  = L::translate(i + 1 < rounds ? "admin.bomb.points.round" : "admin.bomb.points.last", i + 1),
-             .number = [i, rounds](Config& c) -> int& { return AdminSettings::pointLimit(c, i, rounds); },
-             .range  = BombPlantRules::POINTS}
+void openDeathmatchRules(Player& player) {
+    SettingsForm::Page page{
+        .title = L::translate("admin.deathmatch"), .note = L::translate("admin.deathmatch.note"), .back = openMatch
+    };
+    page.fields = {
+        {.label  = label("deathmatch.winningScore"),
+         .number = [](Config& c) -> int& { return c.deathmatch.winningScore; },
+         .range  = DeathmatchRules::WINNING_SCORE},
+        {.label  = label("deathmatch.matchMinutes"),
+         .number = [](Config& c) -> int& { return c.deathmatch.matchSeconds; },
+         .range  = DeathmatchRules::MATCH,
+         .unit   = 60},
+        {.label = label("deathmatch.healthPacks"), .flag = [](Config& c) -> bool& { return c.deathmatch.healthPacks; }},
+        {.label  = label("deathmatch.healthPackSeconds"),
+         .number = [](Config& c) -> int& { return c.deathmatch.healthPackSeconds; },
+         .range  = DeathmatchRules::HEALTH_PACK,
+         .step   = 5},
+    };
+    SettingsForm::open(player, std::move(page));
+}
+
+void addRules(Page& page) {
+    auto const& settings = MatchSettings::get();
+    page.headings.push_back({Place::Left, L::translate(inMatch() ? "admin.rules.next_match" : "admin.rules")});
+    page.headings.push_back({Place::Right, ""});
+    if (gameroom().gameMode() == GameModeEnum::BombPlant) {
+        auto const& rules = settings.bombPlant;
+        page.cards.push_back(
+            {.place   = Place::Left,
+             .name    = L::translate("admin.bomb"),
+             .onClick = openBombPlantRules,
+             .detail =
+                 L::translate(rules.overtime ? "admin.bomb.sub" : "admin.bomb.sub.no_overtime", rules.winningScore)}
+        );
+    } else {
+        auto const& rules = settings.deathmatch;
+        page.cards.push_back(
+            {.place   = Place::Left,
+             .name    = L::translate("admin.deathmatch"),
+             .onClick = openDeathmatchRules,
+             .detail  = L::translate("admin.deathmatch.sub", rules.winningScore, rules.matchSeconds / 60)}
         );
     }
-    SettingsForm::open(
-        player,
-        {.title  = L::translate("admin.bomb.points"),
-         .note   = L::translate("admin.bomb.points.note"),
-         .fields = std::move(fields),
-         .reset  = [](Config& config, Config const& defaults) { config.bombPlant.pointLimits = defaults.bombPlant.pointLimits; },
-         .back   = openBombPlant}
+    bool on = settings.autoStart;
+    page.cards.push_back(
+        {.place   = Place::Right,
+         .name    = L::translate("admin.auto_start"),
+         .onClick = change([on](Config& config) { config.autoStart = !on; }),
+         .detail  = L::translate(on ? "admin.auto_start.on" : "admin.auto_start.off"),
+         .state   = on ? CardState::Owned : CardState::Available}
     );
 }
 
-void openBombPlant(Player& player, std::string const& result) {
-    auto const& rules = MatchSettings::get().bombPlant;
-    std::string points;
-    for (std::size_t i = 0; i < std::min<std::size_t>(rules.pointLimits.size(), 4); ++i) points += (i ? "/" : "") + std::to_string(rules.pointLimits[i]);
-    page(
-        player,
-        {.title = L::translate("admin.bomb"),
-         .body  = result,
-         .fixed = {
-             backCard(open),
-             {L::translate("admin.bomb.score"), L::translate("admin.bomb.sub", rules.winningScore), ICON_SCORE, openBombPlantScore},
-             {L::translate("admin.bomb.times"), L::translate("admin.bomb.times.sub", minutes(rules.roundSeconds)), ICON_CLOCK, openBombPlantTimes},
-             {L::translate("admin.bomb.points"), points, ICON_SHOP, openBombPlantPoints},
-         }}
-    );
+// One map below the other, or next to each other.
+void addRotation(Page& page, bool sideBySide) {
+    constexpr Place COLUMNS[] = {Place::Column1, Place::Column2, Place::Column3};
+    auto const&     rotation  = MatchSettings::get().mapRotation;
+    std::size_t     index     = 0;
+    for (auto const& [id, map] : MapRegister::availableMaps()) {
+        auto place = std::ranges::find(rotation, id);
+        bool in    = place != rotation.end();
+        page.cards.push_back(
+            {.place = sideBySide ? COLUMNS[index++ % std::size(COLUMNS)] : Place::Column3,
+             .name  = map.name,
+             .onClick =
+                 change([id = id, in](Config& config) { // as the page showed it: another admin may have been faster
+                     if (std::ranges::contains(config.mapRotation, id) == in) AdminSettings::toggleMap(config, id);
+                 }),
+             .detail = in ? L::translate("admin.rotation.place", place - rotation.begin() + 1)
+                          : L::translate("admin.rotation.out"),
+             .state  = in ? CardState::Owned : CardState::Available}
+        );
+    }
 }
 
-void openHome(Player& player, std::string const& result);
-
-void openDeathmatch(Player& player) {
-    SettingsForm::open(
-        player,
-        {.title  = L::translate("admin.deathmatch"),
-         .note   = L::translate("admin.deathmatch.note"),
-         .fields = {
-             {.label = label("deathmatch.winningScore"), .number = [](Config& c) -> int& { return c.deathmatch.winningScore; }, .range = DeathmatchRules::WINNING_SCORE},
-             {.label = label("deathmatch.matchMinutes"), .number = [](Config& c) -> int& { return c.deathmatch.matchSeconds; }, .range = DeathmatchRules::MATCH, .unit = 60},
-             {.label = label("deathmatch.respawnSeconds"), .number = [](Config& c) -> int& { return c.deathmatch.respawnSeconds; }, .range = DeathmatchRules::RESPAWN},
-             {.label = label("deathmatch.healthPacks"), .flag = [](Config& c) -> bool& { return c.deathmatch.healthPacks; }},
-             {.label = label("deathmatch.healthPackSeconds"), .number = [](Config& c) -> int& { return c.deathmatch.healthPackSeconds; }, .range = DeathmatchRules::HEALTH_PACK, .step = 5},
-         },
-         .reset = [](Config& config, Config const& defaults) { config.deathmatch = defaults.deathmatch; },
-         .back  = openHome}
+// ---- match ----
+void askToStop(Player& player) {
+    Page page;
+    page.headings = {{Place::Left, L::translate("admin.match.stop.ask")}, {Place::Right, ""}};
+    page.cards.push_back(
+        {.place   = Place::Left,
+         .name    = L::translate("command.force_stop"),
+         .onClick = action([](Player&) { return RoomCommand::forcestop(); }, nullptr),
+         .state   = CardState::Danger}
     );
+    page.cards.push_back(
+        {.place = Place::Right, .name = L::translate("admin.cancel"), .onClick = [](Player& p) { openMatch(p, ""); }}
+    );
+    show(player, Tab::Match, std::move(page));
 }
 
-void openAutoStart(Player& player) {
-    SettingsForm::open(
-        player,
-        {.title  = L::translate("admin.auto_start"),
-         .note   = L::translate("admin.auto_start.note"),
-         .fields = {
-             {.label = label("autoStart"), .flag = [](Config& c) -> bool& { return c.autoStart; }},
-             {.label = label("autoStartPlayers"), .number = [](Config& c) -> int& { return c.autoStartPlayers; }, .range = Config::AUTO_START_PLAYERS},
-             {.label = label("autoStartSeconds"), .number = [](Config& c) -> int& { return c.autoStartSeconds; }, .range = Config::AUTO_START_SECONDS, .step = 5},
-         },
-         .reset = [](Config& config, Config const& defaults) {
-             config.autoStart        = defaults.autoStart;
-             config.autoStartPlayers = defaults.autoStartPlayers;
-             config.autoStartSeconds = defaults.autoStartSeconds;
-         },
-         .back = openHome}
+void addRunningMatch(Page& page) {
+    int  id        = gameroom().gameMapId();
+    auto map       = MapRegister::hasMap(id) ? MapRegister::getMap(id).name : std::string();
+    auto mode      = L::translate(cat("mode.", toString(gameroom().gameMode())));
+    int  attackers = (int)variableNumber("attacker_score", 0), defenders = (int)variableNumber("defender_score", 0);
+    page.headings.push_back({Place::Score, L::translate("admin.match.score", mode, map, attackers, defenders)});
+    page.cards.push_back(
+        {.place   = Place::Wide,
+         .name    = L::translate("command.force_stop"),
+         .onClick = askToStop,
+         .detail  = L::translate("admin.match.stop.sub"),
+         .state   = CardState::Danger}
     );
+    page.headings.push_back({Place::Column1, L::translate("admin.rotation")});
+    page.headings.push_back({Place::Column2, ""});
+    page.headings.push_back({Place::Column3, ""});
+    addRotation(page, true);
 }
 
-// ---- players ----
-void openPlayers(Player& viewer);
+void addNextMatch(Page& page) {
+    auto reopen = [](Player& p) { openMatch(p, ""); };
+    page.cards.push_back(
+        {.place   = Place::Wide,
+         .name    = L::translate("command.force_start"),
+         .onClick = action(
+             [](Player&) {
+                 // While the page was open: the command would start the match over.
+                 return inMatch() ? CommandResult::fail(L::translate("admin.match.running"))
+                                  : RoomCommand::forcestart();
+             },
+             nullptr
+         ),
+         .state = CardState::Start}
+    );
+    page.headings.push_back({Place::Column1, L::translate("admin.mode")});
+    for (auto mode : kAllGameModes) {
+        page.cards.push_back(
+            {.place   = Place::Column1,
+             .name    = L::translate(cat("mode.", toString(mode))),
+             .onClick = action([mode](Player&) { return RoomCommand::settingGamemode(toString(mode)); }, reopen),
+             .state   = mode == gameroom().gameMode() ? CardState::Owned : CardState::Available}
+        );
+    }
+    page.headings.push_back({Place::Column2, L::translate("admin.map")});
+    for (auto const& [id, map] : MapRegister::availableMaps()) {
+        page.cards.push_back(
+            {.place   = Place::Column2,
+             .name    = map.name,
+             .onClick = action([id = id](Player&) { return RoomCommand::settingMap(id); }, reopen),
+             .detail  = map.author.empty() ? "" : L::translate("menu.map.author", map.author),
+             .state   = id == gameroom().gameMapId() ? CardState::Owned : CardState::Available}
+        );
+    }
+    page.headings.push_back({Place::Column3, L::translate("admin.rotation")});
+    addRotation(page, false);
+}
 
-void openPlayerTeam(Player& viewer, std::string const& targetName) {
-    auto* target = findPlayerByName(targetName);
+void openMatch(Player& player, std::string const& result) {
+    Page page{.result = result};
+    if (inMatch()) addRunningMatch(page);
+    else addNextMatch(page);
+    addRules(page);
+    show(player, Tab::Match, std::move(page));
+}
+
+// ---- teams ----
+void openPlayer(Player& viewer, std::string const& name) {
+    auto* target = findPlayerByName(name);
     if (!target) {
-        sendMessage(viewer, cat(FC::Red, L::translate("menu.player.gone", targetName)));
-        openPlayers(viewer);
+        sendMessage(viewer, cat(FC::Red, L::translate("menu.player.gone", name)));
+        openTeams(viewer);
         return;
     }
-    auto choose = [targetName](Player& p, std::string const& team) {
-        action([&](Player&) {
-            auto* t = findPlayerByName(targetName);
-            if (!t) return CommandResult::fail(L::translate("menu.player.gone", targetName));
-            return RoomCommand::adminSelectTeam({t}, team);
-        }, openPlayers, true)(p);
+    auto choose = [name](Player& p, std::string const& team) {
+        if (!mayUse(p)) return;
+        auto* chosen = findPlayerByName(name);
+        auto  result = chosen ? RoomCommand::adminSelectTeam({chosen}, team)
+                              : CommandResult::fail(L::translate("menu.player.gone", name));
+        sendMessage(p, result.success ? result.message : cat(FC::Red, result.message)); // also when it counts
+        openTeams(p);
     };
-    page(
-        viewer,
-        {.title = L::translate("admin.players"),
-         .body  = L::translate("menu.player.body", targetName),
-         .fixed = {backCard(openPlayers)},
-         .items = teamCards(shownTeam(*target), std::nullopt, choose)}
+    Page page{
+        .headings = {{Place::Left, cat(FC::White, name)}, {Place::Right, ""}}
+    };
+    for (auto const& team : MenuPages::teamCards(MenuPages::shownTeam(*target), std::nullopt, choose)) {
+        page.cards.push_back(
+            {.place     = page.cards.size() % 2 == 0 ? Place::Left : Place::Right,
+             .name      = team.name,
+             .onClick   = team.onClick,
+             .state     = team.current ? CardState::Owned : CardState::Available,
+             .nameColor = team.nameColor}
+        );
+    }
+    show(viewer, Tab::Teams, std::move(page));
+}
+
+void addTeam(
+    Page&                           page,
+    Place                           place,
+    std::string const&              title,
+    char const*                     color,
+    std::vector<std::string> const& names
+) {
+    page.cards.push_back(
+        {.place     = place,
+         .name      = cat(title, " ", std::to_string(names.size())),
+         .state     = CardState::Heading,
+         .nameColor = color}
+    );
+    auto bots = BotManager::list();
+    for (auto const& name : names) {
+        if (std::ranges::contains(bots, name)) {
+            page.cards.push_back(
+                {.place   = place,
+                 .name    = cat(name, "  ", FC::Red, "×"),
+                 .onClick = action([name](Player&) { return BotCommand::removeBot(name); }, openTeams),
+                 .state   = CardState::Danger}
+            );
+        } else {
+            page.cards.push_back({.place = place, .name = name, .onClick = [name](Player& p) { openPlayer(p, name); }});
+        }
+    }
+}
+
+void addBotCard(Page& page, Place place, TeamEnum team) {
+    page.cards.push_back(
+        {.place     = place,
+         .name      = L::translate("admin.bots.add"),
+         .onClick   = action([team](Player& p) { return BotCommand::addBots(team, 1, location(p)); }, openTeams),
+         .state     = CardState::Add,
+         .nameColor = FC::Gray}
     );
 }
 
-void openPlayers(Player& viewer) {
-    auto players = MemberManager::getPlayers();
-    std::ranges::sort(players, {}, [](Player* p) { return nameOf(*p); }); // else every visit has another order
-
-    std::vector<Card> items;
-    for (auto* p : players) {
-        auto team = shownTeam(*p);
-        items.push_back(
-            {.name        = nameOf(*p),
-             .detail      = team ? teamName(*team) : L::translate("team.auto"),
-             .icon        = team ? teamIcon(*team) : ICON_AUTO,
-             .onClick     = [name = nameOf(*p)](Player& v) { openPlayerTeam(v, name); },
-             .detailColor = team ? teamColor(*team) : FC::Gray}
-        );
-    }
-    page(viewer, {L::translate("admin.players"), L::translate("menu.players.body"), {backCard(open)}, std::move(items)});
-}
-
-// ---- bots ----
-void openBots(Player& viewer) {
-    auto bots  = BotManager::list();
-    auto fixed = std::vector{backCard(open)};
-    for (auto team : {TeamEnum::Attacker, TeamEnum::Defender}) {
-        fixed.push_back(
-            {.name        = L::translate("menu.bots.add"),
-             .detail      = teamName(team),
-             .icon        = teamIcon(team),
-             .onClick     = action([team](Player& p) { return BotCommand::addBots(team, 1, location(p)); }, openBots, true),
-             .detailColor = teamColor(team)}
-        );
-    }
+void openTeams(Player& player) {
+    auto names  = TeamLists::collect();
     bool active = BotBrain::isActive();
-    fixed.push_back(
-        {.name        = L::translate("menu.bots.active"),
-         .detail      = L::translate(active ? "menu.bots.active.on" : "menu.bots.active.off"),
-         .icon        = ICON_BOT,
-         .onClick     = action([active](Player&) { return BotCommand::setBotsActive(!active); }, openBots, true),
-         .detailColor = active ? FC::Green : FC::Gray}
+    Page page{.lists = true};
+    page.cards.push_back(
+        {.place   = Place::Wide,
+         .name    = L::translate(active ? "admin.bots.active" : "admin.bots.passive"),
+         .onClick = action([active](Player&) { return BotCommand::setBotsActive(!active); }, openTeams),
+         .state   = active ? CardState::Owned : CardState::Available}
     );
-    if (!bots.empty()) {
-        fixed.push_back(
-            {.name      = L::translate("menu.bots.clear"),
-             .detail    = L::translate("menu.bots.count", bots.size()),
-             .icon      = ICON_CLEAR,
-             .onClick   = action([](Player&) { return BotCommand::clearBots(); }, openBots, true),
-             .nameColor = FC::Red}
-        );
-    }
-
-    std::vector<Card> items;
-    for (auto const& name : bots) {
-        auto* bot  = findPlayerByName(name);
-        auto  team = bot && MemberManager::includePlayer(*bot) ? std::optional{MemberManager::getPlayerTeam(*bot)} : std::nullopt;
-        items.push_back(
-            {.name        = name,
-             .detail      = team ? teamName(*team) : std::string("?"),
-             .icon        = ICON_BOT,
-             .onClick     = action([name](Player&) { return BotCommand::removeBot(name); }, openBots, true),
-             .detailColor = team ? teamColor(*team) : FC::Gray}
-        );
-    }
-    page(viewer, {L::translate("menu.bots"), L::translate("menu.bots.body"), std::move(fixed), std::move(items)});
-}
-
-// ---- test weapons ----
-// The menu stays closed after a choice: the weapon is what the player wants to look at now.
-void openWeapons(Player& viewer) {
-    auto fixed = std::vector{backCard(open)};
-    fixed.push_back(
-        {.name      = L::translate("menu.weapons.clear"),
-         .icon      = ICON_CLEAR,
-         .onClick   = action([](Player& p) { return DebugWeaponCommand::clear({&p}); }, nullptr, true),
-         .nameColor = FC::Red}
+    addTeam(
+        page,
+        Place::List1,
+        MenuPages::teamName(TeamEnum::Attacker),
+        teamColor(TeamEnum::Attacker),
+        names.attackers
     );
-
-    std::vector<Card> items;
-    for (auto const& product : shopCatalog()) {
-        if (product.category == ShopCategoryId::Armor) continue;
-        bool gun = product.category != ShopCategoryId::Throwable;
-        items.push_back(
-            {product.name,
-             L::translate(gun ? roleKey(product.role) : "menu.weapons.give"),
-             product.iconPath,
-             action([id = product.productId](Player& p) { return DebugWeaponCommand::give({&p}, id); }, nullptr, true)}
-        );
-    }
-    page(viewer, {L::translate("menu.weapons"), L::translate("menu.weapons.body"), std::move(fixed), std::move(items)});
-}
-
-// ---- first page ----
-void openHome(Player& player, std::string const& result) {
-    auto        counts   = countTeams();
-    auto const& settings = MatchSettings::get();
-    auto        map      = MapRegister::hasMap(gameroom().gameMapId()) ? MapRegister::getMap(gameroom().gameMapId()).name : std::string();
-    auto        body     = L::translate("menu.teams", counts.attackers, counts.defenders, counts.spectators, counts.undecided);
-
-    List list{.title = L::translate("admin.title"), .body = result.empty() ? body : result};
-    list.items = {
-        {L::translate("admin.match"), L::translate(inMatch() ? "admin.match.running" : "admin.match.lobby"), ICON_CLOCK, openMatch},
-        {L::translate("admin.maps"), map, ICON_MAP, [](Player& p) { openMaps(p, ""); }},
-        {L::translate("admin.bomb"), L::translate("admin.bomb.sub", settings.bombPlant.winningScore), ICON_BOMBPLANT, [](Player& p) { openBombPlant(p, ""); }},
-        {L::translate("admin.deathmatch"), L::translate("admin.deathmatch.sub", settings.deathmatch.winningScore), ICON_DEATHMATCH, openDeathmatch},
-        {L::translate("admin.auto_start"),
-         settings.autoStart ? L::translate("admin.auto_start.sub", settings.autoStartPlayers, settings.autoStartSeconds) : L::translate("admin.auto_start.off"),
-         ICON_RULES,
-         openAutoStart},
-        {L::translate("admin.players"), L::translate("menu.team.members", MemberManager::getPlayers().size()), ICON_PLAYERS, openPlayers},
-        {L::translate("menu.bots"), L::translate("menu.bots.count", BotManager::list().size()), ICON_BOT, openBots},
-        {.name        = L::translate("menu.weapons"),
-         .detail      = L::translate(inMatch() ? "admin.not_in_match" : "menu.weapons.sub"),
-         .icon        = ICON_DEATHMATCH,
-         .onClick     = openWeapons,
-         .unavailable = inMatch()},
-    };
-    page(player, std::move(list));
+    addBotCard(page, Place::List1, TeamEnum::Attacker);
+    addTeam(
+        page,
+        Place::List2,
+        MenuPages::teamName(TeamEnum::Defender),
+        teamColor(TeamEnum::Defender),
+        names.defenders
+    );
+    addBotCard(page, Place::List2, TeamEnum::Defender);
+    if (!inMatch()) addTeam(page, Place::List3, L::translate("team.auto"), FC::White, names.undecided);
+    addTeam(
+        page,
+        Place::List3,
+        MenuPages::teamName(TeamEnum::Spectator),
+        teamColor(TeamEnum::Spectator),
+        names.spectators
+    );
+    show(player, Tab::Teams, std::move(page));
 }
 
 } // namespace
 
-void open(Player& player) { openHome(player, ""); }
+void open(Player& player) { openMatch(player, ""); }
 
 } // namespace xbf::game::AdminMenu

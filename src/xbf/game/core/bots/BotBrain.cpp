@@ -886,7 +886,7 @@ void update() {
 } // namespace
 
 void init() {
-    gActive = false;
+    gActive = true;
     gSubs.add(events::tick(), update);
     gSubs.add(gameEvents::playerHurt(), [](PlayerHurtEvent const& ev) {
         if (!gActive || !ev.direct) return;

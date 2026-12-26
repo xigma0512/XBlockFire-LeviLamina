@@ -13,32 +13,29 @@ XBlockFire 的設定分成兩種：
 
 ### `match.json`：比賽
 
-除了 `playerPush`，都可以在遊戲內用時鐘或 `/xblockfire:admin` 調整，儲存時會寫回這個檔案：在大廳立即生效，比賽中從下一場開始生效。伺服器執行中手動修改的內容會被遊戲內的儲存蓋掉，請先關閉伺服器再改。原本的檔案內容有錯時，儲存前會先備份成 `match.json.bak`。
+標示 ◆ 的欄位可以在遊戲內用時鐘或 `/xblockfire:admin` 調整，儲存時會寫回這個檔案：在大廳立即生效，比賽中從下一場開始生效。伺服器執行中手動修改的內容會被遊戲內的儲存蓋掉，請先關閉伺服器再改。原本的檔案內容有錯時，儲存前會先備份成 `match.json.bak`。
 
 | 欄位 | 預設 | 說明 |
 |---|---|---|
-| `autoStart` | `true` | 人數足夠時自動開始。`false` 時只有管理員能開始 |
+| `autoStart` ◆ | `true` | 人數足夠時自動開始。`false` 時只有管理員能開始 |
 | `autoStartPlayers` | `10` | 大廳裡有幾個人就自動開始倒數。可設定 2–20，不要大於伺服器的 `max-players` |
 | `autoStartSeconds` | `20` | 倒數幾秒，5–120 |
-| `mapRotation` | `[0, 2, 4]` | 每場比賽結束後依序換到下一張[地圖](#地圖)，填地圖編號。空的 `[]` 表示不換 |
+| `mapRotation` ◆ | `[0, 2, 4]` | 每場比賽結束後依序換到下一張[地圖](#地圖)，填地圖編號。空的 `[]` 表示不換 |
 | `playerPush` | `0.1` | 玩家重疊時互相推開的強度。`0.1` 與 Java 版相同，`0` 關閉，最大 `0.5` |
-| `bombPlant.winningScore` | `5` | 爆破：先贏幾回合獲勝，2–30 |
-| `bombPlant.switchSidesAfter` | `4` | 第幾回合後攻守互換，至少 1，必須小於 `winningScore` |
-| `bombPlant.overtime` | `true` | 兩隊都只差一回合獲勝時（預設 4:4）進入加時賽。`false` 時由下一回合決定勝負 |
-| `bombPlant.overtimeLead` | `2` | 加時賽領先幾分獲勝，2–5 |
-| `bombPlant.overtimeMaxScore` | `10` | 加時賽先到幾分也獲勝，最少是 `winningScore` − 1 + `overtimeLead`，最多 60 |
+| `bombPlant.winningScore` ◆ | `5` | 爆破：先贏幾回合獲勝，2–30。打完 `winningScore` − 1 回合後攻守互換 |
+| `bombPlant.overtime` ◆ | `true` | 兩隊都只差一回合獲勝時（預設 4:4）進入加時賽，領先 2 分或先拿到 `winningScore` + 5 分獲勝。`false` 時由下一回合決定勝負 |
 | `bombPlant.firstBuyingSeconds` | `20` | 比賽、下半場與加時賽第一回合的購買時間（秒），5–120 |
 | `bombPlant.buyingSeconds` | `10` | 其他回合的購買時間（秒），5–120 |
 | `bombPlant.roundSeconds` | `120` | 每回合的時間（秒），30–600 |
 | `bombPlant.c4Seconds` | `50` | C4 安裝後幾秒爆炸，15–120 |
 | `bombPlant.pointLimits` | `[10, 20, 33, 40]` | 半場第 1、2、3… 回合的[裝備點數上限](#每回合的點數上限)，0–60。最後一個用到半場結束，也用於加時賽 |
-| `deathmatch.winningScore` | `50` | 死鬥：先到幾殺獲勝，1–99 |
-| `deathmatch.matchSeconds` | `600` | 比賽時間（秒），60–3600 |
+| `deathmatch.winningScore` ◆ | `50` | 死鬥：先到幾殺獲勝，1–99 |
+| `deathmatch.matchSeconds` ◆ | `600` | 比賽時間（秒），60–3600 |
 | `deathmatch.respawnSeconds` | `5` | 陣亡後幾秒重生，1–30 |
-| `deathmatch.healthPacks` | `true` | 擊殺敵人時掉落回血包 |
-| `deathmatch.healthPackSeconds` | `15` | 回血包幾秒後消失，5–60 |
+| `deathmatch.healthPacks` ◆ | `true` | 擊殺敵人時掉落回血包 |
+| `deathmatch.healthPackSeconds` ◆ | `15` | 回血包幾秒後消失，5–60 |
 
-`bombPlant.` 與 `deathmatch.` 開頭的欄位在檔案裡是巢狀的，例如 `"bombPlant": { "winningScore": 5 }`。超出範圍或互相矛盾的值會改成最接近的可用值，並在主控台警告。
+`bombPlant.` 與 `deathmatch.` 開頭的欄位在檔案裡是巢狀的，例如 `"bombPlant": { "winningScore": 5 }`。超出範圍的值會改成最接近的可用值，並在主控台警告。
 
 選擇觀戰的人不算，機器人算，但至少要有一位真人，而且兩隊都要有人。設得很低時，比賽結束後只會在大廳停留倒數的時間就開始下一場。管理員強制開始不受這個設定限制。
 
@@ -218,4 +215,4 @@ XBlockFire 的設定分成兩種：
 
 ### 每回合的點數上限
 
-半場第 1–4 回合預設依序為 10、20、33、40，加時賽每回合都是 40，可以用 `match.json` 的 `pointLimits` 或在遊戲內調整。預設的上限與價格互相搭配，修改其中一邊時請一併檢查；各回合預期買得起的組合寫在 `EquipmentPointManager.cpp` 的註解。
+半場第 1–4 回合預設依序為 10、20、33、40，加時賽每回合都是 40，可以用 `match.json` 的 `pointLimits` 調整。預設的上限與價格互相搭配，修改其中一邊時請一併檢查；各回合預期買得起的組合寫在 `EquipmentPointManager.cpp` 的註解。

@@ -16,19 +16,19 @@ bool isOvertime(int attackerScore, int defenderScore) {
 std::optional<TeamEnum> winner(int attackerScore, int defenderScore) {
     int  best  = std::max(attackerScore, defenderScore);
     bool isWon = isOvertime(attackerScore, defenderScore)
-                   ? best >= rules().overtimeMaxScore || std::abs(attackerScore - defenderScore) >= rules().overtimeLead
+                   ? best >= rules().overtimeMaxScore() || std::abs(attackerScore - defenderScore) >= rules().OVERTIME_LEAD
                    : best >= rules().winningScore;
     if (!isWon) return std::nullopt;
     return attackerScore > defenderScore ? TeamEnum::Attacker : TeamEnum::Defender;
 }
 
 bool switchesSides(int attackerScore, int defenderScore) {
-    return attackerScore + defenderScore == rules().switchSidesAfter || isOvertime(attackerScore, defenderScore);
+    return attackerScore + defenderScore == rules().switchSidesAfter() || isOvertime(attackerScore, defenderScore);
 }
 
 int roundOfHalf(int attackerScore, int defenderScore) {
     int rounds = attackerScore + defenderScore;
-    return (rounds < rules().switchSidesAfter ? rounds : rounds - rules().switchSidesAfter) + 1;
+    return (rounds < rules().switchSidesAfter() ? rounds : rounds - rules().switchSidesAfter()) + 1;
 }
 
 int overtimeRound(int round) {

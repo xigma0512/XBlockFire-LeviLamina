@@ -27,7 +27,7 @@ void open(Player& player) {
         // To show the new choice; not over the picture of a match that runs or is about to begin.
         if (PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning()) open(p);
     });
-    MenuPages::show(player, MenuPages::Layout::Teams, L::translate("menu.title"), info, cards, TeamLists::buttons(TeamLists::collect(), nameOf(player)));
+    MenuPages::show(player, L::translate("menu.title"), info, cards, TeamLists::buttons(TeamLists::collect(), nameOf(player)));
 }
 
 } // namespace xbf::game::LobbyMenu

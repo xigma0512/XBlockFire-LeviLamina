@@ -563,23 +563,22 @@ TEST("sidebar: the short names of the maps, which fit") {
 }
 
 struct Overtime {
-    int         winningScore, switchSidesAfter;
-    bool        overtime;
-    int         regular; // rounds before the overtime
+    int  winningScore;
+    bool overtime;
+    int  regular; // rounds before the overtime
 };
 
 TEST("sidebar: the rounds of the overtime count from 1, and it begins after the round that leads to it") {
     // The time always runs out, so the defenders win every round.
     std::string const regularRound = "第 ", overtimeRound = "加時賽 第 ", end = " 回合";
-    for (auto [winningScore, switchSidesAfter, overtime, regular] :
-         {Overtime{5, 4, true, 8}, Overtime{2, 1, true, 2}, Overtime{3, 2, true, 4}, Overtime{2, 1, false, 99}}) {
+    for (auto [winningScore, overtime, regular] :
+         {Overtime{5, true, 8}, Overtime{2, true, 2}, Overtime{3, true, 4}, Overtime{2, false, 99}}) {
         Game  game;
         auto& ann = game.attacker("Ann");
         game.defender("Cid");
-        auto config                       = MatchSettings::get();
-        config.bombPlant.winningScore     = winningScore;
-        config.bombPlant.switchSidesAfter = switchSidesAfter;
-        config.bombPlant.overtime         = overtime;
+        auto config                   = MatchSettings::get();
+        config.bombPlant.winningScore = winningScore;
+        config.bombPlant.overtime     = overtime;
         CHECK(MatchSettings::set(config).corrections.empty());
         game.start();
         CHECK(runUntil("bombplant.buying", 30 * SECOND));
