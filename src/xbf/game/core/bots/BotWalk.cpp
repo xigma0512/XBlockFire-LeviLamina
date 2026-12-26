@@ -1,8 +1,10 @@
 #include "xbf/game/core/bots/BotWalk.h"
 
 #include "xbf/api/Actors.h"
+#include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/SimulatedPlayers.h"
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -17,6 +19,14 @@ constexpr double REACHED      = 0.35; // from the middle of the block
 constexpr int    JUMP_AFTER   = 4;    // slow ticks: a step the bot cannot walk up
 constexpr int    GIVE_UP      = 60;   // and the way is dropped
 constexpr double UNKNOWN_FAR  = std::numeric_limits<double>::max();
+constexpr double SCOPED       = 0.5;  // movement_modifier of the SSG 08; that of the AWP is unknown
+
+// The client of a person walks slower while some triggers are held (measured: the engine does not do it to a bot).
+double paceOf(Player& bot) {
+    auto gun = isUsingItem(bot) ? ActorManager::getActor(mainhandItem(bot)) : nullptr;
+    if (!gun) return 1;
+    return gun->config.fire.releaseToFire ? SCOPED : gun->config.fire.walkWhenHeld;
+}
 } // namespace
 
 bool BotWalk::start(Player& bot, NavGraph const& graph, int target, NavGraph::Crowd const& crowd) {
@@ -26,6 +36,12 @@ bool BotWalk::start(Player& bot, NavGraph const& graph, int target, NavGraph::Cr
     mPath    = graph.findPath(*from, target, (std::uint32_t)(math::random() * 1e9), crowd);
     mNearest = UNKNOWN_FAR;
     return !mPath.empty();
+}
+
+void BotWalk::start(Player& bot, std::vector<int> path) {
+    forget(bot);
+    mPath    = std::move(path);
+    mNearest = UNKNOWN_FAR;
 }
 
 void BotWalk::addTo(NavGraph::Crowd& crowd, NavGraph const& graph) const {
@@ -41,7 +57,7 @@ void BotWalk::addTo(NavGraph::Crowd& crowd, NavGraph const& graph) const {
     for (int node : passed) ++crowd[node];
 }
 
-void BotWalk::update(Player& bot, NavGraph const& graph) {
+void BotWalk::update(Player& bot, NavGraph const& graph, bool jumps) {
     if (!isOnTheWay()) return;
     Vec3 feet     = location(bot);
     auto wayTo    = [&](std::size_t step) { return math::sub(graph.nodes()[mPath[step]].pos, feet); };
@@ -55,18 +71,20 @@ void BotWalk::update(Player& bot, NavGraph const& graph) {
         isNew    = true;
         if (!isOnTheWay()) return pause(bot);
     }
-    if (isNew) simulated::walkTo(bot, graph.nodes()[mPath[mNext]].pos);
+    double pace = paceOf(bot);
+    if (isNew || pace != mPace) simulated::walkTo(bot, graph.nodes()[mPath[mNext]].pos, pace);
+    mPace    = pace;
     mWalking = true;
 
     if (double left = distance(mNext); left < mNearest - 0.02) {
         mNearest = left;
         mSlow    = 0;
-    } else if (++mSlow >= GIVE_UP) {
+    } else if (++mSlow >= (jumps ? GIVE_UP : JUMP_AFTER)) {
         return forget(bot);
     }
     if (mSlow >= JUMP_AFTER && isOnGround(bot)) {
         simulated::jump(bot);
-        simulated::walkTo(bot, graph.nodes()[mPath[mNext]].pos);
+        simulated::walkTo(bot, graph.nodes()[mPath[mNext]].pos, pace);
     }
 }
 

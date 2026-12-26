@@ -18,7 +18,8 @@ void disconnectSimulated(Player& player);
 
 // What the client of a simulated player would do. They do nothing for other players.
 namespace simulated {
-void walkTo(Player& player, Vec3 const& target); // in a straight line at its walking speed, up to small steps; does not turn
+// In a straight line, up to small steps; does not turn. `pace`: share of its walking speed. An item in use does not slow it down.
+void walkTo(Player& player, Vec3 const& target, double pace = 1);
 void stopWalking(Player& player);
 void jump(Player& player);
 void sneak(Player& player, bool on);

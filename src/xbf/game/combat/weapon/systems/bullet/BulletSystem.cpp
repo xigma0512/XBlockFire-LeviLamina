@@ -75,6 +75,11 @@ Shot prepare(Player& owner, double spread, double fan) {
     };
 }
 
+double middleOfFan(double fan) {
+    double half = FAN_HALF_ANGLE * DEGREE;
+    return fan * (1 + FAN_NEAR) / 2 * std::sin(half) / half;
+}
+
 void shoot(Player& owner, GunActor const& gunActor, Shot const& shot) {
     int  dimId       = dimensionOf(owner);
     Vec3 eyeLocation = shot.eye;

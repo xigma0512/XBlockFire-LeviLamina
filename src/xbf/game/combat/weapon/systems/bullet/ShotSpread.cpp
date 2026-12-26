@@ -62,12 +62,19 @@ void shutdown() {
     gAir.clear();
 }
 
+Spread widest(GunConfigType const& gun, bool sneaking) {
+    auto const& fan = gun.sprayFan;
+    if (!fan) return {sneaking ? gun.offset.scope : gun.offset.hipfire};
+    if (sneaking) return {fan->randomSneaking, fan->most * fan->sneaking};
+    return {fan->random, fan->most};
+}
+
 Spread of(Player& shooter, GunActor const& gun, double heat) {
     auto const& fan = gun.config.sprayFan;
     if (!fan) return {byStance(shooter, gun)};
     if (isInAir(shooter)) return {fan->inAir};
-    if (isSneaking(shooter)) return {fan->randomSneaking * heat, fan->most * fan->sneaking * heat};
-    return {fan->random * heat, fan->most * heat};
+    auto open = widest(gun.config, isSneaking(shooter));
+    return {open.radians * heat, open.fan * heat};
 }
 
 } // namespace xbf::game::ShotSpread

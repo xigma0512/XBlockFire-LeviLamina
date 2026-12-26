@@ -108,7 +108,7 @@ void applyWaitingPermissions() {
 }
 
 void walk(fake::Actor& player) {
-    constexpr double SPEED = 0.2; // per tick
+    double const     SPEED = 0.2 * player.pace * (player.sneaking ? 0.45 : 1); // per tick
     auto             may   = player.permissions.find("lateral_movement");
     if (!player.walksTo || player.deathScreen || (may != player.permissions.end() && !may->second)) return;
     Vec3 way = xbf::math::sub(*player.walksTo, player.pos);
@@ -744,8 +744,10 @@ void disconnectSimulated(Player& player) {
 }
 
 namespace simulated {
-void walkTo(Player& player, Vec3 const& target) {
-    if (isSimulated(player)) of(player).walksTo = target;
+void walkTo(Player& player, Vec3 const& target, double pace) {
+    if (!isSimulated(player)) return;
+    of(player).walksTo = target;
+    of(player).pace    = pace;
 }
 void stopWalking(Player& player) { of(player).walksTo.reset(); }
 void jump(Player&) {}
