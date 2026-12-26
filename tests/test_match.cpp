@@ -37,7 +37,7 @@ TEST("bomb plant: a round is won by shooting everybody") {
 
     shootDown(ann, cid);
     CHECK(!MemberManager::isFighting(cid));
-    fake::ticks();
+    fake::ticks(2 * SECOND); // the place of the own death first
     CHECK(TeammateView::watchedBy(cid) == &dee.player());
     CHECK_EQ(phase(), "bombplant.action");
     CHECK_EQ(fake::ofType("xblockfire:dropped_gun").size(), 1u);
@@ -191,7 +191,7 @@ TEST("both modes: restart, stop, and disabling the plugin during a match") {
         CHECK_EQ(score("attacker") + score("defender"), 0);
 
         shootDown(ann, cid);
-        fake::ticks();
+        fake::ticks(2 * SECOND);
         CHECK(TeammateView::watchedBy(cid)); // the bot
         game.stop(false);
         CHECK(runUntil(prefix + ".idle", 20));

@@ -470,12 +470,15 @@ TEST("deathmatch: the respawn countdown is on the screen all the time") {
     fake::ticks(5);
     int missing = 0, seconds = 0;
     for (std::string before; !MemberManager::isFighting(cid) && seconds < 9; fake::ticks()) {
-        if (!cid.actionBar.contains("重生倒數")) ++missing;
-        if (before != cid.actionBar) ++seconds;
-        before = cid.actionBar;
+        auto at = cid.subtitle.find(" 秒後重生");
+        if (at == std::string::npos) ++missing;
+        else if (auto now = cid.subtitle.substr(at - 1, 1); before != now) ++seconds, before = now;
+        if (cid.actionBar.contains("重生")) ++missing; // the place of the ammunition
     }
     CHECK_EQ(missing, 0);
     CHECK_EQ(seconds, 5);
+    fake::ticks(3);
+    CHECK(!cid.subtitle.contains("重生"));
 }
 
 std::string withoutColors(std::string text) {

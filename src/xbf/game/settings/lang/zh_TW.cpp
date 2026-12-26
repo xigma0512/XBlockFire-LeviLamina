@@ -45,11 +45,11 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"hud.start_in", "遊戲將在 %1 秒後開始。"},
         {"hud.buying.subtitle", "<手持羽毛右鍵來打開商店>"},
         {"hud.invincible", "無敵時間"},
-        {"hud.watching", "正在觀看 %1"},
-        {"hud.watching.nobody", "沒有存活的隊友，可以自由移動"},
-        {"watch.previous", "上一位隊友"},
-        {"watch.next", "下一位隊友"},
-        {"watch.list", "隊友名單"},
+        {"hud.watching", "§e正在觀戰§r  %1"},
+        {"hud.watching.nobody", "§e自由視角§r  §7沒有存活的隊友"},
+        {"hud.death.own", "自己的投擲物  §7%1"},
+        {"hud.death.c4", "C4 爆炸"},
+        {"hud.death.accident", "意外"},
         {"hud.pause.lobby", "等待比賽開始"},
         // the names in the sidebar: at most four Chinese characters (Sidebar.cpp)
         {"hud.sidebar.map", "地圖"},
@@ -116,7 +116,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"shop.error.not_buying", "現在不能使用商店"},
 
         {"deathmatch.sudden_death", "驟死賽開始，下一個有效擊殺決定勝負"},
-        {"deathmatch.respawn_in", "> 重生倒數 %1 秒 <"},
+        {"deathmatch.respawn_in", "§7%1 秒後重生"},
         {"deathmatch.shop_closed", "商店已關閉，下次重生後可以再使用"},
 
         // Lobby menu

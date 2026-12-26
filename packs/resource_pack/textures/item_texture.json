@@ -2,6 +2,9 @@
     "resource_pack_name": "XBlockFire",
     "texture_name": "atlas.items",
     "texture_data": {
+        "empty_hand": {
+            "textures": "textures/items/empty_hand"
+        },
         "flashbang_item": {
             "textures": "textures/items/grenade/flashbang_item"
         },

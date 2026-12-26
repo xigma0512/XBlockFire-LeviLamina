@@ -86,15 +86,16 @@ double endsAt(Player const& player) {
     return it == glows.end() ? 0 : it->second.screen.endsAt;
 }
 
-void showTo(Player& viewer, Player const& mate) {
+bool showTo(Player& viewer, Player const& mate) {
     auto it  = glows.find(idOf(mate));
     auto now = (double)scheduler().currentTick();
     // A fade always begins at full white: not for somebody who already sees more than half.
-    if (it == glows.end() || levelOf(it->second.screen, now) * 2 <= LEVELS) return clearScreen(viewer);
+    if (it == glows.end() || levelOf(it->second.screen, now) * 2 <= LEVELS) return false;
     auto const& glow = it->second.screen;
     whiteScreen(viewer, 0.1, std::max(0.0, glow.dimsAt - now) / 20, (glow.endsAt - std::max(now, glow.dimsAt)) / 20);
+    return true;
 }
 
-void clearScreen(Player& viewer) { whiteScreen(viewer, 0, 0, 0); } // takes the place of the one that is running
+void clearScreen(Player& viewer) { cameraFade(viewer, 0, 0, 0.25f, 0, 0, 0); } // takes the place of the one that is running
 
 } // namespace xbf::game::FlashGlow

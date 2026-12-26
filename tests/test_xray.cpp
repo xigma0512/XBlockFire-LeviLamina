@@ -64,6 +64,8 @@ TEST("x-ray: spectators see both teams, the dead only their own") {
 
     shootDown(ann, cid);
     CHECK(!MemberManager::isFighting(cid));
+    CHECK_EQ(xrayMark(cid, ann), NOTHING); // at the place of the own death
+    fake::ticks(2 * SECOND);
     CHECK(TeammateView::watchedBy(cid)); // in the own team, or the marks would show the enemies
     CHECK_EQ(xrayMark(cid, ann), NOTHING);
     CHECK_EQ(xrayMark(cid, dan), ALLY);
@@ -257,7 +259,7 @@ TEST("above the heads: players see their teammates, never an enemy") {
 
     // The dead: gone for the teammates, who are still there for them. No enemy either.
     shootDown(ann, cid);
-    fake::ticks(2);
+    fake::ticks(2 * SECOND + 2); // the place of the own death first
     CHECK(!MemberManager::isFighting(cid));
     CHECK(dan.variants == Variants{{fay.id, 100}});
 
@@ -266,7 +268,7 @@ TEST("above the heads: players see their teammates, never an enemy") {
     CHECK(watched() == &dan || watched() == &fay);
     auto& seen = watched() == &dan ? fay : dan;
     CHECK(cid.variants == Variants{{seen.id, &seen == &dan ? 25 : 100}});
-    TeammateView::choose(cid, seen.id);
+    fake::use(cid); // the next teammate
     fake::ticks(3);
     CHECK(watched() == &seen);
     CHECK_EQ(cid.variants.size(), 1u);

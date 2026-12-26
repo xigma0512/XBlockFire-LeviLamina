@@ -135,7 +135,7 @@ TEST("kill feedback: the dead who watch the killer get the same, the others noth
         CHECK_EQ(bursts(*player), 1);
         CHECK_EQ(killSounds(*player), 1);
     }
-    CHECK(game.bob.subtitle.contains("正在觀看 Ann"));
+    CHECK(game.bob.subtitle.contains("正在觀戰") && game.bob.subtitle.contains("Ann"));
     CHECK(nothing(game.cid));
 }
 

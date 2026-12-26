@@ -22,7 +22,6 @@ constexpr int STEP_TICKS = 5;
 // font/glyph_E2.png of the resource pack, drawn by tools/rp/gen_glyphs.py
 constexpr const char* C4_ICON        = "\xEE\x88\x80"; // \uE200
 constexpr const char* EXPLOSION_ICON = "\xEE\x88\x81"; // \uE201
-constexpr const char* HEADSHOT_ICON  = "\xEE\x88\x82"; // \uE202
 
 struct Line {
     std::string             text;
@@ -106,12 +105,6 @@ std::string coloredName(Player& player) {
     return cat(teamColor(MemberManager::getPlayerTeam(player)), nameOf(player));
 }
 
-std::string weaponName(std::string const& weapon) {
-    if (auto const* product = ShopCatalogLookup::getProduct(weapon)) return product->name;
-    // U+E203 of font/glyph_E2.png (tools/rp/gen_glyphs.py)
-    return weapon == "knife" ? cat(FC::White, "\xEE\x88\x83", FC::Gray) : weapon;
-}
-
 // "attacker kills victim (weapon skull)"; the skull marks a headshot
 void pushKill(Player& deadPlayer, Player& attacker, DeathCountedEvent const& ev) {
     auto line = &attacker == &deadPlayer ? L::translate("killfeed.suicide", coloredName(deadPlayer))
@@ -133,6 +126,12 @@ void pushC4Death(Player& deadPlayer) {
     push(cat(coloredName(deadPlayer), " ", FC::Gray, "(", FC::White, C4_ICON, EXPLOSION_ICON, FC::Gray, ")"), idOf(deadPlayer));
 }
 } // namespace
+
+std::string weaponName(std::string const& weapon) {
+    if (auto const* product = ShopCatalogLookup::getProduct(weapon)) return product->name;
+    // U+E203 of font/glyph_E2.png (tools/rp/gen_glyphs.py)
+    return weapon == "knife" ? cat(FC::White, "\xEE\x88\x83", FC::Gray) : weapon;
+}
 
 void pushDeath(DeathCountedEvent const& ev) {
     if (ev.attacker) pushKill(ev.dead, *ev.attacker, ev);

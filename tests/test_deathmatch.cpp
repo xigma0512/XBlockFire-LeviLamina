@@ -146,7 +146,7 @@ TEST("deathmatch: back after 5 seconds with everything, and grenades only then")
     CHECK_EQ(fake::countItems(cid, "xblockfire:fragmentation_item"), 0);
 
     kill(ann, cid);
-    CHECK(cid.mode == xbf::GameMode::Spectator);
+    CHECK(!fights(cid));
     CHECK_EQ(fake::countItems(cid, ItemIds::Knife), 0);
     CHECK_EQ(score("attacker"), 1);
     CHECK(isRespawnTime(ticksUntilBack(cid)));

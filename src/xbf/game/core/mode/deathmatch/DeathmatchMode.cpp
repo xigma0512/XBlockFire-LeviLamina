@@ -34,10 +34,10 @@ void DeathmatchMode::prepareMatch() {
     DeathmatchState::reset(players);
 }
 
-void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 const& /*place*/) {
+void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 const& place) {
     PlayerInventory::clear(deadPlayer);
     xbf::closeAllForms(deadPlayer);
-    TeammateView::start(deadPlayer);
+    TeammateView::die(deadPlayer, place);
 
     if (attacker) {
         auto attackerTeam   = MemberManager::getPlayerTeam(*attacker);

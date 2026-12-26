@@ -91,7 +91,12 @@ struct Actor {
     int                         formsClosed = 0;
     int                         inventoriesSent = 0; // whole ones: each ends what the client does with the item in hand
     bool                        hovering = false;
-    std::optional<std::array<float, 2>> white;     // cameraFade: hold, fade out (seconds)
+    struct Fade {
+        float in, hold, out; // seconds
+        bool  white;         // or black
+    };
+    std::vector<Fade>                   fades;     // cameraFade, so far
+    std::optional<std::array<float, 2>> white;     // the last one, if it is white: hold, fade out
     std::optional<float>        fov;               // a command: does not reach the dead
     Vec3                        viewPos{0, 0, 0};  // where the client is: the last teleport or movePlayerView()
     std::set<xbf::ActorId>      hiddenBodies;      // whom this player does not see
@@ -139,7 +144,8 @@ Actor& of(::Actor const& actor);
 Actor& join(std::string const& name); // with the same name again: the same XUID, another id
 void   leave(Actor& player);
 void   select(Actor& player, int slot);
-void   use(Actor& player);     // begins to use the item in the hand
+void   use(Actor& player);     // begins to use the item in the hand; without one the client says nothing
+void   useOn(Actor& player);   // the use button on a block or an actor that has nothing to do with the item
 void   release(Actor& player); // and ends it
 void   click(Actor& player);   // both
 void   drop(Actor& player);    // drop key

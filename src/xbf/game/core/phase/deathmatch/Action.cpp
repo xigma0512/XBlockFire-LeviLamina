@@ -23,9 +23,6 @@
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
 
-#include <algorithm>
-#include <cmath>
-
 namespace xbf::game {
 
 namespace {
@@ -67,7 +64,7 @@ void DeathmatchActionPhase::cleanup() {
         mPlayerLeaveSub = 0;
     }
 
-    for (auto const& [id, task] : mRespawnTasks) clearRespawnTask(task);
+    for (auto const& [id, task] : mRespawnTasks) scheduler().clearRun(task.id);
     mRespawnTasks.clear();
 
     for (auto const& [id, taskId] : mShopTasks) scheduler().clearRun(taskId);
@@ -107,54 +104,29 @@ void DeathmatchActionPhase::queueRespawn(Player& player) {
     PlayerId playerId = xbf::idOf(player);
     if (mRespawnTasks.contains(playerId)) return;
 
-    std::uint64_t startTick = scheduler().currentTick();
-    showRespawnCountdown(player, DeathmatchConfig::respawnDelay());
-
-    TaskId countdownTaskId = scheduler().runInterval(
-        [this, playerId, startTick] {
-            Player* p = xbf::findPlayer(playerId);
-            if (!p || !xbf::isValid(p)) return;
-
-            int remainingTicks = DeathmatchConfig::respawnDelay() - (int)(scheduler().currentTick() - startTick);
-            if (remainingTicks <= 0) return;
-
-            showRespawnCountdown(*p, remainingTicks);
-        },
-        20
-    );
-
-    TaskId respawnTaskId = scheduler().runTimeout(
+    int    delay = DeathmatchConfig::respawnDelay();
+    TaskId task  = scheduler().runTimeout(
         [this, playerId] {
-            auto it = mRespawnTasks.find(playerId);
-            if (it != mRespawnTasks.end()) {
-                scheduler().clearRun(it->second.countdownTaskId);
-                mRespawnTasks.erase(it);
-            }
+            mRespawnTasks.erase(playerId);
             respawn(playerId);
         },
-        DeathmatchConfig::respawnDelay()
+        delay
     );
-
-    mRespawnTasks[playerId] = RespawnTask{countdownTaskId, respawnTaskId};
+    mRespawnTasks[playerId] = RespawnTask{task, scheduler().currentTick() + delay};
 }
 
 void DeathmatchActionPhase::cancelRespawn(PlayerId playerId) {
     auto it = mRespawnTasks.find(playerId);
     if (it == mRespawnTasks.end()) return;
 
-    clearRespawnTask(it->second);
+    scheduler().clearRun(it->second.id);
     mRespawnTasks.erase(it);
 }
 
-void DeathmatchActionPhase::clearRespawnTask(RespawnTask const& task) {
-    scheduler().clearRun(task.countdownTaskId);
-    scheduler().clearRun(task.respawnTaskId);
-}
-
-void DeathmatchActionPhase::showRespawnCountdown(Player& player, int remainingTicks) {
-    int remainingSeconds = std::max(1, (int)std::ceil(remainingTicks / 20.0));
-    // longer than the 20 ticks until the next one: the HUD is sent before that is pushed
-    gameEvents::playerHint().emit({player, L::translate("deathmatch.respawn_in", remainingSeconds), 22});
+std::optional<int> DeathmatchActionPhase::ticksUntilRespawn(PlayerId playerId) const {
+    auto it = mRespawnTasks.find(playerId);
+    if (it == mRespawnTasks.end()) return std::nullopt;
+    return (int)(it->second.tick - scheduler().currentTick());
 }
 
 void DeathmatchActionPhase::respawn(PlayerId playerId) {

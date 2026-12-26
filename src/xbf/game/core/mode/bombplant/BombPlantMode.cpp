@@ -62,7 +62,7 @@ void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/, Vec3
     C4Manager::dropFrom(deadPlayer, place, spots[0]); // before the inventory is cleared
     DroppedWeapons::dropOnDeath(deadPlayer, place, spots[1]);
     PlayerInventory::clear(deadPlayer);
-    TeammateView::start(deadPlayer);
+    TeammateView::die(deadPlayer, place);
 }
 
 char const* BombPlantMode::shopClosedReason(Player& player) {
