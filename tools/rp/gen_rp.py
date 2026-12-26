@@ -528,15 +528,21 @@ old_pos = '''                    "boss_health_grid@boss_health_grid": {
 assert hud.count(old_pos) == 1, "boss grid position not found"
 # below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; five lines end
 # 117 px from the top. The sidebar (Sidebar.cpp) is in the corner below, far from them, and 88 px wide: beside the hotbar,
-# which is 182, from a screen of 366 px on.
+# which is 182, from a screen of 366 px on. On a touch screen the hotbar is wider and the screen may be narrower: above it.
+# The hints for a controller come from the same corner: above the sidebar, which is up to 64 px high.
 hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", f"[ -4, {FEED_TOP} ]"))
 old_sidebar = '''        "sidebar@scoreboard.scoreboard_sidebar": {
 '''
 assert hud.count(old_sidebar) == 1, "sidebar not found"
 hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "bottom_right",
           "anchor_to": "bottom_right",
-          "offset": [ -4, -4 ],
+          "$xbf_offset|default": [ -4, -4 ],
+          "variables": [ { "requires": "$touch", "$xbf_offset": [ -4, -28 ] } ],
+          "offset": "$xbf_offset",
 ''')
+old_hints = '"right_helpers@hud.right_helpers": {}'
+assert hud.count(old_hints) == 1, "right_helpers not found"
+hud = hud.replace(old_hints, '"right_helpers@hud.right_helpers": { "offset": [ 0, -72 ] }')
 
 (RP / "ui" / "hud_screen.json").write_text(hud, encoding="utf-8", newline="\n")
 

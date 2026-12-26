@@ -56,7 +56,6 @@ struct Actor {
     bool               deathScreen = false;
     bool               mapLoaded   = true;
     std::optional<int> ping        = 30;
-    bool               mobile      = false;
     xbf::GameMode      mode        = xbf::GameMode::Adventure;
     int                xp          = 0;
     float              food        = 20;

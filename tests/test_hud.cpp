@@ -769,22 +769,16 @@ TEST("pause screen: no name is shortened, the long ones get smaller letters") {
     Game  game;
     auto& ann = game.attacker("Ann");
     pickTeam(ann, TeamEnum::Attacker);
-    struct Name {
-        std::string text, size, onMobile;
-    };
-    for (auto const& [name, size, onMobile] : {
-             Name{"Steve", "a", "a"}, Name{"WWWWWWWWWWWWWWWW", "a", "c"}, Name{"十二個中文字的玩家名稱喔", "b", "d"},
-             Name{"ThisNameHas26CharactersXYZ", "c", "d"}, Name{"十七個中文字的玩家名稱喔喔喔喔喔喔", "d", "d"},
+    for (auto [name, size] : {
+             std::pair{"TwelveLetter", 'a'}, std::pair{"WWWWWWWWWWWWWWWW", 'b'},
+             std::pair{"十二個中文字的玩家名稱喔", 'c'}, std::pair{"十六個中文字的玩家名稱喔喔喔喔喔", 'd'},
          }) {
         auto& player = game.defender(name);
         pickTeam(player, TeamEnum::Defender);
-        for (bool mobile : {true, false}) {
-            ann.mobile = mobile;
-            fake::ticks(2 * SECOND);
-            auto row = std::ranges::find_if(ann.list, [&](std::string const& text) { return text.ends_with(name); });
-            CHECK(row != ann.list.end());
-            if (row != ann.list.end()) CHECK_EQ(row->substr(2, 1), mobile ? onMobile : size);
-        }
+        fake::ticks(2 * SECOND);
+        auto row = std::ranges::find_if(ann.list, [&](std::string const& text) { return text.ends_with(name); });
+        CHECK(row != ann.list.end());
+        if (row != ann.list.end()) CHECK_EQ(row->substr(2, 1), std::string(1, size));
         fake::leave(player);
     }
     pickTeam(game.defender("§cRed\nName 100%"), TeamEnum::Defender);
