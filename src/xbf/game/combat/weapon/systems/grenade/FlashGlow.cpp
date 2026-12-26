@@ -15,7 +15,8 @@
 namespace xbf::game::FlashGlow {
 
 namespace {
-constexpr int UPDATE_INTERVAL = 2; // ticks
+constexpr int    UPDATE_INTERVAL = 2;   // ticks
+constexpr double FADE_IN         = 0.1; // seconds, before the white screen holds
 
 struct Glow {
     double dimsAt = 0; // tick
@@ -75,12 +76,12 @@ void start(Player& player, double hold, double fadeOut) {
     auto& glow = glows[idOf(player)];
     glow       = {std::max(glow.dimsAt, dimsAt), std::max(glow.endsAt, endsAt)};
     setLevel(player, LEVELS);
-    whiteScreen(player, 0.1, hold, fadeOut);
+    whiteScreen(player, FADE_IN, hold, fadeOut);
 }
 
 double endsAt(Player const& player) {
     auto it = glows.find(idOf(player));
-    return it == glows.end() ? 0 : it->second.endsAt;
+    return it == glows.end() ? 0 : it->second.endsAt + FADE_IN * 20;
 }
 
 double whiteness(Player const& player) {

@@ -668,6 +668,23 @@ TEST("death: the next life does not begin in the dark") {
     CHECK(game.eve.fades.back().in > 0);
 }
 
+TEST("death: no black screen in the last moment of the own white one") {
+    int until = 0; // ticks from now until the picture of a death turns black
+    {
+        Round game;
+        die(game.dee);
+        until = 7 - *TeammateView::deathAge(game.dee) + DEATH - 6;
+    }
+    for (int left : {until - 1, until}) { // the client's one lasts 2 ticks longer: the fade-in
+        Round game;
+        FlashGlow::start(game.dee, 1, left / 20.0 - 1);
+        die(game.dee);
+        fake::ticks(DEATH);
+        CHECK(sees(game.dee, game.eve) || sees(game.dee, game.cid));
+        CHECK_EQ(game.dee.fades.size(), 1u); // merged with the white one, it would be full white again
+    }
+}
+
 TEST("death: out of the world while blinded, and before the body is back") {
     Round game;
     FlashGlow::start(game.dee, 1.5, 0.5);
