@@ -2,6 +2,7 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
+#include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Action.h"
 #include "xbf/game/core/players/TeammateView.h"
@@ -14,6 +15,7 @@
 #include "xbf/game/util/Lifetime.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <unordered_map>
 
@@ -30,6 +32,8 @@ constexpr const char* CAUSE_2  = "§u§6§r";
 constexpr const char* DARK   = "§u§4§";  // and one of the steps, until the picture is black
 constexpr const char* STEPS  = "0123456789abcdef";
 constexpr int         STEP   = 2; // ticks
+constexpr const char* WHITE       = "§u§7§"; // and two hexadecimal digits: the flash that blinds the teammate
+constexpr int         WHITE_STEPS = 32;
 
 constexpr int KEEP = 2; // ticks; sent again every tick
 
@@ -61,6 +65,11 @@ std::string darkAfter(int ticks) {
     return cat(DARK, std::string(1, STEPS[std::min(ticks / STEP, 15)]), FC::Reset);
 }
 
+std::string whiteOf(Player& mate) {
+    int step = (int)std::ceil(WHITE_STEPS * FlashGlow::whiteness(mate)) - 1;
+    return step < 0 ? std::string() : cat(WHITE, std::string(1, STEPS[step / 16]), "§", std::string(1, STEPS[step % 16]), FC::Reset);
+}
+
 // "" when the player does not come back by themself.
 std::string countdownOf(Player& player) {
     auto& phase = PhaseManager::getPhase();
@@ -78,7 +87,7 @@ std::string panelOf(Player& player, int age) {
 
 std::string barOf(Player& player) {
     auto* mate = TeammateView::watchedBy(player);
-    auto  text = cat(BAR, mate ? L::translate("hud.watching", coloredName(*mate)) : L::translate("hud.watching.nobody"));
+    auto  text = cat(mate ? whiteOf(*mate) : "", BAR, mate ? L::translate("hud.watching", coloredName(*mate)) : L::translate("hud.watching.nobody"));
     if (auto countdown = countdownOf(player); !countdown.empty()) text += cat("  ", countdown);
     return text;
 }
@@ -92,7 +101,9 @@ void show() {
         } else if (TeammateView::watchedBy(*player) || (gameModeOf(*player) == GameMode::Spectator && hasLivingBody(*player))) {
             text = barOf(*player);
         }
-        if (!text.empty()) HudDriver::pushSubtitle(*player, text, KEEP, "watching");
+        if (text.empty()) continue;
+        HudDriver::pushSubtitle(*player, text, KEEP, "watching");
+        HudDriver::sendTitles(*player); // the white screen belongs to the teammate whom the player sees from this tick on
     }
     std::erase_if(gCards, [](auto const& card) {
         auto* player = findPlayer(card.first);

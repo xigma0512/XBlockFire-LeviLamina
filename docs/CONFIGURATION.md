@@ -109,7 +109,7 @@ XBlockFire 的設定分成兩種：
 | 槍的舉槍、換彈時間（`GunConfigs.cpp`） | `gen_gun_anim.py` 的 `GUNS`；換彈還有 `gen_sounds.py` 的 `RELOAD` |
 | 槍的射速、射擊模式（`GunConfigs.cpp`） | `gen_gun_anim.py` 的 `GUNS`、`gen_rp.py` 的 `GUNS` |
 | 按住扳機時的減速（行為包 `items/guns/*.json` 的 `movement_modifier`） | 自動武器還有 `GunConfigs.cpp` 的 `fire.walkWhenHeld`，機器人照它減速 |
-| 安裝 C4 的時間（`c4/states/Planting.h`） | `gen_sounds.py` 的 `planting()`（安裝者聽到的聲音） |
+| 安裝 C4 的時間（`c4/states/Planting.h`） | `gen_sounds.py` 的 `planting()`（安裝的聲音） |
 | 投擲物與刀的舉起時間（`ItemRaise.cpp`） | `gen_gun_anim.py` 投擲物與刀的 `draw` 長度 |
 | 煙霧的持續時間（`SmokeGrenade.cpp`） | `gen_sounds.py` 的 `smoke_explode()`（長度，淡出到煙霧消失前） |
 | 刀的預設攻擊頻率（`WeaponSettings.h`） | `gen_gun_anim.py` 的 `KNIFE_PERIOD`（只影響客戶端預測第一刀）。動畫由伺服器的每一刀觸發，揮砍本身約 0.3 秒，之後是收刀，預設的頻率下就會被下一刀打斷；在 `weapon.json` 調到每刀短於 0.3 秒時，揮砍本身也會被打斷 |

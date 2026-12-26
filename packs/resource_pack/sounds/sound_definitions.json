@@ -132,7 +132,7 @@
         "xblockfire.planting.broadcast": {
             "sounds": [
                 {
-                    "name": "sounds/c4/defusing",
+                    "name": "sounds/c4/planting",
                     "volume": 5
                 }
             ],

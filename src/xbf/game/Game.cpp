@@ -40,6 +40,7 @@
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/ui/Ui.h"
 #include "xbf/game/ui/hud/Hud.h"
+#include "xbf/game/ui/hud/components/WatchHud.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
 #include "xbf/game/util/Variable.h"
 #include "xbf/game/world/WorldSetup.h"
@@ -90,6 +91,7 @@ void init() {
 
     // ---- command / ui ----
     CommandRegistry::init();
+    WatchHud::init(); // after TeammateView: every tick it shows whom the players see from that tick on
     Ui::init(); // shop listener, lobby menu listener, WeaponView
 
     // Team x-ray.
@@ -140,6 +142,7 @@ void shutdown() {
     resetGameRoom();
     GameModeRegistry::clear();
     Ui::shutdown();
+    WatchHud::shutdown();
     CommandRegistry::shutdown();
     GunFireCooldownView::shutdown();
     HealthPacks::shutdown();

@@ -68,6 +68,8 @@ void closeAllForms(Player& player);
 // camerashake add <player> <intensity> <seconds> rotational|positional
 void cameraShake(Player& player, float intensity, float seconds, bool rotational = true);
 // camera <player> fade time <in> <hold> <out> color r g b  (seconds, colour 0..1)
+// Nothing ends a fade early, not even `camera clear`. Another one in the meantime is merged with it: the screen fills again,
+// in the colour of the first one, and it is over when the later one is. At least 0.5 seconds in all.
 void cameraFade(Player& player, float fadeIn, float hold, float fadeOut, float r, float g, float b);
 // camera <player> fov_set <degrees> <seconds> linear | camera <player> fov_clear
 void cameraFov(Player& player, float degrees, float easeTime);

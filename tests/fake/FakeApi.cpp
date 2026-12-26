@@ -133,7 +133,10 @@ void tick() {
     } else {
         gSteadyMs += 50;
     }
-    for (auto const& actor : fake::world().actors) actor->freed = actor->removed;
+    for (auto const& actor : fake::world().actors) {
+        if (actor->fadeEnds <= gSteadyMs) actor->white.reset();
+        actor->freed = actor->removed;
+    }
 }
 
 Vec2 rotationTo(Vec3 const& eye, Vec3 const& target) {
@@ -656,10 +659,13 @@ void cameraShake(Player& player, float intensity, float, bool) {
 }
 void cameraFade(Player& player, float fadeIn, float hold, float fadeOut, float red, float, float) {
     if (!hasLivingBody(player)) return;
-    bool white = red > 0.5f;
-    of(player).fades.push_back({fadeIn, hold, fadeOut, white});
-    if (white) of(player).white = {hold, fadeOut};
-    else of(player).white.reset();
+    // As the client does it: merged with the one that is running, whose colour stays. The later one ends it.
+    auto& to    = of(player);
+    bool  white = to.fadeEnds > gSteadyMs ? to.white.has_value() : red > 0.5f;
+    to.fades.push_back({fadeIn, hold, fadeOut, white});
+    to.fadeEnds = std::max(to.fadeEnds, gSteadyMs + std::max(fadeIn + hold + fadeOut, 0.5f) * 1000);
+    if (white) to.white = {hold, fadeOut};
+    else to.white.reset();
 }
 void cameraFov(Player& player, float fov, float) {
     if (hasLivingBody(player)) of(player).fov = fov;

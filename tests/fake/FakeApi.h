@@ -99,7 +99,8 @@ struct Actor {
         bool  white;         // or black
     };
     std::vector<Fade>                   fades;     // cameraFade, so far
-    std::optional<std::array<float, 2>> white;     // the last one, if it is white: hold, fade out
+    std::optional<std::array<float, 2>> white;     // while the screen is white: hold, fade out of the last one
+    double                              fadeEnds = 0; // steady ms
     std::optional<float>        fov;               // a command: does not reach the dead
     Vec3                        viewPos{0, 0, 0};  // where the client is: the last teleport or movePlayerView()
     std::set<xbf::ActorId>      hiddenBodies;      // whom this player does not see
