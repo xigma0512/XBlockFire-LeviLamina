@@ -4,6 +4,7 @@
 
 #include "xbf/api/Events.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
@@ -769,22 +770,16 @@ TEST("pause screen: no name is shortened, the long ones get smaller letters") {
     Game  game;
     auto& ann = game.attacker("Ann");
     pickTeam(ann, TeamEnum::Attacker);
-    struct Name {
-        std::string text, size, onMobile;
-    };
-    for (auto const& [name, size, onMobile] : {
-             Name{"Steve", "a", "a"}, Name{"WWWWWWWWWWWWWWWW", "a", "c"}, Name{"十二個中文字的玩家名稱喔", "b", "d"},
-             Name{"ThisNameHas26CharactersXYZ", "c", "d"}, Name{"十七個中文字的玩家名稱喔喔喔喔喔喔", "d", "d"},
+    for (auto [name, size] : {
+             std::pair{"TwelveLetter", 'a'}, std::pair{"WWWWWWWWWWWWWWWW", 'b'},
+             std::pair{"十二個中文字的玩家名稱喔", 'c'}, std::pair{"十六個中文字的玩家名稱喔喔喔喔喔", 'd'},
          }) {
         auto& player = game.defender(name);
         pickTeam(player, TeamEnum::Defender);
-        for (bool mobile : {true, false}) {
-            ann.mobile = mobile;
-            fake::ticks(2 * SECOND);
-            auto row = std::ranges::find_if(ann.list, [&](std::string const& text) { return text.ends_with(name); });
-            CHECK(row != ann.list.end());
-            if (row != ann.list.end()) CHECK_EQ(row->substr(2, 1), mobile ? onMobile : size);
-        }
+        fake::ticks(2 * SECOND);
+        auto row = std::ranges::find_if(ann.list, [&](std::string const& text) { return text.ends_with(name); });
+        CHECK(row != ann.list.end());
+        if (row != ann.list.end()) CHECK_EQ(row->substr(2, 1), std::string(1, size));
         fake::leave(player);
     }
     pickTeam(game.defender("§cRed\nName 100%"), TeamEnum::Defender);
@@ -911,4 +906,46 @@ TEST("kill messages: five lines, ten seconds each") {
     CHECK_EQ(moss.bossBar, "");
     CHECK_EQ(moss.title, " ");
     CHECK(moss.sidebar.empty());
+}
+
+// ---- the crosshair ----
+
+TEST("crosshair: in the lobby and the match, but not with a sniper rifle at the hip or the reticle of a scope") {
+    auto  shown = [](fake::Actor const& player) { return player.subtitle.contains("§q§0§r"); };
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    fake::ticks(2);
+    CHECK(shown(ann));
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    CHECK(shown(ann));
+    for (auto const* gun : {"ak47", "ssg08", "awp"}) {
+        bool sniper = gun != std::string("ak47"), ownReticle = gun == std::string("ssg08");
+        CHECK(!LoadoutManager::setPrimaryFree(ann, gun));
+        fake::select(ann, 1);
+        fake::ticks(2);
+        CHECK(shown(ann));
+        fake::select(ann, 0);
+        fake::ticks(3 * SECOND);
+        CHECK_EQ(shown(ann), !sniper);
+        if (!sniper) continue;
+        fake::use(ann);
+        fake::ticks(4);
+        CHECK_EQ(shown(ann), !ownReticle);
+        fake::release(ann);
+        fake::ticks(2);
+        CHECK(!shown(ann));
+    }
+    CHECK(shown(cid));
+}
+
+TEST("crosshair: sent again when the client has loaded") {
+    Game  game;
+    auto& ann = beginToJoin("Ann");
+    fake::ticks(5);
+    ann.subtitle.clear(); // lost
+    events::playerJoin().emit(ann);
+    fake::ticks(2);
+    CHECK(ann.subtitle.contains("§q§0§r"));
 }

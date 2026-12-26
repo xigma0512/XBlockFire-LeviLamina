@@ -29,8 +29,8 @@ constexpr int UPDATE_INTERVAL = 10;     // ticks
 constexpr int PING_INTERVAL   = 5 * 20; // ticks; every other ping is a new row for everybody
 
 // How wide a name may be, in pixels, for each size of the letters (gen_pause.py NAME_SCALES); the last one takes the rest.
-// On a phone or tablet the screen, and with it the column of the names, may be narrow.
-constexpr std::array NAME_WIDTHS{100, 125, 166}, MOBILE_NAME_WIDTHS{60, 75, 100};
+// The narrowest screens decide: the server does not know how wide the column is.
+constexpr std::array NAME_WIDTHS{73, 97, 121};
 
 std::unordered_map<PlayerId, std::vector<ListRow>> gShown;
 std::unordered_map<PlayerId, std::optional<int>>   gPings;
@@ -64,13 +64,13 @@ std::string cleanName(Player& player) {
 }
 
 // 'a' = full size. Rather too wide: 6 px for a Latin letter of the default font, 10 for a Chinese one.
-char sizeOf(std::string const& name, bool mobile) {
+char sizeOf(std::string const& name) {
     int width = 0;
     for (unsigned char c : name) {
         if (c < 0x80 || (c >= 0xC0 && c < 0xE0)) width += 6;
         else if (c >= 0xE0) width += 10; // the first byte of a character, the others are below 0xC0
     }
-    return (char)('a' + std::ranges::count_if(mobile ? MOBILE_NAME_WIDTHS : NAME_WIDTHS, [&](int fits) { return width > fits; }));
+    return (char)('a' + std::ranges::count_if(NAME_WIDTHS, [&](int fits) { return width > fits; }));
 }
 
 struct Ping {
@@ -107,8 +107,7 @@ void addTeam(std::vector<std::string>& out, char kind, TeamEnum team, Player& vi
     for (auto* player : MemberManager::getPlayers({.team = team})) {
         entries.push_back({player, cleanName(*player), MatchStats::get(nameOf(*player))});
     }
-    bool mobile = onMobile(viewer);
-    bool lobby  = PhaseManager::inLobby(); // the numbers there are those of the last match
+    bool lobby = PhaseManager::inLobby(); // the numbers there are those of the last match
     std::ranges::stable_sort(entries, [&](Entry const& a, Entry const& b) {
         if (!lobby && a.stats.kills != b.stats.kills) return a.stats.kills > b.stats.kills;
         return localeCompare(a.name, b.name) < 0;
@@ -116,7 +115,7 @@ void addTeam(std::vector<std::string>& out, char kind, TeamEnum team, Player& vi
     for (auto const& [player, name, stats] : entries) {
         auto value = [&](int count) { return lobby ? std::string() : number(count); };
         out.push_back(gridRow(
-            kind, idOf(*player) == idOf(viewer), sizeOf(name, mobile), value(stats.kills), value(stats.deaths), value(stats.assists),
+            kind, idOf(*player) == idOf(viewer), sizeOf(name), value(stats.kills), value(stats.deaths), value(stats.assists),
             pingOf(*player), cat(teamColor(team), name)
         ));
     }

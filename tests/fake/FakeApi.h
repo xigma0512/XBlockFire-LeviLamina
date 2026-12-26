@@ -32,6 +32,12 @@
 //  - ping, chunk loading and permissions are whatever the test says
 namespace fake {
 
+struct Particle {
+    std::string       id;
+    Vec3              at;
+    xbf::MolangFloats vars;
+};
+
 struct Actor {
     void const* vtable; // first, as in the engine; calling a virtual function ends the program with a message
 
@@ -56,7 +62,6 @@ struct Actor {
     bool               deathScreen = false;
     bool               mapLoaded   = true;
     std::optional<int> ping        = 30;
-    bool               mobile      = false;
     xbf::GameMode      mode        = xbf::GameMode::Adventure;
     int                xp          = 0;
     float              food        = 20;
@@ -81,6 +86,7 @@ struct Actor {
     std::string                 sidebarTitle;
     std::string                 sidebarError; // what the plugin did wrong
     int                         sidebarsSent = 0;
+    std::vector<Particle>       particles; // spawnParticleFor() with this player
     std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;
     int                         inventoriesSent = 0; // whole ones: each ends what the client does with the item in hand
@@ -92,12 +98,6 @@ struct Actor {
 
     operator Player&() { return *reinterpret_cast<Player*>(this); }
     Player& player() { return *this; }
-};
-
-struct Particle {
-    std::string       id;
-    Vec3              at;
-    xbf::MolangFloats vars;
 };
 
 struct World {

@@ -13737,6 +13737,273 @@
     ]
   },
 
+  // The crosshair (see ui/hud/drivers/HudDriver.h).
+  "xbf_crosshair": {
+    "type": "image",
+    "texture": "textures/ui/xbf_crosshair",
+    "size": [
+      16,
+      16
+    ],
+    "offset": [
+      0,
+      19
+    ],
+    "color": [
+      1,
+      1,
+      1
+    ],
+    "alpha": 1,
+    "layer": 32,
+    "property_bag": {
+      "#xs": ""
+    },
+    "bindings": [
+      {
+        "binding_name": "#hud_subtitle_text_string",
+        "binding_name_override": "#xs",
+        "binding_type": "global"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(not ((#xs - '§q§0§r') = #xs))",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+
+  // Marks of a hit or a kill at the crosshair (see ui/hud/components/HitMarker.h).
+  "xbf_hit_marker": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "offset": [
+      0,
+      19
+    ],
+    "controls": [
+      {
+        "mark_0_0": {
+          "type": "image",
+          "texture": "textures/ui/xbf_hit",
+          "size": [
+            14,
+            14
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.9,
+          "layer": 33,
+          "property_bag": {
+            "#xs": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string",
+              "binding_name_override": "#xs",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not ((#xs - '§m§0§0§r') = #xs))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mark_0_1": {
+          "type": "image",
+          "texture": "textures/ui/xbf_hit",
+          "size": [
+            14,
+            14
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.55,
+          "layer": 33,
+          "property_bag": {
+            "#xs": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string",
+              "binding_name_override": "#xs",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not ((#xs - '§m§0§1§r') = #xs))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mark_0_2": {
+          "type": "image",
+          "texture": "textures/ui/xbf_hit",
+          "size": [
+            14,
+            14
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.25,
+          "layer": 33,
+          "property_bag": {
+            "#xs": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string",
+              "binding_name_override": "#xs",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not ((#xs - '§m§0§2§r') = #xs))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mark_1_0": {
+          "type": "image",
+          "texture": "textures/ui/xbf_kill",
+          "size": [
+            18,
+            18
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "color": [
+            1.0,
+            0.2,
+            0.16
+          ],
+          "alpha": 1,
+          "layer": 33,
+          "property_bag": {
+            "#xs": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string",
+              "binding_name_override": "#xs",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not ((#xs - '§m§1§0§r') = #xs))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mark_1_1": {
+          "type": "image",
+          "texture": "textures/ui/xbf_kill",
+          "size": [
+            18,
+            18
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "color": [
+            1.0,
+            0.2,
+            0.16
+          ],
+          "alpha": 0.6,
+          "layer": 33,
+          "property_bag": {
+            "#xs": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string",
+              "binding_name_override": "#xs",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not ((#xs - '§m§1§1§r') = #xs))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mark_1_2": {
+          "type": "image",
+          "texture": "textures/ui/xbf_kill",
+          "size": [
+            18,
+            18
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "color": [
+            1.0,
+            0.2,
+            0.16
+          ],
+          "alpha": 0.25,
+          "layer": 33,
+          "property_bag": {
+            "#xs": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string",
+              "binding_name_override": "#xs",
+              "binding_type": "global"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not ((#xs - '§m§1§2§r') = #xs))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      }
+    ]
+  },
+
   "xbf_title_text": {
     "offset": [ 0, -19 ],
     "type": "panel",
@@ -13746,6 +14013,8 @@
     "propagate_alpha": true,
     "controls": [
       { "xbf_scope@hud.xbf_scope": {} },
+      { "xbf_crosshair@hud.xbf_crosshair": {} },
+      { "xbf_hit_marker@hud.xbf_hit_marker": {} },
       { "xbf_top_bar@hud.xbf_top_bar": {} },
       { "xbf_minimap@hud.xbf_minimap": {} },
       {
@@ -14838,7 +15107,7 @@
         "left_helpers@$left_helpers": {}
       },
       {
-        "right_helpers@hud.right_helpers": {}
+        "right_helpers@hud.right_helpers": { "offset": [ 0, -72 ] }
       },
 	  {
 		"subtitle_container_host": {
@@ -14951,7 +15220,9 @@
         "sidebar@scoreboard.scoreboard_sidebar": {
           "anchor_from": "bottom_right",
           "anchor_to": "bottom_right",
-          "offset": [ -4, -4 ],
+          "$xbf_offset|default": [ -4, -4 ],
+          "variables": [ { "requires": "$touch", "$xbf_offset": [ -4, -28 ] } ],
+          "offset": "$xbf_offset",
           "bindings": [
             {
               "binding_name": "#scoreboard_sidebar_visible",

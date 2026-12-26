@@ -981,7 +981,7 @@
                       "shadow": true,
                       "layer": 5,
                       "font_type": "default",
-                      "font_scale_factor": 0.8,
+                      "font_scale_factor": 0.75,
                       "size": [
                         "default",
                         "default"
@@ -1473,7 +1473,7 @@
                       "shadow": true,
                       "layer": 5,
                       "font_type": "default",
-                      "font_scale_factor": 0.8,
+                      "font_scale_factor": 0.75,
                       "size": [
                         "default",
                         "default"
@@ -1912,7 +1912,7 @@
                   {
                     "continue@common_buttons.light_text_button": {
                       "size": [
-                        80,
+                        "100%",
                         22
                       ],
                       "$pressed_button_name": "button.menu_continue",
@@ -1935,7 +1935,7 @@
                   {
                     "settings@common_buttons.light_text_button": {
                       "size": [
-                        80,
+                        "100%",
                         22
                       ],
                       "$pressed_button_name": "button.menu_settings",
@@ -1958,14 +1958,14 @@
                     "social_panel": {
                       "type": "panel",
                       "size": [
-                        80,
+                        "100%",
                         22
                       ],
                       "controls": [
                         {
                           "social@common_buttons.light_text_button": {
                             "size": [
-                              80,
+                              "100%",
                               22
                             ],
                             "$pressed_button_name": "button.friends_drawer",
@@ -1997,7 +1997,7 @@
                   {
                     "quit@common_buttons.light_text_button": {
                       "size": [
-                        80,
+                        "100%",
                         22
                       ],
                       "$pressed_button_name": "button.menu_quit",
@@ -2290,6 +2290,408 @@
       }
     ]
   },
+  "xbf_page_touch": {
+    "type": "stack_panel",
+    "orientation": "vertical",
+    "size": [
+      "100% - 4px",
+      "100% - 12px"
+    ],
+    "max_size": [
+      390,
+      201
+    ],
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "layer": 2,
+    "controls": [
+      {
+        "results": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [
+            "100%",
+            "fill"
+          ],
+          "controls": [
+            {
+              "score": {
+                "type": "panel",
+                "size": [
+                  "100%",
+                  30
+                ],
+                "controls": [
+                  {
+                    "box": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "keep_ratio": false,
+                      "color": [
+                        0.05,
+                        0.06,
+                        0.08
+                      ],
+                      "alpha": 0.8,
+                      "size": [
+                        206,
+                        "100%"
+                      ],
+                      "layer": 1
+                    }
+                  },
+                  {
+                    "text": {
+                      "type": "stack_panel",
+                      "orientation": "vertical",
+                      "size": [
+                        "100%",
+                        "100%c"
+                      ],
+                      "collection_name": "scoreboard_scored_list_collection",
+                      "factory": {
+                        "name": "scored_list_factory",
+                        "control_name": "pause.xbf_row_S"
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#scored_list_size",
+                          "binding_type": "global",
+                          "binding_name_override": "#collection_length"
+                        }
+                      ],
+                      "layer": 2,
+                      "anchor_from": "top_middle",
+                      "anchor_to": "top_middle"
+                    }
+                  },
+                  {
+                    "info": {
+                      "type": "stack_panel",
+                      "orientation": "vertical",
+                      "size": [
+                        "100%",
+                        "100%c"
+                      ],
+                      "collection_name": "scoreboard_scored_list_collection",
+                      "factory": {
+                        "name": "scored_list_factory",
+                        "control_name": "pause.xbf_row_M"
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#scored_list_size",
+                          "binding_type": "global",
+                          "binding_name_override": "#collection_length"
+                        }
+                      ],
+                      "layer": 2,
+                      "anchor_from": "top_middle",
+                      "anchor_to": "top_middle",
+                      "offset": [
+                        0,
+                        17
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "gap_1": {
+                "type": "panel",
+                "size": [
+                  0,
+                  3
+                ]
+              }
+            },
+            {
+              "headings": {
+                "type": "panel",
+                "size": [
+                  "100%",
+                  16
+                ],
+                "controls": [
+                  {
+                    "left": {
+                      "type": "stack_panel",
+                      "orientation": "vertical",
+                      "size": [
+                        "50% - 3px",
+                        "100%c"
+                      ],
+                      "collection_name": "scoreboard_scored_list_collection",
+                      "factory": {
+                        "name": "scored_list_factory",
+                        "control_name": "pause.xbf_row_H"
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#scored_list_size",
+                          "binding_type": "global",
+                          "binding_name_override": "#collection_length"
+                        }
+                      ],
+                      "anchor_from": "top_left",
+                      "anchor_to": "top_left"
+                    }
+                  },
+                  {
+                    "right": {
+                      "type": "stack_panel",
+                      "orientation": "vertical",
+                      "size": [
+                        "50% - 3px",
+                        "100%c"
+                      ],
+                      "collection_name": "scoreboard_scored_list_collection",
+                      "factory": {
+                        "name": "scored_list_factory",
+                        "control_name": "pause.xbf_row_I"
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#scored_list_size",
+                          "binding_type": "global",
+                          "binding_name_override": "#collection_length"
+                        }
+                      ],
+                      "anchor_from": "top_right",
+                      "anchor_to": "top_right"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "tables": {
+                "type": "panel",
+                "size": [
+                  "100%",
+                  "fill"
+                ],
+                "controls": [
+                  {
+                    "left": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "keep_ratio": false,
+                      "color": [
+                        0.05,
+                        0.06,
+                        0.08
+                      ],
+                      "alpha": 0.8,
+                      "size": [
+                        "50% - 3px",
+                        "100%"
+                      ],
+                      "layer": 1,
+                      "anchor_from": "top_left",
+                      "anchor_to": "top_left"
+                    }
+                  },
+                  {
+                    "right": {
+                      "type": "image",
+                      "texture": "textures/ui/white_background",
+                      "keep_ratio": false,
+                      "color": [
+                        0.05,
+                        0.06,
+                        0.08
+                      ],
+                      "alpha": 0.8,
+                      "size": [
+                        "50% - 3px",
+                        "100%"
+                      ],
+                      "layer": 1,
+                      "anchor_from": "top_right",
+                      "anchor_to": "top_right"
+                    }
+                  },
+                  {
+                    "scroll@common.scrolling_panel": {
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "layer": 2,
+                      "$show_background": false,
+                      "$scrolling_content": "pause.xbf_players",
+                      "$scroll_size": [
+                        3,
+                        "100%"
+                      ],
+                      "$scroll_size_touch": [
+                        3,
+                        "100%"
+                      ],
+                      "$scroll_box_visible_touch": true,
+                      "$scroll_bar_contained": true,
+                      "$allow_scrolling_even_when_content_fits": false
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "gap_2": {
+                "type": "panel",
+                "size": [
+                  0,
+                  2
+                ]
+              }
+            },
+            {
+              "watching": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [
+                  "100%",
+                  "100%c"
+                ],
+                "collection_name": "scoreboard_scored_list_collection",
+                "factory": {
+                  "name": "scored_list_factory",
+                  "control_name": "pause.xbf_row_W"
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#scored_list_size",
+                    "binding_type": "global",
+                    "binding_name_override": "#collection_length"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "gap": {
+          "type": "panel",
+          "size": [
+            0,
+            3
+          ]
+        }
+      },
+      {
+        "buttons": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            "100%",
+            22
+          ],
+          "controls": [
+            {
+              "continue@common_buttons.light_text_button": {
+                "size": [
+                  "25% - 3px",
+                  22
+                ],
+                "$pressed_button_name": "button.menu_continue",
+                "$button_text": "menu.returnToGame",
+                "focus_identifier": "xbf_continue",
+                "focus_change_right": "xbf_settings",
+                "$button_focus_precedence": 1,
+                "default_focus_precedence": 1
+              }
+            },
+            {
+              "gap_1": {
+                "type": "panel",
+                "size": [
+                  4,
+                  0
+                ]
+              }
+            },
+            {
+              "settings@common_buttons.light_text_button": {
+                "size": [
+                  "25% - 3px",
+                  22
+                ],
+                "$pressed_button_name": "button.menu_settings",
+                "$button_text": "menu.settings",
+                "focus_identifier": "xbf_settings",
+                "focus_change_left": "xbf_continue",
+                "focus_change_right": "xbf_social"
+              }
+            },
+            {
+              "gap_2": {
+                "type": "panel",
+                "size": [
+                  4,
+                  0
+                ]
+              }
+            },
+            {
+              "social_panel": {
+                "type": "panel",
+                "size": [
+                  "25% - 3px",
+                  22
+                ],
+                "controls": [
+                  {
+                    "social@common_buttons.light_text_button": {
+                      "size": [
+                        "100%",
+                        22
+                      ],
+                      "$pressed_button_name": "button.friends_drawer",
+                      "$button_text": "#social_button_text",
+                      "focus_identifier": "xbf_social",
+                      "focus_change_left": "xbf_settings",
+                      "focus_change_right": "xbf_quit",
+                      "$button_text_binding_type": "global",
+                      "property_bag": {
+                        "#context": "ingame"
+                      }
+                    }
+                  },
+                  {
+                    "badge@friendsbutton.social_notification_icon_panel": {}
+                  }
+                ]
+              }
+            },
+            {
+              "gap_3": {
+                "type": "panel",
+                "size": [
+                  4,
+                  0
+                ]
+              }
+            },
+            {
+              "quit@common_buttons.light_text_button": {
+                "size": [
+                  "25% - 3px",
+                  22
+                ],
+                "$pressed_button_name": "button.menu_quit",
+                "$button_text": "deathScreen.leaveServer",
+                "focus_identifier": "xbf_quit",
+                "focus_change_left": "xbf_social"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
   "pause_screen_content": {
     "controls": [
       {
@@ -2311,7 +2713,14 @@
         }
       },
       {
-        "xbf_page@pause.xbf_page": {}
+        "xbf_page@pause.xbf_page": {
+          "ignored": "$touch"
+        }
+      },
+      {
+        "xbf_page_touch@pause.xbf_page_touch": {
+          "ignored": "(not $touch)"
+        }
       }
     ]
   }

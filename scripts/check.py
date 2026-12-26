@@ -361,6 +361,8 @@ def source_names(sounds):
             used += [("音效", sound, file) for sound in built or [name]]
         if path.relative_to(SRC).parts[0] in ("combat", "core"):  # 其他資料夾還有指令與標籤的名稱
             used += [(None, name, file) for name in re.findall(r'"(xblockfire:\w+)"', code)]
+        else:
+            used += [("粒子", name, file) for name in re.findall(r'spawnParticle\w*\([^;]*?"(xblockfire:\w+)"', code)]
     return used
 
 

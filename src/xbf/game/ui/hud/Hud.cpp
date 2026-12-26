@@ -6,6 +6,7 @@
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/results/MatchResults.h"
+#include "xbf/game/ui/hud/components/HitMarker.h"
 #include "xbf/game/ui/hud/components/KillFeed.h"
 #include "xbf/game/ui/hud/components/OverheadTags.h"
 #include "xbf/game/ui/hud/components/PauseTable.h"
@@ -70,6 +71,7 @@ void init() {
     HudDriver::init();
     Sidebar::init();
     OverheadTags::init();
+    HitMarker::init();
     gSubs.add(gameEvents::phaseTicked(), updateView);
     gSubs.add(gameEvents::phaseTicked(), showWatched);
     gSubs.add(gameEvents::phaseTicked(), PauseTable::update);
@@ -85,11 +87,13 @@ void init() {
         HudDriver::pushActionbar(ev.player, ev.text, ev.ticks);
     });
     gSubs.add(gameEvents::scopeChanged(), HudDriver::setScoped);
+    gSubs.add(gameEvents::crosshairChanged(), HudDriver::setCrosshair);
 }
 
 void shutdown() {
     gSubs.clear();
     OverheadTags::shutdown();
+    HitMarker::shutdown();
     KillFeed::shutdown();
     PauseTable::shutdown();
     Sidebar::shutdown();
