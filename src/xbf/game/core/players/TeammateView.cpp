@@ -56,9 +56,7 @@ struct View {
     Pose                    from, to; // the last tick
     double                  toMs = 0; // when `to` was taken
     Pose                    sent;
-    double                  whiteUntil = 0;     // the end of the white screen that the viewer has, 0: none
-    double                  blackUntil = 0;     // the same for the black one between the death and the teammate's view
-    double                  flashSeen  = -1;    // FlashGlow::endsAt() of the target, already handled; -1: nothing yet
+    double                  whiteUntil = 0;     // the end of the white screen the player died with, 0: none
     int                     ownSlot    = 0;     // the selected one, before and after
     int                     hand       = 0;     // the selected one that the client was told
     std::uint64_t           handAt     = 0;     // and when
@@ -182,8 +180,6 @@ void letGo(Player& viewer, View& view) {
     }
     removeItems(viewer, [](ItemStack const& item, int) { return prop::isShownItem(item); });
     selectSlot(viewer, view.ownSlot);
-    if (view.whiteUntil > (double)now()) FlashGlow::clearScreen(viewer);
-    view.whiteUntil = 0;
     if (hasLivingBody(viewer)) resetHealthToMax(viewer);
     prop::setNative(viewer, prop::kView, 0);
     prop::setNative(viewer, prop::kCanUseItem, false);
@@ -209,10 +205,9 @@ void watch(Player& viewer, View& view, Player& target) {
     }
     setBodyShown(viewer, target, false); // the camera is inside the head
     ScopeSystem::watch(viewer, &target);
-    view.other     = !view.other;
-    view.target    = idOf(target);
-    view.diedAt    = 0;
-    view.flashSeen = -1;
+    view.other  = !view.other;
+    view.target = idOf(target);
+    view.diedAt = 0;
     view.from = view.to = poseOf(target);
     selectHand(viewer, view, selectedSlot(target));
     showItems(viewer, view, &target);
@@ -221,14 +216,13 @@ void watch(Player& viewer, View& view, Player& target) {
 }
 
 // ---- the own death: the picture stays where it is, the HUD darkens it and says who it was (WatchHud) ----
-void blackScreen(Player& viewer, View& view, float fadeIn, float hold, float fadeOut) {
-    cameraFade(viewer, fadeIn, hold, fadeOut, 0, 0, 0);
-    view.blackUntil = (double)now() + (fadeIn + hold + fadeOut) * 20;
-    view.whiteUntil = 0; // took the place of it
+// Not into the own white screen: that would turn full white again (cameraFade()). It ends by itself, WatchHud's black is above.
+void blackScreen(Player& viewer, View const& view, float fadeIn, float hold, float fadeOut) {
+    if (view.whiteUntil <= (double)now()) cameraFade(viewer, fadeIn, hold, fadeOut, 0, 0, 0);
 }
 
 // Still black when the teammate's view comes.
-void turnBlack(Player& viewer, View& view, float fadeIn) { blackScreen(viewer, view, fadeIn, 0.15f, 0.4f); }
+void turnBlack(Player& viewer, View const& view, float fadeIn) { blackScreen(viewer, view, fadeIn, 0.15f, 0.4f); }
 
 // False when it is over.
 bool showDeath(Player& viewer, View& view) {
@@ -270,16 +264,6 @@ void takeAlong(Player& viewer, View& view, Player const& target) {
 void copyState(Player& viewer, View& view, Player& target) {
     float health = currentHealth(target);
     if (health > 0 && health != currentHealth(viewer)) setHealth(viewer, health); // 0 would kill the viewer
-    if (double until = FlashGlow::endsAt(target); until != view.flashSeen) {
-        view.flashSeen = until;
-        if (FlashGlow::showTo(viewer, target)) {
-            view.whiteUntil = until;
-            view.blackUntil = 0;
-        } else if (view.whiteUntil > (double)now()) {
-            FlashGlow::clearScreen(viewer);
-            view.whiteUntil = 0;
-        }
-    }
     if (int slot = selectedSlot(target); slot != view.hand) selectHand(viewer, view, slot);
     showItems(viewer, view, &target);
     for (auto const* name : {prop::kShotSeq, prop::kInspectSeq, prop::kStateReload, prop::kCanUseItem, prop::kItemRaised})
@@ -405,7 +389,7 @@ void shutdown() {
 void start(Player& dead) {
     if (isActive(dead)) return;
     setGameMode(dead, GameMode::Spectator);
-    if (!isSimulated(dead)) gViews[idOf(dead)].whiteUntil = FlashGlow::endsAt(dead); // bots have no picture
+    if (!isSimulated(dead)) gViews.try_emplace(idOf(dead)); // bots have no picture
 }
 
 void die(Player& dead, Vec3 const& place) {
@@ -414,7 +398,7 @@ void die(Player& dead, Vec3 const& place) {
     auto& view      = gViews[idOf(dead)];
     view.place      = place;
     view.deadUntil  = now() + DEATH_TICKS;
-    view.whiteUntil = FlashGlow::endsAt(dead); // blinded: stays so
+    view.whiteUntil = FlashGlow::endsAt(dead); // blinded: stays so, nothing ends it
     if (hasLivingBody(dead)) showDeath(dead, view);
     else setGameMode(dead, GameMode::Spectator);
 }
@@ -423,8 +407,6 @@ void stop(Player& player) {
     auto it = gViews.find(idOf(player));
     if (it == gViews.end()) return;
     letGo(player, it->second);
-    // Only here: on the way to the free flight it fades out as always.
-    if (std::max(it->second.blackUntil, it->second.whiteUntil) > (double)now()) FlashGlow::clearScreen(player);
     gViews.erase(it);
 }
 

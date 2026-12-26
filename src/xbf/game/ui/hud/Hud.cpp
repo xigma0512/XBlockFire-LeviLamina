@@ -10,7 +10,6 @@
 #include "xbf/game/ui/hud/components/PauseTable.h"
 #include "xbf/game/ui/hud/components/Sidebar.h"
 #include "xbf/game/ui/hud/components/TopBar.h"
-#include "xbf/game/ui/hud/components/WatchHud.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/ui/hud/views/ActionView.h"
@@ -57,7 +56,6 @@ void init() {
     HudDriver::init();
     Sidebar::init();
     OverheadTags::init();
-    WatchHud::init();
     HitMarker::init();
     gSubs.add(gameEvents::phaseTicked(), updateView);
     gSubs.add(gameEvents::phaseTicked(), PauseTable::update);
@@ -80,7 +78,6 @@ void init() {
 void shutdown() {
     gSubs.clear();
     OverheadTags::shutdown();
-    WatchHud::shutdown();
     HitMarker::shutdown();
     KillFeed::shutdown();
     PauseTable::shutdown();

@@ -360,6 +360,8 @@ def overlay_if(control, marker):
 WATCH_MARKER = "§u§"  # the beginning of all of them: such a text is not drawn at the usual place
 WATCH_BAR, WATCH_KILLER, WATCH_CAUSE, WATCH_KILLER_2, WATCH_CAUSE_2 = (f"§u§{i}§r" for i in (1, 2, 3, 5, 6))
 WATCH_DARK = {f"§u§4§{step:x}": round((step + 1) / 16, 3) for step in range(16)}  # the place of the own death turns black
+# the flash that blinds the teammate, in the colour of the real one (FlashGlow.cpp)
+WATCH_WHITE = {f"§u§7§{step // 16:x}§{step % 16:x}": round((step + 1) / 32, 3) for step in range(32)}
 WATCH_BOTTOM = 82  # px: above the action bar, which has up to three lines (InvincibilitySystem.cpp)
 WATCH_YELLOW, WATCH_RED = [1.0, 0.8, 0.2], [0.9, 0.22, 0.2]
 
@@ -385,6 +387,9 @@ WATCH = {"type": "panel", "size": ["100%", "100%"], "offset": [0, 19], "layer": 
     *[{f"dark_{i}": overlay_if({"type": "image", "texture": "textures/ui/Black", "alpha": alpha, "keep_ratio": False,
                                 "size": ["100%", "100%"], "layer": 1}, marker)}
       for i, (marker, alpha) in enumerate(WATCH_DARK.items())],
+    *[{f"white_{i}": overlay_if({"type": "image", "texture": WHITE_TEX, "color": [1.0, 0.95, 0.95], "alpha": alpha,
+                                 "keep_ratio": False, "size": ["100%", "100%"], "layer": 1}, marker)}
+      for i, (marker, alpha) in enumerate(WATCH_WHITE.items())],
     {"bar": watch_box(WATCH_BAR, 20, WATCH_YELLOW)},
     {"killer": watch_box(WATCH_KILLER, 34, WATCH_RED, "擊殺者")},
     {"cause": watch_box(WATCH_CAUSE, 34, WATCH_RED, "死因")},
