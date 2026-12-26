@@ -32,7 +32,7 @@ void updateSubtitle() {
 
 void update() {
     updateSubtitle();
-    Sidebar::update(false);
+    Sidebar::update();
 }
 
 } // namespace xbf::game::WaitingView

@@ -65,7 +65,7 @@ src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關
     players/                進出房間、選隊、死亡處理、測試機器人、奔跑與方塊互動限制
     shop/                   商店目錄（購買規則在各模式的 *ShopRules）
   player/                   隊伍成員、戰績統計、聊天、大廳物品
-  ui/                       HUD、頂部計分列、小地圖、擊殺訊息、表單（商店、比賽結算、大廳選單）
+  ui/                       HUD、頂部計分列、小地圖、擊殺訊息、暫停頁面的戰績、表單（商店、比賽結算、大廳選單）
   command/                  指令
   event/                    遊戲事件（GameEvents.h：死亡、回合與比賽結果、公告、玩家提示等）
   media/                    音效、聊天公告
@@ -121,6 +121,7 @@ ui → command → core → combat → event → player → media → util → s
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈、檢視動畫，投擲物的舉起、拉保險、丟出動畫，刀的手持姿勢與拿出、揮砍、檢視動畫（平滑曲線在 `spline.py`，`gen_rp.py` 也使用），以及所有手持物品的晃動（包括 C4 與拆彈器）：`animations/xbf_{gun,grenade,knife,sway}.animation.json`、`animation_controllers/xbf_{gun,grenade,knife}_fpp…`、`attachables/{gun,grenade,knife,c4,defuser}/*.json`，並在 `models/entity/{gun,grenade,knife}/*.geo.json` 加上外層骨架。槍口火光（`muzzle_flash.py`）也由它產生：槍口的骨架、`textures/models/gun_held/*.png`（槍的貼圖加上火光；修改 `textures/models/gun/` 的貼圖後要重新執行）、`render_controllers/xbf_gun.render_controllers.json` |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖）。之後要再執行 `gen_gun_anim.py` |
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店、大廳選單與比賽結算頁面（`xbf_shop_*`） |
+| `gen_pause.py` | `ui/pause_screen.json`（暫停頁面：比分、兩隊的戰績與按鈕） |
 | `gen_grenade_particles.py` | `textures/particles/xbf_smoke.png`（煙霧彈的煙團）、`xbf_flash_burst.png`（閃光彈爆炸的光） |
 | `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示） |
 | `gen_minimap.py` | `textures/ui/xbf_minimap/`（小地圖與標記的圖片，見下方） |
@@ -134,6 +135,7 @@ python tools/rp/gen_guns.py
 python tools/rp/gen_item_models.py
 python tools/rp/gen_gun_anim.py
 python tools/rp/gen_shop_form.py
+python tools/rp/gen_pause.py
 python tools/rp/gen_glyphs.py
 python tools/rp/gen_grenade_particles.py
 python tools/rp/gen_dropped_gun.py packs/resource_pack
@@ -198,7 +200,7 @@ TEST("deathmatch: a kill counts and the dead come back") {
 | `test_match`、`test_bombplant`、`test_deathmatch` | 比賽流程、分隊與重連、換邊、勝負條件、重生、助攻與擊殺歸屬 |
 | `test_weapons`、`test_damage`、`test_space` | 舉槍、換彈、射速、部位與護甲傷害、延遲補償、牆壁、掉落物的位置 |
 | `test_firing` | 逐發擴散、連點、空中的準度、鏡頭晃動、按住扳機時按 Q |
-| `test_c4`、`test_shop`、`test_chat`、`test_hud` | 安裝與拆除、購買規則、聊天過濾、計分列與擊殺訊息 |
+| `test_c4`、`test_shop`、`test_chat`、`test_hud` | 安裝與拆除、購買規則、聊天過濾、計分列、側邊欄、暫停頁面與擊殺訊息 |
 | `test_bots` | 機器人的尋路、視線、聽覺、蹲下、投擲物、避火、購買、安裝與拆除、掩護、選點、支援隊友、不重疊 |
 | `test_push` | 玩家互相推擠 |
 | `test_watch` | 陣亡後看隊友視角 |

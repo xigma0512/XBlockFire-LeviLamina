@@ -8,6 +8,7 @@
 #include "xbf/game/ui/form/results/MatchResults.h"
 #include "xbf/game/ui/hud/components/KillFeed.h"
 #include "xbf/game/ui/hud/components/OverheadTags.h"
+#include "xbf/game/ui/hud/components/PauseTable.h"
 #include "xbf/game/ui/hud/components/TopBar.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/ui/hud/state/UiState.h"
@@ -69,6 +70,7 @@ void init() {
     OverheadTags::init();
     gSubs.add(gameEvents::phaseTicked(), updateView);
     gSubs.add(gameEvents::phaseTicked(), showWatched);
+    gSubs.add(gameEvents::phaseTicked(), PauseTable::update);
     gSubs.add(gameEvents::matchNotice(), showNotice);
     gSubs.add(gameEvents::roundDecided(), [](RoundDecidedEvent const& ev) {
         UiStateManager::setRoundEndMessage(ev.winner, ev.matchOver);
@@ -87,6 +89,7 @@ void shutdown() {
     gSubs.clear();
     OverheadTags::shutdown();
     KillFeed::shutdown();
+    PauseTable::shutdown();
     HudDriver::shutdown();
     UiStateManager::clearState();
 }
