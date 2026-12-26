@@ -1448,7 +1448,7 @@ TEST("bots rest after a round when nobody is left to fight, and after the match"
         CHECK(math::distance(bot.pos, place) < 0.1);
     }
     Defused match(TeamEnum::Attacker);
-    setVariable("defender_score", BombPlantConfig::WINNING_SCORE);
+    setVariable("defender_score", BombPlantConfig::rules().winningScore);
     match.cid.pos = UNDERGROUND;
     CHECK(runUntil("bombplant.gameover", 2 * SECOND));
     fake::ticks(5);

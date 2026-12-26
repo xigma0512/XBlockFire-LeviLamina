@@ -32,29 +32,6 @@ void sendHotbar(Player& player, IHotbar const& hotbar) {
     GunWeight::update(player); // the item in hand may be another one without a slot change
 }
 
-IHotbar& resetItems(IHotbar& hotbar) {
-    for (int index = 0; index < kHotbarSize; ++index) {
-        auto const& item = hotbar.items[index];
-        if (isEmpty(item)) continue;
-
-        if (auto gun = ActorManager::getActor(item)) {
-            ActorManager::removeActor(gun->uuid);
-            hotbar.items[index] = createGunActor(gun->config.id)->item;
-            continue;
-        }
-
-        ItemSpec info;
-        info.type        = typeOf(item);
-        info.amount      = amountOf(item);
-        info.nameTag     = nameTagOf(item);
-        info.lore        = loreOf(item);
-        info.keepOnDeath = keepOnDeathOf(item);
-        info.lockMode    = lockModeOf(item);
-        hotbar.items[index] = makeItem(info);
-    }
-    return hotbar;
-}
-
 } // namespace HotbarManager
 
 namespace HotbarTemplate {

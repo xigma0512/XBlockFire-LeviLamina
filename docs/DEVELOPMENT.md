@@ -65,7 +65,7 @@ src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關
     players/                進出房間、選隊、死亡處理、測試機器人、奔跑與方塊互動限制
     shop/                   商店目錄（購買規則在各模式的 *ShopRules）
   player/                   隊伍成員、戰績統計、聊天、大廳物品
-  ui/                       HUD、頂部計分列、小地圖、擊殺訊息、暫停頁面的戰績、表單（商店、比賽結算、大廳選單）
+  ui/                       HUD、頂部計分列、小地圖、擊殺訊息、暫停頁面的戰績、表單（商店、比賽結算、大廳選單、管理員設定）
   command/                  指令
   event/                    遊戲事件（GameEvents.h：死亡、回合與比賽結果、公告、玩家提示等）
   media/                    音效、聊天公告
@@ -120,7 +120,7 @@ ui → command → core → combat → event → player → media → util → s
 | `gen_guns.py` | 新槍、Deagle 與 P90 的模型（手持與地上）、貼圖、圖示、手持姿勢與 attachable，以及刀的模型、貼圖與圖示；原始模型與授權見 `tools/rp/source/README.md`。之後要再執行 `gen_gun_anim.py` |
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈、檢視動畫，投擲物的舉起、拉保險、丟出動畫，刀的手持姿勢與拿出、揮砍、檢視動畫（平滑曲線在 `spline.py`，`gen_rp.py` 也使用），以及所有手持物品的晃動（包括 C4 與拆彈器）：`animations/xbf_{gun,grenade,knife,sway}.animation.json`、`animation_controllers/xbf_{gun,grenade,knife}_fpp…`、`attachables/{gun,grenade,knife,c4,defuser}/*.json`，並在 `models/entity/{gun,grenade,knife}/*.geo.json` 加上外層骨架。槍口火光（`muzzle_flash.py`）也由它產生：槍口的骨架、`textures/models/gun_held/*.png`（槍的貼圖加上火光；修改 `textures/models/gun/` 的貼圖後要重新執行）、`render_controllers/xbf_gun.render_controllers.json` |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖）。之後要再執行 `gen_gun_anim.py` |
-| `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店、大廳選單與比賽結算頁面（`xbf_shop_*`） |
+| `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店、大廳選單與管理員設定的卡片頁、比賽結算頁面（`xbf_shop_*`） |
 | `gen_pause.py` | `ui/pause_screen.json`（暫停頁面：比分、兩隊的戰績與按鈕） |
 | `gen_grenade_particles.py` | `textures/particles/xbf_smoke.png`（煙霧彈的煙團）、`xbf_flash_burst.png`（閃光彈爆炸的光） |
 | `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示） |
@@ -207,6 +207,7 @@ TEST("deathmatch: a kill counts and the dead come back") {
 | `test_xray` | 透視與頭頂資訊：誰看得到誰 |
 | `test_results` | 結算頁面的文字：列出所有人、標示自己 |
 | `test_lobby`、`test_maps`、`test_records`、`test_pure` | 自動開始、地圖輪替、比賽紀錄、不需要世界的計算 |
+| `test_settings` | 管理員的設定：權限、修正不合理的值、存檔、時鐘；不同規則的比賽在 `test_bombplant`、`test_deathmatch` |
 
 新增測試：在對應的檔案加一個 `TEST("...")`，`GameTest.h` 有推進到某個階段、擊殺等共用工具；`tests/` 的新檔案會自動編譯。修正錯誤時先讓測試失敗，再修正。
 
@@ -231,13 +232,13 @@ python scripts/check.py      # 約 20 秒，不會改到儲存庫
 
 ### 測試機器人
 
-`/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在計分板、可以被傷害與擊殺、隊友透視看得到。預設站著不動，方便測試傷害；`/xblockfire:bot.active true` 或大廳選單的「參與比賽」會讓它們自己玩（見[技術說明](TECHNICAL.md#會參與比賽的機器人)），一個人就能跑完整場比賽。死亡 1 秒後自動重生（比賽中和玩家一樣：爆破模式看隊友視角到下一回合，死鬥 5 秒後重生）。插件停用或伺服器關閉時會自動移除。
+`/xblockfire:bot.add attacker|defender [數量]` 會加入 LeviLamina 的 `SimulatedPlayer`。對遊戲來說它們就是一般玩家：會加入隊伍、顯示在暫停頁面的戰績、可以被傷害與擊殺、隊友透視看得到。預設站著不動，方便測試傷害；`/xblockfire:bot.active true` 或管理員設定的「參與比賽」會讓它們自己玩（見[技術說明](TECHNICAL.md#會參與比賽的機器人)），一個人就能跑完整場比賽。死亡 1 秒後自動重生（比賽中和玩家一樣：爆破模式看隊友視角到下一回合，死鬥 5 秒後重生）。插件停用或伺服器關閉時會自動移除。
 
 一次最多新增 16 個，名稱依序為 `Bot1`、`Bot2`…；`bot.list` 列出、`bot.remove <名稱>` 移除、`bot.clear` 全部移除。完整指令見 [玩法說明 · 指令](GUIDE.md#指令)。
 
 ### 在比賽外測試武器
 
-管理員可以不開始比賽就拿到武器：大廳選單（指南針）的「測試武器」，或指令 `/xblockfire:debug.weapon <武器> [玩家]`。
+管理員可以不開始比賽就拿到武器：管理員設定（時鐘）的「測試武器」，或指令 `/xblockfire:debug.weapon <武器> [玩家]`。
 
 - 武器名稱：`glock17`、`deagle`、`ak47`、`m4a4`、`p90`、`sg200`、`awp`、`smoke_grenade`、`flashbang`、`fragmentation`、`incendiary_grenade`、`ump45`、`mdr`、`m249`、`ssg08`、`sawed_off`、`skorpion`、`usp_s`；`clear` 收回所有測試武器。
 - 武器放在比賽中的固定格子，所以主武器與手槍各只能帶一把，再拿一把會取代原本的。

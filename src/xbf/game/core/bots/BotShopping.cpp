@@ -44,9 +44,6 @@ void addThrowables(Player& bot, int count, int limit) {
 } // namespace
 
 void buyForRound(Player& bot) {
-    // The equipment stays from round to round, and what has been thrown still costs its points.
-    LoadoutManager::initialize(bot);
-    LoadoutManager::applyCurrentHotbar(bot);
     int limit = BombPlantShopRules::pointLimit();
     for (auto const* gun : shuffled(ShopCategoryId::Primary)) {
         if (LoadoutManager::getLoadout(bot).primary) break;

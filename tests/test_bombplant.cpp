@@ -2,12 +2,14 @@
 
 #include "GameTest.h"
 
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 #include "xbf/game/world/MapRegister.h"
@@ -16,6 +18,7 @@
 #include "xbf/api/SimulatedPlayers.h"
 
 #include <algorithm>
+#include <functional>
 #include <set>
 
 using namespace xbf;
@@ -456,9 +459,10 @@ TEST("match: the sides and the points change after the fourth round, five rounds
     CHECK(runUntil("bombplant.buying", 10 * SECOND));
     auto const& rifle = *ShopCatalogLookup::getProduct("ak47");
     CHECK(!BombPlantShopRules::toggle(ann, rifle, false, BombPlantShopRules::pointLimit()));
+    CHECK_EQ(fake::countItems(ann, "xblockfire:ak47"), 1);
     playRound(Attacker);
     CHECK(runUntil("bombplant.action", 30 * SECOND));
-    CHECK_EQ(fake::countItems(ann, "xblockfire:ak47"), 1); // equipment stays
+    CHECK_EQ(fake::countItems(ann, "xblockfire:ak47"), 0); // only for the round
     CHECK(fights(ann, Attacker));
     playRound(Defender);
     fake::ticks(5 * SECOND);
@@ -475,8 +479,7 @@ TEST("match: the sides and the points change after the fourth round, five rounds
     CHECK(fights(cid, Attacker)); // has survived with a defuser
     CHECK(fights(eve, Attacker));
     CHECK_EQ(fake::countItems(cid, ItemIds::C4) + fake::countItems(eve, ItemIds::C4), 1);
-    CHECK_EQ(fake::countItems(ann, "xblockfire:ak47"), 0); // more than the 10 points of the first round of a half
-    CHECK(wasTold(ann, "超出本回合點數上限"));
+    CHECK_EQ(fake::countItems(ann, "xblockfire:ak47"), 0);
 
     playRound(Attacker);
     playRound(Defender);
@@ -541,6 +544,10 @@ TEST("match: overtime from 4:4 on, the sides change every round, two points ahea
             CHECK(runUntil("bombplant.action", 30 * SECOND));
             CHECK(fights(ann, played % 2 ? Defender : Attacker));
             CHECK(fights(cid, played % 2 ? Attacker : Defender));
+            for (auto* player : {&ann, &cid}) { // both were given a rifle in the round before
+                CHECK(isEmpty(player->inventory[0]));
+                CHECK(!LoadoutManager::setPrimaryFree(*player, "ak47"));
+            }
             playRound(teamOf(winner == 'a' ? ann : cid));
             ++played;
         }
@@ -577,6 +584,107 @@ TEST("match: in the overtime, an admin names the team of now, and who comes back
     CHECK(fights(bob, Attacker)); // with Cid and Dee
     CHECK(fights(cid, Attacker));
     CHECK(fights(again, Attacker));
+}
+
+// What an admin sets in the lobby or during a match.
+void setRules(std::function<void(MatchSettings::BombPlantRules&)> const& edit) {
+    auto config = MatchSettings::get();
+    edit(config.bombPlant);
+    CHECK(MatchSettings::set(config).corrections.empty());
+}
+
+TEST("rules: other scores, times and points, and the sides change where the admin says") {
+    Game          game;
+    Announcements told;
+    auto&         ann = game.attacker("Ann");
+    game.defender("Cid");
+    setRules([](auto& rules) {
+        rules = {.winningScore = 3, .switchSidesAfter = 2, .overtime = true, .overtimeLead = 3, .overtimeMaxScore = 6,
+                 .firstBuyingSeconds = 15, .buyingSeconds = 5, .roundSeconds = 45, .c4Seconds = 20, .pointLimits = {12, 24}};
+    });
+    game.start();
+    // 2:2 after four rounds that the attackers win, then up to 5:2
+    for (int round = 1; round <= 7; ++round) {
+        bool first = round == 1 || round == 3 || round == 5;
+        CHECK_EQ(buyingSeconds(), first ? 15 : 5);
+        CHECK_EQ(BombPlantShopRules::pointLimit(), round == 1 || round == 3 ? 12 : 24);
+        CHECK_EQ(told.count("攻守互換"), std::max(0, round <= 2 ? 0 : round <= 4 ? 1 : round - 4));
+        CHECK_EQ(told.count("加時賽"), round >= 5);
+        CHECK(runUntil("bombplant.action", 20 * SECOND));
+        CHECK(std::abs(ticksLeft() - 45 * SECOND) <= 1);
+        playRound(round <= 4 ? Attacker : teamOf(ann));
+    }
+    CHECK(runUntil("bombplant.gameover", 20));
+    CHECK_EQ(score(teamOf(ann) == Attacker ? "attacker" : "defender"), 5);
+    CHECK_EQ(fake::logged("E "), 0);
+}
+
+TEST("rules: without an overtime, the round at 4:4 decides") {
+    Game          game;
+    Announcements told;
+    game.attacker("Ann");
+    game.defender("Cid");
+    setRules([](auto& rules) { rules.overtime = false; });
+    game.start();
+    for (int round = 1; round <= 9; ++round) playRound(Attacker);
+    CHECK(runUntil("bombplant.gameover", 20));
+    CHECK_EQ(score("attacker"), 5);
+    CHECK_EQ(score("defender"), 4);
+    CHECK_EQ(told.count("加時賽"), 0);
+    CHECK_EQ(told.count("攻守互換"), 1);
+}
+
+TEST("rules: the time of the C4") {
+    for (int seconds : {15, 50, 120}) {
+        Game  game;
+        auto& ann = game.attacker("Ann");
+        game.defender("Cid");
+        setRules([=](auto& rules) { rules.c4Seconds = seconds; });
+        game.start();
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        plant(ann);
+        CHECK(std::abs(ticksLeft() - seconds * SECOND) <= 1);
+        ann.pos = Vec3{500, 86, 500};
+        fake::ticks((seconds - 1) * SECOND);
+        CHECK_EQ(phase(), "bombplant.c4planted");
+        CHECK(runUntil("bombplant.roundend", 2 * SECOND));
+        CHECK_EQ(score("attacker"), 1);
+        CHECK_EQ(fake::logged("E "), 0);
+    }
+}
+
+TEST("rules: a running match keeps its own, the next one and one that is started over have the new ones") {
+    for (bool restart : {false, true}) {
+        Game game;
+        game.attacker("Ann");
+        game.defender("Cid");
+        game.start();
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        setRules([](auto& rules) {
+            rules = {.winningScore = 2, .switchSidesAfter = 1, .overtime = false, .firstBuyingSeconds = 15, .buyingSeconds = 6,
+                     .roundSeconds = 60, .c4Seconds = 20, .pointLimits = {50}};
+        });
+        CHECK(ticksLeft() > 100 * SECOND);
+        for (int round = 1; round <= 2; ++round) {
+            playRound(Attacker);
+            CHECK_EQ(buyingSeconds(), 10);
+            CHECK_EQ(BombPlantShopRules::pointLimit(), round == 1 ? 20 : 33);
+        }
+        CHECK_EQ(score("attacker"), 2); // would have won by the new ones
+
+        game.stop(restart);
+        if (!restart) {
+            CHECK(runUntil("bombplant.idle", 20));
+            game.start();
+        }
+        CHECK_EQ(buyingSeconds(), 15);
+        CHECK_EQ(BombPlantShopRules::pointLimit(), 50);
+        CHECK(runUntil("bombplant.action", 40 * SECOND));
+        CHECK(std::abs(ticksLeft() - 60 * SECOND) <= 1);
+        playRound(Attacker);
+        playRound(Defender); // the same players
+        CHECK(runUntil("bombplant.gameover", 20));
+    }
 }
 
 TEST("round: time counts more than a team that has left, and that more than the dead") {

@@ -575,3 +575,134 @@ TEST("watching: who gets a team during the match does not fly around; bots stay 
     CHECK(fliesFreely(game.eve));
     CHECK(!TeammateView::isActive(game.eve));
 }
+
+// ---- sounds: 2D for whose ears they are, 3D (".3d", much louder close by) for everybody else ----
+namespace {
+int times(fake::Actor const& player, std::string const& sound) { return (int)std::ranges::count(player.sounds, sound); }
+
+struct Shots : Round {
+    std::string fire = "xblockfire.fire.ak47", reload = "xblockfire.reload.ak47";
+    Shots() {
+        CHECK(!LoadoutManager::setPrimaryFree(dee, "ak47"));
+        fake::select(dee, 1);
+        fake::ticks(1);
+        fake::select(dee, 0);
+        fake::ticks(2 * SECOND);
+    }
+    void clear() {
+        for (auto* player : fake::ofType("minecraft:player")) player->sounds.clear(), player->stoppedSounds.clear();
+    }
+    int shoot() {
+        auto& gun    = *ActorManager::getActor(dee.inventory[0]);
+        int   before = gun.ammo;
+        clear();
+        fake::use(dee);
+        fake::ticks(SECOND / 2);
+        fake::release(dee);
+        fake::ticks(2);
+        CHECK(before - gun.ammo > 2);
+        return before - gun.ammo;
+    }
+};
+} // namespace
+
+TEST("watching: the shots sound as they do to the teammate, the first one too, which his own client plays") {
+    Shots game;
+    kill(game.cid);
+    CHECK(sees(game.cid, game.dee));
+    int shots = game.shoot();
+    CHECK_EQ(times(game.dee, game.fire), shots - 1);
+    CHECK_EQ(times(game.cid, game.fire), shots);
+    CHECK_EQ(times(game.cid, game.fire + ".3d"), 0);
+    // in the fight nothing changes, however near
+    game.eve.pos = game.dee.pos;
+    shots        = game.shoot();
+    for (auto* other : {&game.ann, &game.eve}) {
+        CHECK_EQ(times(*other, game.fire + ".3d"), shots);
+        CHECK_EQ(times(*other, game.fire), 0);
+    }
+    CHECK_EQ(times(game.dee, game.fire + ".3d"), 0);
+
+    // through the eyes of somebody else: like to them
+    TeammateView::choose(game.cid, game.eve.id);
+    fake::ticks(1);
+    CHECK(sees(game.cid, game.eve));
+    shots = game.shoot();
+    CHECK_EQ(times(game.cid, game.fire + ".3d"), shots);
+    CHECK_EQ(times(game.cid, game.fire), 0);
+}
+
+TEST("watching: what only the teammate hears: raising, reloading, hits, the empty gun") {
+    Shots game;
+    kill(game.cid);
+    game.shoot();
+    game.clear();
+    fake::drop(game.dee);
+    fake::ticks(2);
+    for (auto* player : {&game.dee, &game.cid}) CHECK(times(*player, game.reload) == 1 && !times(*player, game.reload + ".3d"));
+    CHECK(times(game.eve, game.reload + ".3d") == 1 && !times(game.eve, game.reload));
+
+    // broken off: for both
+    fake::select(game.dee, 1);
+    fake::ticks(1);
+    auto stopped = [&](fake::Actor const& player) { return std::ranges::count(player.stoppedSounds, game.reload); };
+    CHECK_EQ(stopped(game.dee), 1);
+    CHECK_EQ(stopped(game.cid), 1);
+    CHECK_EQ(stopped(game.eve), 0);
+
+    game.clear();
+    fake::select(game.dee, 0);
+    fake::ticks(2 * SECOND);
+    for (auto* player : {&game.dee, &game.cid}) CHECK_EQ(times(*player, "xblockfire.raise.ak47"), 1);
+    CHECK_EQ(times(game.eve, "xblockfire.raise.ak47"), 0);
+
+    ActorManager::getActor(game.dee.inventory[0])->ammo = 0;
+    fake::click(game.dee);
+    fake::ticks(2);
+    for (auto* player : {&game.dee, &game.cid}) CHECK_EQ(times(*player, "xblockfire.empty_gun"), 1);
+
+    game.clear();
+    shootDown(game.dee, game.ann);
+    CHECK(!MemberManager::isFighting(game.ann));
+    CHECK(times(game.dee, "xblockfire.kill") + times(game.dee, "xblockfire.kill_headshot") == 1);
+    for (auto const& sound : game.dee.sounds) CHECK_EQ(times(game.cid, sound), times(game.dee, sound));
+    CHECK_EQ(times(game.eve, "xblockfire.kill") + times(game.eve, "xblockfire.kill_headshot"), 0);
+}
+
+TEST("watching: a long sound does not go on in the ears after a change of the view") {
+    Shots game;
+    kill(game.cid);
+    game.shoot();
+    auto reload = [&] {
+        ActorManager::getActor(game.dee.inventory[0])->ammo = 1;
+        game.clear();
+        fake::drop(game.dee);
+        fake::ticks(2);
+        CHECK_EQ(times(game.cid, game.reload), 1);
+        CHECK(!std::ranges::contains(game.cid.stoppedSounds, game.reload));
+    };
+    reload();
+    TeammateView::choose(game.cid, game.eve.id);
+    CHECK(std::ranges::contains(game.cid.stoppedSounds, game.reload));
+    CHECK(game.dee.stoppedSounds.empty());
+
+    fake::ticks(5 * SECOND);
+    TeammateView::choose(game.cid, game.dee.id);
+    fake::ticks(1);
+    reload();
+    TeammateView::stop(game.cid);
+    CHECK(std::ranges::contains(game.cid.stoppedSounds, game.reload));
+}
+
+TEST("free flight: at the head of the shooter the shots are no louder than to the shooter, further off like to all") {
+    Shots game;
+    auto& fay = fake::join("Fay");
+    fake::ticks(5);
+    CHECK(fliesFreely(fay));
+    for (auto [distance, inside] : {std::pair{0.0f, true}, {3.0f, true}, {12.0f, false}}) {
+        fay.pos   = math::add(game.dee.pos, Vec3{0, 0, distance});
+        int shots = game.shoot();
+        CHECK_EQ(times(fay, game.fire), inside ? shots : 0);
+        CHECK_EQ(times(fay, game.fire + ".3d"), inside ? 0 : shots);
+    }
+}

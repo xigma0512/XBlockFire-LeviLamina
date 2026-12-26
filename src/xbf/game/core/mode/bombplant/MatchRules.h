@@ -4,10 +4,10 @@
 
 #include <optional>
 
-// What the score of a bomb plant match means. The score belongs to the players: it changes sides with them.
+// What the score of a bomb plant match means, by the rules of this match (BombPlantConfig::rules()). The score belongs to the players: it changes sides with them.
 namespace xbf::game::MatchRules {
 
-// From 4:4 on.
+// From one round before the victory of both teams on (4:4), unless there is no overtime.
 bool isOvertime(int attackerScore, int defenderScore);
 
 // The team that has won the match.
@@ -15,6 +15,12 @@ std::optional<TeamEnum> winner(int attackerScore, int defenderScore);
 
 // Between the last round and the next one, at this score.
 bool switchesSides(int attackerScore, int defenderScore);
+
+// The number of the next round, from 1 in each of the two halves. The overtime counts on.
+int roundOfHalf(int attackerScore, int defenderScore);
+
+// The next round is the first one of the overtime.
+bool overtimeBegins(int attackerScore, int defenderScore);
 
 // The next round is the first one of the match, of the second half or of the overtime.
 bool isFirstRound(int attackerScore, int defenderScore);
