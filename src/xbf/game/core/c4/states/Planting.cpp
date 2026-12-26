@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
+#include "xbf/api/Output.h"
 #include "xbf/game/core/c4/BombSite.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/c4/HoldToUse.h"
@@ -38,6 +39,12 @@ void playPlantingSound(Player& source) {
     });
 }
 
+// It lasts as long as the planting: nobody may go on hearing it after an interruption.
+void stopPlantingSound(Player* source) {
+    if (source) Sound::stopOwn(PLANTING_SELF_SOUND_ID, *source);
+    for (auto* listener : allPlayers()) stopSound(*listener, PLANTING_BROADCAST_SOUND_ID);
+}
+
 // How far the player may come from the start: with a high ping they stop late.
 constexpr double MAX_DRIFT = 2.5;
 
@@ -62,7 +69,7 @@ void C4PlantingState::on_running() {
     auto* source = findPlayer(mSource);
     if (!source || !MemberManager::isFighting(*source) || !HoldToUse::isHolding(*source, ItemIds::C4) || !isPhaseForPlanting()
         || xbf::math::distance(location(*source), mStart) > MAX_DRIFT) {
-        if (source) Sound::stopOwn(PLANTING_SELF_SOUND_ID, *source);
+        stopPlantingSound(source);
         C4Manager::updateState(std::make_unique<C4IdleState>());
         return;
     }
