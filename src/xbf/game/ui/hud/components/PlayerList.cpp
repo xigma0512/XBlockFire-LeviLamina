@@ -90,7 +90,6 @@ std::vector<std::string> format(bool showKDA) {
 
     size_t playerNum = attackers.size() + defenders.size() + spectators.size();
     std::vector<std::string> lines{
-        "",
         cat(FC::White, L::translate("hud.sidebar.players", cat(FC::Yellow, std::to_string(playerNum)))),
     };
 
