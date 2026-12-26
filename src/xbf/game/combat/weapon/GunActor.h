@@ -25,27 +25,20 @@ public:
     // The time until the next shot belongs to the gun: it runs on while the gun is put away or lies on the ground.
     void              startFireCooldown();      // for the fire rate
     [[nodiscard]] int fireCooldownLeft() const; // steps of preciseClock, 0: ready
-    // For a gun that takes the place of another one: buying must not get around the fire rate.
-    // Nor around the spray.
+    // For a gun that takes the place of another one: buying must not get around the fire rate or the spray.
     void takeOverFiring(GunActor const& old) {
         mFireReadyAt = old.mFireReadyAt;
-        mSprayShots  = old.mSprayShots;
         mHeat        = old.mHeat;
         mLastShotMs  = old.mLastShotMs;
     }
 
-    // The shots of the current spray, which ends when the gun has not fired for a while. Letting go of the trigger does not
-    // end it.
-    struct SprayShot {
-        int    number; // 1 = the first
-        double heat;   // how far the SprayFan is open, 0 to 1. Goes back while the gun does not fire
-    };
-    SprayShot               countShot();
-    [[nodiscard]] SprayShot nextShot() const; // if it was fired now
+    // How far the SprayFan is open, 0 to 1. Every shot opens it further, and it closes while the gun does not fire; letting go
+    // of the trigger alone does not close it.
+    [[nodiscard]] double heat() const; // now
+    double               countShot();  // the heat of this shot, which counts from the next one on
 
 private:
     std::uint64_t mFireReadyAt = 0; // tick of preciseClock::scheduler()
-    int           mSprayShots  = 0;
     double        mHeat        = 0; // right after the last shot
     std::int64_t  mLastShotMs  = 0; // preciseClock::nowMs()
 };

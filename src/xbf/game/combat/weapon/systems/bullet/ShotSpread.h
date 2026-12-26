@@ -9,15 +9,14 @@ class Player;
 namespace xbf::game::ShotSpread {
 
 struct Spread {
-    double radians;       // in every direction
-    double fan   = 0;     // degrees, on top: the size of the SprayFan
-    bool   inAir = false; // that is why
+    double radians; // in every direction
+    double fan = 0; // degrees, on top: the size of the SprayFan
 };
 
 void init();
 void shutdown();
 
-// Of a shot fired now.
-[[nodiscard]] Spread of(Player& shooter, GunActor const& gun, GunActor::SprayShot const& shot);
+// Of a shot fired now. `heat`: GunActor::countShot()
+[[nodiscard]] Spread of(Player& shooter, GunActor const& gun, double heat);
 
 } // namespace xbf::game::ShotSpread

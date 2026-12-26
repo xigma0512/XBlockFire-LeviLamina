@@ -12,8 +12,8 @@ struct RecoilConfig {
     double duration;
 };
 
-// Automatic guns and pistols: the first shot goes to the crosshair, whatever the shooter does, and the following ones astray more and more,
-// into a fan that opens upwards. The camera shakes as far as the fan is open.
+// Automatic guns and pistols: the first shot goes to the crosshair, whatever the shooter does on the ground, and the following
+// ones astray more and more, into a fan that opens upwards. The camera shakes as far as the fan is open.
 struct SprayFan {
     int    shots;                // until it is open
     double most;                 // degrees from the crosshair to the edge, when open
@@ -72,7 +72,7 @@ struct GunConfigType {
         double hipfire;
         double movement;
     } offset;
-    std::optional<SprayFan> sprayFan; // takes the place of `offset` and `recoil`
+    std::optional<SprayFan> sprayFan; // takes the place of `offset` and the level of `recoil`
 };
 
 } // namespace xbf::game

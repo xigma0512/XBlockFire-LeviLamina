@@ -75,7 +75,7 @@ Shot prepare(Player& owner, double spread, double fan) {
     };
 }
 
-std::optional<BulletHit> shoot(Player& owner, GunActor const& gunActor, Shot const& shot) {
+void shoot(Player& owner, GunActor const& gunActor, Shot const& shot) {
     int  dimId       = dimensionOf(owner);
     Vec3 eyeLocation = shot.eye;
     Vec3 shootVector = scattered(fanned(shot.view, shot.fan), shot.offset);
@@ -94,10 +94,7 @@ std::optional<BulletHit> shoot(Player& owner, GunActor const& gunActor, Shot con
 
     Vec3 hitLocation = math::add(eyeLocation, math::scale(shootVector, distance));
     BulletAnimation::spawnBulletEffects(owner, eyeLocation, shot.view, hitLocation, hitBlock, !gunActor.config.fire.silenced);
-    if (!hit) return std::nullopt;
-    BulletHit result{idOf(*hit->target), math::distance(shot.feet, location(*hit->target))}; // before the damage: the dead may be moved
-    DamageSystem::applyBulletDamage(owner, *hit->target, gunActor, shot.feet, hitLocation, hit->box);
-    return result;
+    if (hit) DamageSystem::applyBulletDamage(owner, *hit->target, gunActor, shot.feet, hitLocation, hit->box);
 }
 
 } // namespace xbf::game::BulletSystem

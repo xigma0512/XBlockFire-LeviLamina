@@ -62,12 +62,12 @@ void shutdown() {
     gAir.clear();
 }
 
-Spread of(Player& shooter, GunActor const& gun, GunActor::SprayShot const& shot) {
+Spread of(Player& shooter, GunActor const& gun, double heat) {
     auto const& fan = gun.config.sprayFan;
     if (!fan) return {byStance(shooter, gun)};
-    if (isInAir(shooter)) return {.radians = fan->inAir, .inAir = true};
-    if (isSneaking(shooter)) return {fan->randomSneaking * shot.heat, fan->most * fan->sneaking * shot.heat};
-    return {fan->random * shot.heat, fan->most * shot.heat};
+    if (isInAir(shooter)) return {fan->inAir};
+    if (isSneaking(shooter)) return {fan->randomSneaking * heat, fan->most * fan->sneaking * heat};
+    return {fan->random * heat, fan->most * heat};
 }
 
 } // namespace xbf::game::ShotSpread

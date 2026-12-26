@@ -5,8 +5,6 @@
 
 #include "mc/deps/core/math/Vec3.h"
 
-#include <optional>
-
 namespace xbf::game {
 
 namespace BulletSystem {
@@ -24,12 +22,7 @@ struct Shot {
 // The place of a shot fired now. `spread`, `fan`: ShotSpread.h
 [[nodiscard]] Shot prepare(Player& owner, double spread, double fan);
 
-struct BulletHit {
-    PlayerId target; // also a teammate
-    double   distance;
-};
-
-std::optional<BulletHit> shoot(Player& owner, GunActor const& gunActor, Shot const& shot);
+void shoot(Player& owner, GunActor const& gunActor, Shot const& shot);
 
 } // namespace BulletSystem
 

@@ -1,5 +1,5 @@
-// What a shot's spread depends on (SprayFan or stance), the shaking of the camera, walking slower with the trigger held, and the
-// log of the test servers.
+// What a shot's spread depends on (SprayFan or stance), the shaking of the camera, and Q with the trigger of a gun held that
+// slows its shooter down.
 
 #include "GameTest.h"
 
@@ -10,12 +10,8 @@
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/util/Property.h"
 
-#include "nlohmann/json.hpp"
-
 #include <algorithm>
 #include <cmath>
-#include <fstream>
-#include <functional>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -67,26 +63,8 @@ struct Duel {
         CHECK_EQ(ammo - gun().ammo, shots);
         return ann.shakes - before;
     }
-    ShotSpread::Spread next() { return ShotSpread::of(ann, gun(), gun().nextShot()); }
+    ShotSpread::Spread next() { return ShotSpread::of(ann, gun(), gun().heat()); }
 };
-
-std::vector<nlohmann::json> logLines(std::string const& type) {
-    std::vector<nlohmann::json> found;
-    std::error_code             none;
-    int                         files = 0;
-    for (auto const& entry : std::filesystem::directory_iterator(fake::dataFolder() / "firing", none)) {
-        ++files;
-        std::ifstream file(entry.path(), std::ios::binary);
-        for (std::string line; std::getline(file, line);) {
-            CHECK(!line.contains("Ann") && !line.contains("Cid") && !line.contains("xuid"));
-            auto json = nlohmann::json::parse(line, nullptr, false);
-            CHECK(json.is_object());
-            if (json.is_object() && json["type"] == type) found.push_back(json);
-        }
-    }
-    CHECK_EQ(files, 1);
-    return found;
-}
 
 bool near(double a, double b, double by = 0.02) { return std::abs(a - b) < by; }
 
@@ -150,7 +128,7 @@ TEST("firing: the MDR scatters more from burst to burst, but not when there is a
     Duel duel;
     duel.ready("mdr");
     auto burst = [&](int pause) {
-        double heat = duel.gun().nextShot().heat;
+        double heat = duel.gun().heat();
         fake::click(duel.ann);
         fake::ticks(pause);
         return heat;
@@ -181,7 +159,7 @@ TEST("firing: a pistol scatters more and more when clicked faster than it settle
     for (auto const& [id, fast, slow] : {Case{"glock17", 2, 7}, Case{"glock17", 4, 7}, Case{"usp_s", 2, 7}, Case{"usp_s", 4, 7}, Case{"deagle", 4, 9}, Case{"deagle", 7, 9}}) {
         duel.ready(id);
         auto click = [&](int ticks) {
-            double heat = duel.gun().nextShot().heat;
+            double heat = duel.gun().heat();
             int    ammo = duel.gun().ammo;
             fake::click(duel.ann);
             CHECK_EQ(duel.gun().ammo, ammo - 1); // none is lost, also at 10 clicks a second (Deagle: 5)
@@ -265,15 +243,14 @@ TEST("recoil: the fan opens with every shot, up to a limit, and closes quickly a
         CHECK(near(gunConfig(gun).sprayFan->most, most, 1e-9));
         GunActor other(gunConfig(gun)); // without the waiting between the shots
         for (int shot = 0; shot < 15; ++shot) {
-            auto counted = other.countShot();
-            CHECK_EQ(counted.number, shot + 1);
-            CHECK(near(counted.heat, std::min((double)shot / gunConfig(gun).sprayFan->shots, 1.0), 1e-9));
+            double counted = other.countShot();
+            CHECK(near(counted, std::min((double)shot / gunConfig(gun).sprayFan->shots, 1.0), 1e-9));
             auto spread = ShotSpread::of(duel.ann, other, counted);
-            CHECK(near(spread.fan, most * counted.heat, 1e-9));
-            CHECK(near(spread.radians, gunConfig(gun).sprayFan->random * counted.heat, 1e-9)); // the first goes to the crosshair
+            CHECK(near(spread.fan, most * counted, 1e-9));
+            CHECK(near(spread.radians, gunConfig(gun).sprayFan->random * counted, 1e-9)); // the first goes to the crosshair
         }
     }
-    auto heat = [&] { return duel.gun().nextShot().heat; };
+    auto heat = [&] { return duel.gun().heat(); };
     duel.ready("ak47");
     CHECK_EQ(heat(), 0.0);
     duel.spray(6);
@@ -292,7 +269,7 @@ TEST("recoil: the fan opens with every shot, up to a limit, and closes quickly a
     auto& ak = duel.gun();
     fake::select(duel.ann, SECONDARY);
     fake::ticks();
-    CHECK(near(ak.nextShot().heat, 3.0 / 7, 1e-9));
+    CHECK(near(ak.heat(), 3.0 / 7, 1e-9));
     CHECK_EQ(heat(), 0.0);
     duel.ready("ak47");
     duel.spray(3);
@@ -360,7 +337,7 @@ TEST("recoil: less spread when crouching but not none, the same standing and wal
     };
     for (auto const& [gun, standing, sneaking, most] : {Case{"ak47", 0.008, 0.004, 3.5}, Case{"ump45", 0.020, 0.014, 2.5}}) {
         duel.ready(gun);
-        auto next = [&] { return ShotSpread::of(duel.ann, duel.gun(), {.number = 20, .heat = 1}); };
+        auto next = [&] { return ShotSpread::of(duel.ann, duel.gun(), 1); };
         for (bool moving : {false, true}) {
             prop::setNative(duel.ann, prop::kIsMoving, moving);
             CHECK_EQ(next().radians, standing);
@@ -381,7 +358,7 @@ TEST("recoil: less spread when crouching but not none, the same standing and wal
     }
 }
 
-TEST("recoil: the camera shakes from the second shot on, harder the wider the fan, and the shots sound normal") {
+TEST("recoil: the camera shakes from the second shot on, harder the wider the fan") {
     Duel duel;
     auto predicted = [&] { return prop::nativeString(duel.ann, "player:predict_gun").value_or(""); };
     for (auto const& [gun, sneaking, most] : {std::tuple{"ak47", false, 0.03}, {"ak47", true, 0.01}, {"ump45", false, 0.03}, {"ump45", true, 0.01}}) {
@@ -393,110 +370,8 @@ TEST("recoil: the camera shakes from the second shot on, harder the wider the fa
         CHECK(near(duel.ann.shake, most * 3 / gunConfig(gun).sprayFan->shots, 1e-6));
         CHECK_EQ(duel.spray(9), 9);
         CHECK(near(duel.ann.shake, most, 1e-6));
-        CHECK_EQ(duel.ann.pitch[std::string("xblockfire.fire.") + gun], 1.0f);
         fake::ticks(4);
         CHECK_EQ(predicted(), gun); // also for a shot in the middle of the spray
         fake::ticks(SECOND);
     }
 }
-
-TEST("firing log: one line per shot of a real player") {
-    Duel  duel;
-    auto& ann = duel.ann;
-    duel.ready("ak47");
-    Vec3 aim = math::add(duel.cid.pos, Vec3{0, 1, 0});
-    fake::aimAt(ann, aim);
-    fake::ticks();
-    fake::use(ann);
-    for (int i = 0; i < 20; ++i) { // seven shots
-        fake::aimAt(ann, aim); // the client says it in every tick
-        duel.cid.pos.x += 0.1f; // 2 blocks a second, out of the line after a while
-        fake::ticks();
-    }
-    fake::release(ann);
-    fake::ticks(5);
-
-    auto shots = logLines("shot");
-    CHECK_EQ(shots.size(), 7u);
-    if (shots.size() != 7) return;
-    for (std::size_t i = 0; i < shots.size(); ++i) {
-        auto const& shot = shots[i];
-        CHECK_EQ(shot["gun"], "ak47");
-        CHECK_EQ(shot["shot"], (int)i + 1);
-        CHECK(near(shot["fan"], 0.5 * (double)i, 0.006));
-        CHECK(near(shot["random"], 0.008 / 7 * (double)i, 1e-9));
-        CHECK_EQ(shot["inAir"], false);
-        CHECK_EQ(shot["held"], i > 0); // was it already, when the shot fell
-        CHECK(near(shot["distance"], 12, 0.2));
-        CHECK_EQ(shot["shooterSpeed"], 0.0);
-    }
-    CHECK_EQ(shots[0]["hit"], true);
-    CHECK_EQ(shots[6]["hit"], false); // 1.5 blocks beside him
-    CHECK(near(shots[6]["targetSpeed"], 2, 0.1));
-
-    // nobody near the crosshair
-    fake::ticks(SECOND);
-    fake::aimAt(ann, math::add(ann.pos, Vec3{0, 2, -10}));
-    fake::ticks(2);
-    fake::click(ann);
-    fake::ticks(5);
-    auto last = logLines("shot").back();
-    CHECK_EQ(last["hit"], false);
-    CHECK(last["distance"].is_null());
-    CHECK(last["targetSpeed"].is_null());
-
-    // not those of bots
-    auto count           = logLines("shot").size();
-    duel.cid.simulated   = true;
-    fake::click(duel.cid);
-    fake::ticks(5);
-    CHECK_EQ(logLines("shot").size(), count);
-}
-
-TEST("firing log: every pull of the trigger, also one that comes too early") {
-    Duel duel;
-    duel.ready("deagle");
-    fake::click(duel.ann);
-    fake::ticks(1);
-    fake::click(duel.ann);
-    auto clicks = logLines("click");
-    CHECK_EQ(clicks.size(), 2u);
-    if (clicks.size() != 2) return;
-    CHECK_EQ(clicks[0]["gun"], "deagle");
-    CHECK_EQ(clicks[0]["wait"], 0);
-    CHECK_EQ(clicks[1]["wait"], gunConfig("deagle").fire.rate - 50);
-    CHECK_EQ(logLines("shot").size(), 1u);
-}
-
-TEST("firing log: the walking speed with and without the trigger, from a straight walk") {
-    Duel  duel;
-    auto& ann = duel.ann;
-    duel.ready("ak47");
-    auto walk = [&](float perTick, int ticks) {
-        for (int i = 0; i < ticks; ++i) {
-            ann.pos.x += perTick;
-            fake::ticks();
-        }
-    };
-    walk(0.2f, 60);
-    fake::use(ann);
-    walk(0.15f, 60);
-    fake::release(ann);
-    fake::ticks(5);
-
-    auto lines = logLines("walk");
-    CHECK_EQ(lines.size(), 2u);
-    if (lines.size() != 2) return;
-    CHECK_EQ(lines[0]["gun"], "ak47");
-    CHECK_EQ(lines[0]["held"], false);
-    CHECK(near(lines[0]["speed"], 4));
-    CHECK(lines[0]["share"].is_null());
-    CHECK_EQ(lines[1]["held"], true);
-    CHECK(near(lines[1]["speed"], 3));
-    CHECK(near(lines[1]["share"], 0.75, 0.011));
-
-    // to and fro, as in a duel: says nothing about the speed
-    for (int i = 0; i < 20; ++i) walk(i % 2 ? 0.2f : -0.2f, 6);
-    CHECK_EQ(logLines("walk").size(), 2u);
-}
-

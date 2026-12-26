@@ -33,21 +33,18 @@ int GunActor::fireCooldownLeft() const {
     return mFireReadyAt > now ? (int)(mFireReadyAt - now) : 0;
 }
 
-GunActor::SprayShot GunActor::nextShot() const {
-    constexpr int PAUSE_MS = 400;
-    auto          pause    = preciseClock::nowMs() - mLastShotMs;
-    SprayShot     shot{pause < PAUSE_MS ? mSprayShots + 1 : 1, 0};
-    if (auto const& fan = config.sprayFan)
-        shot.heat = std::clamp(mHeat - std::max(0.0, (double)(pause - fan->restMs) / fan->coolMs), 0.0, 1.0);
-    return shot;
+double GunActor::heat() const {
+    auto const& fan = config.sprayFan;
+    if (!fan) return 0;
+    double rested = (double)(preciseClock::nowMs() - mLastShotMs - fan->restMs);
+    return std::clamp(mHeat - std::max(0.0, rested / fan->coolMs), 0.0, 1.0);
 }
 
-GunActor::SprayShot GunActor::countShot() {
-    auto shot   = nextShot();
-    mSprayShots = shot.number;
-    mHeat       = config.sprayFan ? std::min(1.0, shot.heat + 1.0 / config.sprayFan->shots) : 0;
+double GunActor::countShot() {
+    double now  = heat();
+    mHeat       = config.sprayFan ? std::min(1.0, now + 1.0 / config.sprayFan->shots) : 0;
     mLastShotMs = preciseClock::nowMs();
-    return shot;
+    return now;
 }
 
 std::shared_ptr<GunActor> createGunActor(std::string const& id) {

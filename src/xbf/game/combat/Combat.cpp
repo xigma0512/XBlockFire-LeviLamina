@@ -1,7 +1,6 @@
 #include "xbf/game/combat/Combat.h"
 
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
-#include "xbf/game/combat/weapon/systems/FiringLog.h"
 #include "xbf/game/combat/weapon/systems/InspectSystem.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/combat/weapon/systems/WallSounds.h"
@@ -33,7 +32,6 @@ void init(CombatRules const& rules) {
     LagCompensation::init();
     AimSync::init();
     ShotSpread::init();
-    FiringLog::init();
     GunFireSystem::init();
     FirePrediction::init();
     GunRaiseSystem::init();
@@ -59,7 +57,6 @@ void shutdown() {
     GunRaiseSystem::shutdown();
     FirePrediction::shutdown();
     GunFireSystem::shutdown();
-    FiringLog::shutdown();
     ShotSpread::shutdown();
     AimSync::shutdown();
     LagCompensation::shutdown();

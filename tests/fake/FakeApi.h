@@ -68,7 +68,6 @@ struct Actor {
 
     std::map<std::string, bool> permissions; // as sent; missing = allowed
     std::vector<std::string>    messages, sounds;
-    std::map<std::string, float> pitch;      // of the last time this sound was played to this player alone
     int                         shakes = 0; // of the camera, so far
     float                       shake  = 0; // the last one
     std::string                 actionBar, title, subtitle, bossBar;

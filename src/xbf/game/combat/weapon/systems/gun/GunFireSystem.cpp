@@ -2,12 +2,10 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
-#include "xbf/api/Items.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
-#include "xbf/game/combat/weapon/systems/FiringLog.h"
 #include "xbf/game/combat/weapon/systems/bullet/AimSync.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletSystem.h"
 #include "xbf/game/combat/weapon/systems/bullet/ShotSpread.h"
@@ -24,7 +22,6 @@
 #include "mc/world/actor/player/Player.h"
 
 #include <memory>
-#include <optional>
 
 namespace xbf::game::GunFireSystem {
 
@@ -65,16 +62,6 @@ void workBoltLater(PlayerId id, std::shared_ptr<GunActor> const& actor) {
     );
 }
 
-void shootBullets(Player& shooter, GunActor const& gun, BulletSystem::Shot const& shot, FiringLog::Fired const& fired) {
-    std::optional<BulletSystem::BulletHit> hit; // an enemy
-    for (int i = 0; i < gun.config.fire.bulletSpread; ++i) {
-        auto  bullet = BulletSystem::shoot(shooter, gun, shot);
-        auto* target = bullet ? findPlayer(bullet->target) : nullptr;
-        if (target && MemberManager::getPlayerTeam(*target) != MemberManager::getPlayerTeam(shooter)) hit = bullet;
-    }
-    FiringLog::shot(shooter, fired, shot.view, hit);
-}
-
 bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstOfPress) {
     if (gunActor->ammo <= 0) {
         Sound::playTo("xblockfire.empty_gun", player);
@@ -82,24 +69,15 @@ bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstO
     }
 
     gunActor->ammo--;
-    auto             spray  = gunActor->countShot();
-    auto             spread = ShotSpread::of(player, *gunActor, spray);
-    auto             shot   = BulletSystem::prepare(player, spread.radians, spread.fan);
-    FiringLog::Fired fired{
-        .gun         = gunActor->config.id,
-        .spread      = spread,
-        .shot        = spray,
-        .held        = isUsingItem(player),
-        .feet        = shot.feet,
-        .eye         = shot.eye,
-    };
-    AimSync::aim(player, firstOfPress, [gunActor, shot, fired](Player& shooter, Vec3 const& view, double waitedMs) mutable {
+    double heat   = gunActor->countShot();
+    auto   spread = ShotSpread::of(player, *gunActor, heat);
+    AimSync::aim(player, firstOfPress, [gunActor, shot = BulletSystem::prepare(player, spread.radians, spread.fan)](Player& shooter, Vec3 const& view, double waitedMs) mutable {
         shot.view     = view;
         shot.waitedMs = waitedMs;
-        shootBullets(shooter, *gunActor, shot, fired);
+        for (int i = 0; i < gunActor->config.fire.bulletSpread; ++i) BulletSystem::shoot(shooter, *gunActor, shot);
     });
 
-    GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress, spray.heat);
+    GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress, heat);
     if (gunActor->config.fire.workedByHand) workBoltLater(idOf(player), gunActor);
     if (!gunActor->config.fire.silenced) gameEvents::loudShot().emit(player);
     return true;
@@ -191,7 +169,6 @@ void init() {
         if (!actor || !mayShoot(player)) return;
         if (isReloading(player) && !actor->config.fire.releaseToFire) return;
 
-        FiringLog::click(player, *actor);
         pullTrigger(player, actor);
     });
 
