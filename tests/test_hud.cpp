@@ -11,6 +11,7 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <tuple>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -463,6 +464,39 @@ TEST("deathmatch: the respawn countdown is on the screen all the time") {
     CHECK_EQ(seconds, 5);
 }
 
+TEST("sidebar: map and mode share a line, and ten players take twelve lines") {
+    Game  game;
+    auto  sidebar = [] { return fake::world().sidebar; };
+    auto& ann     = game.attacker("Ann");
+    fake::ticks(5);
+    CHECK_EQ(phase(), "bombplant.idle");
+    CHECK_EQ(sidebar().size(), 3u);
+    CHECK_EQ(sidebar().front(), "§aMelon Map§f · §e爆破模式");
+
+    for (int i = 2; i <= 5; ++i) game.attacker("Attacker" + std::to_string(i));
+    for (int i = 1; i <= 5; ++i) game.defender("Defender" + std::to_string(i));
+    for (auto [mode, action, name] : {
+             std::tuple{GameModeEnum::BombPlant, "bombplant.action", "爆破模式"},
+             std::tuple{GameModeEnum::Deathmatch, "deathmatch.action", "團隊死鬥"},
+         }) {
+        if (mode != GameModeEnum::BombPlant) {
+            game.stop(false);
+            fake::ticks(10);
+            game.setMode(mode);
+        }
+        game.start();
+        CHECK(runUntil(action, 30 * SECOND));
+        fake::ticks(5);
+        // the height that tools/rp/gen_rp.py counts on
+        CHECK_EQ(sidebar().size(), 12u);
+        CHECK_EQ(sidebar()[0], "§aMelon Map§f · §e" + std::string(name));
+        CHECK_EQ(sidebar()[1], "§f房間人數: §e10");
+        CHECK(sidebar()[2].contains("Defender1"));
+        CHECK(sidebar().back().contains("Attacker5"));
+    }
+    CHECK(!ann.title.empty());
+}
+
 TEST("kill messages: weapon, head shot, and whom it is about") {
     Game  game;
     auto& king = game.attacker("KING_ROMP"); // here every letter counts
@@ -491,7 +525,40 @@ TEST("kill messages: the knife is an icon") {
     CHECK_EQ(newest(ann).text, "§6Ann §f擊殺 §bCid §7(§f\xEE\x88\x83§7)");
 }
 
-TEST("kill messages: six lines, ten seconds each") {
+TEST("kill messages: never longer than the client accepts") {
+    Game                      game;
+    auto&                     king = game.attacker("SixteenLetters_A");
+    std::vector<fake::Actor*> victims;
+    for (int i = 1; i <= 6; ++i) victims.push_back(&game.defender("SixteenLetters_" + std::to_string(i)));
+    auto& moss = spectator("MOSS");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+
+    size_t longest = 0;
+    bool   rowsFit = true;
+    auto   check   = events::tick().subscribe([&] {
+        for (auto* player : {&king, &moss}) {
+            longest   = std::max(longest, (size_t)std::ranges::count_if(player->bossBar, [](char c) { return (c & 0xC0) != 0x80; }));
+            auto feed = feedOf(*player);
+            rowsFit   = rowsFit && feed.rows == (int)feed.lines.size();
+        }
+    });
+    for (auto* victim : victims) {
+        DamageSystem::applyPlayerDamage(king, *victim, 1000, "ssg08", true);
+        fake::ticks(1 * SECOND);
+    }
+    CHECK(newest(king).text.contains("SixteenLetters_6")); // the old ones go first
+    CHECK(newest(king).own);
+    CHECK(feedOf(moss).lines.size() >= 3u);
+    fake::ticks(12 * SECOND); // fading
+    CHECK(longest > 128);
+    CHECK(longest <= 256); // one more, and the client leaves the server
+    CHECK(rowsFit);
+    CHECK_EQ(king.bossBar, "");
+    events::tick().unsubscribe(check);
+}
+
+TEST("kill messages: five lines, ten seconds each") {
     Game                      game;
     auto&                     king = game.attacker("KING_ROMP");
     std::vector<fake::Actor*> victims;
@@ -516,17 +583,18 @@ TEST("kill messages: six lines, ten seconds each") {
         }
     });
 
-    // one every second: the seventh pushes the first one out
+    // one every second: the sixth pushes the first one out
     for (int i = 0; i < 7; ++i) {
         fake::hurt(*victims[i], &king.player(), 100);
         fake::ticks(1 * SECOND);
     }
-    CHECK_EQ(feedOf(moss).lines.size(), 6u);
+    CHECK_EQ(feedOf(moss).lines.size(), 5u);
     CHECK(newest(moss).text.contains("Victim7")); // at the bottom
     fake::ticks(12 * SECOND);
     CHECK_EQ(moss.bossBar, "");
-    CHECK_EQ(visible["Victim1"], 6 * SECOND);
-    for (auto name : {"Victim2", "Victim5", "Victim7"}) {
+    CHECK_EQ(visible["Victim1"], 5 * SECOND);
+    CHECK_EQ(visible["Victim2"], 5 * SECOND);
+    for (auto name : {"Victim3", "Victim5", "Victim7"}) {
         CHECK(std::abs(visible[name] - 10 * SECOND) <= 1);
         CHECK(std::abs(solid[name] - (int)(7.5 * SECOND)) <= 5);
     }
@@ -536,7 +604,7 @@ TEST("kill messages: six lines, ten seconds each") {
     fake::hurt(*victims[8], &king.player(), 100);
     fake::ticks(10);
     CHECK_EQ(feedOf(moss).lines.size(), 2u);
-    CHECK_EQ(most, 6);
+    CHECK_EQ(most, 5);
     CHECK(rowsFit);
     CHECK(fadesInOrder);
 

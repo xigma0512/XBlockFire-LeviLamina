@@ -423,7 +423,7 @@ old_boss = '''    "size": [ 182, 20 ],
         }
       }
     ],'''
-FEED_LINES = 6    # KillFeed.cpp MAX_LINES
+FEED_LINES = 5    # KillFeed.cpp MAX_LINES
 FEED_LEVELS = 10  # KillFeed.cpp FADE_STEPS: 0 = solid, 9 = nearly gone
 FEED_BOX, FEED_OWN = 0.5, 0.45  # how solid the black box is, and the colour on top of it on lines about the viewer
 FEED_OWN_COLOR = [0.62, 0.62, 0.62]
@@ -527,8 +527,9 @@ old_pos = '''                    "boss_health_grid@boss_health_grid": {
                       "offset": [ 0, 2 ]'''
 assert hud.count(old_pos) == 1, "boss grid position not found"
 # below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; the sidebar starts
-# right below its last line instead of being centred, so it stays there however many players it lists. On a 1080p screen at
-# GUI scale 4 (270 px high) there is room for 13 lines of it, which is eight players: no more lines in the feed.
+# right below its last line instead of being centred, so it stays there however many players it lists. With ten players it
+# has a title and 12 lines (Sidebar.cpp, PlayerList.cpp) and ends 255 px from the top. A 1080p screen at GUI scale 4 is
+# 270 px high, about 262 in a window: no more lines in the feed.
 hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", f"[ -4, {FEED_TOP} ]"))
 old_sidebar = '''        "sidebar@scoreboard.scoreboard_sidebar": {
 '''

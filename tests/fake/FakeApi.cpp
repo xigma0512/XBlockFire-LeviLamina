@@ -13,6 +13,7 @@
 #include "xbf/api/Sidebar.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/Game.h"
+#include "xbf/game/settings/Ids.h"
 
 #include "ll/api/io/Logger.h"
 
@@ -431,6 +432,7 @@ bool isOnGround(Actor const& actor) { return of(actor).onGround; }
 AABB hitbox(Actor const& actor) {
     auto const& a = of(actor);
     float       width = isPlayer(a) ? 0.3f : 0.125f, height = !isPlayer(a) ? 0.25f : a.sneaking ? 1.5f : 1.8f;
+    if (a.type == game::EntityIds::DroppedC4) width = 0.25f, height = 0.5f; // as in the behavior pack
     return AABB{math::sub(a.pos, Vec3{width, 0, width}), math::add(a.pos, Vec3{width, height, width})};
 }
 std::optional<PlayerId> playerOwnerOf(Actor const& projectile) { return of(projectile).owner; }
@@ -563,7 +565,11 @@ void setItemData(ItemStack& item, std::string const& key, std::string const& val
 
 int              inventorySize(Player& player) { return (int)of(player).inventory.size(); }
 ItemStack const& getSlot(Player& player, int slot) { return of(player).inventory.at(slot); }
-void             setSlot(Player& player, int slot, ItemStack const& item) { of(player).inventory.at(slot) = item; }
+void             setSlot(Player& player, int slot, ItemStack const& item) {
+    setSlotAlone(player, slot, item);
+    ++of(player).inventoriesSent;
+}
+void             setSlotAlone(Player& player, int slot, ItemStack const& item) { of(player).inventory.at(slot) = item; }
 void             clearSlot(Player& player, int slot) { setSlot(player, slot, EMPTY); }
 void removeItems(Player& player, std::function<bool(ItemStack const& item, int slot)> const& remove) {
     for (int slot = 0; slot < inventorySize(player); ++slot)
