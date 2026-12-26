@@ -258,6 +258,8 @@ void openDeathmatch(Player& player) {
              {.label = label("deathmatch.winningScore"), .number = [](Config& c) -> int& { return c.deathmatch.winningScore; }, .range = DeathmatchRules::WINNING_SCORE},
              {.label = label("deathmatch.matchMinutes"), .number = [](Config& c) -> int& { return c.deathmatch.matchSeconds; }, .range = DeathmatchRules::MATCH, .unit = 60},
              {.label = label("deathmatch.respawnSeconds"), .number = [](Config& c) -> int& { return c.deathmatch.respawnSeconds; }, .range = DeathmatchRules::RESPAWN},
+             {.label = label("deathmatch.healthPacks"), .flag = [](Config& c) -> bool& { return c.deathmatch.healthPacks; }},
+             {.label = label("deathmatch.healthPackSeconds"), .number = [](Config& c) -> int& { return c.deathmatch.healthPackSeconds; }, .range = DeathmatchRules::HEALTH_PACK, .step = 5},
          },
          .reset = [](Config& config, Config const& defaults) { config.deathmatch = defaults.deathmatch; },
          .back  = openHome}

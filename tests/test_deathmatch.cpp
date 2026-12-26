@@ -28,7 +28,11 @@ bool fights(fake::Actor& player) { return MemberManager::isFighting(player); }
 struct Deathmatch : Game {
     std::uint64_t began = 0; // tick
 
+    // Without health packs (test_health_packs.cpp): here many are killed in one place, with next to no health.
     void begin() {
+        auto config                   = MatchSettings::get();
+        config.deathmatch.healthPacks = false;
+        MatchSettings::set(config);
         setMode(GameModeEnum::Deathmatch);
         start();
         CHECK(runUntil("deathmatch.action", 15 * SECOND));

@@ -209,6 +209,8 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"setting.deathmatch.matchMinutes", "比賽分鐘數"},
         {"setting.deathmatch.matchSeconds", "比賽秒數"},
         {"setting.deathmatch.respawnSeconds", "重生秒數"},
+        {"setting.deathmatch.healthPacks", "擊殺敵人掉落回血包"},
+        {"setting.deathmatch.healthPackSeconds", "回血包幾秒後消失"},
         {"setting.defaults", "恢復這一頁的預設值（忽略上面的調整）"},
         {"setting.save", "儲存"},
         {"setting.note.now", "§a儲存後立即生效。關閉這一頁不會儲存。§r"},

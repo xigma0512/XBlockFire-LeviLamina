@@ -35,6 +35,8 @@ XBlockFire 的設定分成兩種：
 | `deathmatch.winningScore` | `50` | 死鬥：先到幾殺獲勝，1–99 |
 | `deathmatch.matchSeconds` | `600` | 比賽時間（秒），60–3600 |
 | `deathmatch.respawnSeconds` | `5` | 陣亡後幾秒重生，1–30 |
+| `deathmatch.healthPacks` | `true` | 擊殺敵人時掉落回血包 |
+| `deathmatch.healthPackSeconds` | `15` | 回血包幾秒後消失，5–60 |
 
 `bombPlant.` 與 `deathmatch.` 開頭的欄位在檔案裡是巢狀的，例如 `"bombPlant": { "winningScore": 5 }`。超出範圍或互相矛盾的值會改成最接近的可用值，並在主控台警告。
 

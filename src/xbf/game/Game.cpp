@@ -2,6 +2,7 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
+#include "xbf/game/core/drops/HealthPacks.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/util/Property.h"
 #include "xbf/xray/TeamXray.h"
@@ -57,6 +58,7 @@ void init() {
     Combat::init(matchCombatRules());
     GunFireCooldownView::init();
     DroppedWeapons::init();
+    HealthPacks::init();
 
     // ---- core ----
     // Must run before the first gameroom() call
@@ -140,6 +142,7 @@ void shutdown() {
     Ui::shutdown();
     CommandRegistry::shutdown();
     GunFireCooldownView::shutdown();
+    HealthPacks::shutdown();
     DroppedWeapons::shutdown(); // before Combat: removes the dropped guns' actors
     Combat::shutdown();
     InvincibilitySystem::shutdown();

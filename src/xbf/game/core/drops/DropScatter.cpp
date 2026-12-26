@@ -65,14 +65,25 @@ std::optional<Vec3> walk(Vec3 const& start, double angle, double reach) {
 }
 
 // The floor a player stands on, which may be a ledge beside the middle of the feet; else (killed in a jump) the one below.
-std::optional<Vec3> floorUnder(Vec3 const& feet) {
+std::optional<Vec3> floorUnder(Vec3 const& feet, double fall = 3) {
     constexpr double SIDE = 0.28; // just inside the player's box
     for (double x : {0.0, -SIDE, SIDE})
         for (double z : {0.0, -SIDE, SIDE})
             if (auto y = floorBelow(feet.x + x, feet.y + KNEE, feet.z + z, KNEE + 0.1)) return math::v3(feet.x + x, *y, feet.z + z);
-    auto y = floorBelow(feet.x, feet.y, feet.z, 3);
+    auto y = floorBelow(feet.x, feet.y, feet.z, fall);
     if (!y) return std::nullopt;
     return math::v3(feet.x, *y, feet.z);
+}
+
+// The same place, but on top of the stair or slab that is partly below it.
+Vec3 onTopOfStep(Vec3 const& floor) {
+    Vec3 min = math::add(floor, math::v3(-HALF_WIDTH, 0.05, -HALF_WIDTH));
+    Vec3 max = math::add(floor, math::v3(HALF_WIDTH, STEP_DOWN, HALF_WIDTH));
+    Vec3 top = floor;
+    for (auto const& box : solidBoxes(DIMENSION, min, max))
+        if (box.min.x < max.x && box.max.x > min.x && box.min.z < max.z && box.max.z > min.z && box.max.y <= max.y)
+            top.y = std::max(top.y, box.max.y);
+    return top;
 }
 
 double flatDistance(Vec3 const& a, Vec3 const& b) { return std::hypot((double)a.x - b.x, (double)a.z - b.z); }
@@ -98,6 +109,24 @@ std::vector<std::optional<Vec3>> findSpots(Vec3 const& feet, int count) {
         }
     }
     return spots;
+}
+
+std::optional<Vec3> findPlace(Vec3 const& feet, double fall, std::vector<Vec3> const& others) {
+    constexpr int TRIES = 24;
+
+    auto start = floorUnder(feet, fall);
+    if (!start) return std::nullopt;
+    auto apart = [&](Vec3 const& spot) {
+        return std::ranges::none_of(others, [&](Vec3 const& other) { return flatDistance(spot, other) < MIN_APART; });
+    };
+    for (Vec3 const& spot : {*start, onTopOfStep(*start)})
+        if (isFree(spot) && apart(spot)) return spot;
+    for (int n = 0; n < TRIES; ++n) {
+        double reach = MIN_REACH + math::random() * (MAX_REACH - MIN_REACH) + STEP;
+        auto   spot  = walk(*start, math::random() * 2 * std::numbers::pi, reach);
+        if (spot && apart(*spot)) return spot;
+    }
+    return start; // no room, or too many others: a player was here, so the next one can be too
 }
 
 void toss(Actor& entity, Vec3 const& spot) {

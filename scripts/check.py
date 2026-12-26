@@ -34,6 +34,7 @@ GENERATORS = {
     "gen_glyphs": ["PIL"],
     "gen_grenade_particles": ["PIL", "numpy"],
     "gen_dropped_gun": ["PIL"],
+    "gen_health_pack": ["PIL"],
 }
 NOT_REPEATABLE = {
     "gen_minimap": "需要世界存檔",
@@ -48,7 +49,7 @@ SMOKE_SOUND_SHORTER = 1000  # 毫秒，煙霧的聲音在消失前淡出
 
 # 包用到的名稱都要在包裡找得到，包裡有的也都要用到，除了這些原版的名稱（原版的檔案不在儲存庫中）
 VANILLA = {
-    "entity_alphatest", "entity_alphatest_glint", "entity_alphablend", "particles_add", "particles_alpha", "particles_blend",
+    "entity_alphatest", "entity_alphatest_glint", "entity_alphablend", "entity_emissive", "particles_add", "particles_alpha", "particles_blend",
     "textures/misc/enchanted_item_glint",
     "controller.render.default", "controller.render.item_default",
     "sounds/armor/equip_chain1", "sounds/armor/equip_chain3", "sounds/armor/equip_chain5",

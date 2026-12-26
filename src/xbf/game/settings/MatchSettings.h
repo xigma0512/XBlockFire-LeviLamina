@@ -28,11 +28,14 @@ struct BombPlantRules {
 };
 
 struct DeathmatchRules {
-    int winningScore   = 50;
-    int matchSeconds   = 600;
-    int respawnSeconds = 5;
+    int  winningScore      = 50;
+    int  matchSeconds      = 600;
+    int  respawnSeconds    = 5;
+    bool healthPacks       = true; // the kill of an enemy leaves one
+    int  healthPackSeconds = 15;
 
     static constexpr Range WINNING_SCORE{1, 99}, MATCH{60, 3600}, RESPAWN{1, 30}; // two digits: the top bar has no more
+    static constexpr Range HEALTH_PACK{5, 60};
 };
 
 // config/match.json

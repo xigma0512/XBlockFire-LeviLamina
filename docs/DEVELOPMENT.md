@@ -126,6 +126,7 @@ ui → command → core → combat → event → player → media → util → s
 | `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示） |
 | `gen_minimap.py` | `textures/ui/xbf_minimap/`（小地圖與標記的圖片，見下方） |
 | `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換；`gen_guns.py` 的槍除外），以及地上槍枝實體的模型清單 |
+| `gen_health_pack.py` | 死鬥回血包的模型與貼圖（本專案原創，沒有使用外部素材）；旋轉與閃爍在 `xbf_health_pack` 的動畫與渲染控制器，直接修改 |
 | `gen_sounds.py` | 資源包的所有音效 `sounds/{gun,grenade,impact,c4,game}/**/*.ogg`，由免費錄音剪輯與合成；需要 numpy 與 ffmpeg，錄音不在儲存庫中，來源與授權見 `tools/rp/source/README.md` |
 
 ```bash
@@ -139,6 +140,7 @@ python tools/rp/gen_pause.py
 python tools/rp/gen_glyphs.py
 python tools/rp/gen_grenade_particles.py
 python tools/rp/gen_dropped_gun.py packs/resource_pack
+python tools/rp/gen_health_pack.py
 python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效時需要；可再加上名稱篩選，例如 gun/fire
 ```
 
@@ -203,6 +205,7 @@ TEST("deathmatch: a kill counts and the dead come back") {
 | `test_c4`、`test_shop`、`test_chat`、`test_hud` | 安裝與拆除、購買規則、聊天過濾、計分列、側邊欄、暫停頁面、擊殺訊息與準星 |
 | `test_bots` | 機器人的尋路、視線、聽覺、蹲下、投擲物、避火、購買、安裝與拆除、掩護、選點、支援隊友、不重疊 |
 | `test_push` | 玩家互相推擠 |
+| `test_health_packs` | 死鬥的回血包：誰會掉、誰撿得到、位置、消失與清除 |
 | `test_watch` | 陣亡畫面、陣亡後看隊友視角 |
 | `test_kill_feedback` | 命中與擊殺的標記、粒子與音效：誰收得到 |
 | `test_xray` | 透視與頭頂資訊：誰看得到誰 |

@@ -101,7 +101,12 @@ Json line(char const* type) {
 Json rulesOf(GameModeEnum mode) {
     if (mode == GameModeEnum::Deathmatch) {
         auto const& rules = MatchSettings::ofMatch().deathmatch;
-        return {{"winningScore", rules.winningScore}, {"matchSeconds", rules.matchSeconds}, {"respawnSeconds", rules.respawnSeconds}};
+        return {
+            {"winningScore", rules.winningScore},
+            {"matchSeconds", rules.matchSeconds},
+            {"respawnSeconds", rules.respawnSeconds},
+            {"healthPacks", rules.healthPacks},
+        };
     }
     auto const& rules = MatchSettings::ofMatch().bombPlant;
     return {

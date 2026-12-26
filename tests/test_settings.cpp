@@ -69,6 +69,8 @@ TEST("settings: without a file, everything is as it always was") {
     CHECK_EQ(config.deathmatch.winningScore, 50);
     CHECK_EQ(config.deathmatch.matchSeconds, 600);
     CHECK_EQ(config.deathmatch.respawnSeconds, 5);
+    CHECK(config.deathmatch.healthPacks);
+    CHECK_EQ(config.deathmatch.healthPackSeconds, 15);
     auto copy = config;
     CHECK(MatchSettings::correct(copy).empty());
 }
@@ -143,6 +145,7 @@ TEST("settings: impossible values, by hand or against each other, become possibl
         config.deathmatch.winningScore      = 1000;
         config.deathmatch.matchSeconds      = 0;
         config.deathmatch.respawnSeconds    = -1;
+        config.deathmatch.healthPackSeconds = 0;
     });
     reload();
     auto const& config = MatchSettings::get();
@@ -159,6 +162,7 @@ TEST("settings: impossible values, by hand or against each other, become possibl
     CHECK_EQ(config.deathmatch.winningScore, 99);
     CHECK_EQ(config.deathmatch.matchSeconds, 60);
     CHECK_EQ(config.deathmatch.respawnSeconds, 1);
+    CHECK_EQ(config.deathmatch.healthPackSeconds, 5);
     CHECK_EQ(fake::logged("bombPlant.switchSidesAfter: 9 is not possible, using 3"), 1);
 
     // Whatever the limits allow is left alone once it is corrected, and every match can end.
