@@ -12,7 +12,7 @@ struct RecoilConfig {
     double duration;
 };
 
-// Automatic guns: the first shot goes to the crosshair, whatever the shooter does, and the following ones astray more and more,
+// Automatic guns and pistols: the first shot goes to the crosshair, whatever the shooter does, and the following ones astray more and more,
 // into a fan that opens upwards. The camera shakes as far as the fan is open.
 struct SprayFan {
     int    shots;                // until it is open
@@ -23,7 +23,7 @@ struct SprayFan {
     double shake         = 0.03; // when open; guns with a higher rate need less, their shakes add up
     double shakeSneaking = 0.01;
     double inAir         = 0.10; // radians, instead of the fan
-    int    restMs        = 200;  // after the last shot it stays this long; longer than the time from shot to shot
+    int    restMs        = 200;  // after the last shot it stays this long; automatic guns: longer than the time from shot to shot
     int    coolMs        = 300;  // and then closes, in this time when it was open
 };
 

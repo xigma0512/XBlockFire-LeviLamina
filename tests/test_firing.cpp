@@ -92,9 +92,9 @@ bool near(double a, double b, double by = 0.02) { return std::abs(a - b) < by; }
 
 } // namespace
 
-TEST("firing: automatic guns have the fan, pistols, shotguns and sniper rifles spread by stance as ever") {
+TEST("firing: automatic guns and pistols have the fan, shotguns and sniper rifles spread by stance as ever") {
     Duel duel;
-    for (auto const* id : {"ak47", "m4a4", "mdr", "m249", "ump45", "p90", "skorpion"}) {
+    for (auto const* id : {"ak47", "m4a4", "mdr", "m249", "ump45", "p90", "skorpion", "glock17", "usp_s", "deagle"}) {
         duel.ready(id);
         auto const& config = gunConfig(id);
         CHECK(config.sprayFan.has_value());
@@ -112,7 +112,7 @@ TEST("firing: automatic guns have the fan, pistols, shotguns and sniper rifles s
         double      standing, moving, sneaking;
     };
     for (auto const& [id, standing, moving, sneaking] :
-         {Case{"glock17", 0.004, 0.006, 0}, Case{"usp_s", 0.003, 0.008, 0}, Case{"deagle", 0.008, 0.022, 0.001}, Case{"sg200", 0.08, 0.12, 0.06},
+         {Case{"sg200", 0.08, 0.12, 0.06},
           Case{"sawed_off", 0.16, 0.18, 0.13}, Case{"ssg08", 0, 0.3, 0}, Case{"awp", 0, 0.5, 0}}) {
         duel.ready(id);
         CHECK(!gunConfig(id).sprayFan);
@@ -161,6 +161,44 @@ TEST("firing: the MDR scatters more from burst to burst, but not when there is a
     fake::ticks(SECOND);
     CHECK_EQ(burst(14), 0.0);
     CHECK_EQ(burst(14), 0.0);
+}
+
+TEST("firing: the fan of the submachine guns opens faster than that of the rifles") {
+    auto const time = [](char const* id) { return gunConfig(id).sprayFan->shots * gunConfig(id).fire.rate; };
+    for (auto const* smg : {"ump45", "p90", "skorpion"})
+        for (auto const* rifle : {"ak47", "m4a4"}) {
+            CHECK(gunConfig(smg).sprayFan->shots < gunConfig(rifle).sprayFan->shots);
+            CHECK(time(smg) < time(rifle));
+        }
+}
+
+TEST("firing: a pistol scatters more and more when clicked faster than it settles, and not at all when clicked slowly") {
+    Duel duel;
+    struct Case {
+        char const* gun;
+        int         fast, slow; // ticks from click to click
+    };
+    for (auto const& [id, fast, slow] : {Case{"glock17", 3, 7}, Case{"usp_s", 3, 6}, Case{"deagle", 8, 15}}) {
+        duel.ready(id);
+        auto click = [&](int ticks) {
+            double heat = duel.gun().nextShot().heat;
+            int    ammo = duel.gun().ammo;
+            fake::click(duel.ann);
+            CHECK_EQ(duel.gun().ammo, ammo - 1); // none is lost
+            fake::ticks(ticks);
+            return heat;
+        };
+        double last = -1;
+        for (int i = 0; i < 4; ++i) {
+            double heat = click(fast);
+            CHECK(heat > last + 0.05);
+            last = heat;
+        }
+        CHECK(last > 0.35);
+        fake::ticks(2 * SECOND);
+        for (int i = 0; i < 3; ++i) CHECK_EQ(click(slow), 0.0);
+        fake::ticks(2 * SECOND);
+    }
 }
 
 TEST("firing: wide at once after a jump, and three ticks after walking off a step") {
@@ -229,7 +267,7 @@ TEST("recoil: the fan opens with every shot, up to a limit, and closes quickly a
         for (int shot = 0; shot < 15; ++shot) {
             auto counted = other.countShot();
             CHECK_EQ(counted.number, shot + 1);
-            CHECK(near(counted.heat, std::min(shot * 0.1, 1.0), 1e-9));
+            CHECK(near(counted.heat, std::min((double)shot / gunConfig(gun).sprayFan->shots, 1.0), 1e-9));
             auto spread = ShotSpread::of(duel.ann, other, counted);
             CHECK(near(spread.fan, most * counted.heat, 1e-9));
             CHECK(near(spread.radians, gunConfig(gun).sprayFan->random * counted.heat, 1e-9)); // the first goes to the crosshair
@@ -238,12 +276,12 @@ TEST("recoil: the fan opens with every shot, up to a limit, and closes quickly a
     auto heat = [&] { return duel.gun().nextShot().heat; };
     duel.ready("ak47");
     CHECK_EQ(heat(), 0.0);
-    duel.spray(9);
-    CHECK(near(heat(), 0.9, 1e-9));
+    duel.spray(6);
+    CHECK(near(heat(), 6.0 / 7, 1e-9));
     fake::ticks(4); // 200 ms
-    CHECK(near(heat(), 0.9, 1e-9));
+    CHECK(near(heat(), 6.0 / 7, 1e-9));
     fake::ticks(3);
-    CHECK(near(heat(), 0.4, 1e-9));
+    CHECK(near(heat(), 6.0 / 7 - 0.5, 1e-9));
     duel.spray(1); // goes on from there
     CHECK(near(heat(), 0.5, 1e-9));
     fake::ticks(7);
@@ -254,12 +292,12 @@ TEST("recoil: the fan opens with every shot, up to a limit, and closes quickly a
     auto& ak = duel.gun();
     fake::select(duel.ann, SECONDARY);
     fake::ticks();
-    CHECK(near(ak.nextShot().heat, 0.3, 1e-9));
+    CHECK(near(ak.nextShot().heat, 3.0 / 7, 1e-9));
     CHECK_EQ(heat(), 0.0);
     duel.ready("ak47");
     duel.spray(3);
     CHECK(!LoadoutManager::setPrimaryFree(duel.ann, "ak47"));
-    CHECK(near(heat(), 0.3, 1e-9));
+    CHECK(near(heat(), 3.0 / 7, 1e-9));
 }
 
 TEST("recoil: the bullets scatter into a fan above the crosshair, further with every shot") {
@@ -292,7 +330,7 @@ TEST("recoil: the bullets scatter into a fan above the crosshair, further with e
             CHECK_EQ(found.size(), 20u);
             for (std::size_t i = 0; i < found.size(); ++i) {
                 auto [aside, up] = found[i];
-                double heat      = std::min(0.1 * (double)i, 1.0);
+                double heat      = std::min((double)i / 7, 1.0);
                 double most      = 3.5 * heat * (sneaking ? 0.6 : 1);
                 double error     = 0.02 + (sneaking ? 0.45 : 0.75) * heat; // `random` about two axes, and the plane of the wall
                 CHECK(std::hypot(aside, up) < most + error);
@@ -351,8 +389,8 @@ TEST("recoil: the camera shakes from the second shot on, harder the wider the fa
         duel.ann.sneaking = sneaking;
         CHECK_EQ(duel.spray(1), 0);
         fake::ticks(SECOND);
-        CHECK_EQ(duel.spray(6), 5);
-        CHECK(near(duel.ann.shake, most / 2, 1e-6));
+        CHECK_EQ(duel.spray(4), 3);
+        CHECK(near(duel.ann.shake, most * 3 / gunConfig(gun).sprayFan->shots, 1e-6));
         CHECK_EQ(duel.spray(9), 9);
         CHECK(near(duel.ann.shake, most, 1e-6));
         CHECK_EQ(duel.ann.pitch[std::string("xblockfire.fire.") + gun], 1.0f);
@@ -385,8 +423,8 @@ TEST("firing log: one line per shot of a real player") {
         auto const& shot = shots[i];
         CHECK_EQ(shot["gun"], "ak47");
         CHECK_EQ(shot["shot"], (int)i + 1);
-        CHECK(near(shot["fan"], 0.35 * (double)i, 0.006));
-        CHECK(near(shot["random"], 0.0008 * (double)i, 1e-9));
+        CHECK(near(shot["fan"], 0.5 * (double)i, 0.006));
+        CHECK(near(shot["random"], 0.008 / 7 * (double)i, 1e-9));
         CHECK_EQ(shot["inAir"], false);
         CHECK_EQ(shot["held"], i > 0); // was it already, when the shot fell
         CHECK(near(shot["distance"], 12, 0.2));

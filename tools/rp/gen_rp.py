@@ -793,10 +793,10 @@ desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{thir
 # plays the fire sound for the first shot the moment the trigger is pressed. player:predict_gun (server-synced enum)
 # names the gun a press would really fire now, or "none"; timing mirrors GunConfigs (fire mode / rate; 1 here = 50 ms).
 GUNS = {  # id: (mode, fire rate in 50 ms)   mode: auto | semi | release
-    "glock17": ("server", 3), "deagle": ("server", 10), "ak47": ("auto", 3), "m4a4": ("auto", 2.4),
+    "glock17": ("server", 2.4), "deagle": ("server", 8), "ak47": ("auto", 3), "m4a4": ("auto", 2.4),
     "awp": ("release", 20), "p90": ("auto", 1.6), "sg200": ("semi", 16),
     "ump45": ("auto", 2.8), "skorpion": ("auto", 2.6), "m249": ("auto", 2.2),
-    "usp_s": ("server", 3.2), "mdr": ("server", 7), "sawed_off": ("server", 6), "ssg08": ("release", 18),
+    "usp_s": ("server", 2.6), "mdr": ("server", 7), "sawed_off": ("server", 6), "ssg08": ("release", 18),
 }
 
 
