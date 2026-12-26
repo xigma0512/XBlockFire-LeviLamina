@@ -16,6 +16,7 @@
 #include "xbf/game/util/Property.h"
 
 #include <algorithm>
+#include <cmath>
 
 using namespace check;
 using namespace xbf;
@@ -56,6 +57,15 @@ void switchTo(fake::Actor& player, fake::Actor& mate) {
         fake::use(player);
     }
     CHECK(watched(player) == &mate);
+}
+
+// The teammate's white screen, drawn by the HUD (WatchHud): 0-32.
+int whiteStep(fake::Actor const& player) {
+    auto at = player.subtitle.find("§u§7§");
+    if (at == std::string::npos) return 0;
+    at += std::string("§u§7§").size();
+    return std::stoi(player.subtitle.substr(at, 1), nullptr, 16) * 16
+         + std::stoi(player.subtitle.substr(at + 1 + std::string("§").size(), 1), nullptr, 16) + 1;
 }
 
 ItemStack& hand(fake::Actor& player) { return player.inventory[player.slot]; }
@@ -645,11 +655,15 @@ TEST("death: the next life does not begin in the dark") {
     die(game.cid);
     for (int i = 0; i < DEATH && (game.cid.fades.empty() || game.cid.fades.back().in == 0); ++i) fake::ticks(1);
     CHECK(game.cid.fades.back().in > 0); // turns black
-    TeammateView::stop(game.cid);        // comes back right now
-    CHECK(game.cid.fades.back().in == 0 && game.cid.fades.back().hold == 0 && game.cid.fades.back().out <= 0.25f);
+    auto black = game.cid.fades.back();
+    CHECK(black.in + black.hold + black.out < 1);
+    auto count = game.cid.fades.size();
+    TeammateView::stop(game.cid); // comes back right now
+    fake::ticks(5);
+    CHECK_EQ(game.cid.fades.size(), count); // another one would only make it longer
 
     kill(game.dee);
-    kill(game.eve); // Cid is gone from the views, but does not fight: free flight, and that fade is not cut short
+    kill(game.eve); // Cid is gone from the views, but does not fight: free flight
     CHECK(fliesFreely(game.eve));
     CHECK(game.eve.fades.back().in > 0);
 }
@@ -661,7 +675,8 @@ TEST("death: out of the world while blinded, and before the body is back") {
     die(game.dee);
     fake::ticks(2);
     CHECK(sees(game.dee, game.eve) || sees(game.dee, game.cid));
-    CHECK(!game.dee.white);
+    CHECK_EQ(whiteStep(game.dee), 0);
+    CHECK_EQ(game.dee.fades.size(), 1u); // the own white screen ends as it would have
 
     game.eve.pos.y = -100;
     fake::hurt(game.eve, nullptr, 1000);
@@ -869,62 +884,77 @@ TEST("watching: blinded with the teammate, not with the others") {
     kill(game.cid);
     game.eve.pos = Vec3{500, 86, 0};
     fake::world().walls = {AABB{Vec3{200, 0, -100}, Vec3{201, 200, 100}}};
-    CHECK(!game.cid.white);
-    // Without a flash nothing white comes, not even for a moment.
-    auto whites = [](fake::Actor& player) { return std::ranges::count(player.fades, true, &fake::Actor::Fade::white); };
-    switchTo(game.cid, game.eve);
-    switchTo(game.cid, game.dee);
-    fake::ticks(2);
-    CHECK_EQ(whites(game.cid), 0);
-    CHECK_EQ(game.cid.fades.size(), 2u); // the way back to the place of the own death, and the end of it
+    auto fades = game.cid.fades.size();
+    CHECK_EQ(whiteStep(game.cid), 0);
     game.dee.rot = {0, 0};
     CHECK(spawnEntity(0, "xblockfire:flashbang", math::add(game.dee.pos, Vec3{0, 1.6f, 3})) != nullptr);
     for (int i = 0; i < 3 * SECOND && !game.dee.white; ++i) fake::ticks(1);
     CHECK(game.dee.white.has_value());
     fake::ticks(1);
-    CHECK(game.cid.white.has_value());
-    CHECK(!game.eve.white);
+    CHECK_EQ(whiteStep(game.cid), 32);
 
+    // Gone at once with the next teammate, by the wheel too, and back with what is left: 1.8 seconds, then 4.5 to fade.
     switchTo(game.cid, game.eve);
     fake::ticks(1);
-    CHECK(!game.cid.white);
-    CHECK_EQ(whites(game.cid), 1); // ended by a black one
-    switchTo(game.cid, game.dee); // what is left of it
+    CHECK_EQ(whiteStep(game.cid), 0);
+    fake::ticks(3 * SECOND);
+    fake::select(game.cid, (game.cid.slot + 1) % 9);
     fake::ticks(1);
-    CHECK(game.cid.white && (*game.cid.white)[0] + (*game.cid.white)[1] < (*game.dee.white)[0] + (*game.dee.white)[1]);
+    CHECK(watched(game.cid) == &game.dee);
+    int left = whiteStep(game.cid);
+    CHECK(left > 16 && left < 26);
+    fake::ticks(2 * SECOND);
+    CHECK(whiteStep(game.cid) > 0 && whiteStep(game.cid) < 12); // less than half of it is shown as well
+    fake::ticks(2 * SECOND);
+    CHECK_EQ(whiteStep(game.cid), 0);
 
-    // A second flash that is over sooner than the first one, but is seen all the same.
-    game.cid.white.reset();
-    game.dee.rot = {0, 100};
-    CHECK(spawnEntity(0, "xblockfire:flashbang", math::add(game.dee.pos, Vec3{0, 1.6f, 3})) != nullptr);
-    fake::ticks(2 * SECOND + 5);
+    // A second, weaker flash does not end the first one sooner.
+    for (float turn : {0.0f, 100.0f}) {
+        game.dee.rot = {0, turn};
+        CHECK(spawnEntity(0, "xblockfire:flashbang", math::add(game.dee.pos, Vec3{0, 1.6f, 3})) != nullptr);
+        fake::ticks(2 * SECOND + 5);
+    }
     CHECK(game.dee.white == std::array<float, 2>{0.75f, 2.5f});
-    CHECK(game.cid.white.has_value());
+    CHECK_EQ(whiteStep(game.cid), (int)std::ceil(32 * FlashGlow::whiteness(game.dee)));
+
+    // The next one takes over by itself.
+    FlashGlow::start(game.dee, 5, 1);
+    fake::ticks(1);
+    CHECK_EQ(whiteStep(game.cid), 32);
+    die(game.dee);
+    fake::ticks(2 * SECOND);
+    CHECK(sees(game.cid, game.eve));
+    CHECK_EQ(whiteStep(game.cid), 0);
+    FlashGlow::start(game.eve, 5, 1);
+    fake::ticks(1);
+    CHECK_EQ(whiteStep(game.cid), 32);
 
     // Not into the next life.
     kill(game.eve);
-    kill(game.dee);
     CHECK(fliesFreely(game.cid));
-    CHECK(!game.cid.white);
+    CHECK_EQ(whiteStep(game.cid), 0);
+    CHECK_EQ(game.cid.fades.size(), fades); // a camera fade could not be taken back
 }
 
-TEST("death: the own white screen stays, and ends before the teammate's view") {
+TEST("death: the own white screen ends as it would have, and does not fill again") {
     for (bool early : {false, true}) {
         Round game;
-        game.dee.pos = Vec3{500, 86, 0};
-        game.eve.pos = Vec3{520, 86, 0};
-        fake::world().walls = {AABB{Vec3{200, 0, -100}, Vec3{201, 200, 100}}};
         game.cid.rot = {0, 0};
         CHECK(spawnEntity(0, "xblockfire:flashbang", math::add(game.cid.pos, Vec3{0, 1.6f, 3})) != nullptr);
         for (int i = 0; i < 3 * SECOND && !game.cid.white; ++i) fake::ticks(1);
         CHECK(game.cid.white.has_value());
+        auto count = game.cid.fades.size();
+        auto ends  = game.cid.fadeEnds;
         shootDown(game.ann, game.cid);
         fake::ticks(5);
         CHECK(seesDeath(game.cid) && game.cid.white);
         if (early) TeammateView::stop(game.cid);
         else fake::ticks(DEATH);
-        CHECK(!game.cid.white);
         CHECK(early || sees(game.cid, game.dee));
+        CHECK_EQ(game.cid.fades.size(), count);
+        CHECK_EQ(game.cid.fadeEnds, ends);
+        fake::ticks(5 * SECOND);
+        CHECK(!game.cid.white);
     }
 }
 
