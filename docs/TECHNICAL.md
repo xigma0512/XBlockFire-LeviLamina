@@ -57,7 +57,7 @@
 
 **伺服器端**（`src/xbf/xray/`）：
 
-- 每 2 tick（`updateInterval`）從每位觀看者的眼睛，對每位看得到的存活玩家（隊友；觀戰者則是雙方）的頭、胸、腳做射線檢測；超過 `maxDistance` 的不標記。途中有煙霧（`AreaEffectSystem::isSmokeBetween()`）也算被擋住。`mode` 設為 `always` 時不檢測，一律顯示輪廓。
+- 每 2 tick（`updateInterval`）從每位觀看者的眼睛，對每位看得到的存活玩家（隊友；觀戰者則是雙方）的頭、胸、腳做射線檢測；超過 `maxDistance` 的不標記。實際上約 64 格外就看不到（64 格看得到、80 格看不到）：伺服器只把固定範圍內的玩家送給客戶端，和視距、`tick-distance` 無關；就算掛鉤多送，客戶端也不畫。途中有煙霧（`AreaEffectSystem::isSmokeBetween()`）也算被擋住。`mode` 設為 `always` 時不檢測，一律顯示輪廓。
 - 依結果**只對該觀看者**送出 `SetActorDataPacket`，設定對方的 `MarkVariant`。數值由 `TeamXray.h` 的 `markFor()` 決定，和 `gen_rp.py` 的 `XRAY_COLORS` 順序相同：
 
   | | 被遮擋（輪廓） | 看得到（描邊） |
