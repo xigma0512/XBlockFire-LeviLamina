@@ -9,8 +9,12 @@
 #include "xbf/game/settings/MatchSettings.h"
 
 #include "xbf/api/Items.h"
+#include "xbf/api/SafeFile.h"
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -173,6 +177,45 @@ TEST("settings: impossible values, by hand or against each other, become possibl
     empty.bombPlant.pointLimits.clear();
     MatchSettings::correct(empty);
     CHECK((empty.bombPlant.pointLimits == std::vector{10, 20, 33, 40}));
+}
+
+TEST("settings: the points of one round, the others keep theirs, also from a list that is shorter than the page") {
+    Game  game;
+    auto& ann  = joinAdmin("Ann");
+    auto  edit = [&](std::vector<int> file, std::vector<std::pair<std::size_t, int>> rounds) {
+        AdminSettings::change(ann, [&](Config& config) {
+            config.bombPlant.pointLimits = file;
+            for (auto [index, points] : rounds) AdminSettings::pointLimit(config, index, 4) = points;
+        });
+        return MatchSettings::get().bombPlant.pointLimits;
+    };
+    CHECK((edit({10, 20, 33, 40}, {{1, 25}}) == std::vector{10, 25, 33, 40}));
+    CHECK((edit({50}, {{0, 10}}) == std::vector{10, 50, 50, 50}));
+    CHECK((edit({10, 20}, {{1, 25}, {2, 30}}) == std::vector{10, 25, 30, 20}));
+    CHECK((edit({1, 2, 3, 4, 5}, {{4, 6}}) == std::vector{1, 2, 3, 4, 6}));
+}
+
+TEST("settings: a file is replaced as a whole, or not at all") {
+    namespace fs = std::filesystem;
+    auto folder  = fs::temp_directory_path() / "xblockfire-test-settings";
+    auto path    = folder / "match.json";
+    auto text    = [&] {
+        std::ifstream file(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(file), {});
+    };
+    std::error_code ignored;
+    fs::remove_all(folder, ignored);
+    CHECK(!replaceFile(path, "no folder"));
+    fs::create_directories(folder);
+    CHECK(replaceFile(path, "the first, a long one"));
+    CHECK(replaceFile(path, "second"));
+    CHECK_EQ(text(), "second");
+    CHECK(!fs::exists(folder / "match.json.tmp"));
+
+    fs::create_directories(folder / "match.json.tmp"); // cannot be written
+    CHECK(!replaceFile(path, "third"));
+    CHECK_EQ(text(), "second");
+    fs::remove_all(folder, ignored);
 }
 
 TEST("settings: the map rotation, one map after the other") {

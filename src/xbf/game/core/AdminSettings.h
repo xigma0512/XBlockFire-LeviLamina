@@ -3,6 +3,7 @@
 #include "xbf/api/Server.h"
 #include "xbf/game/settings/MatchSettings.h"
 
+#include <cstddef>
 #include <functional>
 #include <string>
 #include <vector>
@@ -21,6 +22,10 @@ Result change(Player& admin, std::function<void(MatchSettings::Config&)> const& 
 
 // The change would count at once.
 bool countsNow();
+
+// The limit of one round, on a page that shows `rounds` of them. A shorter list goes on with its last value, so the others
+// keep theirs when one is changed.
+int& pointLimit(MatchSettings::Config& config, std::size_t index, std::size_t rounds);
 
 // A map that is in the rotation is taken out, another one becomes its last.
 void toggleMap(MatchSettings::Config& config, int mapId);

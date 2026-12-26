@@ -1,6 +1,7 @@
 #pragma once
 
 #include "xbf/api/Mod.h"
+#include "xbf/api/SafeFile.h"
 
 #include "ll/api/Config.h"
 #include "ll/api/io/Logger.h"
@@ -48,7 +49,8 @@ void loadConfigFile(T& config, char const* name) {
     detail::loadJson(config, self().getConfigDir() / name);
 }
 
-// The settings were changed in the game. When the file has a mistake, what its owner wrote is kept as <name>.bak.
+// The settings were changed in the game. When the file has a mistake, what its owner wrote is kept as <name>.bak; without
+// that copy nothing is written. The answer is false when the file is still the old one.
 template <ll::config::IsConfig T>
 bool saveConfigFile(T const& config, char const* name) {
     auto path = self().getConfigDir() / name;
@@ -56,9 +58,13 @@ bool saveConfigFile(T const& config, char const* name) {
         auto            backup = path;
         std::error_code error;
         std::filesystem::copy_file(path, backup += ".bak", std::filesystem::copy_options::overwrite_existing, error);
+        if (error) {
+            self().getLogger().error("{} has a mistake and could not be copied to {}: not written", name, backup.filename().string());
+            return false;
+        }
         self().getLogger().warn("{}: replaced, the old one is {}", name, backup.filename().string());
     }
-    bool saved = ll::config::saveConfig(config, path);
+    bool saved = replaceFile(path, ll::reflection::serialize<nlohmann::ordered_json>(config).value().dump(4));
     if (!saved) self().getLogger().error("{} could not be written", name);
     return saved;
 }
