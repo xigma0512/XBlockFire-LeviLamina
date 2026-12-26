@@ -21,6 +21,17 @@ struct TriggerSpread { // radians
     int    scopeTime     = 0; // ms the scope must have been open, wide before
 };
 
+// Prototype: every shot of a spray flies higher than the one before, and the player pulls down against it (Recoil.h). Stands
+// in for accurate, wide and accurateShots of the TriggerSpread.
+struct ClimbingRecoil {
+    double perShot;        // degrees, from the second shot on
+    double most;
+    double random;         // radians
+    double randomSneaking;
+    int    restMs   = 200; // after the last shot the climb stays this long,
+    int    returnMs = 300; // and then goes back to zero, evenly
+};
+
 struct GunConfigType {
     std::string id;
     std::string itemTypeId;
@@ -66,6 +77,7 @@ struct GunConfigType {
         double movement;
     } offset;
     std::optional<TriggerSpread> triggerSpread; // takes the place of `offset`
+    std::optional<ClimbingRecoil> climbing;
 };
 
 } // namespace xbf::game

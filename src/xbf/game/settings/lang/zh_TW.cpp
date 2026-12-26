@@ -164,6 +164,11 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"debug.no_player", "找不到玩家"},
         {"debug.given", "已給予 %1：%2"},
         {"debug.cleared", "已收回 %1 的測試武器"},
+        {"debug.recoil", "後座力模式：%1（%2）"},
+        {"debug.recoil.climb", "子彈往上飄，視角不動"},
+        {"debug.recoil.view", "視角往上跳，子彈跟著準星"},
+        {"debug.recoil.step", "先準後散，不往上飄"},
+        {"debug.recoil.delay", "，視角晚 %1 ms 才跳"},
 
         // Match results
         {"results.title", "比賽結算"},

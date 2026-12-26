@@ -8,7 +8,8 @@ namespace xbf::game {
 namespace GunAnimations {
 // firstOfPress: the shot fired directly by a trigger press / release (not a later full-auto shot). Only that shot is
 // predicted on the shooter's client (FirePrediction), so only then is the shooter's own sound left out.
-// wide: ShotSpread.h. The shooter hears it lower, and only then a gun with a TriggerSpread shakes the camera.
+// wide: the shooter is to notice it. They hear it lower, and only then a gun with a TriggerSpread shakes the camera (but see
+// Recoil.h).
 void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfPress, bool wide);
 void playGunReloadAnimation(Player& owner, GunActor const& gunActor);
 // The bolt or pump being worked after a shot (GunConfigs: workedByHand), to be played BOLT_DELAY_MS after it (the animation is part of the

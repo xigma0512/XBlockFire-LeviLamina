@@ -7,6 +7,8 @@
 #include "xbf/game/util/Common.h"
 #include "xbf/game/util/Property.h"
 
+#include <algorithm>
+
 namespace xbf::game {
 
 GunActor::GunActor(GunConfigType const& config)
@@ -31,10 +33,19 @@ int GunActor::fireCooldownLeft() const {
     return mFireReadyAt > now ? (int)(mFireReadyAt - now) : 0;
 }
 
-int GunActor::countShot() {
-    mSprayShots = sprayLength() + 1;
+GunActor::SprayShot GunActor::countShot() {
+    SprayShot shot{sprayLength() + 1, climb(), 0};
+    if (auto const& climbing = config.climbing) shot.rise = std::min(climbing->perShot, climbing->most - shot.climb);
+    mSprayShots = shot.number;
+    mClimb      = shot.climb + shot.rise;
     mLastShotMs = preciseClock::nowMs();
-    return mSprayShots;
+    return shot;
+}
+
+double GunActor::climb() const {
+    if (!config.climbing) return 0; // also after another gun of this player was sold for this one
+    double back = (double)(preciseClock::nowMs() - mLastShotMs - config.climbing->restMs) / config.climbing->returnMs;
+    return std::min(mClimb, config.climbing->most) * (1 - std::clamp(back, 0.0, 1.0));
 }
 
 int GunActor::sprayLength() const {

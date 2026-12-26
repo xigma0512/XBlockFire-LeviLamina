@@ -14,6 +14,7 @@
 #include "xbf/game/combat/weapon/systems/gun/GunAnimations.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
+#include "xbf/game/combat/weapon/systems/gun/Recoil.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MemberManager.h"
@@ -100,14 +101,15 @@ bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstO
     }
 
     gunActor->ammo--;
-    int              number = gunActor->countShot();
-    auto             spread = ShotSpread::of(player, *gunActor, number, scopedMs);
-    auto             shot   = BulletSystem::prepare(player, spread.radians);
+    auto             spray  = gunActor->countShot();
+    auto             spread = ShotSpread::of(player, *gunActor, spray.number, scopedMs);
+    bool             climbs = Recoil::climbs(*gunActor);
+    auto             shot   = BulletSystem::prepare(player, spread.radians, climbs && Recoil::mode() == Recoil::Mode::Climb ? spray.climb : 0);
     FiringLog::Fired fired{
         .gun         = gunActor->config.id,
         .spread      = spread,
         .ruled       = gunActor->config.triggerSpread.has_value(),
-        .shotOfSpray = number,
+        .shotOfSpray = spray.number,
         .held        = isUsingItem(player),
         .feet        = shot.feet,
         .eye         = shot.eye,
@@ -118,7 +120,7 @@ bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstO
         shootBullets(shooter, *gunActor, shot, fired);
     });
 
-    GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress, spread.wide());
+    GunAnimations::playGunFireAnimation(player, *gunActor, firstOfPress, spread.wide() && !climbs);
     if (gunActor->config.fire.workedByHand) workBoltLater(idOf(player), gunActor);
     if (!gunActor->config.fire.silenced) gameEvents::loudShot().emit(player);
     return true;

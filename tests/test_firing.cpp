@@ -1,10 +1,12 @@
-// The prototype "slower while firing" (AK47, UMP45, AWP): what a shot's spread depends on, and the log of the test servers.
+// The prototype "slower while firing" (AK47, UMP45, AWP): what a shot's spread depends on, the climbing recoil, and the log of
+// the test servers. Most of these tests use the recoil mode "step".
 
 #include "GameTest.h"
 
 #include "xbf/game/combat/weapon/config/gun/GunConfigs.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/bullet/ShotSpread.h"
+#include "xbf/game/combat/weapon/systems/gun/Recoil.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
@@ -12,9 +14,13 @@
 
 #include "nlohmann/json.hpp"
 
-#include <cmath>
-#include <fstream>
 #include <algorithm>
+#include <cmath>
+#include <deque>
+#include <fstream>
+#include <functional>
+#include <string>
+#include <utility>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -27,10 +33,12 @@ constexpr int PRIMARY = 0, SECONDARY = 1, KNIFE = 2;
 // Ann shoots at Cid, who does not die, 12 blocks away. In a deathmatch bullets never run out.
 struct Duel {
     struct Server : Game {
-        explicit Server(bool sprayLimit) {
-            if (sprayLimit) return;
+        Server(std::string const& mode, bool sprayLimit) {
             fake::disable();
-            fake::setConfig<WeaponSettings::Config>("weapon.json", [](auto& config) { config.sprayLimit = false; });
+            fake::setConfig<WeaponSettings::Config>("weapon.json", [=](auto& config) {
+                config.recoilMode = mode;
+                config.sprayLimit = sprayLimit;
+            });
             fake::enable();
             fake::ticks(10);
         }
@@ -38,7 +46,7 @@ struct Duel {
     fake::Actor& ann = game.attacker("Ann");
     fake::Actor& cid = game.defender("Cid");
 
-    explicit Duel(bool sprayLimit = true) : game(sprayLimit) {
+    explicit Duel(std::string const& mode = "step", bool sprayLimit = true) : game(mode, sprayLimit) {
         game.setMode(GameModeEnum::Deathmatch);
         game.start();
         CHECK(runUntil("deathmatch.action", 15 * SECOND));
@@ -66,7 +74,7 @@ struct Duel {
     int spray(int shots) {
         int before = ann.shakes, ammo = gun().ammo;
         fake::use(ann);
-        while (gun().ammo > ammo - shots) fake::ticks();
+        for (int t = 0; t < 10 * SECOND && gun().ammo > ammo - shots; ++t) fake::ticks();
         fake::release(ann);
         CHECK_EQ(ammo - gun().ammo, shots);
         return ann.shakes - before;
@@ -193,7 +201,7 @@ TEST("firing: the spray belongs to the gun, also when it is put away or another 
 }
 
 TEST("firing: without the spray limit every shot on the ground is accurate") {
-    Duel duel(false);
+    Duel duel("step", false);
     duel.ready("ak47");
     CHECK_EQ(duel.spray(12), 0);
     CHECK_EQ(duel.nextSpread(), 0.004);
@@ -324,6 +332,152 @@ TEST("firing: Q while the trigger is held stops the AK47 and the UMP45, but the 
     }
 }
 
+TEST("recoil: every shot climbs, up to a limit, and the climb goes back evenly after a rest") {
+    Duel duel("climb");
+    struct Case {
+        char const* gun;
+        double      perShot, most;
+        int         rate;
+    };
+    for (auto const& [gun, perShot, most, rate] : {Case{"ak47", 0.4, 4.5, 150}, Case{"ump45", 0.25, 3.0, 140}}) {
+        duel.ready(gun);
+        GunActor other(gunConfig(gun)); // without the waiting between the shots
+        for (int shot = 0; shot < 15; ++shot) {
+            auto   counted = other.countShot();
+            double climb   = std::min(perShot * shot, most);
+            CHECK_EQ(counted.number, shot + 1);
+            CHECK(near(counted.climb, climb, 1e-9));
+            CHECK(near(counted.rise, std::min(perShot, most - climb), 1e-9));
+        }
+    }
+    duel.ready("ak47");
+    CHECK_EQ(duel.gun().climb(), 0.0);
+    duel.spray(3);
+    CHECK(near(duel.gun().climb(), 1.2, 1e-9));
+    fake::ticks(4); // 200 ms
+    CHECK(near(duel.gun().climb(), 1.2, 1e-9));
+    fake::ticks(3);
+    CHECK(near(duel.gun().climb(), 0.6, 1e-9));
+    duel.spray(1); // goes on from there
+    CHECK(near(duel.gun().climb(), 1.0, 1e-9));
+    fake::ticks(9);
+    CHECK(near(duel.gun().climb(), 1.0 / 6, 1e-9));
+    fake::ticks(1);
+    CHECK_EQ(duel.gun().climb(), 0.0);
+
+    // belongs to the gun
+    duel.spray(3);
+    auto& ak = duel.gun();
+    fake::select(duel.ann, SECONDARY);
+    fake::ticks();
+    CHECK(near(ak.climb(), 1.2, 1e-9));
+    CHECK_EQ(duel.gun().climb(), 0.0);
+    duel.ready("ak47");
+    duel.spray(3);
+    CHECK(!LoadoutManager::setPrimaryFree(duel.ann, "ak47"));
+    CHECK(near(duel.gun().climb(), 1.2, 1e-9));
+}
+
+TEST("recoil: the climb is the same in every stance, and lifts the bullets above the crosshair") {
+    Duel duel("climb");
+    duel.ready("ak47");
+    fake::world().walls.push_back(AABB{Vec3{990, 80, 12.5f}, Vec3{1010, 100, 13}}); // 12 blocks away
+    duel.cid.pos = math::add(duel.ann.pos, Vec3{0, 0, 100});
+    // the heights of the bullet holes, as degrees above the crosshair
+    auto holes = [&](int shots) {
+        fake::aimAt(duel.ann, math::add(headLocation(duel.ann), Vec3{0, 0, 50}));
+        fake::ticks(SECOND);
+        fake::world().particles.clear();
+        duel.gun().ammo = 30;
+        duel.spray(shots);
+        fake::ticks(5);
+        double              eye = headLocation(duel.ann).y + 0.1;
+        std::vector<double> found;
+        for (auto const& particle : fake::world().particles)
+            if (particle.id.starts_with("xblockfire:bullet_hole")) found.push_back(std::atan2(particle.at.y - eye, 12) * 57.29578);
+        return found;
+    };
+    for (bool sneaking : {false, true})
+        for (bool moving : {false, true}) {
+            duel.ann.sneaking = sneaking;
+            prop::setNative(duel.ann, prop::kIsMoving, moving);
+            auto heights = holes(14);
+            CHECK_EQ(heights.size(), 14u);
+            double by = sneaking ? 0.5 : 0.95; // 0.004 or 0.008 rad about two axes, at most
+            for (std::size_t i = 0; i < heights.size(); ++i) CHECK(near(heights[i], std::min(0.4 * (double)i, 4.5), by));
+        }
+    duel.ann.sneaking = false;
+
+    // the others: at once by the command
+    for (auto mode : {Recoil::Mode::View, Recoil::Mode::Step}) {
+        Recoil::setMode(mode);
+        for (double height : holes(5)) CHECK(near(height, 0, 0.95));
+    }
+}
+
+TEST("recoil: a small deviation, less when crouching but not none, and wide in the air") {
+    Duel duel("climb");
+    struct Case {
+        char const* gun;
+        double      standing, sneaking;
+    };
+    for (auto mode : {Recoil::Mode::Climb, Recoil::Mode::View})
+        for (auto const& [gun, standing, sneaking] : {Case{"ak47", 0.008, 0.004}, Case{"ump45", 0.020, 0.014}}) {
+            Recoil::setMode(mode);
+            duel.ready(gun);
+            duel.spray(8); // later shots, too
+            for (bool moving : {false, true}) {
+                prop::setNative(duel.ann, prop::kIsMoving, moving);
+                CHECK_EQ(duel.nextSpread(), standing);
+                duel.ann.sneaking = true;
+                CHECK_EQ(duel.nextSpread(), sneaking);
+                duel.ann.sneaking = false;
+            }
+            duel.ann.onGround = false;
+            fake::ticks(3);
+            CHECK_EQ(duel.nextSpread(), 0.10);
+            duel.ann.onGround = true;
+            fake::ticks(1);
+            fake::jump(duel.ann);
+            CHECK_EQ(duel.nextSpread(), 0.10);
+            fake::ticks(10);
+        }
+    duel.ready("awp"); // as before
+    CHECK_EQ(duel.nextSpread(490), 0.5);
+    CHECK_EQ(duel.nextSpread(500), 0.0);
+}
+
+TEST("recoil: climbing shots sound normal, shake the camera a little each, and the view kick not at all") {
+    Duel duel("climb");
+    auto predicted = [&] { return prop::nativeString(duel.ann, "player:predict_gun").value_or(""); };
+    duel.ready("ak47");
+    CHECK_EQ(duel.spray(9), 9);
+    CHECK_EQ(duel.ann.pitch["xblockfire.fire.ak47"], 1.0f);
+    fake::ticks(4);
+    CHECK_EQ(predicted(), "ak47"); // also for a shot in the middle of the spray
+
+    Recoil::setMode(Recoil::Mode::View);
+    CHECK_EQ(duel.spray(9), 0);
+    CHECK_EQ(duel.ann.pitch["xblockfire.fire.ak47"], 1.0f);
+}
+
+TEST("recoil: the mode of weapon.json, and of the command until the next start") {
+    {
+        Duel duel("view");
+        CHECK(Recoil::mode() == Recoil::Mode::View);
+        CHECK_EQ(Recoil::viewDelayMs(), 0);
+        Recoil::setMode(Recoil::Mode::View, 9999);
+        CHECK_EQ(Recoil::viewDelayMs(), 500);
+        Recoil::setMode(Recoil::Mode::Step, 60);
+        CHECK_EQ(Recoil::viewDelayMs(), 0); // only of the view kick
+        Recoil::setMode(Recoil::Mode::View, 60);
+        CHECK_EQ(Recoil::viewDelayMs(), 60);
+    }
+    Duel unknown("nonsense");
+    CHECK(Recoil::mode() == Recoil::Mode::Climb);
+    CHECK_EQ(Recoil::viewDelayMs(), 0);
+}
+
 TEST("firing log: one line per shot of a real player") {
     Duel  duel;
     auto& ann = duel.ann;
@@ -407,3 +561,4 @@ TEST("firing log: the walking speed with and without the trigger, from a straigh
     for (int i = 0; i < 20; ++i) walk(i % 2 ? 0.2f : -0.2f, 6);
     CHECK_EQ(logLines("walk").size(), 2u);
 }
+

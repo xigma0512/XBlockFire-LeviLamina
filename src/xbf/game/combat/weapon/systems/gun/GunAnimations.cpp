@@ -4,13 +4,23 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
+#include "xbf/game/combat/weapon/systems/gun/Recoil.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Property.h"
+
+#include <optional>
 
 namespace xbf::game::GunAnimations {
 
 namespace {
 constexpr float WIDE_PITCH = 0.9f; // what the shooter hears of a wide shot
+
+std::optional<RecoilConfig> shakeOf(Player& owner, GunActor const& gun, bool wide) {
+    auto const& recoil = gun.config.recoil;
+    if (Recoil::climbs(gun)) return Recoil::mode() == Recoil::Mode::Climb ? std::optional(recoil.scope) : std::nullopt; // the light one
+    if (gun.config.triggerSpread) return wide ? std::optional(recoil.hipfire) : std::nullopt;
+    return isSneaking(owner) ? recoil.scope : recoil.hipfire;
+}
 
 void playForAll(Player& owner, std::string const& sound, float volume) {
     Sound::playPerspective(PerspectiveSoundRequest{
@@ -25,9 +35,7 @@ void playForAll(Player& owner, std::string const& sound, float volume) {
 } // namespace
 
 void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfPress, bool wide) {
-    bool        byTrigger = gunActor.config.triggerSpread.has_value();
-    auto const& recoil    = !byTrigger && isSneaking(owner) ? gunActor.config.recoil.scope : gunActor.config.recoil.hipfire;
-    if (!byTrigger || wide) cameraShake(owner, (float)recoil.level, (float)recoil.duration, true);
+    if (auto recoil = shakeOf(owner, gunActor, wide)) cameraShake(owner, (float)recoil->level, (float)recoil->duration, true);
 
     // First-person fire animation: the attachable's controller (tools/rp/gen_gun_anim.py) kicks once per change.
     prop::setNative(owner, prop::kShotSeq, (prop::nativeInt(owner, prop::kShotSeq).value_or(0) + 1) % 16);

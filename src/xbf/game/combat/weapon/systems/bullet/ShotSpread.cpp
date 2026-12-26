@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Server.h"
+#include "xbf/game/combat/weapon/systems/gun/Recoil.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
@@ -68,6 +69,7 @@ Spread of(Player& shooter, GunActor const& gun, int shotOfSpray, int scopedMs) {
     if (!rule) return {byStance(shooter, gun)};
     if (isInAir(shooter)) return {rule->inAir, Reason::InAir};
     if (scopedMs < rule->scopeTime) return {rule->wide, Reason::Scope};
+    if (Recoil::climbs(gun)) return {isSneaking(shooter) ? gun.config.climbing->randomSneaking : gun.config.climbing->random};
     bool limited = rule->accurateShots > 0 && WeaponSettings::get().sprayLimit;
     if (limited && shotOfSpray > rule->accurateShots) return {rule->wide, Reason::Spray};
     return {rule->accurate};

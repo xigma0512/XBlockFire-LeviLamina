@@ -10,6 +10,9 @@
 #include "xbf/game/combat/weapon/systems/bullet/LagCompensation.h"
 #include "xbf/game/util/Property.h"
 
+#include <algorithm>
+#include <cmath>
+#include <numbers>
 #include <optional>
 
 namespace xbf::game::BulletSystem {
@@ -38,6 +41,14 @@ std::optional<Hit> findHit(Player& shooter, Vec3 const& eye, Vec3 const& directi
     return closest;
 }
 
+// Turned up by `degrees`, at most to the zenith.
+Vec3 raised(Vec3 const& direction, double degrees) {
+    double level = std::hypot(direction.x, direction.z);
+    if (degrees == 0 || level == 0) return direction;
+    double up = std::min(std::atan2(direction.y, level) + degrees * std::numbers::pi / 180, std::numbers::pi / 2);
+    return math::v3(direction.x / level * std::cos(up), std::sin(up), direction.z / level * std::cos(up));
+}
+
 // Turned about the world X, Y and Z axes in that order, by up to `spread` (radians) each.
 Vec3 scattered(Vec3 direction, double spread) {
     double x = (math::random() * 2 - 1) * spread, y = (math::random() * 2 - 1) * spread, z = (math::random() * 2 - 1) * spread;
@@ -45,18 +56,19 @@ Vec3 scattered(Vec3 direction, double spread) {
 }
 } // namespace
 
-Shot prepare(Player& owner, double spread) {
+Shot prepare(Player& owner, double spread, double climb) {
     return Shot{
         .feet   = location(owner),
         .eye    = math::add(headLocation(owner), math::v3(0, 0.1, 0)), // the camera
         .offset = spread,
+        .climb  = climb,
     };
 }
 
 std::optional<BulletHit> shoot(Player& owner, GunActor const& gunActor, Shot const& shot) {
     int  dimId       = dimensionOf(owner);
     Vec3 eyeLocation = shot.eye;
-    Vec3 shootVector = scattered(shot.view, shot.offset);
+    Vec3 shootVector = scattered(raised(shot.view, shot.climb), shot.offset);
 
     auto hitBlock = getBlockFromRay(dimId, eyeLocation, shootVector, (float)MAX_DISTANCE);
     // To the hit point, not to the corner of the block: that would hit players right behind a wall.

@@ -8,6 +8,7 @@
 #include "xbf/game/combat/weapon/systems/bullet/ShotSpread.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
+#include "xbf/game/combat/weapon/systems/gun/Recoil.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Entity.h"
@@ -60,7 +61,7 @@ std::string fireableGun(Player& player) {
     if (!GunRaiseSystem::isRaised(player)) return kNone;
     if (actor->fireCooldownLeft() > 0) return kNone;
     // The client knows one pitch only: a wide shot gets the lower sound of the server.
-    if (ShotSpread::of(player, *actor, actor->sprayLength() + 1).wide()) return kNone;
+    if (!Recoil::climbs(*actor) && ShotSpread::of(player, *actor, actor->sprayLength() + 1).wide()) return kNone;
 
     return actor->config.id;
 }
