@@ -15,7 +15,6 @@
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/combat/weapon/systems/gun/Recoil.h"
-#include "xbf/game/combat/weapon/systems/gun/ViewKick.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MemberManager.h"
@@ -105,23 +104,19 @@ bool fire(Player& player, std::shared_ptr<GunActor> const& gunActor, bool firstO
     auto             spray  = gunActor->countShot();
     auto             spread = ShotSpread::of(player, *gunActor, spray.number, scopedMs);
     bool             climbs = Recoil::climbs(*gunActor);
-    bool             kicks  = climbs && Recoil::mode() == Recoil::Mode::View;
-    auto             shot   = BulletSystem::prepare(player, spread.radians, climbs && !kicks ? spray.climb : 0);
+    auto             shot   = BulletSystem::prepare(player, spread.radians, climbs && Recoil::mode() == Recoil::Mode::Climb ? spray.climb : 0);
     FiringLog::Fired fired{
         .gun         = gunActor->config.id,
         .spread      = spread,
         .ruled       = gunActor->config.triggerSpread.has_value(),
         .shotOfSpray = spray.number,
-        .climb       = climbs ? std::optional(spray.climb) : std::nullopt,
         .held        = isUsingItem(player),
         .feet        = shot.feet,
         .eye         = shot.eye,
     };
-    AimSync::aim(player, firstOfPress, [gunActor, shot, fired, rise = kicks ? std::optional(spray.rise) : std::nullopt](Player& shooter, Vec3 const& view, double waitedMs) mutable {
+    AimSync::aim(player, firstOfPress, [gunActor, shot, fired](Player& shooter, Vec3 const& view, double waitedMs) mutable {
         shot.view     = view;
         shot.waitedMs = waitedMs;
-        // With the newest input there is, the one that has told the direction. Before the bullets, which may end the match.
-        if (rise) fired.sentPitch = ViewKick::shot(shooter, *rise);
         shootBullets(shooter, *gunActor, shot, fired);
     });
 

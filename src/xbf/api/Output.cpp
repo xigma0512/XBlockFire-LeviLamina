@@ -235,15 +235,6 @@ void movePlayerView(Player& player, Vec3 const& pos, Vec2 const& rot) {
     pkt->sendTo(player);
 }
 
-void turnView(Player& player, Vec2 const& rot) {
-    using PositionMode = PlayerPositionModeComponent::PositionMode;
-    auto pkt = std::static_pointer_cast<MovePlayerPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::MovePlayer));
-    static_cast<MovePlayerPacketPayload&>(*pkt) = MovePlayerPacketPayload(player, PositionMode::OnlyHeadRot, 0, 1);
-    pkt->mRot      = rot;
-    pkt->mYHeadRot = rot.y;
-    pkt->sendTo(player);
-}
-
 void setBodyShown(Player& viewer, Player& target, bool shown) {
     constexpr ushort SCALE = 38; // "Reserved" in ActorDataIDs
     auto pkt = std::static_pointer_cast<SetActorDataPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetActorData));

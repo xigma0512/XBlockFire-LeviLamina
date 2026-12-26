@@ -322,11 +322,9 @@ void respawn(Actor& player) {
     player.pos         = world().spawn;
 }
 
-void aimAt(Actor& player, Vec3 const& target) { look(player, rotationTo(xbf::headLocation(player), target)); }
-
-void look(Actor& player, Vec2 const& rot) {
-    player.nextRot = rot;
-    xbf::events::authInput().emit(player, rot);
+void aimAt(Actor& player, Vec3 const& target) {
+    player.nextRot = rotationTo(xbf::headLocation(player), target);
+    xbf::events::authInput().emit(player, *player.nextRot);
 }
 
 void hurt(Actor& victim, ::Actor* attacker, float amount) { damage(victim, attacker, amount); }
@@ -648,7 +646,6 @@ void clearCameraFov(Player& player) {
     if (hasLivingBody(player)) of(player).fov.reset();
 }
 void setCameraPreset(Player&, std::string const&) {}
-void turnView(Player& player, Vec2 const& rot) { of(player).turned.push_back(rot); }
 void movePlayerView(Player& player, Vec3 const& pos, Vec2 const&) { of(player).viewPos = pos; }
 void setBodyShown(Player& viewer, Player& target, bool shown) {
     if (shown) of(viewer).hiddenBodies.erase(of(target).id);
