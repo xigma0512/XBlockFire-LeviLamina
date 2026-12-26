@@ -69,7 +69,7 @@ void updateSubtitle() {
 void update() {
     updateTitle();
     updateSubtitle();
-    Sidebar::update(true);
+    Sidebar::update();
 }
 
 } // namespace xbf::game::ActionView

@@ -72,6 +72,8 @@ struct Actor {
     int                         shakes = 0; // of the camera, so far
     float                       shake  = 0; // the last one
     std::string                 actionBar, title, subtitle, bossBar;
+    std::vector<std::string>    list;          // setPlayerList()
+    int                         listsSent = 0;
     std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;
     int                         inventoriesSent = 0; // whole ones: each ends what the client does with the item in hand

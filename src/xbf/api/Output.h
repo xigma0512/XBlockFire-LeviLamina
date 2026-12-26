@@ -3,6 +3,7 @@
 #include "mc/deps/core/math/Vec2.h"
 #include "mc/deps/core/math/Vec3.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <utility>
@@ -25,6 +26,14 @@ void setBossBarText(Player& player, std::string const& text);
 inline constexpr std::size_t BOSS_BAR_TEXT_MAX = 256;
 // Changes the text of a bar that is there already; nothing happens when it is not.
 void changeBossBarText(Player& player, std::string const& text);
+
+// The list of the scoreboard on this player's client alone, which the resource pack draws on the pause screen: the first row
+// on top, no length limit in the protocol. No rows = no list. The client keeps the first text it gets for an id.
+struct ListRow {
+    std::int64_t id;
+    std::string  text;
+};
+void setPlayerList(Player& player, std::vector<ListRow> const& rows);
 
 // Molang query.variant of the target on this viewer's client alone, for the resource pack; 0 for everybody else. The client
 // forgets it when the target comes into view again: repeat it now and then.

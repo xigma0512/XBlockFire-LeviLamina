@@ -526,17 +526,16 @@ hud = hud.replace(old_grid, new_grid)
 old_pos = '''                    "boss_health_grid@boss_health_grid": {
                       "offset": [ 0, 2 ]'''
 assert hud.count(old_pos) == 1, "boss grid position not found"
-# below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; the sidebar starts
-# right below its last line instead of being centred, so it stays there however many players it lists. With ten players it
-# has a title and 12 lines (Sidebar.cpp, PlayerList.cpp) and ends 255 px from the top. A 1080p screen at GUI scale 4 is
-# 270 px high, about 262 in a window: no more lines in the feed.
+# below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; five lines end
+# 117 px from the top. The sidebar has a title and three lines (Sidebar.cpp), 44 px: a little below the middle of the right
+# edge it stays clear of them, also on a 1080p screen at GUI scale 4, which is 270 px high, about 262 in a window.
 hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", f"[ -4, {FEED_TOP} ]"))
 old_sidebar = '''        "sidebar@scoreboard.scoreboard_sidebar": {
 '''
 assert hud.count(old_sidebar) == 1, "sidebar not found"
-hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "top_right",
-          "anchor_to": "top_right",
-          "offset": [ 0, ''' + str(FEED_TOP + FEED_LINES * FEED_ROW + 4) + ''' ],
+hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "right_middle",
+          "anchor_to": "right_middle",
+          "offset": [ -4, 14 ],
 ''')
 
 (RP / "ui" / "hud_screen.json").write_text(hud, encoding="utf-8", newline="\n")

@@ -1,0 +1,2223 @@
+{
+  "namespace": "pause",
+  "xbf_row_S": {
+    "type": "panel",
+    "size": [
+      "100%",
+      17
+    ],
+    "controls": [
+      {
+        "text": {
+          "type": "label",
+          "text": "#text",
+          "localize": false,
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "shadow": true,
+          "layer": 5,
+          "font_type": "default",
+          "font_scale_factor": 1.2,
+          "size": [
+            "default",
+            "default"
+          ],
+          "property_bag": {
+            "#row": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#player_name",
+              "binding_name_override": "#row",
+              "binding_type": "collection",
+              "binding_collection_name": "scoreboard_scored_list_collection"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#row - ('%.1s' * #row))",
+              "target_property_name": "#text"
+            }
+          ]
+        }
+      }
+    ],
+    "property_bag": {
+      "#row": ""
+    },
+    "bindings": [
+      {
+        "binding_name": "#player_name",
+        "binding_name_override": "#row",
+        "binding_type": "collection",
+        "binding_collection_name": "scoreboard_scored_list_collection"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(('%.1s' * #row) = 'S')",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "xbf_row_W": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%c"
+    ],
+    "controls": [
+      {
+        "text": {
+          "type": "label",
+          "text": "#text",
+          "localize": false,
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "shadow": true,
+          "layer": 5,
+          "font_type": "default",
+          "font_scale_factor": 1.0,
+          "size": [
+            "100%",
+            "default"
+          ],
+          "text_alignment": "center",
+          "property_bag": {
+            "#row": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#player_name",
+              "binding_name_override": "#row",
+              "binding_type": "collection",
+              "binding_collection_name": "scoreboard_scored_list_collection"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#row - ('%.1s' * #row))",
+              "target_property_name": "#text"
+            }
+          ]
+        }
+      }
+    ],
+    "property_bag": {
+      "#row": ""
+    },
+    "bindings": [
+      {
+        "binding_name": "#player_name",
+        "binding_name_override": "#row",
+        "binding_type": "collection",
+        "binding_collection_name": "scoreboard_scored_list_collection"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(('%.1s' * #row) = 'W')",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "xbf_row_H": {
+    "type": "panel",
+    "size": [
+      "100%",
+      16
+    ],
+    "controls": [
+      {
+        "box": {
+          "type": "image",
+          "texture": "textures/ui/white_background",
+          "keep_ratio": false,
+          "color": [
+            0.13,
+            0.15,
+            0.19
+          ],
+          "alpha": 0.95,
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 1
+        }
+      },
+      {
+        "columns": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 3,
+          "controls": [
+            {
+              "pad": {
+                "type": "panel",
+                "size": [
+                  5,
+                  "100%"
+                ]
+              }
+            },
+            {
+              "names": {
+                "type": "panel",
+                "size": [
+                  "fill",
+                  "100%"
+                ],
+                "clips_children": true,
+                "controls": [
+                  {
+                    "name_a": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#row - ('%.28s' * #row))",
+                          "target_property_name": "#text"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((('%.3s' * #row) - ('%.2s' * #row)) = 'a')",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "K": {
+                "type": "panel",
+                "size": [
+                  22,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.9s' * #row) - ('%.3s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "D": {
+                "type": "panel",
+                "size": [
+                  22,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.15s' * #row) - ('%.9s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "A": {
+                "type": "panel",
+                "size": [
+                  22,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.21s' * #row) - ('%.15s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "P": {
+                "type": "panel",
+                "size": [
+                  32,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.28s' * #row) - ('%.21s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "end": {
+                "type": "panel",
+                "size": [
+                  10,
+                  "100%"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "property_bag": {
+      "#row": ""
+    },
+    "bindings": [
+      {
+        "binding_name": "#player_name",
+        "binding_name_override": "#row",
+        "binding_type": "collection",
+        "binding_collection_name": "scoreboard_scored_list_collection"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(('%.1s' * #row) = 'H')",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "xbf_row_I": {
+    "type": "panel",
+    "size": [
+      "100%",
+      16
+    ],
+    "controls": [
+      {
+        "box": {
+          "type": "image",
+          "texture": "textures/ui/white_background",
+          "keep_ratio": false,
+          "color": [
+            0.13,
+            0.15,
+            0.19
+          ],
+          "alpha": 0.95,
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 1
+        }
+      },
+      {
+        "columns": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 3,
+          "controls": [
+            {
+              "pad": {
+                "type": "panel",
+                "size": [
+                  5,
+                  "100%"
+                ]
+              }
+            },
+            {
+              "names": {
+                "type": "panel",
+                "size": [
+                  "fill",
+                  "100%"
+                ],
+                "clips_children": true,
+                "controls": [
+                  {
+                    "name_a": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#row - ('%.28s' * #row))",
+                          "target_property_name": "#text"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((('%.3s' * #row) - ('%.2s' * #row)) = 'a')",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "K": {
+                "type": "panel",
+                "size": [
+                  22,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.9s' * #row) - ('%.3s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "D": {
+                "type": "panel",
+                "size": [
+                  22,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.15s' * #row) - ('%.9s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "A": {
+                "type": "panel",
+                "size": [
+                  22,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.21s' * #row) - ('%.15s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "P": {
+                "type": "panel",
+                "size": [
+                  32,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.28s' * #row) - ('%.21s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "end": {
+                "type": "panel",
+                "size": [
+                  10,
+                  "100%"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "property_bag": {
+      "#row": ""
+    },
+    "bindings": [
+      {
+        "binding_name": "#player_name",
+        "binding_name_override": "#row",
+        "binding_type": "collection",
+        "binding_collection_name": "scoreboard_scored_list_collection"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(('%.1s' * #row) = 'I')",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "xbf_row_L": {
+    "type": "panel",
+    "size": [
+      "100%",
+      14
+    ],
+    "controls": [
+      {
+        "stripe": {
+          "type": "image",
+          "texture": "textures/ui/white_background",
+          "keep_ratio": false,
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.05,
+          "size": [
+            "100%",
+            13
+          ],
+          "layer": 1,
+          "anchor_from": "top_left",
+          "anchor_to": "top_left"
+        }
+      },
+      {
+        "own": {
+          "type": "image",
+          "texture": "textures/ui/white_background",
+          "keep_ratio": false,
+          "color": [
+            1,
+            0.85,
+            0.3
+          ],
+          "alpha": 0.28,
+          "size": [
+            "100%",
+            13
+          ],
+          "layer": 2,
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "property_bag": {
+            "#row": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#player_name",
+              "binding_name_override": "#row",
+              "binding_type": "collection",
+              "binding_collection_name": "scoreboard_scored_list_collection"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((('%.2s' * #row) - ('%.1s' * #row)) = 'Y')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "columns": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 3,
+          "controls": [
+            {
+              "pad": {
+                "type": "panel",
+                "size": [
+                  5,
+                  "100%"
+                ]
+              }
+            },
+            {
+              "names": {
+                "type": "panel",
+                "size": [
+                  "fill",
+                  "100%"
+                ],
+                "clips_children": true,
+                "controls": [
+                  {
+                    "name_a": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#row - ('%.28s' * #row))",
+                          "target_property_name": "#text"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((('%.3s' * #row) - ('%.2s' * #row)) = 'a')",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name_b": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 0.8,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#row - ('%.28s' * #row))",
+                          "target_property_name": "#text"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((('%.3s' * #row) - ('%.2s' * #row)) = 'b')",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name_c": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 0.6,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#row - ('%.28s' * #row))",
+                          "target_property_name": "#text"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((('%.3s' * #row) - ('%.2s' * #row)) = 'c')",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name_d": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 0.45,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#row - ('%.28s' * #row))",
+                          "target_property_name": "#text"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((('%.3s' * #row) - ('%.2s' * #row)) = 'd')",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "K": {
+                "type": "panel",
+                "size": [
+                  22,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.9s' * #row) - ('%.3s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "D": {
+                "type": "panel",
+                "size": [
+                  22,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.15s' * #row) - ('%.9s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "A": {
+                "type": "panel",
+                "size": [
+                  22,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.21s' * #row) - ('%.15s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "P": {
+                "type": "panel",
+                "size": [
+                  32,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.28s' * #row) - ('%.21s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "end": {
+                "type": "panel",
+                "size": [
+                  10,
+                  "100%"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "property_bag": {
+      "#row": ""
+    },
+    "bindings": [
+      {
+        "binding_name": "#player_name",
+        "binding_name_override": "#row",
+        "binding_type": "collection",
+        "binding_collection_name": "scoreboard_scored_list_collection"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(('%.1s' * #row) = 'L')",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "xbf_row_R": {
+    "type": "panel",
+    "size": [
+      "100%",
+      14
+    ],
+    "controls": [
+      {
+        "stripe": {
+          "type": "image",
+          "texture": "textures/ui/white_background",
+          "keep_ratio": false,
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.05,
+          "size": [
+            "100%",
+            13
+          ],
+          "layer": 1,
+          "anchor_from": "top_left",
+          "anchor_to": "top_left"
+        }
+      },
+      {
+        "own": {
+          "type": "image",
+          "texture": "textures/ui/white_background",
+          "keep_ratio": false,
+          "color": [
+            1,
+            0.85,
+            0.3
+          ],
+          "alpha": 0.28,
+          "size": [
+            "100%",
+            13
+          ],
+          "layer": 2,
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "property_bag": {
+            "#row": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#player_name",
+              "binding_name_override": "#row",
+              "binding_type": "collection",
+              "binding_collection_name": "scoreboard_scored_list_collection"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((('%.2s' * #row) - ('%.1s' * #row)) = 'Y')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "columns": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 3,
+          "controls": [
+            {
+              "pad": {
+                "type": "panel",
+                "size": [
+                  5,
+                  "100%"
+                ]
+              }
+            },
+            {
+              "names": {
+                "type": "panel",
+                "size": [
+                  "fill",
+                  "100%"
+                ],
+                "clips_children": true,
+                "controls": [
+                  {
+                    "name_a": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#row - ('%.28s' * #row))",
+                          "target_property_name": "#text"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((('%.3s' * #row) - ('%.2s' * #row)) = 'a')",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name_b": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 0.8,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#row - ('%.28s' * #row))",
+                          "target_property_name": "#text"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((('%.3s' * #row) - ('%.2s' * #row)) = 'b')",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name_c": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 0.6,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#row - ('%.28s' * #row))",
+                          "target_property_name": "#text"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((('%.3s' * #row) - ('%.2s' * #row)) = 'c')",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name_d": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 0.45,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(#row - ('%.28s' * #row))",
+                          "target_property_name": "#text"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "((('%.3s' * #row) - ('%.2s' * #row)) = 'd')",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "K": {
+                "type": "panel",
+                "size": [
+                  22,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.9s' * #row) - ('%.3s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "D": {
+                "type": "panel",
+                "size": [
+                  22,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.15s' * #row) - ('%.9s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "A": {
+                "type": "panel",
+                "size": [
+                  22,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.21s' * #row) - ('%.15s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "P": {
+                "type": "panel",
+                "size": [
+                  32,
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#text",
+                      "localize": false,
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "shadow": true,
+                      "layer": 5,
+                      "font_type": "default",
+                      "font_scale_factor": 1.0,
+                      "size": [
+                        "default",
+                        "default"
+                      ],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle",
+                      "property_bag": {
+                        "#row": ""
+                      },
+                      "bindings": [
+                        {
+                          "binding_name": "#player_name",
+                          "binding_name_override": "#row",
+                          "binding_type": "collection",
+                          "binding_collection_name": "scoreboard_scored_list_collection"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(('%.28s' * #row) - ('%.21s' * #row))",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "end": {
+                "type": "panel",
+                "size": [
+                  10,
+                  "100%"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "property_bag": {
+      "#row": ""
+    },
+    "bindings": [
+      {
+        "binding_name": "#player_name",
+        "binding_name_override": "#row",
+        "binding_type": "collection",
+        "binding_collection_name": "scoreboard_scored_list_collection"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(('%.1s' * #row) = 'R')",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "xbf_players": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%cm"
+    ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "controls": [
+      {
+        "left": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [
+            "50% - 3px",
+            "100%c"
+          ],
+          "collection_name": "scoreboard_scored_list_collection",
+          "factory": {
+            "name": "scored_list_factory",
+            "control_name": "pause.xbf_row_L"
+          },
+          "bindings": [
+            {
+              "binding_name": "#scored_list_size",
+              "binding_type": "global",
+              "binding_name_override": "#collection_length"
+            }
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left"
+        }
+      },
+      {
+        "right": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [
+            "50% - 3px",
+            "100%c"
+          ],
+          "collection_name": "scoreboard_scored_list_collection",
+          "factory": {
+            "name": "scored_list_factory",
+            "control_name": "pause.xbf_row_R"
+          },
+          "bindings": [
+            {
+              "binding_name": "#scored_list_size",
+              "binding_type": "global",
+              "binding_name_override": "#collection_length"
+            }
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right"
+        }
+      }
+    ]
+  },
+  "xbf_page": {
+    "type": "stack_panel",
+    "orientation": "vertical",
+    "size": [
+      "100% - 12px",
+      "100% - 12px"
+    ],
+    "max_size": [
+      470,
+      320
+    ],
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "layer": 2,
+    "controls": [
+      {
+        "score": {
+          "type": "panel",
+          "size": [
+            "100%",
+            17
+          ],
+          "controls": [
+            {
+              "box": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.05,
+                  0.06,
+                  0.08
+                ],
+                "alpha": 0.8,
+                "size": [
+                  80,
+                  "100%"
+                ],
+                "layer": 1
+              }
+            },
+            {
+              "text": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [
+                  "100%",
+                  "100%c"
+                ],
+                "collection_name": "scoreboard_scored_list_collection",
+                "factory": {
+                  "name": "scored_list_factory",
+                  "control_name": "pause.xbf_row_S"
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#scored_list_size",
+                    "binding_type": "global",
+                    "binding_name_override": "#collection_length"
+                  }
+                ],
+                "layer": 2
+              }
+            }
+          ]
+        }
+      },
+      {
+        "gap_1": {
+          "type": "panel",
+          "size": [
+            0,
+            3
+          ]
+        }
+      },
+      {
+        "headings": {
+          "type": "panel",
+          "size": [
+            "100%",
+            16
+          ],
+          "controls": [
+            {
+              "left": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [
+                  "50% - 3px",
+                  "100%c"
+                ],
+                "collection_name": "scoreboard_scored_list_collection",
+                "factory": {
+                  "name": "scored_list_factory",
+                  "control_name": "pause.xbf_row_H"
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#scored_list_size",
+                    "binding_type": "global",
+                    "binding_name_override": "#collection_length"
+                  }
+                ],
+                "anchor_from": "top_left",
+                "anchor_to": "top_left"
+              }
+            },
+            {
+              "right": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [
+                  "50% - 3px",
+                  "100%c"
+                ],
+                "collection_name": "scoreboard_scored_list_collection",
+                "factory": {
+                  "name": "scored_list_factory",
+                  "control_name": "pause.xbf_row_I"
+                },
+                "bindings": [
+                  {
+                    "binding_name": "#scored_list_size",
+                    "binding_type": "global",
+                    "binding_name_override": "#collection_length"
+                  }
+                ],
+                "anchor_from": "top_right",
+                "anchor_to": "top_right"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "tables": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "fill"
+          ],
+          "controls": [
+            {
+              "left": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.05,
+                  0.06,
+                  0.08
+                ],
+                "alpha": 0.8,
+                "size": [
+                  "50% - 3px",
+                  "100%"
+                ],
+                "layer": 1,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left"
+              }
+            },
+            {
+              "right": {
+                "type": "image",
+                "texture": "textures/ui/white_background",
+                "keep_ratio": false,
+                "color": [
+                  0.05,
+                  0.06,
+                  0.08
+                ],
+                "alpha": 0.8,
+                "size": [
+                  "50% - 3px",
+                  "100%"
+                ],
+                "layer": 1,
+                "anchor_from": "top_right",
+                "anchor_to": "top_right"
+              }
+            },
+            {
+              "scroll@common.scrolling_panel": {
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 2,
+                "$show_background": false,
+                "$scrolling_content": "pause.xbf_players",
+                "$scroll_size": [
+                  3,
+                  "100%"
+                ],
+                "$scroll_size_touch": [
+                  3,
+                  "100%"
+                ],
+                "$scroll_box_visible_touch": true,
+                "$scroll_bar_contained": true,
+                "$allow_scrolling_even_when_content_fits": false
+              }
+            }
+          ]
+        }
+      },
+      {
+        "gap_2": {
+          "type": "panel",
+          "size": [
+            0,
+            2
+          ]
+        }
+      },
+      {
+        "watching": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [
+            "100%",
+            "100%c"
+          ],
+          "collection_name": "scoreboard_scored_list_collection",
+          "factory": {
+            "name": "scored_list_factory",
+            "control_name": "pause.xbf_row_W"
+          },
+          "bindings": [
+            {
+              "binding_name": "#scored_list_size",
+              "binding_type": "global",
+              "binding_name_override": "#collection_length"
+            }
+          ]
+        }
+      },
+      {
+        "gap_3": {
+          "type": "panel",
+          "size": [
+            0,
+            3
+          ]
+        }
+      },
+      {
+        "first": {
+          "type": "panel",
+          "size": [
+            "100%",
+            22
+          ],
+          "controls": [
+            {
+              "continue@common_buttons.light_text_button": {
+                "size": [
+                  96,
+                  22
+                ],
+                "$pressed_button_name": "button.menu_continue",
+                "$button_text": "menu.returnToGame",
+                "focus_identifier": "xbf_continue",
+                "focus_change_down": "xbf_social",
+                "$button_focus_precedence": 1,
+                "default_focus_precedence": 1
+              }
+            }
+          ]
+        }
+      },
+      {
+        "gap_4": {
+          "type": "panel",
+          "size": [
+            0,
+            3
+          ]
+        }
+      },
+      {
+        "second": {
+          "type": "panel",
+          "size": [
+            "100%",
+            22
+          ],
+          "controls": [
+            {
+              "buttons": {
+                "type": "stack_panel",
+                "orientation": "horizontal",
+                "size": [
+                  "100%c",
+                  22
+                ],
+                "controls": [
+                  {
+                    "settings@common_buttons.light_text_button": {
+                      "size": [
+                        96,
+                        22
+                      ],
+                      "$pressed_button_name": "button.menu_settings",
+                      "$button_text": "menu.settings",
+                      "focus_identifier": "xbf_settings",
+                      "focus_change_up": "xbf_continue"
+                    }
+                  },
+                  {
+                    "gap_1": {
+                      "type": "panel",
+                      "size": [
+                        4,
+                        0
+                      ]
+                    }
+                  },
+                  {
+                    "social_panel": {
+                      "type": "panel",
+                      "size": [
+                        96,
+                        22
+                      ],
+                      "controls": [
+                        {
+                          "social@common_buttons.light_text_button": {
+                            "size": [
+                              96,
+                              22
+                            ],
+                            "$pressed_button_name": "button.friends_drawer",
+                            "$button_text": "#social_button_text",
+                            "focus_identifier": "xbf_social",
+                            "focus_change_up": "xbf_continue",
+                            "$button_text_binding_type": "global",
+                            "property_bag": {
+                              "#context": "ingame"
+                            }
+                          }
+                        },
+                        {
+                          "badge@friendsbutton.social_notification_icon_panel": {}
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "gap_2": {
+                      "type": "panel",
+                      "size": [
+                        4,
+                        0
+                      ]
+                    }
+                  },
+                  {
+                    "quit@common_buttons.light_text_button": {
+                      "size": [
+                        96,
+                        22
+                      ],
+                      "$pressed_button_name": "button.menu_quit",
+                      "$button_text": "deathScreen.leaveServer",
+                      "focus_identifier": "xbf_quit",
+                      "focus_change_up": "xbf_continue"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "pause_screen_content": {
+    "controls": [
+      {
+        "dim": {
+          "type": "image",
+          "texture": "textures/ui/white_background",
+          "keep_ratio": false,
+          "color": [
+            0,
+            0,
+            0
+          ],
+          "alpha": 0.45,
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 0
+        }
+      },
+      {
+        "xbf_page@pause.xbf_page": {}
+      }
+    ]
+  }
+}

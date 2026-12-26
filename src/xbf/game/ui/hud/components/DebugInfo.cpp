@@ -22,19 +22,19 @@ std::string toFixed(double v, int digits) {
 std::vector<std::string> format() {
     if (!Config::game::DEBUG) return {};
 
-    // Once a second: every change replaces a sidebar line for all players.
-    static std::string   line;
-    static std::uint64_t updatedAt = 0;
-    auto                 now       = scheduler().currentTick();
-    if (line.empty() || now >= updatedAt + 20) {
+    // Once a second: every change replaces sidebar lines for all players. One value per line: the sidebar is narrow.
+    static std::vector<std::string> lines;
+    static std::uint64_t            updatedAt = 0;
+    auto                            now       = scheduler().currentTick();
+    if (lines.empty() || now >= updatedAt + 20) {
         updatedAt = now;
-        line      = cat(
-            FC::Gray, "TPS: ", FC::Green, toFixed(Performance::tps(), 1), " ",
-            FC::Gray, "MSPT: ", FC::Yellow, toFixed(Performance::mspt(), 1), " ",
-            FC::Gray, "Hz: ", FC::Aqua, toFixed(preciseClock::rate(), 0) // weapon clock
-        );
+        lines     = {
+            cat(FC::Gray, "TPS: ", FC::Green, toFixed(Performance::tps(), 1)),
+            cat(FC::Gray, "MSPT: ", FC::Yellow, toFixed(Performance::mspt(), 1)),
+            cat(FC::Gray, "Hz: ", FC::Aqua, toFixed(preciseClock::rate(), 0)), // weapon clock
+        };
     }
-    return {"", line}; // spacer first
+    return lines;
 }
 
 } // namespace xbf::game::DebugInfo

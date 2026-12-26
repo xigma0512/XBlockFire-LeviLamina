@@ -27,8 +27,8 @@
     "text": "#player_name_sidebar",
     "text_alignment": "left",
     // Fixed: with "default" the box is only as wide as the longest line without a space, and the others are cut off at a
-    // space ("[0ms]..."). Room for "[350ms] 16-character name [10/10/10]" (about 175).
-    "size": [ 180, 10 ],
+    // space. Room for the name of a map and "房間人數: 16" (Sidebar.cpp).
+    "size": [ 84, 10 ],
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "inherit_max_sibling_width": true,

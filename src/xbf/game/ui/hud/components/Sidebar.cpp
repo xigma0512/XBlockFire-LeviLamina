@@ -1,25 +1,44 @@
 #include "xbf/game/ui/hud/components/Sidebar.h"
 
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/components/DebugInfo.h"
-#include "xbf/game/ui/hud/components/PlayerList.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
+#include "xbf/game/util/Variable.h"
 #include "xbf/game/world/MapRegister.h"
 
 namespace xbf::game::Sidebar {
 
-void update(bool showKDA) {
-    auto&       room = gameroom();
-    auto const& map  = MapRegister::getMap(room.gameMapId());
+namespace {
+// The scores already count the round that has just ended.
+int roundNumber() {
+    auto phase = PhaseManager::getPhase().phaseId();
+    int  ended = (int)(variableNumber("attacker_score", 0) + variableNumber("defender_score", 0));
+    return phase == BombPlantPhaseEnum::RoundEnd || phase == BombPlantPhaseEnum::Gameover ? ended : ended + 1;
+}
 
-    // One line for both, and no empty line below: ten players must fit on a small screen (see the sidebar in gen_rp.py).
-    auto                     mode = L::translate(cat("mode.", toString(room.gameMode())));
+std::string lastLine() {
+    auto yellow = [](auto number) { return cat(FC::Yellow, std::to_string(number), FC::White); };
+    if (!PhaseManager::inLobby() && gameroom().gameMode() == GameModeEnum::BombPlant) {
+        return cat(FC::White, L::translate("hud.sidebar.round", yellow(roundNumber())));
+    }
+    return cat(FC::White, L::translate("hud.sidebar.players", yellow(MemberManager::getPlayers().size())));
+}
+} // namespace
+
+void update() {
+    auto& room = gameroom();
+
+    // No clock and no score: both are in the match bar. The players are on the pause screen (PauseTable.h).
     std::vector<std::string> lines{
-        L::translate("hud.sidebar.map_mode", cat(FC::Green, map.name, FC::White), cat(FC::Yellow, mode)),
+        cat(FC::Green, MapRegister::getMap(room.gameMapId()).name),
+        cat(FC::Yellow, L::translate(cat("mode.", toString(room.gameMode())))),
+        lastLine(),
     };
-    for (auto& l : PlayerList::format(showKDA)) lines.push_back(std::move(l));
     for (auto& l : DebugInfo::format()) lines.push_back(std::move(l));
 
     HudDriver::setSidebar(lines);

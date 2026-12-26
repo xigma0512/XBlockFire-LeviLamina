@@ -16,7 +16,10 @@
 #include "mc/network/packet/ClientboundCloseFormPacket.h"
 #include "mc/network/packet/MovePlayerPacket.h"
 #include "mc/network/packet/PlaySoundPacket.h"
+#include "mc/network/packet/RemoveObjectivePacket.h"
 #include "mc/network/packet/SetActorDataPacket.h"
+#include "mc/network/packet/SetDisplayObjectivePacket.h"
+#include "mc/network/packet/SetScorePacket.h"
 #include "mc/network/packet/SetTitlePacket.h"
 #include "mc/network/packet/SpawnParticleEffectPacket.h"
 #include "mc/network/packet/StopSoundPacket.h"
@@ -82,6 +85,36 @@ void setBossBarText(Player& player, std::string const& text) {
 }
 
 void changeBossBarText(Player& player, std::string const& text) { sendBossEvent(player, BossEventUpdateType::UpdateName, text); }
+
+void setPlayerList(Player& player, std::vector<ListRow> const& rows) {
+    constexpr char const*  OBJECTIVE = "xblockfire_list"; // only the clients know it
+    constexpr std::int64_t FIRST_ID  = 1'000'000'000;     // clear of the ids that the server's scoreboard gives out
+    auto remove = std::static_pointer_cast<RemoveObjectivePacket>(MinecraftPackets::createPacket(MinecraftPacketIds::RemoveObjective));
+    remove->mObjectiveName = OBJECTIVE;
+    remove->sendTo(player);
+    if (rows.empty()) return;
+
+    auto show = std::static_pointer_cast<SetDisplayObjectivePacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetDisplayObjective));
+    show->mDisplaySlotName      = "list";
+    show->mObjectiveName        = OBJECTIVE;
+    show->mObjectiveDisplayName = OBJECTIVE;
+    show->mCriteriaName         = "dummy";
+    show->mSortOrder            = ObjectiveSortOrder::Descending;
+    show->sendTo(player);
+
+    auto scores = std::static_pointer_cast<SetScorePacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetScore));
+    int  score  = (int)rows.size();
+    for (auto const& row : rows) {
+        ChangeFakePlayerScore entry;
+        entry.mScoreboardId->mRawID       = FIRST_ID + row.id;
+        entry.mScoreboardId->mIdentityDef = nullptr;
+        entry.mObjectiveName              = OBJECTIVE;
+        entry.mScoreValue                 = score--;
+        entry.mFakePlayerName             = row.text;
+        scores->mScoreInfo->push_back(entry);
+    }
+    scores->sendTo(player);
+}
 
 void setVariantFor(Player& viewer, Player& target, int variant) {
     auto pkt = std::static_pointer_cast<SetActorDataPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetActorData));

@@ -50,7 +50,11 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"watch.previous", "上一位隊友"},
         {"watch.next", "下一位隊友"},
         {"watch.list", "隊友名單"},
-        {"hud.sidebar.map_mode", "%1 · %2"},
+        {"hud.pause.lobby", "等待比賽開始"},
+        {"hud.pause.mates", "隊友"},
+        {"hud.pause.enemies", "對手"},
+        {"hud.pause.heading", "%1 · %2"},
+        {"hud.sidebar.round", "第 %1 回合"},
         {"hud.sidebar.players", "房間人數: %1"},
 
         {"member.join", "%1 加入了房間。"},

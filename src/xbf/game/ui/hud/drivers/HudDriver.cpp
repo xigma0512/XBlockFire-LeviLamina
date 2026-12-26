@@ -5,6 +5,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Sidebar.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
+#include "xbf/game/ui/hud/components/PauseTable.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -128,6 +129,7 @@ void cleanupPlayer(PlayerId id) {
     lastSubtitleText.erase(id);
     lastActionbarText.erase(id);
     Minimap::forget(id);
+    PauseTable::forget(id);
     UiStateManager::forget(id);
 }
 

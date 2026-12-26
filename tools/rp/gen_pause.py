@@ -1,0 +1,167 @@
+"""Generate the pause screen of the resource pack (packs/resource_pack/ui/pause_screen.json): the score and the players with
+their kills, deaths and assists above the buttons.
+
+Usage (from the repository root): python tools/rp/gen_pause.py [resource_pack_dir]   (default: packs/resource_pack)
+Server side: src/xbf/game/ui/hud/components/PauseTable.h, which describes the rows; PLACES must be the same.
+
+A resource pack only has to hold what it changes: the client merges the file with its own by the names of the controls, so
+no vanilla file is needed as a base. "controls" of pause_screen_content is replaced, everything else there stays.
+
+The rows are the entries of the scoreboard's list (scoreboard_scored_list_collection), which every player gets from the
+server for themselves. Each part of the page runs the same factory over all of them and only shows its own kind (invisible
+controls take no room in a stack panel), like the shop in gen_shop_form.py. The values are cut out by their places:
+('%.9s' * #row) - ('%.3s' * #row) are the bytes 3 to 8. No label may hold much more than it shows: a page whose columns each
+held the text of the whole table was drawn at a few frames per second.
+"""
+import json
+import sys
+from pathlib import Path
+
+RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
+COLLECTION = "scoreboard_scored_list_collection"
+
+# ---- the rows, as in PauseTable.h: first byte and the one after the last ----
+PLACES = {"own": (1, 2), "size": (2, 3), "K": (3, 9), "D": (9, 15), "A": (15, 21), "P": (21, 28)}
+NAME = 28
+NAME_SCALES = {"a": 1.0, "b": 0.8, "c": 0.6, "d": 0.45}  # NAME_WIDTHS in PauseTable.cpp
+
+# ---- sizes ----
+ROW_H, HEAD_H = 14, 16
+VALUE_W, PING_W, PAD, SCROLL_W = 22, 32, 5, 5
+SCORE_W, SCORE_H = 80, 17
+BUTTON_H, BUTTON_W = 22, 96
+WHITE = "textures/ui/white_background"
+DARK, HEAD, OWN = [0.05, 0.06, 0.08], [0.13, 0.15, 0.19], [1, 0.85, 0.3]
+TOP_LEFT = {"anchor_from": "top_left", "anchor_to": "top_left"}
+TOP_RIGHT = {"anchor_from": "top_right", "anchor_to": "top_right"}
+LEFT = {"anchor_from": "left_middle", "anchor_to": "left_middle"}
+RIGHT = {"anchor_from": "right_middle", "anchor_to": "right_middle"}
+HALF = "50% - 3px"
+
+
+def fill(color, alpha, layer, size=("100%", "100%"), **more):
+    return {"type": "image", "texture": WHITE, "keep_ratio": False, "color": color, "alpha": alpha, "size": list(size),
+            "layer": layer, **more}
+
+
+def cut(start, end=None):
+    """The bytes from start to end (or to the end of the row)."""
+    return f"({'#row' if end is None else f'''('%.{end}s' * #row)'''} - ('%.{start}s' * #row))"
+
+
+def bound(control, visible=None, text=None):
+    """The row's text, and what depends on it."""
+    bindings = [{"binding_name": "#player_name", "binding_name_override": "#row", "binding_type": "collection",
+                 "binding_collection_name": COLLECTION}]
+    if text:
+        bindings.append({"binding_type": "view", "source_property_name": text, "target_property_name": "#text"})
+    if visible:
+        bindings.append({"binding_type": "view", "source_property_name": visible, "target_property_name": "#visible"})
+    return {**control, "property_bag": {"#row": ""}, "bindings": bindings}
+
+
+def label(text, visible=None, scale=1.0, **more):
+    return bound({"type": "label", "text": "#text", "localize": False, "color": [1, 1, 1], "shadow": True, "layer": 5,
+                  "font_type": "default", "font_scale_factor": scale, "size": ["default", "default"], **more}, visible, text)
+
+
+def grid(kind, height, sizes, *behind):
+    """A player, or the heading above them."""
+    names = [{f"name_{size}": label(cut(NAME), f"({cut(*PLACES['size'])} = '{size}')", NAME_SCALES[size], **LEFT)} for size in sizes]
+    values = [{key: {"type": "panel", "size": [VALUE_W if key != "P" else PING_W, "100%"], "controls": [
+        {"text": label(cut(*PLACES[key]), **RIGHT)}]}} for key in "KDAP"]
+    columns = {"type": "stack_panel", "orientation": "horizontal", "size": ["100%", "100%"], "layer": 3, "controls": [
+        {"pad": {"type": "panel", "size": [PAD, "100%"]}},
+        {"names": {"type": "panel", "size": ["fill", "100%"], "clips_children": True, "controls": names}},
+        *values,
+        {"end": {"type": "panel", "size": [PAD + SCROLL_W, "100%"]}},
+    ]}
+    return bound({"type": "panel", "size": ["100%", height], "controls": [*behind, {"columns": columns}]}, f"(('%.1s' * #row) = '{kind}')")
+
+
+def rows(kind, **more):
+    """All rows of one kind, below each other."""
+    return {"type": "stack_panel", "orientation": "vertical", "size": ["100%", "100%c"], "collection_name": COLLECTION,
+            "factory": {"name": "scored_list_factory", "control_name": f"pause.xbf_row_{kind}"},
+            "bindings": [{"binding_name": "#scored_list_size", "binding_type": "global", "binding_name_override": "#collection_length"}],
+            **more}
+
+
+def button(pressed, caption, name, **more):
+    return {f"{name}@common_buttons.light_text_button": {
+        "size": [BUTTON_W, BUTTON_H], "$pressed_button_name": pressed, "$button_text": caption, "focus_identifier": f"xbf_{name}", **more}}
+
+
+def gap(name, size):
+    return {name: {"type": "panel", "size": size}}
+
+
+def page():
+    up = {"focus_change_up": "xbf_continue"}
+    return {
+        "type": "stack_panel", "orientation": "vertical", "size": ["100% - 12px", "100% - 12px"], "max_size": [470, 320],
+        "anchor_from": "center", "anchor_to": "center", "layer": 2,
+        "controls": [
+            {"score": {"type": "panel", "size": ["100%", SCORE_H], "controls": [
+                {"box": fill(DARK, 0.8, 1, (SCORE_W, "100%"))},
+                {"text": rows("S", layer=2)},
+            ]}},
+            gap("gap_1", [0, 3]),
+            {"headings": {"type": "panel", "size": ["100%", HEAD_H], "controls": [
+                {"left": rows("H", **TOP_LEFT, size=[HALF, "100%c"])}, {"right": rows("I", **TOP_RIGHT, size=[HALF, "100%c"])}]}},
+            {"tables": {"type": "panel", "size": ["100%", "fill"], "controls": [
+                {"left": fill(DARK, 0.8, 1, (HALF, "100%"), **TOP_LEFT)},
+                {"right": fill(DARK, 0.8, 1, (HALF, "100%"), **TOP_RIGHT)},
+                {"scroll@common.scrolling_panel": {
+                    "size": ["100%", "100%"], "layer": 2, "$show_background": False, "$scrolling_content": "pause.xbf_players",
+                    "$scroll_size": [3, "100%"], "$scroll_size_touch": [3, "100%"], "$scroll_box_visible_touch": True,
+                    "$scroll_bar_contained": True, "$allow_scrolling_even_when_content_fits": False}},
+            ]}},
+            gap("gap_2", [0, 2]),
+            {"watching": rows("W")},
+            gap("gap_3", [0, 3]),
+            {"first": {"type": "panel", "size": ["100%", BUTTON_H], "controls": [
+                button("button.menu_continue", "menu.returnToGame", "continue", focus_change_down="xbf_social",
+                       **{"$button_focus_precedence": 1, "default_focus_precedence": 1})]}},
+            gap("gap_4", [0, 3]),
+            {"second": {"type": "panel", "size": ["100%", BUTTON_H], "controls": [
+                {"buttons": {"type": "stack_panel", "orientation": "horizontal", "size": ["100%c", BUTTON_H], "controls": [
+                    button("button.menu_settings", "menu.settings", "settings", **up),
+                    gap("gap_1", [4, 0]),
+                    {"social_panel": {"type": "panel", "size": [BUTTON_W, BUTTON_H], "controls": [
+                        button("button.friends_drawer", "#social_button_text", "social", **up,
+                               **{"$button_text_binding_type": "global", "property_bag": {"#context": "ingame"}}),
+                        {"badge@friendsbutton.social_notification_icon_panel": {}},
+                    ]}},
+                    gap("gap_2", [4, 0]),
+                    button("button.menu_quit", "deathScreen.leaveServer", "quit", **up),
+                ]}},
+            ]}},
+        ],
+    }
+
+
+def main():
+    stripe = {"stripe": fill([1, 1, 1], 0.05, 1, ("100%", ROW_H - 1), **TOP_LEFT)}
+    own = {"own": bound(fill(OWN, 0.28, 2, ("100%", ROW_H - 1), **TOP_LEFT), f"({cut(*PLACES['own'])} = 'Y')")}
+    doc = {
+        "namespace": "pause",
+        "xbf_row_S": bound({"type": "panel", "size": ["100%", SCORE_H], "controls": [{"text": label(cut(1), scale=1.2)}]}, "(('%.1s' * #row) = 'S')"),
+        "xbf_row_W": bound({"type": "panel", "size": ["100%", "100%c"], "controls": [
+            {"text": label(cut(1), text_alignment="center", size=["100%", "default"])}]}, "(('%.1s' * #row) = 'W')"),
+        **{f"xbf_row_{kind}": grid(kind, HEAD_H, "a", {"box": fill(HEAD, 0.95, 1)}) for kind in "HI"},
+        **{f"xbf_row_{kind}": grid(kind, ROW_H, NAME_SCALES, stripe, own) for kind in "LR"},
+        "xbf_players": {"type": "panel", "size": ["100%", "100%cm"], **TOP_LEFT, "controls": [
+            {"left": rows("L", **TOP_LEFT, size=[HALF, "100%c"])}, {"right": rows("R", **TOP_RIGHT, size=[HALF, "100%c"])}]},
+        "xbf_page": page(),
+        "pause_screen_content": {"controls": [
+            {"dim": fill([0, 0, 0], 0.45, 0)},
+            {"xbf_page@pause.xbf_page": {}},
+        ]},
+    }
+    path = RP / "ui" / "pause_screen.json"
+    path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    main()
