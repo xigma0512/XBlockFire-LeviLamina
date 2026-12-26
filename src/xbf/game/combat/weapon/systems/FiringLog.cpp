@@ -5,6 +5,7 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Mod.h"
+#include "xbf/api/PreciseClock.h"
 #include "xbf/api/Raycast.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
@@ -196,6 +197,14 @@ void shutdown() {
     gFile.close();
     gTried  = false;
     gNumber = 0;
+}
+
+void click(Player& shooter, GunActor const& gun) {
+    if (isSimulated(shooter)) return;
+    auto json    = line("click", idOf(shooter));
+    json["gun"]  = gun.config.id;
+    json["wait"] = gun.fireCooldownLeft() * preciseClock::STEP_MS;
+    write(json);
 }
 
 void shot(Player& shooter, Fired const& fired, Vec3 const& view, std::optional<BulletSystem::BulletHit> const& hit) {

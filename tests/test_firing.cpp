@@ -178,23 +178,23 @@ TEST("firing: a pistol scatters more and more when clicked faster than it settle
         char const* gun;
         int         fast, slow; // ticks from click to click
     };
-    for (auto const& [id, fast, slow] : {Case{"glock17", 3, 7}, Case{"usp_s", 3, 6}, Case{"deagle", 8, 15}}) {
+    for (auto const& [id, fast, slow] : {Case{"glock17", 2, 7}, Case{"glock17", 4, 7}, Case{"usp_s", 2, 7}, Case{"usp_s", 4, 7}, Case{"deagle", 4, 15}}) {
         duel.ready(id);
         auto click = [&](int ticks) {
             double heat = duel.gun().nextShot().heat;
             int    ammo = duel.gun().ammo;
             fake::click(duel.ann);
-            CHECK_EQ(duel.gun().ammo, ammo - 1); // none is lost
+            CHECK_EQ(duel.gun().ammo, ammo - 1); // none is lost, also at 10 clicks a second (Deagle: 5)
             fake::ticks(ticks);
             return heat;
         };
         double last = -1;
         for (int i = 0; i < 4; ++i) {
             double heat = click(fast);
-            CHECK(heat > last + 0.05);
+            CHECK(heat > last + 0.05 || heat == 1.0);
             last = heat;
         }
-        CHECK(last > 0.35);
+        CHECK(last > 0.4);
         fake::ticks(2 * SECOND);
         for (int i = 0; i < 3; ++i) CHECK_EQ(click(slow), 0.0);
         fake::ticks(2 * SECOND);
@@ -451,6 +451,21 @@ TEST("firing log: one line per shot of a real player") {
     fake::click(duel.cid);
     fake::ticks(5);
     CHECK_EQ(logLines("shot").size(), count);
+}
+
+TEST("firing log: every pull of the trigger, also one that comes too early") {
+    Duel duel;
+    duel.ready("deagle");
+    fake::click(duel.ann);
+    fake::ticks(1);
+    fake::click(duel.ann);
+    auto clicks = logLines("click");
+    CHECK_EQ(clicks.size(), 2u);
+    if (clicks.size() != 2) return;
+    CHECK_EQ(clicks[0]["gun"], "deagle");
+    CHECK_EQ(clicks[0]["wait"], 0);
+    CHECK_EQ(clicks[1]["wait"], gunConfig("deagle").fire.rate - 50);
+    CHECK_EQ(logLines("shot").size(), 1u);
 }
 
 TEST("firing log: the walking speed with and without the trigger, from a straight walk") {

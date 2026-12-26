@@ -191,6 +191,7 @@ void init() {
         if (!actor || !mayShoot(player)) return;
         if (isReloading(player) && !actor->config.fire.releaseToFire) return;
 
+        FiringLog::click(player, *actor);
         pullTrigger(player, actor);
     });
 

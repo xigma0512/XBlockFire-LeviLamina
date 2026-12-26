@@ -41,17 +41,18 @@ std::map<std::string, GunConfigType> build() {
 
     // ---- pistols ----
     m["glock17"] = make(
-        "glock17", "xblockfire:glock17", "Glock17", 0.12, 350, 15, 3, FireModeEnum::SemiAuto, false, 1, 120,
+        "glock17", "xblockfire:glock17", "Glock17", 0.12, 350, 15, 3, FireModeEnum::SemiAuto, false, 1, 80,
         {0.02, 0.2}, {0.04, 0.2}, {8, 6, 5}, {6, 5, 4}, {5, 4, 2}, 1250, 0, 0.004, 0.002
     );
     // Clicked faster than it settles, a pistol scatters more and more: a shot opens the fan by 1 / shots, and it closes by
-    // (pause - restMs) / coolMs. Accurate for ever: one shot in 300 ms (Glock17), 270 ms (USP-S), 700 ms (Deagle).
-    m["glock17"].sprayFan = SprayFan{.shots = 5, .most = 4.0, .random = 0.012, .randomSneaking = 0.008, .restMs = 100, .coolMs = 1000};
+    // (pause - restMs) / coolMs. Accurate for ever: one shot in 350 ms (Glock17), 330 ms (USP-S), 700 ms (Deagle).
+    // The fire rate is that of the finger, it only stops what is faster than clicking.
+    m["glock17"].sprayFan = SprayFan{.shots = 4, .most = 4.0, .random = 0.012, .randomSneaking = 0.008, .restMs = 150, .coolMs = 800};
     m["usp_s"] = make(
-        "usp_s", "xblockfire:usp_s", "USP-S", 0.12, 350, 12, 3, FireModeEnum::SemiAuto, false, 1, 130,
+        "usp_s", "xblockfire:usp_s", "USP-S", 0.12, 350, 12, 3, FireModeEnum::SemiAuto, false, 1, 80,
         {0.02, 0.2}, {0.03, 0.2}, {10, 7, 5}, {10, 7, 5}, {9, 7, 5}, 1400, 0, 0.003, 0.005
     );
-    m["usp_s"].sprayFan = SprayFan{.shots = 6, .most = 3.0, .random = 0.008, .randomSneaking = 0.005, .shake = 0.025, .restMs = 100, .coolMs = 1000};
+    m["usp_s"].sprayFan = SprayFan{.shots = 5, .most = 3.0, .random = 0.008, .randomSneaking = 0.005, .shake = 0.025, .restMs = 150, .coolMs = 900};
     m["usp_s"].fire.silenced = true;
     m["skorpion"] = make(
         "skorpion", "xblockfire:skorpion", "Skorpion", 0.12, 400, 20, 3, FireModeEnum::FullyAuto, false, 1, 130,
@@ -59,7 +60,7 @@ std::map<std::string, GunConfigType> build() {
     );
     m["skorpion"].sprayFan = SprayFan{.shots = 5, .most = 3.5, .random = 0.020, .randomSneaking = 0.016, .shake = 0.027};
     m["deagle"] = make(
-        "deagle", "xblockfire:deagle", "Deagle", 0.115, 450, 7, 3, FireModeEnum::SemiAuto, false, 1, 400,
+        "deagle", "xblockfire:deagle", "Deagle", 0.115, 450, 7, 3, FireModeEnum::SemiAuto, false, 1, 180,
         {0.04, 0.2}, {0.09, 0.2}, {29, 19, 12}, {29, 19, 12}, {29, 19, 12}, 2000, 0.001, 0.008, 0.014
     );
     m["deagle"].sprayFan = SprayFan{.shots = 2, .most = 4.5, .random = 0.010, .randomSneaking = 0.006, .shake = 0.05, .shakeSneaking = 0.02, .restMs = 200, .coolMs = 1000};
