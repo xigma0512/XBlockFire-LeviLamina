@@ -491,6 +491,39 @@ TEST("kill messages: the knife is an icon") {
     CHECK_EQ(newest(ann).text, "§6Ann §f擊殺 §bCid §7(§f\xEE\x88\x83§7)");
 }
 
+TEST("kill messages: never longer than the client accepts") {
+    Game                      game;
+    auto&                     king = game.attacker("SixteenLetters_A");
+    std::vector<fake::Actor*> victims;
+    for (int i = 1; i <= 6; ++i) victims.push_back(&game.defender("SixteenLetters_" + std::to_string(i)));
+    auto& moss = spectator("MOSS");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+
+    size_t longest = 0;
+    bool   rowsFit = true;
+    auto   check   = events::tick().subscribe([&] {
+        for (auto* player : {&king, &moss}) {
+            longest   = std::max(longest, (size_t)std::ranges::count_if(player->bossBar, [](char c) { return (c & 0xC0) != 0x80; }));
+            auto feed = feedOf(*player);
+            rowsFit   = rowsFit && feed.rows == (int)feed.lines.size();
+        }
+    });
+    for (auto* victim : victims) {
+        DamageSystem::applyPlayerDamage(king, *victim, 1000, "ssg08", true);
+        fake::ticks(1 * SECOND);
+    }
+    CHECK(newest(king).text.contains("SixteenLetters_6")); // the old ones go first
+    CHECK(newest(king).own);
+    CHECK(feedOf(moss).lines.size() >= 3u);
+    fake::ticks(12 * SECOND); // fading
+    CHECK(longest > 128);
+    CHECK(longest <= 256); // one more, and the client leaves the server
+    CHECK(rowsFit);
+    CHECK_EQ(king.bossBar, "");
+    events::tick().unsubscribe(check);
+}
+
 TEST("kill messages: six lines, ten seconds each") {
     Game                      game;
     auto&                     king = game.attacker("KING_ROMP");
