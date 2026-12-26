@@ -449,7 +449,7 @@ def beep():
 
 
 def planting():
-    """Seven keys, then the unit is armed. Heard by the planter for the 3.5 s (Planting.cpp); others hear defusing()."""
+    """Seven keys, then the unit is armed. Heard by everybody for the 3.5 s (Planting.cpp), which stops it when interrupted."""
     x = np.zeros(int(3.4 * RATE))
     for i, key in enumerate((697, 770, 852, 770, 941, 697, 852)):
         at = 0.25 + i * 0.33
@@ -461,7 +461,7 @@ def planting():
 
 
 def defusing():
-    """A short cue at the start of planting and defusing: it is not stopped when either is interrupted."""
+    """A short cue at the start of defusing: it is not stopped when that is interrupted."""
     x = np.zeros(int(1.0 * RATE))
     for at, start in ((0.0, 5.570), (0.26, 7.320), (0.47, 8.820), (0.72, 17.860)):
         add(x, at, air(unit(take("sse/lock", start, 0.20)), 0.1), 0.8)
