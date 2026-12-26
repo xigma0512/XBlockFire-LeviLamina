@@ -51,20 +51,36 @@ std::string markers(size_t index, char level, bool own) {
     return cat("§1", line, "§", std::string(1, level), FC::Reset, own ? cat("§a", line, FC::Reset) : std::string());
 }
 
+size_t characters(std::string const& text) {
+    return (size_t)std::ranges::count_if(text, [](char c) { return (c & 0xC0) != 0x80; }); // UTF-8
+}
+
+// The lines from `first` on, as this player sees them.
+std::string textFor(PlayerId id, size_t first) {
+    std::string hidden, text;
+    for (size_t i = first; i < lines.size(); ++i) {
+        hidden += markers(i - first, shownLevels[i], lines[i].victim == id || lines[i].killer == id);
+        if (!text.empty()) text += cat("\n\n", FC::Reset); // the resource pack counts on the empty line
+        text += lines[i].text;
+    }
+    return hidden + text;
+}
+
+// As many of the newest lines as the client accepts.
+std::string textFor(PlayerId id) {
+    size_t first = 0;
+    auto   text  = textFor(id, first);
+    while (characters(text) > BOSS_BAR_TEXT_MAX) text = textFor(id, ++first);
+    return text;
+}
+
 // `fadeOnly`: the lines are the same as before.
 void send(bool fadeOnly) {
     shownLevels = fadeLevels();
-    std::string text;
-    for (auto const& line : lines) {
-        if (!text.empty()) text += cat("\n\n", FC::Reset); // the resource pack counts on the empty line
-        text += line.text;
-    }
     for (auto* player : allPlayers()) {
-        auto        id = idOf(*player);
-        std::string hidden;
-        for (size_t i = 0; i < lines.size(); ++i) hidden += markers(i, shownLevels[i], lines[i].victim == id || lines[i].killer == id);
-        if (fadeOnly) changeBossBarText(*player, hidden + text);
-        else setBossBarText(*player, hidden + text);
+        auto text = textFor(idOf(*player));
+        if (fadeOnly) changeBossBarText(*player, text);
+        else setBossBarText(*player, text);
     }
 }
 

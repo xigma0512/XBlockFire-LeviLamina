@@ -20,6 +20,9 @@ void setTitle(Player& player, std::string const& title, std::string const& subti
 
 // Text of the boss bar, which the resource pack draws as the kill feed at the top right (no bar). Empty = hidden.
 void setBossBarText(Player& player, std::string const& text);
+// In characters, not bytes, format codes included. The client leaves the server when the text is longer (disconnect reason
+// 122), and the server does not check it.
+inline constexpr std::size_t BOSS_BAR_TEXT_MAX = 256;
 // Changes the text of a bar that is there already; nothing happens when it is not.
 void changeBossBarText(Player& player, std::string const& text);
 
