@@ -5,25 +5,23 @@
 #include <optional>
 #include <string>
 
-// Prototype: three kinds of recoil to compare, for the guns with a ClimbingRecoil and for the whole server.
-//  climb  the bullets fly above the crosshair, higher with every shot
-//  view   the view goes up instead (not yet), the bullets go where the crosshair is
-//  step   no climb: a number of accurate shots, then wide ones (TriggerSpread)
+// Prototype: two kinds of recoil to compare, for the guns with a SprayFan and for the whole server.
+//  fan   the longer the spray, the wider the bullets scatter and the harder the camera shakes, up to a limit
+//  step  a number of accurate shots, then wide ones (TriggerSpread)
+// Turning the player's view up is not possible: the client ignores a MovePlayerPacket with OnlyHeadRot.
 namespace xbf::game::Recoil {
 
-enum class Mode { Climb, View, Step };
+enum class Mode { Fan, Step };
 
 void init(); // the mode of weapon.json
 
 [[nodiscard]] Mode mode();
-// `viewDelayMs`: the view goes up this much later, as for a player with a higher ping.
-void              setMode(Mode mode, int viewDelayMs = 0);
-[[nodiscard]] int viewDelayMs();
+void               setMode(Mode mode);
 
 [[nodiscard]] char const*         toString(Mode mode);
 [[nodiscard]] std::optional<Mode> parse(std::string const& name);
 
-// Whether the shots of this gun climb now, or lift the view.
-[[nodiscard]] bool climbs(GunActor const& gun);
+// Whether the shots of this gun scatter by the fan now.
+[[nodiscard]] bool fans(GunActor const& gun);
 
 } // namespace xbf::game::Recoil

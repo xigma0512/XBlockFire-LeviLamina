@@ -16,13 +16,13 @@ struct Shot {
     Vec3   feet;
     Vec3   eye;
     double offset;       // spread
-    double climb = 0;    // degrees above `view`
+    double fan = 0;      // degrees, of the SprayFan
     Vec3   view{};       // where the player aimed, known a little later (AimSync)
     double waitedMs = 0; // since the trigger
 };
 
-// The place of a shot fired now. `spread`: ShotSpread.h, `climb`: Recoil.h
-[[nodiscard]] Shot prepare(Player& owner, double spread, double climb);
+// The place of a shot fired now. `spread`, `fan`: ShotSpread.h
+[[nodiscard]] Shot prepare(Player& owner, double spread, double fan);
 
 struct BulletHit {
     PlayerId target; // also a teammate

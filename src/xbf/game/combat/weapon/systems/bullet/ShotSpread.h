@@ -13,6 +13,7 @@ enum class Reason { None, InAir, Scope, Spray };
 struct Spread {
     double radians;
     Reason reason = Reason::None; // why it is wide
+    double fan    = 0;            // degrees, on top: the size of the SprayFan
 
     [[nodiscard]] bool wide() const { return reason != Reason::None; }
 };
@@ -20,7 +21,7 @@ struct Spread {
 void init();
 void shutdown();
 
-// Of a shot fired now. `shotOfSpray`: 1 = the first. `scopedMs`: how long the scope has been open.
-[[nodiscard]] Spread of(Player& shooter, GunActor const& gun, int shotOfSpray, int scopedMs = 0);
+// Of a shot fired now. `scopedMs`: how long the scope has been open.
+[[nodiscard]] Spread of(Player& shooter, GunActor const& gun, GunActor::SprayShot const& shot, int scopedMs = 0);
 
 } // namespace xbf::game::ShotSpread

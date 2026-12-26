@@ -70,6 +70,7 @@ struct Actor {
     std::vector<std::string>    messages, sounds;
     std::map<std::string, float> pitch;      // of the last time this sound was played to this player alone
     int                         shakes = 0; // of the camera, so far
+    float                       shake  = 0; // the last one
     std::string                 actionBar, title, subtitle, bossBar;
     std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;

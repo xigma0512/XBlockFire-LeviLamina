@@ -61,7 +61,7 @@ std::string fireableGun(Player& player) {
     if (!GunRaiseSystem::isRaised(player)) return kNone;
     if (actor->fireCooldownLeft() > 0) return kNone;
     // The client knows one pitch only: a wide shot gets the lower sound of the server.
-    if (!Recoil::climbs(*actor) && ShotSpread::of(player, *actor, actor->sprayLength() + 1).wide()) return kNone;
+    if (!Recoil::fans(*actor) && ShotSpread::of(player, *actor, actor->nextShot()).wide()) return kNone;
 
     return actor->config.id;
 }

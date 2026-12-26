@@ -33,24 +33,21 @@ int GunActor::fireCooldownLeft() const {
     return mFireReadyAt > now ? (int)(mFireReadyAt - now) : 0;
 }
 
-GunActor::SprayShot GunActor::countShot() {
-    SprayShot shot{sprayLength() + 1, climb(), 0};
-    if (auto const& climbing = config.climbing) shot.rise = std::min(climbing->perShot, climbing->most - shot.climb);
-    mSprayShots = shot.number;
-    mClimb      = shot.climb + shot.rise;
-    mLastShotMs = preciseClock::nowMs();
+GunActor::SprayShot GunActor::nextShot() const {
+    constexpr int PAUSE_MS = 400;
+    auto          pause    = preciseClock::nowMs() - mLastShotMs;
+    SprayShot     shot{pause < PAUSE_MS ? mSprayShots + 1 : 1, 0};
+    if (auto const& fan = config.sprayFan)
+        shot.heat = std::clamp(mHeat - std::max(0.0, (double)(pause - fan->restMs) / fan->coolMs), 0.0, 1.0);
     return shot;
 }
 
-double GunActor::climb() const {
-    if (!config.climbing) return 0; // also after another gun of this player was sold for this one
-    double back = (double)(preciseClock::nowMs() - mLastShotMs - config.climbing->restMs) / config.climbing->returnMs;
-    return std::min(mClimb, config.climbing->most) * (1 - std::clamp(back, 0.0, 1.0));
-}
-
-int GunActor::sprayLength() const {
-    constexpr int PAUSE_MS = 400;
-    return preciseClock::nowMs() - mLastShotMs < PAUSE_MS ? mSprayShots : 0;
+GunActor::SprayShot GunActor::countShot() {
+    auto shot   = nextShot();
+    mSprayShots = shot.number;
+    mHeat       = config.sprayFan ? std::min(1.0, shot.heat + 1.0 / config.sprayFan->shots) : 0;
+    mLastShotMs = preciseClock::nowMs();
+    return shot;
 }
 
 std::shared_ptr<GunActor> createGunActor(std::string const& id) {

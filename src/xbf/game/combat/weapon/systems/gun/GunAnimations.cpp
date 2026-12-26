@@ -8,6 +8,7 @@
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Property.h"
 
+#include <cmath>
 #include <optional>
 
 namespace xbf::game::GunAnimations {
@@ -15,9 +16,10 @@ namespace xbf::game::GunAnimations {
 namespace {
 constexpr float WIDE_PITCH = 0.9f; // what the shooter hears of a wide shot
 
-std::optional<RecoilConfig> shakeOf(Player& owner, GunActor const& gun, bool wide) {
+std::optional<RecoilConfig> shakeOf(Player& owner, GunActor const& gun, bool wide, double heat) {
     auto const& recoil = gun.config.recoil;
-    if (Recoil::climbs(gun)) return Recoil::mode() == Recoil::Mode::Climb ? std::optional(recoil.scope) : std::nullopt; // the light one
+    if (Recoil::fans(gun)) // from the light one to the strong one
+        return RecoilConfig{std::lerp(recoil.scope.level, recoil.hipfire.level, heat), recoil.scope.duration};
     if (gun.config.triggerSpread) return wide ? std::optional(recoil.hipfire) : std::nullopt;
     return isSneaking(owner) ? recoil.scope : recoil.hipfire;
 }
@@ -34,8 +36,9 @@ void playForAll(Player& owner, std::string const& sound, float volume) {
 }
 } // namespace
 
-void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfPress, bool wide) {
-    if (auto recoil = shakeOf(owner, gunActor, wide)) cameraShake(owner, (float)recoil->level, (float)recoil->duration, true);
+void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfPress, bool wide, double heat) {
+    bool fans = Recoil::fans(gunActor);
+    if (auto recoil = shakeOf(owner, gunActor, wide, heat)) cameraShake(owner, (float)recoil->level, (float)recoil->duration, true);
 
     // First-person fire animation: the attachable's controller (tools/rp/gen_gun_anim.py) kicks once per change.
     prop::setNative(owner, prop::kShotSeq, (prop::nativeInt(owner, prop::kShotSeq).value_or(0) + 1) % 16);
@@ -51,7 +54,7 @@ void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfP
         .world     = sound + ".3d",
         .location  = location(owner),
         .options   = SoundOptions{.volume = gunActor.config.fire.silenced ? 1.0f : 4.0f}, // above 1 it also carries further
-        .selfPitch = wide ? WIDE_PITCH : 1.0f,
+        .selfPitch = wide && !fans ? WIDE_PITCH : 1.0f,
     });
 }
 

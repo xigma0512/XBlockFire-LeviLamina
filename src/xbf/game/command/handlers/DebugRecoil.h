@@ -8,7 +8,7 @@
 namespace xbf::game::DebugRecoilCommand {
 
 // Prototype: which recoil the server uses (Recoil.h), until it restarts. nullopt: only tells.
-CommandResult use(std::optional<Recoil::Mode> mode, int viewDelayMs = 0);
+CommandResult use(std::optional<Recoil::Mode> mode);
 
 void registerCommands();
 

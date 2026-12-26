@@ -64,14 +64,18 @@ void shutdown() {
     gAir.clear();
 }
 
-Spread of(Player& shooter, GunActor const& gun, int shotOfSpray, int scopedMs) {
+Spread of(Player& shooter, GunActor const& gun, GunActor::SprayShot const& shot, int scopedMs) {
     auto const& rule = gun.config.triggerSpread;
     if (!rule) return {byStance(shooter, gun)};
     if (isInAir(shooter)) return {rule->inAir, Reason::InAir};
     if (scopedMs < rule->scopeTime) return {rule->wide, Reason::Scope};
-    if (Recoil::climbs(gun)) return {isSneaking(shooter) ? gun.config.climbing->randomSneaking : gun.config.climbing->random};
+    if (Recoil::fans(gun)) {
+        auto const& fan      = *gun.config.sprayFan;
+        bool        sneaking = isSneaking(shooter);
+        return {sneaking ? fan.randomSneaking : fan.random, Reason::None, fan.most * shot.heat * (sneaking ? fan.sneaking : 1)};
+    }
     bool limited = rule->accurateShots > 0 && WeaponSettings::get().sprayLimit;
-    if (limited && shotOfSpray > rule->accurateShots) return {rule->wide, Reason::Spray};
+    if (limited && shot.number > rule->accurateShots) return {rule->wide, Reason::Spray};
     return {rule->accurate};
 }
 

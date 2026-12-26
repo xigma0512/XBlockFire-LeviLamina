@@ -14,19 +14,17 @@
 
 namespace xbf::game::DebugRecoilCommand {
 
-CommandResult use(std::optional<Recoil::Mode> mode, int viewDelayMs) {
-    if (mode) Recoil::setMode(*mode, viewDelayMs);
+CommandResult use(std::optional<Recoil::Mode> mode) {
+    if (mode) Recoil::setMode(*mode);
     std::string name = Recoil::toString(Recoil::mode());
-    auto        text = L::translate("debug.recoil", name, L::translate("debug.recoil." + name));
-    if (int delay = Recoil::viewDelayMs(); delay > 0) text += L::translate("debug.recoil.delay", delay);
-    return CommandResult::ok(text);
+    return CommandResult::ok(L::translate("debug.recoil", name, L::translate("debug.recoil." + name)));
 }
 
 } // namespace xbf::game::DebugRecoilCommand
 
 // ---- command registration -------------------------------------------------------------------------------------
 namespace xbf::game::DebugRecoilCommand {
-enum class DebugRecoilParam { climb, view, step }; // the order of Recoil::Mode
+enum class DebugRecoilParam { fan, step }; // the order of Recoil::Mode
 } // namespace xbf::game::DebugRecoilCommand
 
 template <>
@@ -39,7 +37,6 @@ namespace xbf::game::DebugRecoilCommand {
 // Command parameter structs need linkage (boost::pfr reflection): keep them out of the anonymous namespace.
 struct DebugRecoilModeParam {
     DebugRecoilParam mode;
-    int              delay = 0;
 };
 
 void registerCommands() {
@@ -50,9 +47,9 @@ void registerCommands() {
         CommandFlagValue::None
     );
     cmd.overload().execute([](CommandOrigin const&, CommandOutput& output) { report(output, use(std::nullopt)); });
-    cmd.overload<DebugRecoilModeParam>().required("mode").optional("delay").execute(
+    cmd.overload<DebugRecoilModeParam>().required("mode").execute(
         [](CommandOrigin const&, CommandOutput& output, DebugRecoilModeParam const& p) {
-            report(output, use((Recoil::Mode)p.mode, p.delay));
+            report(output, use((Recoil::Mode)p.mode));
         }
     );
 }

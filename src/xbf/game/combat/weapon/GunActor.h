@@ -30,7 +30,7 @@ public:
     void takeOverFiring(GunActor const& old) {
         mFireReadyAt = old.mFireReadyAt;
         mSprayShots  = old.mSprayShots;
-        mClimb       = old.mClimb;
+        mHeat        = old.mHeat;
         mLastShotMs  = old.mLastShotMs;
     }
 
@@ -38,18 +38,15 @@ public:
     // end it.
     struct SprayShot {
         int    number; // 1 = the first
-        double climb;  // degrees, of this shot
-        double rise;   // and how much higher the next one is
+        double heat;   // how far the SprayFan is open, 0 to 1. Goes back while the gun does not fire
     };
-    SprayShot         countShot();
-    [[nodiscard]] int sprayLength() const;
-    // Of a shot fired now, for a gun with a ClimbingRecoil. Goes back while the gun does not fire.
-    [[nodiscard]] double climb() const;
+    SprayShot               countShot();
+    [[nodiscard]] SprayShot nextShot() const; // if it was fired now
 
 private:
     std::uint64_t mFireReadyAt = 0; // tick of preciseClock::scheduler()
     int           mSprayShots  = 0;
-    double        mClimb       = 0; // right after the last shot
+    double        mHeat        = 0; // right after the last shot
     std::int64_t  mLastShotMs  = 0; // preciseClock::nowMs()
 };
 
