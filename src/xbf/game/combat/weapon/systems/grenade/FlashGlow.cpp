@@ -15,19 +15,16 @@
 namespace xbf::game::FlashGlow {
 
 namespace {
-constexpr int UPDATE_INTERVAL = 2; // ticks
+constexpr int    UPDATE_INTERVAL = 2;   // ticks
+constexpr double FADE_IN         = 0.1; // seconds, before the white screen holds
 
 struct Glow {
     double dimsAt = 0; // tick
     double endsAt = 0;
 };
-struct Blinded {
-    Glow light;
-    Glow screen; // of the last flash alone: a new white screen takes the place of the old one
-};
-std::unordered_map<PlayerId, Blinded> glows;
-TaskId                                task = kNoTask;
-Subs                                  subs;
+std::unordered_map<PlayerId, Glow> glows;
+TaskId                             task = kNoTask;
+Subs                               subs;
 
 void setLevel(Player& player, int level) {
     if (prop::nativeInt(player, prop::kFlashGlow).value_or(0) != level) prop::setNative(player, prop::kFlashGlow, level);
@@ -37,17 +34,19 @@ void whiteScreen(Player& player, double fadeIn, double hold, double fadeOut) {
     cameraFade(player, (float)fadeIn, (float)hold, (float)fadeOut, 1.0f, 0.95f, 0.95f);
 }
 
-int levelOf(Glow const& glow, double now) {
-    if (now <= glow.dimsAt) return LEVELS;
-    return std::clamp((int)std::ceil(LEVELS * (glow.endsAt - now) / (glow.endsAt - glow.dimsAt)), 0, LEVELS);
+double shareOf(Glow const& glow, double now) {
+    if (now <= glow.dimsAt) return 1;
+    return std::clamp((glow.endsAt - now) / (glow.endsAt - glow.dimsAt), 0.0, 1.0);
 }
+
+int levelOf(Glow const& glow, double now) { return (int)std::ceil(LEVELS * shareOf(glow, now)); }
 
 void update() {
     auto now = (double)scheduler().currentTick();
     for (auto it = glows.begin(); it != glows.end();) {
         auto* player = findPlayer(it->first);
         // the dead do not take it to their next life
-        int level = player && prop::isAlive(*player).value_or(false) ? levelOf(it->second.light, now) : 0;
+        int level = player && prop::isAlive(*player).value_or(false) ? levelOf(it->second, now) : 0;
         if (player) setLevel(*player, level);
         it = level > 0 ? std::next(it) : glows.erase(it);
     }
@@ -73,29 +72,21 @@ void shutdown() {
 void start(Player& player, double hold, double fadeOut) {
     double dimsAt = (double)scheduler().currentTick() + hold * 20;
     double endsAt = dimsAt + std::max(0.05, fadeOut) * 20;
-    // a second, weaker flash does not shorten the light of the first one
-    auto& [light, screen] = glows[idOf(player)];
-    light                 = {std::max(light.dimsAt, dimsAt), std::max(light.endsAt, endsAt)};
-    screen                = {dimsAt, endsAt};
+    // A second, weaker flash does not shorten the first one: neither the light nor the screen, see cameraFade().
+    auto& glow = glows[idOf(player)];
+    glow       = {std::max(glow.dimsAt, dimsAt), std::max(glow.endsAt, endsAt)};
     setLevel(player, LEVELS);
-    whiteScreen(player, 0.1, hold, fadeOut);
+    whiteScreen(player, FADE_IN, hold, fadeOut);
 }
 
 double endsAt(Player const& player) {
     auto it = glows.find(idOf(player));
-    return it == glows.end() ? 0 : it->second.screen.endsAt;
+    return it == glows.end() ? 0 : it->second.endsAt + FADE_IN * 20;
 }
 
-bool showTo(Player& viewer, Player const& mate) {
-    auto it  = glows.find(idOf(mate));
-    auto now = (double)scheduler().currentTick();
-    // A fade always begins at full white: not for somebody who already sees more than half.
-    if (it == glows.end() || levelOf(it->second.screen, now) * 2 <= LEVELS) return false;
-    auto const& glow = it->second.screen;
-    whiteScreen(viewer, 0.1, std::max(0.0, glow.dimsAt - now) / 20, (glow.endsAt - std::max(now, glow.dimsAt)) / 20);
-    return true;
+double whiteness(Player const& player) {
+    auto it = glows.find(idOf(player));
+    return it == glows.end() ? 0 : shareOf(it->second, (double)scheduler().currentTick());
 }
-
-void clearScreen(Player& viewer) { cameraFade(viewer, 0, 0, 0.25f, 0, 0, 0); } // takes the place of the one that is running
 
 } // namespace xbf::game::FlashGlow
