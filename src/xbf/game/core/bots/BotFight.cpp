@@ -6,6 +6,7 @@
 #include "xbf/api/Raycast.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/SimulatedPlayers.h"
+#include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
@@ -97,10 +98,14 @@ double reachOf(GunActor const& gun) {
     return product && product->category == ShopCategoryId::Primary && product->role != GunRole::Near ? 40 : 20;
 }
 
+bool canReload(GunActor const& gun) { return combatRules().infiniteSpareAmmo() || gun.storageAmmo > 0; }
+bool isUseless(GunActor const& gun) { return gun.ammo == 0 && !canReload(gun); }
+
 // Rather the pistol than reloading in front of the enemy, unless they are too far away for it.
 int slotToShoot(Player& bot, double distance) {
     auto primary = gunIn(bot, PRIMARY), secondary = gunIn(bot, SECONDARY);
-    if (primary && secondary && primary->storageAmmo > 0 && distance > reachOf(*secondary)) return PRIMARY;
+    if (primary && secondary && isUseless(*primary)) return SECONDARY;
+    if (primary && secondary && canReload(*primary) && distance > reachOf(*secondary)) return PRIMARY;
     return primary && (primary->ammo > 0 || !secondary || secondary->ammo == 0) ? PRIMARY : SECONDARY;
 }
 
@@ -227,8 +232,8 @@ void BotFight::shoot(Player& bot, double distance, double halfSize) {
         // The trigger, or what it had in the hand: the C4, the defuser or a grenade, which it does not throw then.
         if (!mPressed) simulated::selectSlot(bot, PRIMARY);
         simulated::release(bot);
-        mPressed   = false;
-        mNextPress = std::max(mNextPress, now() + (hot ? 2 : 0));
+        if (mPressed) mNextPress = std::max(mNextPress, now() + mPause);
+        mPressed = false;
         return;
     }
     if (gunRuntimeState().isReloading(idOf(bot))) return;
@@ -253,9 +258,9 @@ void BotFight::shoot(Player& bot, double distance, double halfSize) {
     mCoolest = from(0, COOLS);
     mControl = from(CONTROL_MIN, CONTROL_MAX);
     simulated::use(bot);
-    mPressed   = true;
-    mRelease   = now() + hold;
-    mNextPress = mRelease + pause;
+    mPressed = true;
+    mRelease = now() + hold;
+    mPause   = pause;
 }
 
 // Not where it could not see over something then.
@@ -291,7 +296,8 @@ std::optional<BotFight::Footing> BotFight::footing(Player& bot) const {
 bool BotFight::isEmpty(Player& bot) const {
     auto primary = gunIn(bot, PRIMARY), secondary = gunIn(bot, SECONDARY);
     if (gunRuntimeState().isReloading(idOf(bot))) return true;
-    return primary ? primary->ammo == 0 : secondary && secondary->ammo == 0;
+    auto const& gun = primary && !isUseless(*primary) ? primary : secondary;
+    return gun && gun->ammo == 0 && canReload(*gun);
 }
 
 std::optional<Vec3> BotFight::tooFar(Player& bot) const {
@@ -303,6 +309,7 @@ std::optional<Vec3> BotFight::tooFar(Player& bot) const {
 
 void BotFight::releaseTrigger(Player& bot) {
     if (mPressed && isUsingItem(bot)) simulated::release(bot);
+    if (mPressed) mNextPress = std::max(mNextPress, now() + mPause);
     mPressed = false;
 }
 
@@ -345,7 +352,7 @@ void BotFight::prepare(Player& bot) {
     if (gunRuntimeState().isReloading(idOf(bot))) return;
     for (int slot : {PRIMARY, SECONDARY}) {
         auto gun = gunIn(bot, slot);
-        if (!gun) continue;
+        if (!gun || isUseless(*gun)) continue;
         if (selectedSlot(bot) != slot) return simulated::selectSlot(bot, slot);
         if (gun->ammo * 2 <= gun->config.magazine.ammo && GunRaiseSystem::isRaised(bot)) simulated::drop(bot);
         return;

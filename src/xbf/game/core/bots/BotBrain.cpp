@@ -739,11 +739,11 @@ bool hides(Player& player, Bot& bot, bool seen, BotMoves::MayGo const& mayGo) {
 void moveInFight(Player& player, Bot& bot, BotMoves::MayGo const& mayGo) {
     if (hides(player, bot, true, mayGo)) return;
     auto work = C4Manager::getHandler().work();
-    if (work && work->player == bot.fight.enemy()) { // does not shoot back, and there is no time
+    auto place = bot.fight.tooFar(player);
+    if (!place && work && work->player == bot.fight.enemy()) { // does not shoot back, and there is no time
         bot.moves.stop(player);
         return bot.walk.pause(player);
     }
-    auto place = bot.fight.tooFar(player);
     if (auto node = place ? gMap->nearest(*place) : std::nullopt) {
         bot.moves.moveOn(player);
         goTo(player, bot, *node);
@@ -786,7 +786,7 @@ void play(Player& player, Bot& bot) {
         return;
     }
     if (finishes) return;
-    if (hides(player, bot, false, mayGo)) {
+    if (!isInFire(player) && hides(player, bot, false, mayGo)) {
         lookAround(player, bot);
         return bot.fight.prepare(player);
     }

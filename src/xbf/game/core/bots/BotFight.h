@@ -71,6 +71,7 @@ private:
     bool                    mBlindly    = false; // in the last tick
     std::uint64_t           mNextPress  = 0;
     std::uint64_t           mRelease    = 0;
+    int                     mPause      = 0; // ticks of the finger after it has let go
     double                  mHottest = 1, mCoolest = 0; // heat of the gun: lets go, and shoots on
     double                  mControl = 0; // the part of the spray it pulls down
     double                  mPull    = 0; // degrees
