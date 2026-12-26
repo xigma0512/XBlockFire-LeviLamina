@@ -393,7 +393,7 @@ Bedrock 不會把 R 鍵等任意按鍵傳給伺服器，所以改用丟棄鍵 Q�
 
 | `type` | 時機 | 欄位 |
 |---|---|---|
-| `match` | 第一行 | `format`（欄位意義改變時提高）、`version`、`time`、`mode`、`map`、`rules`（這場比賽的分數與時間設定，欄位和 `match.json` 相同） |
+| `match` | 第一行 | `format`（欄位意義改變時提高）、`version`、`time`、`mode`、`map`、`rules`（這場比賽的分數與時間設定，欄位和 `match.json` 相同，另外寫出算出來的 `switchSidesAfter`、`overtimeLead`、`overtimeMaxScore`） |
 | `round` | 戰鬥開始；死鬥整場一次 | `players`：上場的人，各有 `id`、`team`、`bot` |
 | `kill` | 每次死亡 | `weapon`、`headshot`、`distance`（格；沒有攻擊者時是 `null`）、`killer`（可能是 `null`、隊友或自己）、`victim`（多一個 `item`：手上的物品） |
 | `plant`、`defuse` | 安裝、拆除完成 | `player` |
@@ -515,13 +515,14 @@ Bedrock 不會把 R 鍵等任意按鍵傳給伺服器，所以改用丟棄鍵 Q�
 `src/xbf/game/player/MemberManager.cpp` 為每人保留一份紀錄：目前的隊伍、選擇的隊伍、下次上場時要換到的隊伍，以及這場比賽是否上場過。
 
 - 比賽開始時（`assignTeams()`），選好的人照自己的選擇，沒選的人隨機補到人數較少的一隊。
-- 爆破模式什麼時候攻守互換、誰贏了、哪些是「第一回合」，都由比分決定（`core/mode/bombplant/MatchRules.cpp`）。預設 4:4 起是加時賽，每回合開始前都互換；領先 2 分或先拿到第 10 分的隊伍獲勝。比分跟著玩家換邊。側邊欄的加時賽回合數用回合數判斷（`overtimeRound()`），不能用比分：4:4 的回合結束時，剛打完的還是一般回合。
+- 爆破模式什麼時候攻守互換、誰贏了、哪些是「第一回合」，都由比分決定（`core/mode/bombplant/MatchRules.cpp`）。攻守互換的回合與加時賽最高分由獲勝回合數算出來（`BombPlantRules` 的 `switchSidesAfter()`、`overtimeMaxScore()`），沒有另外的設定。預設 4:4 起是加時賽，每回合開始前都互換；領先 2 分或先拿到第 10 分的隊伍獲勝。比分跟著玩家換邊。側邊欄的加時賽回合數用回合數判斷（`overtimeRound()`），不能用比分：4:4 的回合結束時，剛打完的還是一般回合。
 - 可以設定的規則在 `settings/MatchSettings`：`get()` 是現在的設定，`ofMatch()` 是比賽開始時（`beginMatch()`）留下的副本。比賽的程式只讀 `ofMatch()`，所以比賽中改設定不影響那一場。遊戲內的修改都經過 `core/AdminSettings` 的 `change()`，在這裡檢查權限、修正不合理的值並存檔。
 - 爆破模式的攻守互換（`switchSides()`）只改目前的隊伍，包括暫時離線的人。回到大廳後（`restoreChosenTeams()`）恢復成玩家選的隊伍，沒選的人下一場重新分配。
 - 上場過的玩家在比賽中改選隊伍，會記到下一場才生效，避免有人中途換邊看到對方的位置。觀戰中的玩家（包括被管理員移到觀戰的）可以立即選隊：死鬥 5 秒後重生，爆破模式從下一回合開始上場。
 - 上場過的玩家離線時，紀錄以 XUID 保留到比賽結束（取不到 XUID 時用名稱），重新連線後回到原本的隊伍。機器人不保留。
 - 管理員可以調動任何人（`core/players/TeamSelection.cpp`）。存活的玩家先記下新的隊伍，在下一回合（`applyPendingTeams()`）或重生時換過去；移到觀戰則立即離場，C4 掉在原地。攻守互換在這之前執行，所以存活時被調動的玩家最後會在管理員指定的隊伍；陣亡或觀戰的玩家立即換隊，之後跟著隊伍一起互換。加時賽每回合都互換，所以管理員指定的一律是「現在的」隊伍，換過去後和他們一起互換（`sideOfNextLife()`）。
 - 管理員幫玩家設定隊伍、加入機器人時指定的隊伍，都算是選好的隊伍。
+- 管理員設定（`ui/form/admin/`）和商店一樣是普通的 `SimpleForm`，由資源包改排：左邊是分頁，右邊是內容。`AdminMenu.cpp` 決定每一頁有哪些卡片，`AdminPage.h` 的 `Place` 決定卡片放在哪一區，沒用到的區域不佔位置。每次點擊都重新開啟頁面，所以動作執行時會再檢查權限與比賽狀態，並以頁面顯示的內容為準（例如地圖輪替只在和頁面相同時才切換）。有滑桿的規則用原版的自訂表單（`SettingsForm.cpp`），只寫入這一頁改過的值。
 
 比賽開始後才進入伺服器的玩家由 `PhaseHelpers::spectate()` 傳到比賽地圖觀戰，不算選了觀戰，下一場照樣分隊。觀戰模式不能使用物品，所以中途加入要用指令。
 
@@ -562,7 +563,7 @@ Bedrock 不會把 R 鍵等任意按鍵傳給伺服器，所以改用丟棄鍵 Q�
 
 ## 會參與比賽的機器人
 
-`/xblockfire:bot.active true` 後，測試機器人（LeviLamina 的 `SimulatedPlayer`）會自己玩。程式在 `core/bots/`，只透過 `xbf/api/SimulatedPlayers.h` 做玩家的客戶端也能做的事：走路、跳、蹲下、轉視角、換格、按住與放開使用鍵、按 Q。舉槍、冷卻、散布、護甲與價格都和玩家相同。
+測試機器人（LeviLamina 的 `SimulatedPlayer`）預設會自己玩，`/xblockfire:bot.active false` 會讓它們站著不動。程式在 `core/bots/`，只透過 `xbf/api/SimulatedPlayers.h` 做玩家的客戶端也能做的事：走路、跳、蹲下、轉視角、換格、按住與放開使用鍵、按 Q。舉槍、冷卻、散布、護甲與價格都和玩家相同。
 
 - **尋路**（`NavGraph`）：引擎內建的尋路對 `SimulatedPlayer` 沒有作用，所以自己建圖。從所有出生點往外找走得到的地方，每一格的每一層地板是一個節點，會上階梯與一格高的跳躍、往下最多三格，不會爬梯子、游泳或開門。每個 tick 只花 2 毫秒，還沒載入的區塊稍後再試；比賽結束後丟掉。A* 對地圖的每一區加上隨機的繞路代價，所以每次走的路不同。
 - **走路**（`BotWalk`）：依序走向下一個節點，走不上去時跳，3 秒沒有前進就放棄這條路。

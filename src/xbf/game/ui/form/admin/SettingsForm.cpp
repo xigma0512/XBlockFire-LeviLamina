@@ -19,8 +19,6 @@
 namespace xbf::game::SettingsForm {
 
 namespace {
-constexpr char const* DEFAULTS = "defaults";
-
 using MatchSettings::Config;
 using Values = ll::form::CustomFormResult::value_type;
 
@@ -46,10 +44,6 @@ std::optional<double> sent(Values const& values, std::string const& name) {
 // steps of its slider stays.
 std::vector<std::function<void(Config&)>> changesOf(Page const& page, Config shown, Values const& values) {
     std::vector<std::function<void(Config&)>> changes;
-    if (sent(values, DEFAULTS).value_or(0) != 0) {
-        changes.push_back([reset = page.reset](Config& config) { reset(config, Config{}); });
-        return changes;
-    }
     for (std::size_t i = 0; i < page.fields.size(); ++i) {
         auto const& field = page.fields[i];
         auto        value = sent(values, nameOfField(i));
@@ -98,7 +92,7 @@ void open(Player& player, Page page) {
         sendMessage(player, cat(FC::Red, L::translate("menu.no_permission")));
         return;
     }
-    Config shown = MatchSettings::get();
+    Config shown = MatchSettings::get(), defaults;
 
     ll::form::CustomForm form{page.title};
     auto note = L::translate(AdminSettings::countsNow() ? "setting.note.now" : "setting.note.next_match");
@@ -111,14 +105,13 @@ void open(Player& player, Page page) {
         }
         form.appendSlider(
             nameOfField(i),
-            field.label,
+            L::translate("setting.with_default", field.label, field.number(defaults) / field.unit),
             field.range.min / field.unit,
             field.range.max / field.unit,
             field.step,
             onSlider(field, field.number(shown))
         );
     }
-    form.appendToggle(DEFAULTS, L::translate("setting.defaults"), false);
     form.setSubmitButton(L::translate("setting.save"));
     form.sendTo(
         player,

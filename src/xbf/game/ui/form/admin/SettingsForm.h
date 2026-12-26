@@ -24,8 +24,6 @@ struct Page {
     std::string        title;
     std::string        note; // may be empty
     std::vector<Field> fields;
-    // Puts the defaults in, from a config that has all of them.
-    std::function<void(MatchSettings::Config& config, MatchSettings::Config const& defaults)> reset;
     // Where the page came from; `result` is to be shown there, empty when nothing was changed.
     std::function<void(Player&, std::string const& result)> back;
 };

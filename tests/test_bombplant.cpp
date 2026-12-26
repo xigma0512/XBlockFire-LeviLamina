@@ -4,6 +4,7 @@
 
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
+#include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/event/GameEvents.h"
@@ -596,18 +597,17 @@ void setRules(std::function<void(MatchSettings::BombPlantRules&)> const& edit) {
     CHECK(MatchSettings::set(config).corrections.empty());
 }
 
-TEST("rules: other scores, times and points, and the sides change where the admin says") {
+TEST("rules: other scores, times and points, and the sides change one round before a victory") {
     Game          game;
     Announcements told;
     auto&         ann = game.attacker("Ann");
     game.defender("Cid");
     setRules([](auto& rules) {
-        rules = {.winningScore = 3, .switchSidesAfter = 2, .overtime = true, .overtimeLead = 3, .overtimeMaxScore = 6,
-                 .firstBuyingSeconds = 15, .buyingSeconds = 5, .roundSeconds = 45, .c4Seconds = 20, .pointLimits = {12, 24}};
+        rules = {.winningScore = 3, .overtime = true, .firstBuyingSeconds = 15, .buyingSeconds = 5, .roundSeconds = 45, .c4Seconds = 20, .pointLimits = {12, 24}};
     });
     game.start();
-    // 2:2 after four rounds that the attackers win, then up to 5:2
-    for (int round = 1; round <= 7; ++round) {
+    // 2:2 after four rounds that the attackers win, then up to 4:2
+    for (int round = 1; round <= 6; ++round) {
         bool first = round == 1 || round == 3 || round == 5;
         CHECK_EQ(buyingSeconds(), first ? 15 : 5);
         CHECK_EQ(BombPlantShopRules::pointLimit(), round == 1 || round == 3 ? 12 : 24);
@@ -619,8 +619,27 @@ TEST("rules: other scores, times and points, and the sides change where the admi
         playRound(round <= 4 ? Attacker : teamOf(ann));
     }
     CHECK(runUntil("bombplant.gameover", 20));
-    CHECK_EQ(score(teamOf(ann) == Attacker ? "attacker" : "defender"), 5);
+    CHECK_EQ(score(teamOf(ann) == Attacker ? "attacker" : "defender"), 4);
     CHECK_EQ(fake::logged("E "), 0);
+}
+
+TEST("rules: to 13, the sides change after round 12, and the overtime ends two ahead or at 18") {
+    Game game;
+    setRules([](auto& rules) { rules.winningScore = 13; });
+    MatchSettings::beginMatch();
+    CHECK(!MatchRules::switchesSides(6, 5));
+    CHECK(MatchRules::switchesSides(7, 5));
+    CHECK(MatchRules::switchesSides(12, 0));
+    CHECK(!MatchRules::switchesSides(8, 5));
+    CHECK_EQ(MatchRules::roundOfHalf(6, 5), 12);
+    CHECK_EQ(MatchRules::roundOfHalf(6, 6), 1);
+    CHECK(!MatchRules::winner(12, 11));
+    CHECK(MatchRules::winner(13, 11) == Attacker);
+    CHECK(MatchRules::overtimeBegins(12, 12));
+    CHECK(!MatchRules::winner(13, 12));
+    CHECK(MatchRules::winner(14, 12) == Attacker);
+    CHECK(!MatchRules::winner(16, 17));
+    CHECK(MatchRules::winner(17, 18) == Defender);
 }
 
 TEST("rules: without an overtime, the round at 4:4 decides") {
@@ -669,7 +688,7 @@ TEST("rules: a running match keeps its own, the next one and one that is started
         game.start();
         CHECK(runUntil("bombplant.action", 30 * SECOND));
         setRules([](auto& rules) {
-            rules = {.winningScore = 2, .switchSidesAfter = 1, .overtime = false, .firstBuyingSeconds = 15, .buyingSeconds = 6,
+            rules = {.winningScore = 2, .overtime = false, .firstBuyingSeconds = 15, .buyingSeconds = 6,
                      .roundSeconds = 60, .c4Seconds = 20, .pointLimits = {50}};
         });
         CHECK(ticksLeft() > 100 * SECOND);

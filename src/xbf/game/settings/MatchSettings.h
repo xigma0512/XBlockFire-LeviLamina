@@ -12,10 +12,7 @@ struct Range {
 // The defaults are the rules the game was made for. Limits: correct().
 struct BombPlantRules {
     int  winningScore       = 5;
-    int  switchSidesAfter   = 4; // rounds. Always less than winningScore: nobody wins before both sides were played
     bool overtime           = true; // from one round before the victory of both teams on; false = that round decides
-    int  overtimeLead       = 2;    // this many points ahead win the overtime,
-    int  overtimeMaxScore   = 10;   // or this score
     int  firstBuyingSeconds = 20;   // the first round of the match, of the second half and of the overtime
     int  buyingSeconds      = 10;
     int  roundSeconds       = 120;
@@ -23,8 +20,13 @@ struct BombPlantRules {
     // Rounds 1, 2, ... of each half. The last one goes on for the rest of the half, and is that of the overtime.
     std::vector<int> pointLimits = {10, 20, 33, 40};
 
-    static constexpr Range WINNING_SCORE{2, 30}, OVERTIME_LEAD{2, 5}, BUYING{5, 120}, ROUND{30, 600}, C4{15, 120}, POINTS{0, 60};
-    static constexpr int   MAX_OVERTIME_SCORE = 60;
+    // Rounds. Nobody can have won before both sides were played.
+    [[nodiscard]] int switchSidesAfter() const { return winningScore - 1; }
+    // This many points ahead win the overtime, or this score.
+    static constexpr int OVERTIME_LEAD = 2;
+    [[nodiscard]] int    overtimeMaxScore() const { return winningScore + 5; }
+
+    static constexpr Range WINNING_SCORE{2, 30}, BUYING{5, 120}, ROUND{30, 600}, C4{15, 120}, POINTS{0, 60};
 };
 
 struct DeathmatchRules {

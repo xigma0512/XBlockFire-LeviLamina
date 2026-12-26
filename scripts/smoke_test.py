@@ -31,6 +31,13 @@ PROPERTIES = {
 }
 NOT_COPIED = shutil.ignore_patterns("*.bak", "logs", "worlds", "scratchpad", "*.log", "allowlist.json", "permissions.json")
 
+# 1.0.4 開發途中的檔案，換邊回合與加時賽分數後來改成自動計算
+OLD_MATCH_JSON = {
+    "version": 1,
+    "bombPlant": {"winningScore": 13, "switchSidesAfter": 4, "overtimeLead": 3, "overtimeMaxScore": 40},
+}
+RULES = {"winningScore": 13, "switchSidesAfter": 12, "overtimeLead": 2, "overtimeMaxScore": 18}
+
 DEATHMATCH_RESPAWN = 5  # 秒，記錄裡沒有訊息
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
@@ -238,6 +245,7 @@ def run(server):
     # 啟用後的第一個 tick 之前還沒有大廳
     server.command_when_ready("xblockfire:setting.gamemode bombplant", "設定遊戲模式為")
     server.command("xblockfire:setting.gamemap 0", "設定.*地圖")  # 上次測試留下的可能是別張
+    server.command("xblockfire:bot.active false", "站著不動")  # 只有測試決定誰陣亡
     server.command("xblockfire:bot.add attacker 2", "已新增 2 個")
     server.command("xblockfire:bot.add defender 2", "已新增 2 個")
     play(server, "bombplant", "爆破模式")
@@ -277,6 +285,9 @@ def check_records(files):
             raise Failed(f"{file.name} 不是正確的 JSON：{error}") from None
         if "Bot" in text:
             raise Failed(f"{file.name} 裡有玩家名稱")
+        rules = lines[0]["rules"]
+        if lines[0]["mode"] == "BombPlant" and {key: rules.get(key) for key in RULES} != RULES:
+            raise Failed(f"{file.name} 的規則是 {rules}，應該有 {RULES}")
         kills = sum(line["type"] == "kill" for line in lines)
         results.append((lines[0]["mode"], lines[0]["map"], kills, lines[-1].get("result")))
     expected = [
@@ -306,8 +317,12 @@ def smoke_test(directory, deploy):
             raise NotStarted("部署失敗")
 
     # 測試用預設的設定，不用來源伺服器的；插件會重新產生
+    config = directory / "mods/xblockfire/config"
+    config.mkdir(parents=True, exist_ok=True)
     for name in ("match.json", "weapon.json", "xray.json"):
-        (directory / "mods/xblockfire/config" / name).unlink(missing_ok=True)
+        (config / name).unlink(missing_ok=True)
+    # 有已經拿掉的欄位也要能讀取，其他的值要留著：check_records()
+    (config / "match.json").write_text(json.dumps(OLD_MATCH_JSON), encoding="utf-8")
 
     log = directory / "smoke_test.log"
     records = directory / "mods/xblockfire/data/matches"

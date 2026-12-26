@@ -57,10 +57,10 @@ TEST("settings: without a file, everything is as it always was") {
     CHECK_EQ(config.autoStartSeconds, 20);
     auto const& bomb = config.bombPlant;
     CHECK_EQ(bomb.winningScore, 5);
-    CHECK_EQ(bomb.switchSidesAfter, 4);
+    CHECK_EQ(bomb.switchSidesAfter(), 4);
     CHECK(bomb.overtime);
-    CHECK_EQ(bomb.overtimeLead, 2);
-    CHECK_EQ(bomb.overtimeMaxScore, 10);
+    CHECK_EQ(bomb.OVERTIME_LEAD, 2);
+    CHECK_EQ(bomb.overtimeMaxScore(), 10);
     CHECK_EQ(bomb.firstBuyingSeconds, 20);
     CHECK_EQ(bomb.buyingSeconds, 10);
     CHECK_EQ(bomb.roundSeconds, 120);
@@ -88,16 +88,12 @@ TEST("settings: an admin's change is used, saved, and still there after a restar
     CHECK(result.ok);
     CHECK(result.text.contains("立即生效"));
     CHECK_EQ(MatchSettings::get().bombPlant.winningScore, 13);
-    // out of reach of the lead at 12:12
-    CHECK_EQ(MatchSettings::get().bombPlant.overtimeMaxScore, 14);
-    CHECK_EQ(result.notes.size(), 1u);
-    CHECK(notes(result, "加時賽最高分"));
+    CHECK(result.notes.empty());
 
     reload();
     auto const& config = MatchSettings::get();
     CHECK(!config.autoStart);
     CHECK_EQ(config.bombPlant.winningScore, 13);
-    CHECK_EQ(config.bombPlant.overtimeMaxScore, 14);
     CHECK((config.bombPlant.pointLimits == std::vector{15, 25}));
     CHECK_EQ(config.deathmatch.winningScore, 30);
     CHECK((config.mapRotation == std::vector{4, 2}));
@@ -133,10 +129,7 @@ TEST("settings: impossible values, by hand or against each other, become possibl
     Game game;
     fake::setConfig<Config>("match.json", [](Config& config) {
         config.autoStartSeconds             = -1;
-        config.bombPlant.winningScore       = 4;
-        config.bombPlant.switchSidesAfter   = 9; // more than the match may have
-        config.bombPlant.overtimeLead       = 0;
-        config.bombPlant.overtimeMaxScore   = 3;
+        config.bombPlant.winningScore       = 1; // the sides could not change
         config.bombPlant.firstBuyingSeconds = 0;
         config.bombPlant.buyingSeconds      = 9999;
         config.bombPlant.roundSeconds       = 1;
@@ -150,10 +143,7 @@ TEST("settings: impossible values, by hand or against each other, become possibl
     reload();
     auto const& config = MatchSettings::get();
     CHECK_EQ(config.autoStartSeconds, 5);
-    CHECK_EQ(config.bombPlant.winningScore, 4);
-    CHECK_EQ(config.bombPlant.switchSidesAfter, 3);
-    CHECK_EQ(config.bombPlant.overtimeLead, 2);
-    CHECK_EQ(config.bombPlant.overtimeMaxScore, 5);
+    CHECK_EQ(config.bombPlant.winningScore, 2);
     CHECK_EQ(config.bombPlant.firstBuyingSeconds, 5);
     CHECK_EQ(config.bombPlant.buyingSeconds, 120);
     CHECK_EQ(config.bombPlant.roundSeconds, 30);
@@ -163,42 +153,12 @@ TEST("settings: impossible values, by hand or against each other, become possibl
     CHECK_EQ(config.deathmatch.matchSeconds, 60);
     CHECK_EQ(config.deathmatch.respawnSeconds, 1);
     CHECK_EQ(config.deathmatch.healthPackSeconds, 5);
-    CHECK_EQ(fake::logged("bombPlant.switchSidesAfter: 9 is not possible, using 3"), 1);
-
-    // Whatever the limits allow is left alone once it is corrected, and every match can end.
-    for (int winning = 2; winning <= 30; ++winning) {
-        for (int lead = 2; lead <= 5; ++lead) {
-            Config wild;
-            wild.bombPlant.winningScore     = winning;
-            wild.bombPlant.switchSidesAfter = 30;
-            wild.bombPlant.overtimeLead     = lead;
-            MatchSettings::correct(wild);
-            CHECK(MatchSettings::correct(wild).empty());
-            CHECK(wild.bombPlant.switchSidesAfter < winning);
-            CHECK(wild.bombPlant.overtimeMaxScore >= winning - 1 + lead);
-        }
-    }
+    CHECK_EQ(fake::logged("bombPlant.winningScore: 1 is not possible, using 2"), 1);
 
     Config empty;
     empty.bombPlant.pointLimits.clear();
     MatchSettings::correct(empty);
     CHECK((empty.bombPlant.pointLimits == std::vector{10, 20, 33, 40}));
-}
-
-TEST("settings: the points of one round, the others keep theirs, also from a list that is shorter than the page") {
-    Game  game;
-    auto& ann  = joinAdmin("Ann");
-    auto  edit = [&](std::vector<int> file, std::vector<std::pair<std::size_t, int>> rounds) {
-        AdminSettings::change(ann, [&](Config& config) {
-            config.bombPlant.pointLimits = file;
-            for (auto [index, points] : rounds) AdminSettings::pointLimit(config, index, 4) = points;
-        });
-        return MatchSettings::get().bombPlant.pointLimits;
-    };
-    CHECK((edit({10, 20, 33, 40}, {{1, 25}}) == std::vector{10, 25, 33, 40}));
-    CHECK((edit({50}, {{0, 10}}) == std::vector{10, 50, 50, 50}));
-    CHECK((edit({10, 20}, {{1, 25}, {2, 30}}) == std::vector{10, 25, 30, 20}));
-    CHECK((edit({1, 2, 3, 4, 5}, {{4, 6}}) == std::vector{1, 2, 3, 4, 6}));
 }
 
 TEST("settings: a file is replaced as a whole, or not at all") {

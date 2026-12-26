@@ -6,6 +6,7 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/Stopped.h"
 #include "xbf/game/player/MemberManager.h"
@@ -35,6 +36,7 @@ struct Game {
     Game() {
         fake::reset();
         fake::enable();
+        xbf::game::BotBrain::setActive(false); // the tests of the bots switch it on
         fake::ticks(10);
     }
     ~Game() {
