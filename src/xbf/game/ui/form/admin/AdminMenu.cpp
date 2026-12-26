@@ -210,20 +210,13 @@ void openBombPlantTimes(Player& player) {
     );
 }
 
-// A list in the file that is shorter than the page goes on with its last value.
-int& pointLimit(Config& config, std::size_t index) {
-    auto& limits = config.bombPlant.pointLimits;
-    if (limits.size() <= index) limits.resize(index + 1, limits.empty() ? 0 : limits.back());
-    return limits[index];
-}
-
 void openBombPlantPoints(Player& player) {
     std::size_t        rounds = std::max(MatchSettings::get().bombPlant.pointLimits.size(), Config{}.bombPlant.pointLimits.size());
     std::vector<Field> fields;
     for (std::size_t i = 0; i < rounds; ++i) {
         fields.push_back(
             {.label  = L::translate(i + 1 < rounds ? "admin.bomb.points.round" : "admin.bomb.points.last", i + 1),
-             .number = [i](Config& c) -> int& { return pointLimit(c, i); },
+             .number = [i, rounds](Config& c) -> int& { return AdminSettings::pointLimit(c, i, rounds); },
              .range  = BombPlantRules::POINTS}
         );
     }
