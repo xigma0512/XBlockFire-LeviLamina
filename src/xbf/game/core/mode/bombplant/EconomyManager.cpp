@@ -87,16 +87,4 @@ LoadoutError addThrowable(Player& player, std::string const& productId, int poin
     return std::nullopt;
 }
 
-bool sanitizeForCurrentRound(Player& player, int pointLimit) {
-    bool reset = getUsedPoints(player) > pointLimit;
-    if (reset) {
-        auto&       loadout   = LoadoutManager::getLoadout(player);
-        auto const* secondary = ShopCatalogLookup::getProduct(loadout.secondary);
-        bool        keep      = secondary && secondary->pointCost <= pointLimit;
-        loadout               = PlayerLoadout{.secondary = keep ? loadout.secondary : DEFAULT_SECONDARY};
-    }
-    LoadoutManager::applyCurrentHotbar(player);
-    return reset;
-}
-
 } // namespace xbf::game::EconomyManager
