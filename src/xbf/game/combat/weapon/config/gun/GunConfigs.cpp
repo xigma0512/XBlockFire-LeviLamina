@@ -96,12 +96,12 @@ std::map<std::string, GunConfigType> build() {
     m["p90"].sprayFan = SprayFan{.shots = 16, .most = 3.0, .random = 0.020, .randomSneaking = 0.014, .shake = 0.018, .shakeSneaking = 0.007};
     m["sg200"] = make(
         "sg200", "xblockfire:sg200", "SG200", 0.1, 750, 6, 3, FireModeEnum::SemiAuto, false, 8, 800,
-        {0.08, 0.2}, {0.12, 0.2}, {6, 5, 3}, {2, 2, 1}, {1, 0, 0}, 2000, 0.06, 0.08, 0.04
+        {0.08, 0.2}, {0.12, 0.2}, {7, 6, 4}, {2, 2, 1}, {1, 0, 0}, 2000, 0.06, 0.08, 0.04
     );
     m["sg200"].fire.workedByHand = true;
     m["sawed_off"] = make(
         "sawed_off", "xblockfire:sawed_off", "Sawed-off", 0.115, 600, 2, 3, FireModeEnum::SemiAuto, false, 12, 300,
-        {0.1, 0.2}, {0.15, 0.2}, {5, 4, 3}, {2, 1, 1}, {1, 0, 0}, 2000, 0.13, 0.16, 0.02
+        {0.1, 0.2}, {0.15, 0.2}, {6, 5, 4}, {2, 1, 1}, {1, 0, 0}, 2000, 0.13, 0.16, 0.02
     );
     // ---- far ----
     m["ssg08"] = make(
