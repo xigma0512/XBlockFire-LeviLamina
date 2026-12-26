@@ -1,0 +1,88 @@
+#include "xbf/game/ui/hud/components/WatchHud.h"
+
+#include "xbf/api/Actors.h"
+#include "xbf/api/Events.h"
+#include "xbf/game/core/players/TeammateView.h"
+#include "xbf/game/event/GameEvents.h"
+#include "xbf/game/player/MemberManager.h"
+#include "xbf/game/ui/hud/components/KillFeed.h"
+#include "xbf/game/ui/hud/drivers/HudDriver.h"
+#include "xbf/game/util/FormatCode.h"
+#include "xbf/game/util/Lang.h"
+#include "xbf/game/util/Lifetime.h"
+
+#include <algorithm>
+#include <string>
+#include <unordered_map>
+
+namespace xbf::game::WatchHud {
+
+namespace {
+// WATCH_... in tools/rp/gen_rp.py. Nothing of them is drawn.
+constexpr const char* BAR    = "§q§1§r"; // one line
+constexpr const char* KILLER = "§q§2§r"; // below the heading "killer"
+constexpr const char* CAUSE  = "§q§3§r"; // below the heading "cause of death"
+constexpr const char* DARK   = "§q§4§";  // and one of the steps, until the picture is black
+constexpr const char* STEPS  = "0123456789abcdef";
+constexpr int         STEP   = 2; // ticks
+
+constexpr int KEEP = 5; // ticks; sent again every tick
+
+std::unordered_map<PlayerId, std::string> gCards; // of those who have just died
+Subs                                      gSubs;
+
+std::string coloredName(Player& player) {
+    return cat(teamColor(MemberManager::getPlayerTeam(player)), nameOf(player), FC::Reset);
+}
+
+std::string cardOf(DeathCountedEvent const& ev) {
+    auto weapon = KillFeed::weaponName(ev.weapon);
+    if (ev.attacker && ev.attacker != &ev.dead) {
+        auto text = cat(KILLER, coloredName(*ev.attacker));
+        if (!weapon.empty()) text += cat("  ", FC::Gray, weapon);
+        if (ev.headshot) text += cat(" ", FC::White, KillFeed::HEADSHOT_ICON);
+        return text;
+    }
+    if (ev.attacker) return cat(CAUSE, L::translate("hud.death.own", weapon));
+    if (ev.weapon == "c4") return cat(CAUSE, L::translate("hud.death.c4"));
+    return cat(CAUSE, weapon.empty() ? L::translate("hud.death.accident") : weapon);
+}
+
+std::string darkAfter(int ticks) {
+    return cat(DARK, std::string(1, STEPS[std::min(ticks / STEP, 15)]), FC::Reset);
+}
+
+std::string barOf(Player& player) {
+    auto* mate = TeammateView::watchedBy(player);
+    return cat(BAR, mate ? L::translate("hud.watching", coloredName(*mate)) : L::translate("hud.watching.nobody"));
+}
+
+void show() {
+    for (auto* player : MemberManager::getPlayers()) {
+        if (!TeammateView::isActive(*player)) continue;
+        std::string text;
+        if (auto age = TeammateView::deathAge(*player)) {
+            text = cat(darkAfter(*age), gCards[idOf(*player)]);
+        } else if (TeammateView::watchedBy(*player) || gameModeOf(*player) == GameMode::Spectator) {
+            text = barOf(*player);
+        }
+        if (!text.empty()) HudDriver::pushSubtitle(*player, text, KEEP, "watching");
+    }
+    std::erase_if(gCards, [](auto const& card) {
+        auto* player = findPlayer(card.first);
+        return !player || !TeammateView::deathAge(*player);
+    });
+}
+} // namespace
+
+void init() {
+    gSubs.add(gameEvents::deathCounted(), [](DeathCountedEvent const& ev) { gCards[idOf(ev.dead)] = cardOf(ev); });
+    gSubs.add(gameEvents::phaseTicked(), show);
+}
+
+void shutdown() {
+    gSubs.clear();
+    gCards.clear();
+}
+
+} // namespace xbf::game::WatchHud

@@ -321,6 +321,48 @@ SCOPE = {
     ],
 }
 
+# What the dead see below the crosshair (WatchHud.cpp): the subtitle's text in a box, drawn as the hidden marker in front of it
+# says. In the same panel as the scope, hence the offset of 19.
+WATCH_MARKER = "§q§"  # the beginning of all of them: such a text is not drawn at the usual place
+WATCH_BAR, WATCH_KILLER, WATCH_CAUSE = (f"§q§{i}§r" for i in (1, 2, 3))
+WATCH_DARK = {f"§q§4§{step:x}": round((step + 1) / 16, 3) for step in range(16)}  # the place of the own death turns black
+WATCH_BOTTOM = 82  # px: above the action bar, which has two lines in a deathmatch
+WATCH_YELLOW, WATCH_RED = [1.0, 0.8, 0.2], [0.9, 0.22, 0.2]
+
+
+def subtitle_if(control, marker):
+    """Visible while the subtitle holds the marker."""
+    return {**control, "property_bag": {"#xs": ""}, "bindings": [
+        {"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#xs", "binding_type": "global"},
+        {"binding_type": "view", "source_property_name": f"(not ((#xs - '{marker}') = #xs))", "target_property_name": "#visible"}]}
+
+
+def watch_box(marker, height, color, heading=None):
+    """As wide as its text, which changes: the box takes the size of its neighbours (%sm) like the vanilla title's."""
+    text = {"type": "label", "text": "#text", "font_type": "default", "font_scale_factor": 1.3, "color": WHITE, "shadow": True,
+            "localize": False, "text_alignment": "center", "layer": 33, "size": ["default", "default"],
+            "anchor_from": "bottom_middle", "anchor_to": "bottom_middle", "offset": [0, -3],
+            "bindings": [{"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#text", "binding_type": "global"}]}
+    edge = {"type": "image", "texture": WHITE_TEX, "color": color, "keep_ratio": False, "size": ["100%", 2], "anchor_from": "top_middle",
+            "anchor_to": "top_middle", "layer": 1}
+    box = {"type": "image", "texture": "textures/ui/Black", "alpha": 0.7, "keep_ratio": False, "size": ["100%sm + 20px", "100%"],
+           "layer": 31, "controls": [{"edge": edge}]}
+    controls = [{"text": text}, {"box": box}]
+    if heading:
+        controls.append({"heading": label(heading, [0, 5], [0.75, 0.75, 0.75], 0.9, layer=33, font="default")})
+    return subtitle_if({"type": "panel", "size": ["100%", height], "anchor_from": "bottom_middle", "anchor_to": "bottom_middle",
+                        "offset": [0, -WATCH_BOTTOM], "controls": controls}, marker)
+
+
+WATCH = {"type": "panel", "size": ["100%", "100%"], "offset": [0, 19], "layer": 1, "controls": [
+    *[{f"dark_{i}": subtitle_if({"type": "image", "texture": "textures/ui/Black", "alpha": alpha, "keep_ratio": False,
+                                 "size": ["100%", "100%"], "layer": 1}, marker)}
+      for i, (marker, alpha) in enumerate(WATCH_DARK.items())],
+    {"bar": watch_box(WATCH_BAR, 20, WATCH_YELLOW)},
+    {"killer": watch_box(WATCH_KILLER, 34, WATCH_RED, "擊殺者")},
+    {"cause": watch_box(WATCH_CAUSE, 34, WATCH_RED, "死因")},
+]}
+
 hud = (SCRATCH / "hud_resolved.json").read_text(encoding="utf-8")
 
 # a) hide the plain title (text + background) while the top bar payload is shown
@@ -366,6 +408,21 @@ new_title_binding = '''                "offset": [ 3, 1 ],
 assert hud.count(old_title_binding) == 1, "title label binding not found"
 hud = hud.replace(old_title_binding, new_title_binding)
 
+old_subtitle_binding = '''                "bindings": [
+                  {
+                    "binding_name": "#hud_subtitle_text_string",
+                    "binding_name_override": "#text",
+                    "binding_type": "global"
+                  }
+                ]'''
+assert hud.count(old_subtitle_binding) == 1, "subtitle label binding not found"
+hud = hud.replace(old_subtitle_binding, old_subtitle_binding.replace("""
+                  }
+                ]""", f"""
+                  }},
+                  {{ "binding_type": "view", "source_property_name": "((#text - '{WATCH_MARKER}') = #text)", "target_property_name": "#visible" }}
+                ]"""))
+
 # b) add the top bar inside hud_title_text so it follows the title lifetime / alpha
 old_frame = '''    "propagate_alpha": true,
     "controls": [
@@ -374,6 +431,7 @@ old_frame = '''    "propagate_alpha": true,
 new_frame = '''    "propagate_alpha": true,
     "controls": [
       { "xbf_scope@hud.xbf_scope": {} },
+      { "xbf_watch@hud.xbf_watch": {} },
       { "xbf_top_bar@hud.xbf_top_bar": {} },
       { "xbf_minimap@hud.xbf_minimap": {} },
       {
@@ -397,6 +455,9 @@ hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:
 
   // Scope overlay of the SSG 08 (see weapon/systems/gun/ScopeSystem.h).
   "xbf_scope": ''' + hud_control(SCOPE) + ''',
+
+  // Who killed the player, and whom the dead are watching (see ui/hud/components/WatchHud.h).
+  "xbf_watch": ''' + hud_control(WATCH) + ''',
 
 ''' + anchor)
 # A name of our own: a control with a vanilla name is merged with the vanilla one, whose "orientation" does not suit a panel.

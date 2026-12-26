@@ -2,7 +2,7 @@
 
 #include "xbf/api/Server.h"
 
-#include <vector>
+#include <optional>
 
 namespace xbf::game::TeammateView {
 
@@ -13,27 +13,31 @@ namespace xbf::game::TeammateView {
 // adventure mode, hovers, cannot move or look around, and is taken along by the teammate:
 //  - every tick the engine teleports the body, so that the server (chunks, sounds, distances) knows where it is
 //  - in between, every 10 ms, only the client is moved on (movePlayerView), or the picture would jerk 20 times a second
-// The middle hotbar slot holds a picture of the teammate's item. The resource pack animates it by properties of the player
-// that holds it, so the teammate's are copied, and so is the health. The other slots are buttons: selecting one is the click.
+// The hotbar is a picture of the teammate's, with the same slot selected. The resource pack animates the item in the hand by
+// properties of the player that holds it, so the teammate's are copied, and so is the health. The use button goes to the next
+// teammate, the mouse wheel to the next or the previous one.
+//
+// Before that, whoever has just died sees the place of the death for two seconds, as it was (the camera does not turn: it would
+// give the enemy away). ui/hud/components/WatchHud darkens it. The use button skips the rest.
 //
 // Without a living teammate the player flies freely in spectator mode, until there is one again.
 
 void init(); // before PlayerEntry
 void shutdown();
 
-// The player is dead, for the rest of the round or until the respawn.
+// The player has just died there, and is dead for the rest of the round or until the respawn.
+void die(Player& dead, Vec3 const& place);
+// The same for somebody who was not in the fight: at once with a teammate's view.
 void start(Player& dead);
 // Before the player gets into the fight or the lobby: takes back everything but the game mode. Does nothing for others.
 void stop(Player& player);
 
-// Between start() and stop(), also in free flight.
+// Between die() or start() and stop(), also in free flight.
 [[nodiscard]] bool isActive(Player const& player);
 // Whose view the player sees; nullptr: the own.
 [[nodiscard]] Player* watchedBy(Player const& player);
 
-// ---- the list (ui/form/watch/) ----
-[[nodiscard]] std::vector<Player*> choices(Player const& player); // living teammates
-void                               choose(Player& player, PlayerId teammate); // does nothing when not among them (any more)
-void                               listClosed(Player& player);
+// Ticks since the player died, while the place of the death is shown.
+[[nodiscard]] std::optional<int> deathAge(Player const& player);
 
 } // namespace xbf::game::TeammateView

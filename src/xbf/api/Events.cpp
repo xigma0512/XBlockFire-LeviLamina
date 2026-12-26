@@ -37,6 +37,8 @@
 #include "mc/world/actor/ActorSwingSource.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/player/PlayerItemInUse.h"
+#include "mc/world/inventory/transaction/ItemUseInventoryTransaction.h"
+#include "mc/world/inventory/transaction/ItemUseOnActorInventoryTransaction.h"
 #include "mc/world/Minecraft.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/Level.h"
@@ -63,6 +65,7 @@ namespace xbf::events {
     }
 
 XBF_SIGNAL(itemUse, ItemUse&)
+XBF_SIGNAL(useButton, Player&)
 XBF_SIGNAL(blockUse, BlockUse&)
 XBF_SIGNAL(playerChat, PlayerChat&)
 XBF_SIGNAL(authInput, Player&, Vec2 const&)
@@ -402,6 +405,38 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     if (!player) return;
     events::authInput().emit(*player, rot);
     if (jump) events::playerJump().emit(*player);
+}
+
+// What the client says about the use button, before anything decides whether the item, the block or the actor reacts to it.
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfItemUseTransactionHook,
+    HookPriority::Normal,
+    ItemUseInventoryTransaction,
+    &ItemUseInventoryTransaction::$handle,
+    InventoryTransactionError,
+    Player& player,
+    bool    isSenderAuthority
+) {
+    using enum ItemUseInventoryTransaction::ActionType;
+    bool pressed = mActionType == Place || mActionType == Use;
+    auto result  = origin(player, isSenderAuthority);
+    if (pressed && xbf::events::gInstalled) xbf::events::useButton().emit(player);
+    return result;
+}
+
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfItemUseOnActorTransactionHook,
+    HookPriority::Normal,
+    ItemUseOnActorInventoryTransaction,
+    &ItemUseOnActorInventoryTransaction::$handle,
+    InventoryTransactionError,
+    Player& player,
+    bool    isSenderAuthority
+) {
+    bool pressed = mActionType != ItemUseOnActorInventoryTransaction::ActionType::Attack;
+    auto result  = origin(player, isSenderAuthority);
+    if (pressed && xbf::events::gInstalled) xbf::events::useButton().emit(player);
+    return result;
 }
 
 // The client says why the arm swings: Attack for every left click, whether on nothing, on a block or on a player. Item use,

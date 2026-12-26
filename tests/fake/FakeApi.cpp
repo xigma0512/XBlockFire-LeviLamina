@@ -263,6 +263,11 @@ void use(Actor& player) {
     if (xbf::isEmpty(item)) return;
     xbf::events::itemUse().emit(event);
     if (!event.cancel && !player.deathScreen) player.inUse = item;
+    xbf::events::useButton().emit(player);
+}
+
+void useOn(Actor& player) {
+    if (!xbf::isEmpty(xbf::mainhandItem(player))) xbf::events::useButton().emit(player);
 }
 
 void release(Actor& player) {
@@ -646,9 +651,11 @@ void cameraShake(Player& player, float intensity, float, bool) {
     ++of(player).shakes;
     of(player).shake = intensity;
 }
-void cameraFade(Player& player, float, float hold, float fadeOut, float, float, float) {
+void cameraFade(Player& player, float fadeIn, float hold, float fadeOut, float red, float, float) {
     if (!hasLivingBody(player)) return;
-    if (hold + fadeOut > 0) of(player).white = {hold, fadeOut};
+    bool white = red > 0.5f;
+    of(player).fades.push_back({fadeIn, hold, fadeOut, white});
+    if (white) of(player).white = {hold, fadeOut};
     else of(player).white.reset();
 }
 void cameraFov(Player& player, float fov, float) {
@@ -811,6 +818,7 @@ namespace xbf::events {
     }
 
 XBF_SIGNAL(itemUse, ItemUse&)
+XBF_SIGNAL(useButton, Player&)
 XBF_SIGNAL(blockUse, BlockUse&)
 XBF_SIGNAL(playerChat, PlayerChat&)
 XBF_SIGNAL(authInput, Player&, Vec2 const&)

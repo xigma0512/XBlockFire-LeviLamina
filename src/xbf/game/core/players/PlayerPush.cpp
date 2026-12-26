@@ -56,7 +56,7 @@ void pushAll() {
     std::vector<Body> bodies;
     for (auto* player : allPlayers()) {
         if (!hasLivingBody(*player) || gameModeOf(*player) == GameMode::Spectator) continue;
-        if (TeammateView::watchedBy(*player)) continue;
+        if (TeammateView::isActive(*player)) continue;
         bodies.push_back({player, dimensionOf(*player), hitbox(*player), location(*player)});
     }
     for (std::size_t i = 0; i < bodies.size(); ++i) {

@@ -10,6 +10,7 @@
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Lang.h"
+#include "xbf/game/util/Property.h"
 
 #include "xbf/api/Math.h"
 
@@ -41,7 +42,10 @@ fake::Actor& only(char const* type) {
 // Everywhere: carried, thrown, on the ground, planted.
 int c4Count() {
     int count = (int)(fake::ofType(EntityIds::PlantedC4).size() + fake::ofType(EntityIds::DroppedC4).size());
-    for (auto* player : fake::ofType("minecraft:player")) count += fake::countItems(*player, ItemIds::C4);
+    for (auto* player : fake::ofType("minecraft:player"))
+        count += (int)std::ranges::count_if(player->inventory, [](auto const& item) {
+            return typeOf(item) == ItemIds::C4 && !prop::isShownItem(item); // the dead see the C4 of a teammate
+        });
     for (auto* item : fake::ofType("minecraft:item")) count += typeOf(*item->dropped) == ItemIds::C4;
     return count;
 }
@@ -860,7 +864,7 @@ TEST("c4: who watches the planter hears what the planter hears, until the planti
     auto& planter = fake::countItems(ann, ItemIds::C4) ? ann : bob;
     auto& mate    = &planter == &ann ? bob : ann;
     kill(mate);
-    fake::ticks(5);
+    fake::ticks(2 * SECOND); // the own death comes first
     makeBombSite(planter.pos);
     hold(planter, ItemIds::C4);
     fake::ticks(1 * SECOND);

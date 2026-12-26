@@ -98,11 +98,6 @@ Signal<Player&, bool>& scopeChanged() {
     return s;
 }
 
-Signal<Player&>& teammateListRequested() {
-    static Signal<Player&> signal;
-    return signal;
-}
-
 Signal<Player&>& adminMenuRequested() {
     static Signal<Player&> signal;
     return signal;

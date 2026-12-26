@@ -123,8 +123,6 @@ Signal<ItemWaitEvent const&>&   itemWait();
 Signal<Player&>& loudShot();
 // The player looks through the custom scope of a gun, or no longer.
 Signal<Player&, bool>& scopeChanged();
-// A dead player wants to choose from the list whom to watch.
-Signal<Player&>& teammateListRequested();
 // An admin wants to open the admin menu.
 Signal<Player&>& adminMenuRequested();
 } // namespace gameEvents
