@@ -232,6 +232,7 @@ def result_cell(team, kind):
     shown = [text_binding(), view(f"(('%.4s' * #form_button_text) = '{tag}')")]
     label = {
         "type": "label", "text": "#cell_text", "color": [1, 1, 1], "layer": 4, "font_type": "smooth", "line_padding": 2,
+        "localize": False,  # the translation takes the percent signs out
         **TOP_LEFT,
     }
     content = view(f"(#form_button_text - '{tag}:')", "#cell_text")

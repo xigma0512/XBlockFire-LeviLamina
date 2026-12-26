@@ -1829,6 +1829,7 @@
           "layer": 4,
           "font_type": "smooth",
           "line_padding": 2,
+          "localize": false,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "size": [
@@ -1888,6 +1889,7 @@
     "layer": 4,
     "font_type": "smooth",
     "line_padding": 2,
+    "localize": false,
     "anchor_from": "top_left",
     "anchor_to": "top_left",
     "text_alignment": "center",
@@ -1973,6 +1975,7 @@
           "layer": 4,
           "font_type": "smooth",
           "line_padding": 2,
+          "localize": false,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "size": [
@@ -2032,6 +2035,7 @@
     "layer": 4,
     "font_type": "smooth",
     "line_padding": 2,
+    "localize": false,
     "anchor_from": "top_left",
     "anchor_to": "top_left",
     "text_alignment": "center",
@@ -2134,6 +2138,7 @@
           "layer": 4,
           "font_type": "smooth",
           "line_padding": 2,
+          "localize": false,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "size": [
@@ -2193,6 +2198,7 @@
     "layer": 4,
     "font_type": "smooth",
     "line_padding": 2,
+    "localize": false,
     "anchor_from": "top_left",
     "anchor_to": "top_left",
     "text_alignment": "center",
@@ -2278,6 +2284,7 @@
           "layer": 4,
           "font_type": "smooth",
           "line_padding": 2,
+          "localize": false,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "size": [
@@ -2337,6 +2344,7 @@
     "layer": 4,
     "font_type": "smooth",
     "line_padding": 2,
+    "localize": false,
     "anchor_from": "top_left",
     "anchor_to": "top_left",
     "text_alignment": "center",
