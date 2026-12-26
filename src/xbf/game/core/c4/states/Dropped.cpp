@@ -23,6 +23,7 @@
 #include "mc/world/phys/AABB.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace xbf::game {
 
@@ -37,8 +38,8 @@ bool overlap(AABB const& a, AABB const& b) {
 
 // Seen from above: one that is thrown straight up comes down again.
 bool isClear(AABB const& a, AABB const& b) {
-    float x = std::max(a.min.x - b.max.x, b.min.x - a.max.x), z = std::max(a.min.z - b.max.z, b.min.z - a.max.z);
-    return std::max(x, z) >= CLEAR;
+    float x = std::max({a.min.x - b.max.x, b.min.x - a.max.x, 0.0f}), z = std::max({a.min.z - b.max.z, b.min.z - a.max.z, 0.0f});
+    return std::hypot(x, z) >= CLEAR;
 }
 
 bool mayPickUp(Player& player) {

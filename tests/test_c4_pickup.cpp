@@ -160,6 +160,19 @@ TEST("c4 pickup: who has thrown it gets it by touch only after having been clear
     CHECK_EQ(fake::logged("E "), 0);
 }
 
+TEST("c4 pickup: a throw to the side leaves the thrower as clear of it as one straight ahead") {
+    Thrown round;
+    auto&  ann = round.ann;
+    for (float side : {0.88f, 1.0f}) { // 0.33 and 0.45 between the boxes in both directions
+        round.lie(round.away(side, 0, side));
+        fake::ticks();
+        ann.pos = round.away(side, 0, side);
+        fake::ticks();
+        CHECK_EQ(hasC4(ann), side == 1.0f);
+        ann.pos = round.spot;
+    }
+}
+
 TEST("c4 pickup: a teammate may take it at once, also in flight") {
     Thrown round(1);
     auto&  bob = *round.bob;
