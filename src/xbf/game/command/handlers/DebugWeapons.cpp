@@ -1,7 +1,9 @@
 #include "xbf/game/command/handlers/DebugWeapons.h"
 
 #include "xbf/api/Actors.h"
+#include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
+#include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunReloadSystem.h"
@@ -11,6 +13,7 @@
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/util/Lang.h"
+#include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
 #include "ll/api/command/CommandHandle.h"
@@ -27,6 +30,10 @@
 namespace xbf::game::DebugWeaponCommand {
 
 namespace {
+
+constexpr int GRENADES = 16; // a full stack (max_stack_size of the items)
+
+Subs gSubs;
 
 // The gun in hand is about to be replaced: end what it was doing.
 void stopUsingGun(Player& player) {
@@ -61,7 +68,28 @@ std::string namesOf(std::vector<Player*> const& players) {
     return names;
 }
 
+// The behavior pack takes one away with every throw. Filled up long before the stack is empty, but not every time: each
+// change of the item in hand is sent to the client, which may already be pulling the next one.
+void refillGrenades(PlayerId const& id, int slot, std::string const& type) {
+    auto* player = findPlayer(id);
+    if (!player || !allowed()) return;
+    ItemStack item = getSlot(*player, slot);
+    if (typeOf(item) != type || amountOf(item) >= GRENADES / 2) return; // or taken back in the meantime
+    setAmount(item, GRENADES);
+    setSlotAlone(*player, slot, item);
+}
+
 } // namespace
+
+void init() {
+    gSubs.add(events::itemStopUse(), [](Player& player, ItemStack const& item, int) {
+        if (!allowed() || !ShopCatalogLookup::getThrowable(typeOf(item))) return;
+        // not in the event: the engine is still busy with the item
+        scheduler().run([id = idOf(player), slot = selectedSlot(player), type = typeOf(item)] { refillGrenades(id, slot, type); });
+    });
+}
+
+void shutdown() { gSubs.clear(); }
 
 // While a transition runs the old (idle) phase is still current, but the match is already handing out its hotbars.
 bool allowed() { return PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); }
@@ -79,7 +107,7 @@ CommandResult give(std::vector<Player*> const& players, std::string const& produ
         auto& slot   = hotbar.items[product->slot];
         emptySlot(slot);
         slot = LoadoutManager::createProductItem(*product);
-        setAmount(slot, product->maxAmount);
+        setAmount(slot, product->category == ShopCategoryId::Throwable ? GRENADES : product->maxAmount);
         auto actor = ActorManager::getActor(slot);
         HotbarManager::sendHotbar(*player, hotbar);
 

@@ -4,8 +4,10 @@
 #include "fake/FakeForm.h"
 
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/TeamSelection.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/settings/MatchSettings.h"
@@ -504,6 +506,48 @@ TEST("admin menu: the weapons to try, one click gives one and closes the menu") 
     CHECK(ann.form == nullptr);
     CHECK(told(ann, "已收回 Ann 的測試武器"));
     for (int slot : {0, 1, 4, 5, 6, 7}) CHECK(isEmpty(ann.inventory[(std::size_t)slot]));
+}
+
+TEST("admin menu: the grenades to try never run out, outside a match") {
+    Game  game;
+    auto& ann = joinAdmin("Ann");
+    game.defender("Bob");
+    auto held = [&]() -> ItemStack& { return ann.inventory[(std::size_t)ann.slot]; };
+    auto toss = [&] {
+        fake::click(ann);
+        fake::ticks(3);
+        setAmount(held(), amountOf(held()) - 1); // what the behavior pack does with every throw
+    };
+    for (auto const* name : {"煙霧彈", "閃光彈", "破片手雷", "燃燒手雷"}) {
+        openWeapons(ann);
+        CHECK(click(ann, 'U', name));
+        auto const* product = &*std::ranges::find(shopCatalog(), name, &ShopProduct::name);
+        fake::select(ann, product->slot);
+        fake::ticks(SECOND);
+        for (int i = 0; i < 40; ++i) {
+            toss();
+            CHECK(amountOf(held()) > 1); // the hand is never empty
+        }
+        CHECK_EQ(typeOf(held()), product->itemStackTypeId);
+    }
+
+    // Taken back right after the throw: it stays away.
+    fake::click(ann);
+    openWeapons(ann);
+    CHECK(click(ann, 'W', "收回武器"));
+    fake::ticks(SECOND);
+    CHECK(isEmpty(held()));
+
+    // Bought ones do.
+    game.start();
+    CHECK(runUntil("bombplant.action", 60 * SECOND));
+    LoadoutManager::addThrowable(ann, "flashbang");
+    fake::select(ann, ShopCatalogLookup::getProduct("flashbang")->slot);
+    fake::ticks(SECOND);
+    CHECK_EQ(amountOf(held()), 1);
+    toss();
+    fake::ticks(SECOND);
+    CHECK(isEmpty(held()));
 }
 
 TEST("admin menu: no weapons to try in a match, nor from a page that was open when it began") {
