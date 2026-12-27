@@ -28,7 +28,7 @@ struct Shown {
     PlayerId      worker;
     bool          defusing;
     std::uint64_t refresh;
-    std::string   text;
+    std::string   own, teammate; // for whoever does it, and for the others
 };
 std::optional<Shown> gShown;
 Subs                 gSubs;
@@ -48,25 +48,34 @@ std::string filled(std::string text) {
     return text;
 }
 
-std::string build(Player& worker, bool defusing, C4Work const& work) {
+std::string build(char const* whose, std::string const& label, bool defusing, C4Work const& work) {
     int  step = std::clamp((work.ticksTotal - work.ticksLeft) * (LAST_STEP + 1) / work.ticksTotal, 0, LAST_STEP);
-    auto text = cat("§u§8§", defusing ? "b" : "a");
+    auto text = cat("§u§", whose, "§", defusing ? "b" : "a");
     for (int bit = STEP_BITS - 1; bit >= 0; --bit) text += (step >> bit) & 1 ? "§b" : "§a";
-    auto name = cat(teamColor(MemberManager::getPlayerTeam(worker)), shortened(nameOf(worker)), FC::Reset);
-    return filled(cat(text, FC::Reset, L::translate(defusing ? "hud.c4.defusing" : "hud.c4.planting", name)));
+    return filled(cat(text, FC::Reset, label));
 }
 
-// Who is at it now, while the round is not decided yet; nullptr: nobody.
-Player* workerOf(std::optional<C4Work> const& work) {
+Shown build(Player& worker, bool defusing, C4Work const& work, std::uint64_t refresh) {
+    auto doing = L::translate(defusing ? "hud.c4.defusing" : "hud.c4.planting");
+    auto name  = cat(teamColor(MemberManager::getPlayerTeam(worker)), shortened(nameOf(worker)), FC::Reset);
+    return {work.player, defusing, refresh, build("9", doing, defusing, work), build("8", cat(name, " ", doing), defusing, work)};
+}
+
+// The C4 can still be planted when the round is decided, but then it is nobody else's business.
+bool matters() {
     auto phase = PhaseManager::getPhase().phaseId();
-    if (!work || PhaseManager::isPhaseTransitioning()) return nullptr;
-    if (phase != BombPlantPhaseEnum::Action && phase != BombPlantPhaseEnum::C4Planted) return nullptr;
+    return !PhaseManager::isPhaseTransitioning() && (phase == BombPlantPhaseEnum::Action || phase == BombPlantPhaseEnum::C4Planted);
+}
+
+// Who is at it now; nullptr: nobody.
+Player* workerOf(std::optional<C4Work> const& work) {
+    if (!work) return nullptr;
     auto* worker = findPlayer(work->player);
     return worker && MemberManager::isFighting(*worker) ? worker : nullptr;
 }
 
 bool maySee(Player const& viewer, Player const& worker) {
-    if (idOf(viewer) == idOf(worker) || !MemberManager::includePlayer(viewer)) return false;
+    if (!MemberManager::includePlayer(viewer)) return false;
     return MemberManager::isWatching(viewer) || MemberManager::getPlayerTeam(viewer) == MemberManager::getPlayerTeam(worker);
 }
 
@@ -78,13 +87,15 @@ void update() {
         bool defusing = c4.stateTag() == C4StateEnum::Planted;
         auto refresh  = scheduler().currentTick() / TopBar::REFRESH;
         if (!gShown || gShown->worker != work->player || gShown->defusing != defusing || gShown->refresh != refresh)
-            gShown = Shown{work->player, defusing, refresh, build(*worker, defusing, *work)};
+            gShown = build(*worker, defusing, *work, refresh);
     } else if (!gShown) {
         return;
     }
+    bool forOthers = worker && matters();
     for (auto* player : allPlayers()) {
         if (BotManager::isBot(*player)) continue;
-        HudDriver::setLead(*player, worker && maySee(*player, *worker) ? gShown->text : std::string());
+        if (player == worker) HudDriver::setLead(*player, gShown->own);
+        else HudDriver::setLead(*player, forOthers && maySee(*player, *worker) ? gShown->teammate : std::string());
     }
     if (!worker) gShown.reset();
 }

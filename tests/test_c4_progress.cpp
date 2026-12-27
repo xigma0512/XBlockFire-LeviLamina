@@ -24,7 +24,7 @@ std::string withoutCodes(std::string text) {
 }
 
 struct Seen {
-    bool        shown = false, defusing = false;
+    bool        shown = false, own = false, defusing = false;
     int         step  = 0;
     std::string text; // without colors
     std::string rest; // of the subtitle
@@ -32,11 +32,12 @@ struct Seen {
 
 // Reads the subtitle like ui/hud_screen.json (tools/rp/gen_rp.py C4_...).
 Seen seenBy(fake::Actor const& player) {
-    std::string const head = "§u§8", code = "§";
+    std::string const head = "§u§8", ownHead = "§u§9", code = "§";
     Seen              seen;
     seen.rest = player.subtitle;
-    if (!player.subtitle.starts_with(head)) {
-        CHECK(!player.subtitle.contains(head));
+    seen.own  = player.subtitle.starts_with(ownHead);
+    if (!seen.own && !player.subtitle.starts_with(head)) {
+        CHECK(!player.subtitle.contains(head) && !player.subtitle.contains(ownHead));
         return seen;
     }
     CHECK(player.subtitle.size() >= (size_t)C4Progress::LEAD);
@@ -55,7 +56,8 @@ Seen seenBy(fake::Actor const& player) {
     return seen;
 }
 
-bool sees(fake::Actor const& player) { return seenBy(player).shown; }
+bool sees(fake::Actor const& player) { return seenBy(player).shown && !seenBy(player).own; } // a teammate's
+bool seesOwn(fake::Actor const& player) { return seenBy(player).own; }
 
 void makeBombSite(Vec3 const& at) {
     fake::world().blocks[{(int)std::floor(at.x), 80, (int)std::floor(at.z)}] = "minecraft:redstone_block";
@@ -102,9 +104,11 @@ struct Round : Game {
         hold(worker, defusing ? ItemIds::Defuser : ItemIds::C4);
         fake::ticks(2 * SECOND);
         CHECK(sees(defusing ? dee : *mate));
+        CHECK(seesOwn(worker));
         return worker;
     }
     bool anybody() { return std::ranges::any_of(fake::ofType("minecraft:player"), [](auto* player) { return sees(*player); }); }
+    bool anybodyOwn() { return std::ranges::any_of(fake::ofType("minecraft:player"), [](auto* player) { return seesOwn(*player); }); }
 };
 
 } // namespace
@@ -121,10 +125,13 @@ TEST("c4 progress: the rest of the team sees who plants and how far, the enemies
         CHECK(seen.step >= last);
         last = seen.step;
         CHECK(sees(game.sue));
-        CHECK(!sees(*game.planter)); // has the own bar
-        CHECK(game.planter->actionBar.contains("||||"));
-        CHECK(!game.mate->actionBar.contains("||||"));
-        for (auto* enemy : {&game.cid, &game.dee}) CHECK(!enemy->subtitle.contains("§u§8") && !enemy->subtitle.contains(game.planter->name));
+        auto own = seenBy(*game.planter);
+        CHECK(own.own && !own.defusing);
+        CHECK_EQ(own.text, "安裝中");
+        CHECK_EQ(own.step, seen.step);
+        CHECK(own.rest.starts_with("§q§0§r")); // the crosshair
+        for (auto* player : {game.planter, game.mate}) CHECK(!player->actionBar.contains("|"));
+        for (auto* enemy : {&game.cid, &game.dee}) CHECK(!enemy->subtitle.contains("§u§") && !enemy->subtitle.contains(game.planter->name));
         fake::ticks(1);
     }
     CHECK(last >= 26 && last <= 31);
@@ -144,10 +151,26 @@ TEST("c4 progress: the same for the defenders while one of them defuses") {
     CHECK(seen.step >= 14 && seen.step <= 16); // half of it
     CHECK(sees(game.sue));
     for (auto* other : {&game.ann, &game.bob, &game.cid}) CHECK(!sees(*other));
+    CHECK(seesOwn(game.cid));
+    CHECK_EQ(seenBy(game.cid).text, "拆除中");
+    CHECK(!game.cid.actionBar.contains("|"));
     for (auto* enemy : {&game.ann, &game.bob}) CHECK(!enemy->subtitle.contains("Cid"));
     for (int tick = 0; tick < 4 * SECOND && !fake::ofType(EntityIds::PlantedC4).empty(); ++tick) fake::ticks(1);
     fake::ticks(2);
-    CHECK(!game.anybody()); // defused
+    CHECK(!game.anybody() && !seesOwn(game.cid)); // defused
+}
+
+TEST("c4 progress: the round is decided, but the planter goes on and still sees the own bar") {
+    Round game;
+    game.cid.health = game.dee.health = 1;
+    die(game.cid);
+    hold(*game.planter, ItemIds::C4);
+    fake::ticks(5);
+    fake::hurt(game.dee, nullptr, 1000);
+    CHECK(runUntil("bombplant.roundend", 2 * SECOND));
+    fake::ticks(2);
+    CHECK(seesOwn(*game.planter));
+    CHECK(!game.anybody());
 }
 
 TEST("c4 progress: gone at once, however it ends") {
@@ -174,9 +197,11 @@ TEST("c4 progress: gone at once, however it ends") {
             if (way == "stop") game.stop(false);
             if (way == "disable") fake::disable();
             fake::ticks(2);
-            if (game.anybody()) fail(__FILE__, __LINE__, std::string(defusing ? "defusing, " : "planting, ") + way);
+            bool own = way != "round" && way != "stop" && game.anybodyOwn(); // these take some ticks to end the work itself
+            if (game.anybody() || own) fail(__FILE__, __LINE__, std::string(defusing ? "defusing, " : "planting, ") + way);
             fake::ticks(1 * SECOND);
-            CHECK(!game.anybody() || way == "release");
+            CHECK(!game.anybody());
+            CHECK(!game.anybodyOwn() || way == "round");
             CHECK_EQ(fake::logged("E "), 0);
         }
     }
@@ -234,19 +259,23 @@ TEST("c4 progress: at most every third tick a subtitle, and no title for it") {
         Round game;
         if (defusing) game.planted();
         fake::ticks(8 * SECOND); // the notifications are over
-        auto& viewer = defusing ? game.dee : *game.mate;
-        hold(defusing ? game.cid : *game.planter, defusing ? ItemIds::Defuser : ItemIds::C4);
-        fake::ticks(2);
-        int titles = 0, titleTicks = 0, subtitles = viewer.subtitlesSent, sent = viewer.titlesSent, changes = 0;
-        for (int tick = 0; tick < 3 * SECOND; ++tick) {
-            auto title = viewer.title, subtitle = viewer.subtitle;
-            fake::ticks(1);
-            titleTicks += viewer.title != title;
-            changes += viewer.subtitle != subtitle;
+        auto& worker = defusing ? game.cid : *game.planter;
+        for (auto* viewer : {&worker, defusing ? &game.dee : game.mate}) {
+            hold(worker, defusing ? ItemIds::Defuser : ItemIds::C4);
+            fake::ticks(2);
+            int const titlesBefore = viewer->titlesSent, subtitlesBefore = viewer->subtitlesSent;
+            int       newTitles = 0, changes = 0;
+            for (int tick = 0; tick < 3 * SECOND; ++tick) {
+                auto title = viewer->title, subtitle = viewer->subtitle;
+                fake::ticks(1);
+                newTitles += viewer->title != title;
+                changes += viewer->subtitle != subtitle;
+            }
+            CHECK_EQ(viewer->titlesSent - titlesBefore, newTitles); // only when the match bar itself has changed
+            CHECK(changes >= 14 && changes <= 21);
+            CHECK(viewer->subtitlesSent - subtitlesBefore <= changes);
+            fake::release(worker);
+            fake::ticks(5);
         }
-        titles = viewer.titlesSent - sent;
-        CHECK_EQ(titles, titleTicks); // only when the bar itself has changed
-        CHECK(changes >= 14 && changes <= 21);
-        CHECK(viewer.subtitlesSent - subtitles <= changes);
     }
 }

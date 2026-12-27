@@ -19,7 +19,6 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/settings/Ids.h"
-#include "xbf/game/util/Format.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
@@ -157,12 +156,9 @@ bool C4PlantedState::updateDefusing() {
     auto* player  = findPlayer(*mDefuser);
     bool  holding = player && HoldToUse::isHolding(*player, ItemIds::Defuser);
     if (holding && canDefuse(c4(), *player, DEFUSE_MAX_RANGE)) {
-        if (--mDefuseTicksLeft <= 0) {
-            completeDefusing(*player);
-            return true;
-        }
-        gameEvents::playerHint().emit({*player, progressBar(DEFUSING_TIME, mDefuseTicksLeft, 30), 2});
-        return false;
+        if (--mDefuseTicksLeft > 0) return false;
+        completeDefusing(*player);
+        return true;
     }
     if (holding && isLivingDefender(*player))
         gameEvents::playerHint().emit({*player, cat(FC::Red, L::translate("c4.defuse.interrupted")), 40});

@@ -366,10 +366,10 @@ WATCH_BOTTOM = 82  # px: above the action bar, which has up to three lines (Invi
 WATCH_YELLOW, WATCH_RED = [1.0, 0.8, 0.2], [0.9, 0.22, 0.2]
 
 
-# How far a teammate is with the C4 (C4Progress.cpp): the first bytes of the subtitle, always as many. The watching bar, whose text
+# How far somebody is with the C4 (C4Progress.cpp): the first bytes of the subtitle, always as many. The watching bar, whose text
 # comes behind them, has to leave them out.
-C4_LEAD, C4_HEAD, C4_BITS = 128, "§u§8", 5
-C4_SHOWN = f"(('%.{len(C4_HEAD.encode())}s' * #xs) = '{C4_HEAD}')"
+C4_LEAD, C4_HEAD, C4_OWN_HEAD, C4_BITS = 128, "§u§8", "§u§9", 5  # both heads are as long
+C4_SHOWN, C4_OWN_SHOWN = (f"(('%.{len(head.encode())}s' * #xs) = '{head}')" for head in (C4_HEAD, C4_OWN_HEAD))
 
 
 def subtitle_bound(control, visible=None, text=None):
@@ -438,23 +438,28 @@ def c4_char_is(index, letter):
     return f"(('%.{at + 1}s' * #xs) = (('%.{at}s' * #xs) + '{letter}'))"
 
 
-def c4_fill(kind):
+def c4_fill(kind, y, height):
     strips = []
     for bit in range(C4_BITS):
         strip = {"type": "image", "texture": WHITE_TEX, "color": C4_COLORS[kind], "keep_ratio": False, "layer": 3,
-                 "size": [C4_UNIT << (C4_BITS - 1 - bit), 3]}
+                 "size": [C4_UNIT << (C4_BITS - 1 - bit), height]}
         strips.append({f"bit{bit}": subtitle_bound(strip, visible=c4_char_is(1 + bit, "b"))})
-    return subtitle_bound({"type": "stack_panel", "orientation": "horizontal", "size": [C4_WIDTH, 3], "anchor_from": "top_middle",
-                           "anchor_to": "top_middle", "offset": [0, 15], "layer": 1, "controls": strips}, visible=c4_char_is(0, "ab"[kind]))
+    return subtitle_bound({"type": "stack_panel", "orientation": "horizontal", "size": [C4_WIDTH, height], "anchor_from": "top_middle",
+                           "anchor_to": "top_middle", "offset": [0, y], "layer": 1, "controls": strips}, visible=c4_char_is(0, "ab"[kind]))
 
 
 C4_TEXT_AT = len(C4_HEAD.encode()) + 3 * (1 + C4_BITS) + len("§r".encode())
-c4_text = label("#text", [0, 3], WHITE, layer=4, font="default")
-c4_text["size"] = ["default", "default"]
+
+
+def c4_parts(text_y, scale, bar_y, bar_height):
+    text = {**label("#text", [0, text_y], WHITE, scale, layer=4, font="default"), "size": ["default", "default"]}
+    return [{"text": subtitle_bound(text, text=f"(('%.{C4_LEAD}s' * #xs) - ('%.{C4_TEXT_AT}s' * #xs))")},
+            {"track": image(WHITE_TEX, [C4_WIDTH, bar_height], [0, bar_y], color=GRAY, layer=2)},
+            *[{f"fill_{kind}": c4_fill(kind, bar_y, bar_height)} for kind in range(len(C4_COLORS))]]
+
+
 C4_BOX = subtitle_bound({"type": "panel", "size": ["100%", C4_HEIGHT], "controls": [
-    {"text": subtitle_bound(c4_text, text=f"(('%.{C4_LEAD}s' * #xs) - ('%.{C4_TEXT_AT}s' * #xs))")},
-    {"track": image(WHITE_TEX, [C4_WIDTH, 3], [0, 15], color=GRAY, layer=2)},
-    *[{f"fill_{kind}": c4_fill(kind)} for kind in range(len(C4_COLORS))],
+    *c4_parts(3, 1.0, 15, 3),
     # as wide as its widest neighbour: the bar, or a long name
     {"box": {"type": "image", "texture": "textures/ui/Black", "alpha": 0.6, "keep_ratio": False, "size": ["100%sm + 12px", "100%"],
              "layer": 1}},
@@ -465,6 +470,12 @@ C4_PROGRESS = {"type": "stack_panel", "orientation": "vertical", "size": [240, 6
     {"below_notification": bind({"type": "panel", "size": ["100%", 27]}, visible=all_of(IS_BAR, f"(not ({REST} = ''))"))},
     {"box": C4_BOX},
 ]}
+# The own one: the box of the watching bar at its place, which is free as long as the player lives, with the bar as a second line.
+c4_own = watch_box(WATCH_BAR, 28, WATCH_YELLOW)
+c4_own["controls"][0:1] = c4_parts(5, 1.3, 20, 4)
+c4_own["controls"][-1]["box"]["layer"] = 1  # below the text
+C4_OWN = {"type": "panel", "size": ["100%", "100%"], "offset": [0, 19], "layer": 30,
+          "controls": [{"box": subtitle_bound(c4_own, visible=C4_OWN_SHOWN)}]}
 
 
 def centred(texture, size, offset, color, alpha):
@@ -560,7 +571,7 @@ hud = hud.replace(old_subtitle_binding, old_subtitle_binding.replace("""
 # b) everything of ours that a title or subtitle controls: a panel of its own that is always there, beside the title and not
 #    in it. The game makes the title's control with a factory; as part of it, more than 400 controls would be made again with
 #    every title, several times a second. The offset, the layer and the alpha are those of the title, which the parts reckon with.
-HUD_PARTS = ("xbf_scope", "xbf_watch", "xbf_crosshair", "xbf_hit_marker", "xbf_top_bar", "xbf_minimap", "xbf_c4_progress")
+HUD_PARTS = ("xbf_scope", "xbf_watch", "xbf_crosshair", "xbf_hit_marker", "xbf_top_bar", "xbf_minimap", "xbf_c4_progress", "xbf_c4_own")
 XBF_HUD = {"type": "panel", "size": ["100%", "100%"], "offset": [0, -19], "layer": 1, "alpha": 1, "propagate_alpha": True,
            "controls": [{f"{part}@hud.{part}": {}} for part in HUD_PARTS]}
 
@@ -595,6 +606,9 @@ hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:
 
   // How far a teammate is with planting or defusing (see ui/hud/components/C4Progress.h).
   "xbf_c4_progress": ''' + hud_control(C4_PROGRESS) + ''',
+
+  // The player's own planting or defusing, in the box of the watching bar.
+  "xbf_c4_own": ''' + hud_control(C4_OWN) + ''',
 
   // The crosshair (see ui/hud/drivers/HudDriver.h).
   "xbf_crosshair": ''' + hud_control(CROSSHAIR) + ''',

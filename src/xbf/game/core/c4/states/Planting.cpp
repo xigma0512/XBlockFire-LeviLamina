@@ -16,7 +16,6 @@
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
-#include "xbf/game/util/Format.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -72,8 +71,7 @@ void C4PlantingState::on_running() {
         C4Manager::updateState(std::make_unique<C4IdleState>());
         return;
     }
-    if (--mTicksLeft <= 0) return complete(*source);
-    gameEvents::playerHint().emit({*source, progressBar(PLANTING_TIME, mTicksLeft, 30), 2});
+    if (--mTicksLeft <= 0) complete(*source);
 }
 
 void C4PlantingState::on_exit() {

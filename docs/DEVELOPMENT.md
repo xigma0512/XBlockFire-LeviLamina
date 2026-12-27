@@ -116,7 +116,7 @@ ui → command → core → combat → event → player → media → util → s
 
 | 腳本 | 產生的檔案 |
 |---|---|
-| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、準星與命中標記、SSG 08 的狙擊鏡、隊友的 C4 進度、陣亡畫面與觀戰提示）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、頭頂的血條與 C4 圖示（圖示取自 `gen_glyphs.py` 產生的字型圖）、客戶端預測開火、第三人稱持槍、持刀與丟投擲物的動畫與控制器、被閃光彈閃到的發光外殼 |
+| `gen_rp.py` | `ui/hud_screen.json`（頂部計分列、小地圖、擊殺訊息、準星與命中標記、SSG 08 的狙擊鏡、C4 的進度、陣亡畫面與觀戰提示）、`entity/player.entity.json`、透視／描邊的材質、幾何與渲染控制器、C4 外框、頭頂的血條與 C4 圖示（圖示取自 `gen_glyphs.py` 產生的字型圖）、客戶端預測開火、第三人稱持槍、持刀與丟投擲物的動畫與控制器、被閃光彈閃到的發光外殼 |
 | `gen_guns.py` | 新槍、Deagle 與 P90 的模型（手持與地上）、貼圖、圖示、手持姿勢與 attachable，以及刀的模型、貼圖與圖示；原始模型與授權見 `tools/rp/source/README.md`。之後要再執行 `gen_gun_anim.py` |
 | `gen_gun_anim.py` | 第一人稱的掏槍、開槍、換彈、檢視動畫，投擲物的舉起、拉保險、丟出動畫，刀的手持姿勢與拿出、揮砍、檢視動畫（平滑曲線在 `spline.py`，`gen_rp.py` 也使用），以及所有手持物品的晃動（包括 C4 與拆彈器）：`animations/xbf_{gun,grenade,knife,sway}.animation.json`、`animation_controllers/xbf_{gun,grenade,knife}_fpp…`、`attachables/{gun,grenade,knife,c4,defuser}/*.json`，並在 `models/entity/{gun,grenade,knife}/*.geo.json` 加上外層骨架。槍口火光（`muzzle_flash.py`）也由它產生：槍口的骨架、`textures/models/gun_held/*.png`（槍的貼圖加上火光；修改 `textures/models/gun/` 的貼圖後要重新執行）、`render_controllers/xbf_gun.render_controllers.json` |
 | `gen_item_models.py` | 拆彈器、破片手雷與燃燒手雷的模型、貼圖、圖示與手持設定（模型為本專案原創，沒有使用外部素材；圖示是模型的透視截圖）。之後要再執行 `gen_gun_anim.py` |
@@ -204,7 +204,7 @@ TEST("deathmatch: a kill counts and the dead come back") {
 | `test_grenades` | 投擲物的飛行、跳投、何時爆開、閃光彈的距離與角度 |
 | `test_firing` | 逐發擴散、連點、空中的準度、鏡頭晃動、按住扳機時按 Q |
 | `test_c4_pickup`、`test_gun_pickup` | 走過去碰到就撿起 C4 與主武器 |
-| `test_c4_progress` | 隊友安裝與拆除的進度：誰看得到、何時消失、送出的次數 |
+| `test_c4_progress` | 安裝與拆除的進度：誰看得到、何時消失、送出的次數 |
 | `test_c4`、`test_shop`、`test_chat`、`test_hud` | 安裝與拆除、購買規則、聊天過濾、計分列、側邊欄、暫停頁面、擊殺訊息與準星 |
 | `test_bots` | 機器人的尋路、視線、聽覺、蹲下、投擲物、避火、購買、安裝與拆除、掩護、選點、支援隊友、不重疊 |
 | `test_push` | 玩家互相推擠 |
