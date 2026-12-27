@@ -22,7 +22,7 @@ struct SprayFan {
     double sneaking      = 0.6;  // share of the fan when crouching
     double shake         = 0.03; // when open; guns with a higher rate need less, their shakes add up
     double shakeSneaking = 0.01;
-    double inAir         = 0.10; // radians, instead of the fan
+    double inAir         = 0.10; // radians, at least, on top of the fan
     int    restMs        = 200;  // after the last shot it stays this long; automatic guns: longer than the time from shot to shot
     int    coolMs        = 300;  // and then closes, in this time when it was open
 };

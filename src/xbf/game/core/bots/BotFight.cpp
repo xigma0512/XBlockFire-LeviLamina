@@ -213,12 +213,15 @@ void BotFight::aim(Player& bot, Player& enemy) {
     lookAt(bot, math::add(mAtHead ? head : chest, math::scale(mMiss, miss * distance + TRACKS * mCrosses)));
 }
 
-// Pulls down against the spray, a little late and never quite as far as it goes up.
+// Pulls down against the spray, a little late and never quite as far as it goes up. Not with a pistol that has settled before
+// the next click (shoot()): that shot goes where it looks.
 void BotFight::lookAt(Player& bot, Vec3 const& point) {
-    auto   gun    = ActorManager::getActor(mainhandItem(bot));
-    double up     = gun ? BulletSystem::middleOfFan(ShotSpread::of(bot, *gun, gun->heat()).fan) : 0;
-    mPull        += (mControl * up - mPull) * PULLS;
-    double down   = math::distance(headLocation(bot), point) * std::tan(mPull * std::numbers::pi / 180);
+    auto   gun      = ActorManager::getActor(mainhandItem(bot));
+    double distance = math::distance(headLocation(bot), point);
+    bool   settles  = gun && gun->config.fire.mode == FireModeEnum::SemiAuto && steadyHeat(gun->config, distance, HALF_BODY, false) < 1;
+    double up       = gun && !settles ? BulletSystem::middleOfFan(ShotSpread::of(bot, *gun, gun->heat()).fan) : 0;
+    mPull          += (mControl * up - mPull) * PULLS;
+    double down     = distance * std::tan(mPull * std::numbers::pi / 180);
     simulated::lookAt(bot, math::sub(point, math::v3(0, down, 0)));
 }
 

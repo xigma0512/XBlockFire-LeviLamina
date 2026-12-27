@@ -180,6 +180,31 @@ TEST("firing: a pistol scatters more and more when clicked faster than it settle
     }
 }
 
+TEST("firing: a jump never makes a shot tighter than on the ground") {
+    Duel  duel;
+    auto& ann = duel.ann;
+    for (auto const& product : shopCatalog()) {
+        if (!product.isGun() || !gunConfig(product.productId).sprayFan) continue;
+        for (bool sneaks : {false, true}) {
+            duel.ready(product.productId);
+            ann.sneaking = sneaks;
+            for (double heat : {0.0, 0.5, 1.0}) {
+                ann.onGround = true;
+                fake::ticks();
+                auto ground  = ShotSpread::of(ann, duel.gun(), heat);
+                ann.onGround = false;
+                fake::ticks(3);
+                auto air = ShotSpread::of(ann, duel.gun(), heat);
+                CHECK(air.radians >= ground.radians);
+                CHECK(air.fan >= ground.fan);
+                CHECK(air.radians >= 0.10);
+            }
+            ann.onGround = true;
+            ann.sneaking = false;
+        }
+    }
+}
+
 TEST("firing: wide at once after a jump, and three ticks after walking off a step") {
     Duel  duel;
     auto& ann = duel.ann;

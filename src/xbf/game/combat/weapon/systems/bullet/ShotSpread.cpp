@@ -8,6 +8,7 @@
 
 #include "mc/world/actor/player/Player.h"
 
+#include <algorithm>
 #include <unordered_map>
 
 namespace xbf::game::ShotSpread {
@@ -72,9 +73,9 @@ Spread widest(GunConfigType const& gun, bool sneaking) {
 Spread of(Player& shooter, GunActor const& gun, double heat) {
     auto const& fan = gun.config.sprayFan;
     if (!fan) return {byStance(shooter, gun)};
-    if (isInAir(shooter)) return {fan->inAir};
-    auto open = widest(gun.config, isSneaking(shooter));
-    return {open.radians * heat, open.fan * heat};
+    auto   open    = widest(gun.config, isSneaking(shooter));
+    double radians = open.radians * heat;
+    return {isInAir(shooter) ? std::max(fan->inAir, radians) : radians, open.fan * heat};
 }
 
 } // namespace xbf::game::ShotSpread
