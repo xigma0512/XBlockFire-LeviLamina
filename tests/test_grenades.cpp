@@ -154,6 +154,21 @@ TEST("smoke: it opens too when it stops on something that is no block") {
     CHECK_EQ(prop::nativeInt(*flashbang, prop::kGrenadeSpin).value_or(4), 0);
 }
 
+TEST("incendiary: it burns too when it stops on something that is no block") {
+    Game game;
+    game.attacker("Ann");
+    game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 60 * SECOND));
+    auto& ear     = fake::of(*allPlayers()[0]);
+    auto& grenade = fake::of(*spawnEntity(0, "xblockfire:incendiary_grenade", EYES));
+    ear.sounds.clear();
+    for (int i = 0; i < 40; ++i) grenade.pos.x += 0.3f, fake::ticks();
+    CHECK(!fake::heard(ear, "xblockfire.inc_explode")); // not in the air
+    fake::ticks(12);
+    CHECK(fake::heard(ear, "xblockfire.inc_explode"));
+}
+
 TEST("flashbang: thrown up it goes off in the air, thrown straight ahead on the ground") {
     Game game;
     game.attacker("Ann");
