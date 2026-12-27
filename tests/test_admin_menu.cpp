@@ -9,6 +9,7 @@
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/settings/MatchSettings.h"
+#include "xbf/game/util/Property.h"
 #include "xbf/game/ui/form/admin/AdminMenu.h"
 
 #include <algorithm>
@@ -542,6 +543,28 @@ TEST("admin menu: no weapons to try in a match, nor from a page that was open wh
     openWeapons(ann);
     CHECK(click(ann, 'J', "AWP"));
     CHECK_EQ(gunIn(ann, 0), "awp");
+}
+
+TEST("admin menu: a spectator gives the weapons to try back when the match starts, in both modes") {
+    for (auto mode : {GameModeEnum::BombPlant, GameModeEnum::Deathmatch}) {
+        Game game;
+        game.setMode(mode);
+        auto& ann = joinAdmin("Ann");
+        TeamSelection::apply(ann, TeamEnum::Spectator, false);
+        game.attacker("Bob");
+        game.defender("Cid");
+        openWeapons(ann);
+        CHECK(click(ann, 'J', "AK47"));
+        openWeapons(ann);
+        CHECK(click(ann, 'U', "煙霧彈"));
+        CHECK_EQ(gunIn(ann, 0), "ak47");
+
+        game.start();
+        CHECK(runUntil(mode == GameModeEnum::Deathmatch ? "deathmatch.action" : "bombplant.action", 60 * SECOND));
+        for (auto const& item : ann.inventory) CHECK(isEmpty(item));
+        // The buying phase allows it for everybody again.
+        if (mode == GameModeEnum::Deathmatch) CHECK(!prop::nativeBool(ann, prop::kCanUseItem).value_or(false));
+    }
 }
 
 // Whoever has lost the permission while a page was open: every button of every page.
