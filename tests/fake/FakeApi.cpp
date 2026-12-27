@@ -113,8 +113,9 @@ void walk(fake::Actor& player) {
     if (!player.walksTo || player.deathScreen || (may != player.permissions.end() && !may->second)) return;
     Vec3 way = xbf::math::sub(*player.walksTo, player.pos);
     way.y    = 0;
-    if (xbf::math::length(way) <= SPEED) player.pos = *std::exchange(player.walksTo, std::nullopt);
-    else player.pos = xbf::math::add(player.pos, xbf::math::scale(xbf::math::normalize(way), SPEED));
+    double left = xbf::math::length(way);
+    if (left < 0.01) player.pos = *std::exchange(player.walksTo, std::nullopt);
+    else player.pos = xbf::math::add(player.pos, xbf::math::scale(way, SPEED / std::max(left, xbf::simulated::SLOWS_DOWN)));
 }
 
 void tick() {

@@ -36,6 +36,7 @@
 #include <cmath>
 #include <map>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <vector>
 
@@ -238,6 +239,31 @@ std::optional<int> siteOf(Vec3 const& place) {
 }
 
 bool isSameSite(int a, int b) { return math::distance(gMap->nodes()[a].pos, gMap->nodes()[b].pos) < SITE_SIZE; }
+
+// The nodes of each bomb site.
+std::vector<std::vector<int>> sites() {
+    std::vector<std::vector<int>> sites;
+    for (int node : gBombSites) {
+        auto site = std::ranges::find_if(sites, [&](auto const& nodes) { return isSameSite(nodes[0], node); });
+        if (site == sites.end()) site = sites.insert(site, std::vector<int>{});
+        site->push_back(node);
+    }
+    return sites;
+}
+
+// Somewhere on a bomb site that the fewest of the other bots defend. People do not count.
+int choosePost() {
+    auto all       = sites();
+    auto defenders = [](std::vector<int> const& site) {
+        return std::ranges::count_if(gBots, [&](auto const& entry) {
+            auto const& post = entry.second.post;
+            return post && std::ranges::contains(site, *post);
+        });
+    };
+    auto fewest = std::ranges::min(all | std::views::transform(defenders));
+    std::erase_if(all, [&](auto const& site) { return defenders(site) != fewest; });
+    return anyOf(anyOf(all));
+}
 
 // Some place within `radius` of this one, on about the same height. One that `fits`, if that is easy to find.
 int placeNear(Vec3 const& middle, double radius, auto&& fits) {
@@ -679,10 +705,10 @@ bool playBombPlant(Player& player, Bot& bot) {
         playDeathmatch(player, bot);
         return false;
     }
-    if (!gSite) gSite = anyOf(gBombSites);
+    if (!gSite) gSite = anyOf(anyOf(sites()));
     if (attacker && !planted && carriesC4(player)) return goTo(player, bot, *gSite) && holdC4Item(player, bot);
 
-    if (!attacker && !bot.post) bot.post = anyOf(gBombSites);
+    if (!attacker && !bot.post) bot.post = choosePost();
     Vec3 site = gMap->nodes()[attacker ? *gSite : *bot.post].pos;
     wander(player, bot, [&] { return freePlaceNear(player, site, attacker ? AROUND_SITE : AROUND_POST); });
     return false;

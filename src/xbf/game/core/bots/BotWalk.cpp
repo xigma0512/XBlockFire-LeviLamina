@@ -16,6 +16,7 @@ namespace xbf::game {
 
 namespace {
 constexpr double REACHED      = 0.35; // from the middle of the block
+constexpr double SAME_FLOOR   = 1.3;  // up or down: a step or a jump
 constexpr int    JUMP_AFTER   = 4;    // slow ticks: a step the bot cannot walk up
 constexpr int    GIVE_UP      = 60;   // and the way is dropped
 constexpr double UNKNOWN_FAR  = std::numeric_limits<double>::max();
@@ -63,29 +64,29 @@ void BotWalk::update(Player& bot, NavGraph const& graph, bool jumps) {
     auto wayTo    = [&](std::size_t step) { return math::sub(graph.nodes()[mPath[step]].pos, feet); };
     auto distance = [&](std::size_t step) { return std::hypot(wayTo(step).x, wayTo(step).z); };
 
-    bool isNew = !mWalking;
-    while (distance(mNext) < REACHED && std::abs(wayTo(mNext).y) < 1.3) {
+    while (distance(mNext) < REACHED && std::abs(wayTo(mNext).y) < SAME_FLOOR) {
         ++mNext;
         mNearest = UNKNOWN_FAR;
         mSlow    = 0;
-        isNew    = true;
         if (!isOnTheWay()) return pause(bot);
     }
-    double pace = paceOf(bot);
-    if (isNew || pace != mPace) simulated::walkTo(bot, graph.nodes()[mPath[mNext]].pos, pace);
-    mPace    = pace;
-    mWalking = true;
-
     if (double left = distance(mNext); left < mNearest - 0.02) {
         mNearest = left;
         mSlow    = 0;
     } else if (++mSlow >= (jumps ? GIVE_UP : JUMP_AFTER)) {
         return forget(bot);
     }
-    if (mSlow >= JUMP_AFTER && isOnGround(bot)) {
-        simulated::jump(bot);
-        simulated::walkTo(bot, graph.nodes()[mPath[mNext]].pos, pace);
+    if (mSlow >= JUMP_AFTER && isOnGround(bot)) simulated::jump(bot);
+
+    Vec3 target = graph.nodes()[mPath[mNext]].pos;
+    // It would slow down before every node. Not where it falls further than a step: it would land behind the node.
+    if (mNext + 1 < mPath.size() && wayTo(mNext).y > -SAME_FLOOR) {
+        Vec3 way = wayTo(mNext);
+        way.y    = 0;
+        target   = math::add(target, math::scale(math::normalize(way), simulated::SLOWS_DOWN));
     }
+    simulated::walkTo(bot, target, paceOf(bot));
+    mWalking = true;
 }
 
 void BotWalk::pause(Player& bot) {

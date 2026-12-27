@@ -25,7 +25,8 @@
 // What is different from the server, apart from there being no clients:
 //  - the world is the ground (everything below `ground`), the boxes in `walls` and the block types in `blocks`
 //  - nothing moves by itself: no gravity, no projectiles. A test moves them and calls hitBlock(). Only simulated players
-//    walk where game/ sends them, straight on, also through walls
+//    walk where game/ sends them, straight on, also through walls. They slow down before the place as in the engine, but
+//    start and turn at once
 //  - the 10 ms steps run at the start of the tick (config preciseTiming = false), not in between
 //  - properties and attributes change at once, not at the end of the tick
 //  - vanilla does not act on its own: no regeneration, no item use that ends because the item in the hand has changed, no

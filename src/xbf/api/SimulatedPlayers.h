@@ -18,6 +18,7 @@ void disconnectSimulated(Player& player);
 
 // What the client of a simulated player would do. They do nothing for other players.
 namespace simulated {
+constexpr double SLOWS_DOWN = 1; // blocks before the target: from there on its speed is the share that is left (measured)
 // In a straight line, up to small steps; does not turn. `pace`: share of its walking speed. An item in use does not slow it down.
 void walkTo(Player& player, Vec3 const& target, double pace = 1);
 void stopWalking(Player& player);

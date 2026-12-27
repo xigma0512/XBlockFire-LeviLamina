@@ -14,6 +14,7 @@
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/bots/BotGrenades.h"
+#include "xbf/game/core/bots/BotWalk.h"
 #include "xbf/game/core/bots/NavGraph.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/LoadoutManager.h"
@@ -266,6 +267,48 @@ TEST("bots find a way: rather where no teammate goes, but also past them when th
     CHECK_EQ(doorOf(room.way(room.west, room.east)), door);
     crowd.assign(room.graph.nodes().size(), 4);
     CHECK_EQ(doorOf(room.graph.findPath(*room.graph.nearest(room.west), *room.graph.nearest(room.east), 1, crowd)), door);
+}
+
+TEST("bots walk at an even speed until the end of the way") {
+    Room  room;
+    auto  way = room.way(room.west, math::v3(9.5, 86, 1.5)); // straight on and diagonal
+    auto& bot = fake::of(*spawnSimulatedPlayer("Bot", room.west));
+    BotWalk walk;
+    walk.start(bot, way);
+    int ticks = 0;
+    for (; ticks < 5 * SECOND && walk.steps().size() > 1; ++ticks) {
+        Vec3 last = bot.pos;
+        walk.update(bot, room.graph);
+        fake::ticks();
+        CHECK(std::abs(math::distance(bot.pos, last) - 0.2) < 0.001); // as fast as on open ground, not faster
+    }
+    CHECK(ticks > 2 * SECOND);
+    for (int i = 0; i < 2 * SECOND && walk.isOnTheWay(); ++i) walk.update(bot, room.graph), fake::ticks();
+    CHECK(!walk.isOnTheWay() && !bot.walksTo);
+    CHECK(math::distance(bot.pos, room.graph.nodes()[way.back()].pos) < 0.35);
+}
+
+TEST("bots walk no further than the place below when they drop down more than a step") {
+    Room room;
+    room.walls = {box(0, 86, 0, 4, 89, 10)};
+    auto  way = room.way(math::v3(0.5, 89, 5.5), room.east);
+    auto& bot = fake::of(*spawnSimulatedPlayer("Bot", math::v3(0.5, 89, 5.5)));
+    BotWalk walk;
+    walk.start(bot, way);
+    int above = 0;
+    for (int i = 0; i < 5 * SECOND && walk.steps().size() > 1; ++i) {
+        walk.update(bot, room.graph);
+        Vec3 next = room.graph.nodes()[walk.steps()[0]].pos;
+        if (next.y < bot.pos.y - 1.3) {
+            ++above;
+            CHECK_EQ(bot.walksTo->x, next.x);
+            CHECK_EQ(bot.walksTo->z, next.z);
+        }
+        fake::ticks();
+        if (bot.pos.x > 4.3) bot.pos.y = 86;
+    }
+    CHECK(above > 0);
+    CHECK(walk.steps().size() <= 1);
 }
 
 TEST("bots wait for the map to be loaded") {
@@ -782,6 +825,59 @@ TEST("bots defend one site in a round and come when the C4 has been planted") {
     CHECK(walks > TIMES / 2);         // about there
     CHECK(west > 0 && west < TIMES); // by chance never: 1 of 2000 runs
     CHECK(widest > 12 && widest < 22);
+}
+
+// A small one in the east and one with 20 times the room in the west.
+void makeUnequalBombSites() {
+    makeBombSite(180, 5);
+    for (int x = 0; x < 4; ++x)
+        for (int z = 0; z < 5; ++z) makeBombSite(124 + 3 * x, 3 * z);
+}
+
+TEST("bots that defend are spread evenly over the sites, however large they are and wherever a person stands") {
+    constexpr int TIMES = 12;
+    int           east  = 0;
+    for (int time = 0; time < TIMES; ++time) {
+        Match match;
+        makeUnequalBombSites();
+        auto& ann = match.attacker("Ann");
+        auto& cid = match.defender("Cid");
+        std::vector<fake::Actor*> bots;
+        for (int i = 0; i < 5; ++i) bots.push_back(&match.bot(TeamEnum::Defender));
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        ann.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        cid.pos = math::v3(181.5, 86, 6.5);
+        fake::ticks(30 * SECOND);
+        auto there = std::ranges::count_if(bots, [](auto* bot) { return bot->pos.x > 155; });
+        CHECK(there == 2 || there == 3);
+        east += there == 3;
+    }
+    CHECK(east > 0 && east < TIMES); // by chance never: 1 of 2000 runs
+}
+
+TEST("bots attack a small site as often as a large one, all of them the same") {
+    constexpr int TIMES = 24;
+    int           east  = 0;
+    for (int time = 0; time < TIMES; ++time) {
+        Match match;
+        makeUnequalBombSites();
+        auto& dan = match.defender("Dan");
+        std::vector<fake::Actor*> bots;
+        for (int i = 0; i < 3; ++i) bots.push_back(&match.bot(TeamEnum::Attacker));
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        dan.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        fake::ticks(20 * SECOND);
+        auto there = std::ranges::count_if(bots, [](auto* bot) { return bot->pos.x > 155; });
+        CHECK(there == 0 || there == 3);
+        east += there == 3;
+    }
+    CHECK(east >= 4 && east <= 20); // by chance not: 1 of 3600 runs
 }
 
 TEST("bots wait for the rest of the map to choose a site, but come at once after the plant") {

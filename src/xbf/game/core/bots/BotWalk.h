@@ -40,7 +40,6 @@ private:
     std::size_t      mNext    = 0;
     int              mSlow    = 0; // ticks without getting nearer to the next node
     double           mNearest = 0; // distance to it
-    double           mPace    = 1;
     bool             mWalking = false;
 };
 
