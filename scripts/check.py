@@ -1,4 +1,4 @@
-"""檢查不需要建置就能發現的錯誤：分層、插件與包兩邊重複的數值、包的內容與版本、tools/rp/ 產生的檔案是不是最新的。
+"""檢查不需要建置就能發現的錯誤：分層、插件與包兩邊重複的數值、包的內容與版本、更新紀錄的長度、tools/rp/ 產生的檔案是不是最新的。
 
 用法：python scripts/check.py
 不會改到儲存庫：產生的檔案在暫存目錄重新產生後比對。最後一行列出沒檢查的項目與原因（例如沒有安裝 Pillow 或 numpy）。
@@ -46,6 +46,10 @@ UNIT = 50  # tools/rp/ 的 GUNS 以 50 毫秒為單位
 RELOAD_SOUND_LONGER = 100  # 毫秒，gen_sounds.py 在換彈時間之後留的尾音
 PLANTING_SOUND_SHORTER = 100  # 毫秒，安裝的聲音在完成前結束
 SMOKE_SOUND_SHORTER = 1000  # 毫秒，煙霧的聲音在消失前淡出
+
+# 更新紀錄最新的版本（docs/DEVELOPMENT.md「更新紀錄與 release note」）
+CHANGELOG_ENTRIES = 12
+CHANGELOG_LENGTH = 70  # 字，不算粗體與反引號的符號
 
 # 包用到的名稱都要在包裡找得到，包裡有的也都要用到，除了這些原版的名稱（原版的檔案不在儲存庫中）
 VANILLA = {
@@ -468,6 +472,19 @@ def check_versions(skipped):
     return problems
 
 
+def check_changelog():
+    latest = find(ROOT / "CHANGELOG.md", r"(?ms)^## [^\n]*\n(.*?)(?=^## |\Z)")[1]
+    entries = [line.lstrip()[2:] for line in latest.splitlines() if line.lstrip().startswith("- ")]
+    problems = []
+    if len(entries) > CHANGELOG_ENTRIES:
+        problems.append(f"最新的版本有 {len(entries)} 條，最多 {CHANGELOG_ENTRIES} 條：把同一個主題的合併")
+    for entry in entries:
+        length = len(re.sub(r"\*\*|`", "", entry))
+        if length > CHANGELOG_LENGTH:
+            problems.append(f"有 {length} 字，最多 {CHANGELOG_LENGTH} 字：{entry[:20]}…")
+    return problems
+
+
 def shortened(names, limit=8):
     return "、".join(names[:limit]) + (" …" if len(names) > limit else "")
 
@@ -520,6 +537,7 @@ def main():
         "頭頂資訊": check_overhead_tags,
         "包的內容": check_contents,
         "包的版本": lambda: check_versions(skipped),
+        "更新紀錄的長度": check_changelog,
         "產生的檔案": lambda: check_generated(skipped),
     }
     for name, check in checks.items():

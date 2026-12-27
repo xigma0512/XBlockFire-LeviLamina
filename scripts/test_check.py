@@ -1,4 +1,4 @@
-"""check.py 檢查包的內容的測試：python -m unittest discover scripts"""
+"""check.py 的測試：python -m unittest discover scripts"""
 
 import json
 import shutil
@@ -121,6 +121,25 @@ class ReadJson(unittest.TestCase):
         with self.assertRaises(json.JSONDecodeError) as caught:
             self.read_json('/* one\n two */\n{"a": }')
         self.assertEqual(caught.exception.lineno, 3)
+
+
+class ChangelogLength(unittest.TestCase):
+    def problems(self, entries):
+        with tempfile.TemporaryDirectory() as directory:
+            text = "# 更新紀錄\n\n## 未發布\n\n" + "\n".join(f"- {entry}" for entry in entries) + "\n\n## 1.0.0\n\n- " + "舊" * 200 + "\n"
+            (Path(directory) / "CHANGELOG.md").write_text(text, encoding="utf-8")
+            with mock.patch.object(check, "ROOT", Path(directory)):
+                return check.check_changelog()
+
+    def test_limits_apply_to_latest_version_only(self):
+        longest = "**" + "字" * check.CHANGELOG_LENGTH + "**"
+        self.assertEqual(self.problems([longest] * check.CHANGELOG_ENTRIES), [])
+
+    def test_too_many(self):
+        self.assertEqual(len(self.problems(["字"] * (check.CHANGELOG_ENTRIES + 1))), 1)
+
+    def test_too_long(self):
+        self.assertEqual(len(self.problems(["字" * (check.CHANGELOG_LENGTH + 1)])), 1)
 
 
 if __name__ == "__main__":

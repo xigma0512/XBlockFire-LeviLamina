@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/ChunkLoading.h"
 #include "xbf/api/Items.h"
+#include "xbf/api/Performance.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
 
@@ -264,9 +265,18 @@ void onTick() {
     flushAfterPacket();
     preciseClock::onLevelTick();
     Scheduler::get().tick();
-    pollPlayers();
-    pollActors();
+    {
+        work::Timer timer;
+        pollPlayers();
+        pollActors();
+    }
     tick().emit();
+}
+
+void beforeMainLoop() {
+    if (std::this_thread::get_id() != gTickThread.load()) return; // before the first level tick
+    std::lock_guard lock(gTickMutex);
+    if (gInstalled) Performance::beginPass();
 }
 
 // The server's main loop: also runs between two level ticks. The level tick itself happens inside.
@@ -276,6 +286,7 @@ void onMainLoop() {
     if (!gInstalled) return;
     try {
         preciseClock::onMainLoop();
+        Performance::endPass();
     } catch (...) { // not inside an event listener: nothing else would catch it before the server's main loop
         ll::error_utils::printCurrentException(logger());
     }
@@ -547,6 +558,7 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
 }
 
 LL_AUTO_TYPE_INSTANCE_HOOK(XbfMainLoopHook, HookPriority::Normal, Minecraft, &Minecraft::update, bool) {
+    xbf::events::beforeMainLoop();
     bool result = origin();
     xbf::events::onMainLoop();
     return result;
