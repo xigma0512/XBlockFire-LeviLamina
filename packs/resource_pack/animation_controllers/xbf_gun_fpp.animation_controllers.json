@@ -6,10 +6,8 @@
       "states": {
         "draw": {
           "on_entry": [
-            "v.xbf_seen = v.xbf_seq;"
-          ],
-          "on_exit": [
-            "v.xbf_seen = v.xbf_seq;"
+            "v.xbf_seen = v.xbf_seq;",
+            "v.xbf_drawn = v.xbf_third ? -10.0 : q.life_time;"
           ],
           "animations": [
             "xbf_draw"
@@ -147,7 +145,7 @@
           ]
         },
         "reload": {
-          "on_exit": [
+          "on_entry": [
             "v.xbf_seen = v.xbf_seq;"
           ],
           "animations": [

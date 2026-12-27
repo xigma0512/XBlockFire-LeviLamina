@@ -30,13 +30,31 @@ void playForAll(Player& owner, std::string const& sound, float volume) {
         .options   = SoundOptions{.volume = volume},
     });
 }
+
+// First-person fire animation: the attachable's controller (tools/rp/gen_gun_anim.py) kicks once per change of the number. Shots
+// do not fall on the ticks, so whoever sees the gun in first person is told at once, like the sound; the others see it with the
+// next tick.
+void kick(Player& owner, GunActor const& gun) {
+    int before = prop::nativeInt(owner, prop::kShotSeq).value_or(0);
+    int after  = (before + 1) % 16;
+    // The sniper rifles come out from behind the scope with the shot: a number that is there before the gun would be missed. With
+    // one shot at a time the tick does not matter.
+    if (gun.config.fire.releaseToFire || !setPropertyNow(owner, prop::kShotSeq, after)) {
+        prop::setNative(owner, prop::kShotSeq, after);
+        return;
+    }
+    for (auto* viewer : allPlayers()) {
+        // Another number: has only just turned to this teammate. TeammateView copies it with the next tick, which is no shot.
+        if (Sound::hasEarsOf(*viewer, owner) && prop::nativeInt(*viewer, prop::kShotSeq).value_or(0) == before)
+            setPropertyNow(*viewer, prop::kShotSeq, after);
+    }
+}
 } // namespace
 
 void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfPress, double heat) {
     if (auto recoil = shakeOf(owner, gunActor, heat)) cameraShake(owner, (float)recoil->level, (float)recoil->duration, true);
 
-    // First-person fire animation: the attachable's controller (tools/rp/gen_gun_anim.py) kicks once per change.
-    prop::setNative(owner, prop::kShotSeq, (prop::nativeInt(owner, prop::kShotSeq).value_or(0) + 1) % 16);
+    kick(owner, gunActor);
 
     std::string sound = "xblockfire.fire." + gunActor.config.id;
 

@@ -1083,6 +1083,52 @@ TEST("watching: the shots sound as they do to the teammate, the first one too, w
     CHECK_EQ(times(game.cid, game.fire), 0);
 }
 
+TEST("watching: the kick of the gun comes with the shot, once, but not from a teammate whose number is not there yet") {
+    Shots game;
+    kill(game.cid);
+    CHECK(sees(game.cid, game.dee));
+    game.dee.toldNow.clear();
+    game.cid.toldNow.clear();
+    int shots = game.shoot();
+    CHECK_EQ((int)game.dee.toldNow.size(), shots);
+    CHECK_EQ((int)game.cid.toldNow.size(), shots);
+    for (std::size_t i = 0; i < std::min(game.dee.toldNow.size(), game.cid.toldNow.size()); ++i) {
+        CHECK_EQ(game.cid.toldNow[i].value, game.dee.toldNow[i].value);
+        CHECK_EQ(game.cid.toldNow[i].ms, game.dee.toldNow[i].ms);
+    }
+    for (auto* other : {&game.ann, &game.eve}) CHECK(other->toldNow.empty());
+
+    // The number of the next one is another: the client gets it together with player:view, or it would count as a shot.
+    switchTo(game.cid, game.eve);
+    fake::ticks(1);
+    CHECK(sees(game.cid, game.eve));
+    game.cid.toldNow.clear();
+    game.shoot();
+    CHECK(game.cid.toldNow.empty()); // the shots of somebody else
+    CHECK(prop::nativeInt(game.cid, prop::kShotSeq) != prop::nativeInt(game.dee, prop::kShotSeq));
+    switchTo(game.cid, game.dee);
+    auto toldBefore = game.dee.toldNow.size();
+    fake::click(game.dee); // before the tick
+    CHECK_EQ(game.dee.toldNow.size(), toldBefore + 1);
+    CHECK(game.cid.toldNow.empty());
+    fake::ticks(2);
+    CHECK(sees(game.cid, game.dee));
+    CHECK(prop::nativeInt(game.cid, prop::kShotSeq) == prop::nativeInt(game.dee, prop::kShotSeq));
+
+    // a sniper rifle: with the tick, like the end of the scope
+    game.cid.toldNow.clear();
+    toldBefore = game.dee.toldNow.size();
+    int before = prop::nativeInt(game.dee, prop::kShotSeq).value_or(0);
+    CHECK(!LoadoutManager::setPrimaryFree(game.dee, "awp"));
+    fake::ticks(2 * SECOND);
+    fake::click(game.dee);
+    CHECK_EQ(prop::nativeInt(game.dee, prop::kShotSeq).value_or(-1), (before + 1) % 16);
+    fake::ticks(2);
+    CHECK_EQ(game.dee.toldNow.size(), toldBefore);
+    CHECK(game.cid.toldNow.empty());
+    CHECK(prop::nativeInt(game.cid, prop::kShotSeq) == prop::nativeInt(game.dee, prop::kShotSeq));
+}
+
 TEST("watching: what only the teammate hears: raising, reloading, hits, the empty gun") {
     Shots game;
     kill(game.cid);
