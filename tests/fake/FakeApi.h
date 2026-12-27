@@ -1,6 +1,7 @@
 #pragma once
 
 #include "xbf/api/Actors.h"
+#include "xbf/api/HitchLog.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Raycast.h"
@@ -124,6 +125,7 @@ struct World {
     bool                                                diskFull = false; // saveConfigFile() fails
     std::vector<Particle>                               particles; // every one so far
     std::vector<std::string>                            log; // "E ...", "W ...", "I ..."
+    std::vector<xbf::Hitch>                             hitches; // Performance::recentHitches()
 };
 World& world();
 

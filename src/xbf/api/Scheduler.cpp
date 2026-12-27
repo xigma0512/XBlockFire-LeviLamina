@@ -9,19 +9,19 @@ Scheduler& Scheduler::get() {
     return instance;
 }
 
-TaskId Scheduler::run(std::function<void()> fn) { return runTimeout(std::move(fn), 1); }
+TaskId Scheduler::run(std::function<void()> fn, work::Place place) { return runTimeout(std::move(fn), 1, place); }
 
-TaskId Scheduler::runTimeout(std::function<void()> fn, int ticks) {
+TaskId Scheduler::runTimeout(std::function<void()> fn, int ticks, work::Place place) {
     if (ticks < 1) ticks = 1;
     auto id    = ++mNextId;
-    mTasks[id] = Task{std::make_shared<std::function<void()>>(std::move(fn)), mTick + static_cast<std::uint64_t>(ticks), 0};
+    mTasks[id] = Task{std::make_shared<std::function<void()>>(std::move(fn)), mTick + static_cast<std::uint64_t>(ticks), 0, place};
     return id;
 }
 
-TaskId Scheduler::runInterval(std::function<void()> fn, int period) {
+TaskId Scheduler::runInterval(std::function<void()> fn, int period, work::Place place) {
     if (period < 1) period = 1;
     auto id    = ++mNextId;
-    mTasks[id] = Task{std::make_shared<std::function<void()>>(std::move(fn)), mTick + static_cast<std::uint64_t>(period), period};
+    mTasks[id] = Task{std::make_shared<std::function<void()>>(std::move(fn)), mTick + static_cast<std::uint64_t>(period), period, place};
     return id;
 }
 
@@ -38,7 +38,8 @@ void Scheduler::tick() {
     for (auto id : due) {
         auto it = mTasks.find(id);
         if (it == mTasks.end()) continue; // cancelled by an earlier task this tick
-        auto fn = it->second.fn; // keeps the function alive: the task may cancel itself
+        work::Timer timer(it->second.place);
+        auto        fn = it->second.fn; // keeps the function alive: the task may cancel itself
         if (it->second.period > 0) it->second.nextTick = mTick + static_cast<std::uint64_t>(it->second.period);
         else mTasks.erase(it);
         (*fn)();
