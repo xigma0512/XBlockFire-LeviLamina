@@ -5,6 +5,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/media/Sound.h"
+#include "xbf/game/util/Property.h"
 
 namespace xbf::game {
 
@@ -14,6 +15,7 @@ void GrenadeHandler::execute() {
     if (auto* entity = findActor(mEntityId)) {
         Sound::playAt(mConfig.explodeSound, dimensionOf(*entity), location(*entity), 5.0f);
         setVelocity(*entity, math::v3(0, 0, 0)); // it is seen for some ticks more, but no longer flies
+        prop::setNative(*entity, prop::kGrenadeSpin, 0);
     }
 
     scheduler().runTimeout(
@@ -37,21 +39,22 @@ void GrenadeHandler::startFuse() {
         },
         (overhand ? mConfig.trigger.fuse : mConfig.underhandFuse) - 1
     );
+    watchForRest();
 }
 
 void GrenadeHandler::onFuse() {
     mFuseIsOver = true;
     if (mConfig.trigger.when == GrenadeFlight::Trigger::When::Fuse || mRests) execute();
-    else watchForRest();
 }
 
 // One that hits a dropped gun stays there, without a word about it.
 void GrenadeHandler::watchForRest() {
     auto* entity = findActor(mEntityId);
     if (mRests || !entity) return;
-    constexpr int EVERY = 5; // ticks
+    constexpr int EVERY = 3; // ticks
     Vec3          at    = location(*entity);
-    if (mSeenAt && math::distance(at, *mSeenAt) < 0.01) return onRest();
+    mSeenThere          = mSeenAt && math::distance(at, *mSeenAt) < 0.01 ? mSeenThere + 1 : 0;
+    if (mSeenThere == 2) return onRest(); // once: also one thrown straight up, around its highest point
     mSeenAt = at;
     scheduler().runTimeout(
         [id = mEntityId] {
@@ -64,6 +67,7 @@ void GrenadeHandler::watchForRest() {
 void GrenadeHandler::onRest() {
     if (mRests) return;
     mRests = true;
+    if (auto* entity = findActor(mEntityId)) prop::setNative(*entity, prop::kGrenadeSpin, 0);
     if (mConfig.trigger.when == GrenadeFlight::Trigger::When::Rest && mFuseIsOver) execute();
 }
 

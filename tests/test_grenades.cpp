@@ -10,9 +10,11 @@
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/settings/Ids.h"
+#include "xbf/game/util/Property.h"
 
 #include <cmath>
 #include <string>
+#include <vector>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -68,11 +70,11 @@ TEST("grenades: the way the thrower moves is added, and every jump throw is the 
     CHECK(still.y > thrown.y); // a little above the crosshair
 
     Vec3 const run = math::sub(GrenadeFlight::launched(thrown, math::v3(0.2, 0, -0.1), false), still);
-    CHECK(math::distance(run, math::v3(0.32, 0, -0.16)) < 1e-3);
+    CHECK(math::distance(run, math::v3(0.438, 0, -0.219)) < 1e-3);
     // wherever in the jump, and also when falling
     for (double y : {0.4, 0.0, -0.4}) {
         CHECK(math::distance(GrenadeFlight::launched(thrown, math::v3(0, y, 0), false), still) < 1e-6);
-        CHECK(math::distance(GrenadeFlight::launched(thrown, math::v3(0, y, 0), true), math::add(still, math::v3(0, 0.51, 0))) < 1e-3);
+        CHECK(math::distance(GrenadeFlight::launched(thrown, math::v3(0, y, 0), true), math::add(still, math::v3(0, 0.478, 0))) < 1e-3);
     }
 }
 
@@ -113,9 +115,9 @@ TEST("grenades: a real throw takes the movement since the release, and a jump co
     Vec3 const still = velocityOf(math::v3(0, 0, 0), false);
     for (auto const& known : {std::optional<PlayerId>{}, std::optional{idOf(ann)}}) {
         owner = known;
-        CHECK(math::distance(math::sub(velocityOf(math::v3(0.2, 0, 0.1), false), still), math::v3(0.32, 0, 0.16)) < 0.01);
+        CHECK(math::distance(math::sub(velocityOf(math::v3(0.2, 0, 0.1), false), still), math::v3(0.438, 0, 0.219)) < 0.01);
     }
-    CHECK(math::distance(math::sub(velocityOf(math::v3(0, 0.2, 0), true), still), math::v3(0, 0.51, 0)) < 0.01);
+    CHECK(math::distance(math::sub(velocityOf(math::v3(0, 0.2, 0), true), still), math::v3(0, 0.478, 0)) < 0.01);
     CHECK(math::distance(velocityOf(math::v3(30, 0, 0), false), still) < 0.01); // a teleport
 
     // Against a wall in its first tick, before anybody has heard of the grenade.
@@ -128,7 +130,7 @@ TEST("grenades: a real throw takes the movement since the release, and a jump co
         CHECK(grenade.velocity.x < 0);
         return grenade.velocity.y;
     };
-    CHECK(std::abs(hitsWall(true) - hitsWall(false) - 0.51 * 0.45) < 0.01);
+    CHECK(std::abs(hitsWall(true) - hitsWall(false) - 0.478 * 0.45) < 0.01);
 }
 
 TEST("smoke: it opens too when it stops on something that is no block") {
@@ -144,6 +146,12 @@ TEST("smoke: it opens too when it stops on something that is no block") {
     CHECK(!fake::heard(ear, "xblockfire.smoke_explode"));
     fake::ticks(12);
     CHECK(fake::heard(ear, "xblockfire.smoke_explode"));
+
+    auto* flashbang = spawnEntity(0, "xblockfire:flashbang", EYES); // the others lie still too
+    fake::ticks(2);
+    CHECK_EQ(prop::nativeInt(*flashbang, prop::kGrenadeSpin).value_or(4), 4);
+    fake::ticks(10);
+    CHECK_EQ(prop::nativeInt(*flashbang, prop::kGrenadeSpin).value_or(4), 0);
 }
 
 TEST("flashbang: thrown up it goes off in the air, thrown straight ahead on the ground") {
@@ -152,15 +160,15 @@ TEST("flashbang: thrown up it goes off in the air, thrown straight ahead on the 
     game.defender("Cid");
     game.start();
     CHECK(runUntil("bombplant.action", 60 * SECOND));
-    for (double degrees : {25, 35, 50, 70}) {
+    for (double degrees : {40, 50, 60, 70}) {
         auto flight = watch("flashbang", degrees);
         CHECK(flight.landed < 0);
-        CHECK(flight.wentOff >= 25 && flight.wentOff <= 27);
+        CHECK(flight.wentOff >= 27 && flight.wentOff <= 29);
         CHECK(flight.end.y > GROUND + 4);
     }
     auto flight = watch("flashbang", 0);
     CHECK(flight.landed > 0);
-    CHECK(flight.wentOff >= 25 && flight.wentOff <= 27);
+    CHECK(flight.wentOff >= 27 && flight.wentOff <= 29);
 }
 
 TEST("smoke: it opens where it comes to rest, however long it flies") {
@@ -183,10 +191,10 @@ TEST("smoke: it opens where it comes to rest, however long it flies") {
         CHECK(expected.has_value());
         if (expected) CHECK(math::distance(expected->at, flight.end) < 0.3 && std::abs(expected->ticks - flight.wentOff) < 3);
         // the numbers of the arcs, docs/CONFIGURATION.md
-        if (degrees == 30) CHECK(std::abs(flight.firstGround.x - EYES.x - 42) < 2);
+        if (degrees == 30) CHECK(std::abs(flight.firstGround.x - EYES.x - 29) < 2);
     }
-    CHECK(last > 4 * SECOND);
-    CHECK(last < 6 * SECOND);
+    CHECK(last > 3 * SECOND);
+    CHECK(last < 5 * SECOND);
 }
 
 TEST("flashbang: weaker further away and for who does not look there, up or down as well") {
@@ -217,4 +225,53 @@ TEST("flashbang: weaker further away and for who does not look there, up or down
     CHECK_EQ(blinded(from(90, 0), from(90, 0)), 0.0);
     CHECK(blinded(from(4, 14), from(10, 0)) < near * 0.75); // high above who looks straight ahead
     CHECK(blinded(from(10, 6), from(10, 0)) > near * 0.8);
+}
+
+TEST("smoke: each puff becomes one that fades, before the old one is gone") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 60 * SECOND));
+    Vec3 const place = math::v3(110.5, GROUND, 100.5);
+    AreaEffectSystem::createSmoke(0, place, 18 * SECOND);
+    auto isSeen = [&] { return !AreaEffectSystem::isSmokeBetween(0, math::add(place, math::v3(-3, 1, 0)), math::add(place, math::v3(3, 1, 0))); };
+    int  lastCloud = 0, firstFade = 0, lastFade = 0, fades = 0, opens = 0;
+    for (int tick = 1; tick <= 20 * SECOND; ++tick) {
+        ann.particles.clear();
+        fake::ticks();
+        for (auto const& particle : ann.particles) {
+            if (particle.id == "xblockfire:smoke_cloud") lastCloud = tick;
+            if (particle.id != "xblockfire:smoke_fade") continue;
+            if (!firstFade) firstFade = tick;
+            lastFade = tick;
+            ++fades;
+        }
+        if (!opens && isSeen()) opens = tick;
+    }
+    CHECK_EQ(fades, 87); // one for every puff
+    // smoke_fade.json: thick for 2 seconds, thinner for 2; smoke_cloud.json is gone after 3
+    CHECK(firstFade + 2 * SECOND >= 15 * SECOND + 10 && lastFade + 4 * SECOND <= 18 * SECOND + 1);
+    CHECK(lastCloud + 3 * SECOND <= 16 * SECOND + 1 && lastCloud + 2 * SECOND >= firstFade);
+    CHECK(opens >= 17 * SECOND && opens < 18 * SECOND);
+}
+
+TEST("grenades: they tumble in the air, slower after a bounce, and lie still in the end") {
+    Game game;
+    game.attacker("Ann");
+    game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 60 * SECOND));
+    ActorId id = actorIdOf(*spawnEntity(0, "xblockfire:fragmentation", math::v3(100.5, GROUND + 0.5, 100.5)));
+    std::vector<int> spins;
+    for (bool flies = true; flies;) {
+        fake::ticks();
+        auto* grenade = findActor(id);
+        CHECK(grenade != nullptr);
+        if (!grenade) break;
+        flies    = moveGrenade(fake::of(*grenade));
+        int spin = prop::nativeInt(*grenade, prop::kGrenadeSpin).value_or(4);
+        if (spins.empty() || spins.back() != spin) spins.push_back(spin);
+    }
+    CHECK(spins == std::vector<int>({4, 2, 1, 0}));
 }

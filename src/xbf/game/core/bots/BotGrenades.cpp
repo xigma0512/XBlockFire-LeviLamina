@@ -28,9 +28,9 @@ struct Kind {
 };
 std::map<std::string, Kind> const KINDS{
     {"fragmentation", {9.5, 8.5, 3, 100}}, // it hurts within 5.5 blocks of where it ends up
-    {"incendiary_grenade", {6.5, 6.5, 2.5, 140}}, // it burns within 3
+    {"incendiary_grenade", {7.5, 7.5, 2.5, 140}}, // it burns within 4
     {"flashbang", {7, 0, 4, 80}},
-    {"smoke_grenade", {7, 0, 3, 350}}, // with the flight
+    {"smoke_grenade", {7, 0, 3, 410}}, // with the flight
 };
 constexpr double FARTHEST     = 30; // one with a fuse does not get much further
 constexpr double HIGHEST      = 8;

@@ -9,13 +9,13 @@
 namespace xbf::game::GrenadeFlight {
 
 namespace {
-constexpr double TILT        = 10;   // degrees above the crosshair, for a level throw
-constexpr double MOVEMENT    = 1.6;  // of the thrower's own speed
-constexpr double JUMP        = 0.51; // blocks per tick upwards
-constexpr double BOUNCE      = 0.45; // of the speed is left, in every direction
-constexpr double SLOWEST     = 0.06; // blocks per tick: slower off the ground than that, it stays there
+constexpr double TILT        = 10;    // degrees above the crosshair, for a level throw
+constexpr double MOVEMENT    = 2.19;  // of the thrower's own speed
+constexpr double JUMP        = 0.478; // blocks per tick upwards
+constexpr double BOUNCE      = 0.45;  // of the speed is left, in every direction
+constexpr double SLOWEST     = 0.066; // blocks per tick: slower off the ground than that, it stays there
 constexpr int    MAX_BOUNCES = 20;
-constexpr double PUSH        = 0.1; // off the face that was hit
+constexpr double PUSH        = 0.1;   // off the face that was hit
 
 Vec3 normalOf(BlockFace face) {
     switch (face) {

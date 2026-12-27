@@ -11,10 +11,10 @@ namespace xbf::game::GrenadeFlight {
 // How a grenade flies. The engine moves it by its velocity in every tick, then the velocity falls by GRAVITY; there is no
 // drag. The behavior pack has the same numbers (entities/grenades, "overhand_throw").
 //
-// The arcs are those of CS:GO (675 units/s, gravity 320 units/s^2) on maps with 35 units to a block, flown 1.3 times as
-// fast.
-inline constexpr double SPEED   = 1.25; // blocks per tick, thrown overhand
-inline constexpr double GRAVITY = 0.0384;
+// The arcs are those of CS:GO (675 units/s, gravity 320 units/s^2, 35.5 units to a block of the maps) at 0.7 of the size,
+// flown 1.75 times as fast: chosen in the game.
+inline constexpr double SPEED   = 1.165; // blocks per tick, thrown overhand
+inline constexpr double GRAVITY = 0.0482;
 
 // The velocity of a grenade that leaves the hand with `thrown` along the view. It flies a little above the crosshair, less
 // and less towards straight up. The way the thrower moves over the ground is added; of a jump always the same, whatever

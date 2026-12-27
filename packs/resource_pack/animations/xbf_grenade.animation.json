@@ -746,6 +746,23 @@
           }
         }
       }
+    },
+    "animation.xbf.grenade_spin": {
+      "loop": true,
+      "bones": {
+        "xbf_spin": {
+          "rotation": [
+            "v.xbf_turn",
+            "v.xbf_turn * 0.4",
+            0
+          ],
+          "position": [
+            0,
+            "v.xbf_lies * -8",
+            0
+          ]
+        }
+      }
     }
   }
 }

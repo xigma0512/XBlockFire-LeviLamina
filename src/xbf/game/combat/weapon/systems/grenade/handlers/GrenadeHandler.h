@@ -56,6 +56,7 @@ private:
     GrenadeConfig const& mConfig;
     bool                 mFuseIsOver = false, mRests = false;
     std::optional<Vec3>  mSeenAt; // by watchForRest()
+    int                  mSeenThere = 0;
 };
 
 } // namespace xbf::game

@@ -8,6 +8,12 @@
             "is_experimental": false,
             "runtime_identifier": "snowball",
             "properties": {
+                "grenade:spin": {
+                    "client_sync": true,
+                    "type": "int",
+                    "range": [0, 4],
+                    "default": 4
+                },
                 "grenade:throwing_type": {
                     "client_sync": true,
                     "type": "int",
@@ -35,8 +41,8 @@
                     },
                     "ignored_entities": ["player"],
                     "anchor": 1,
-                    "power": 1.25,
-                    "gravity": 0.0384,
+                    "power": 1.165,
+                    "gravity": 0.0482,
                     "inertia": 1,
                     "liquid_inertia": 1,
                     "offset": [0, -0.1, 0]
@@ -51,8 +57,8 @@
                     },
                     "ignored_entities": ["player"],
                     "anchor": 1,
-                    "power": 0.375,
-                    "gravity": 0.0384,
+                    "power": 0.35,
+                    "gravity": 0.0482,
                     "inertia": 1,
                     "liquid_inertia": 1,
                     "offset": [0, -0.1, 0]

@@ -896,7 +896,7 @@ TEST("grenades end where the bots expect it, also after they have come off a wal
             grenades.thrown.push_back({grenade.type, "", eye, eye, grenade.id});
             grenades.ticks(12 * SECOND);
             CHECK(expected.has_value());
-            CHECK(math::distance(expected->at, grenades.thrown[0].last) < 1.2); // it flies up to 1.25 blocks in a tick
+            CHECK(math::distance(expected->at, grenades.thrown[0].last) < 1.2); // it flies more than a block in a tick
         }
     }
 }
@@ -1580,9 +1580,9 @@ TEST("bots go round a fire or wait") {
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     match.learnMap();
     takeGrenades(bot);
-    CHECK(match.within(20 * SECOND, [&] { return bot.pos.x > 140; })); // on its way
-    CHECK(bot.pos.x < 146);
-    AreaEffectSystem::createFireArea({.dimension = 0, .origin = math::v3(150.5, 86, 4), .duration = 7 * SECOND, .radius = 3, .damageInterval = 10, .damagePerTick = 5});
+    CHECK(match.within(20 * SECOND, [&] { return bot.pos.x > 138; })); // on its way
+    CHECK(bot.pos.x < 144);
+    AreaEffectSystem::createFireArea({.dimension = 0, .origin = math::v3(150.5, 86, 4), .duration = 7 * SECOND, .radius = 4, .damageInterval = 10, .damagePerTick = 5});
     bot.health = bot.maxHealth;
     fake::ticks(7 * SECOND);
     CHECK_EQ(bot.health, bot.maxHealth);
@@ -1605,13 +1605,32 @@ TEST("bots that rest leave a fire") {
         int still = 0;
         CHECK(match.within(40 * SECOND, [&] { return (still = bot.walksTo ? 0 : still + 1) >= 5; }));
         Vec3 const fire = bot.pos;
-        AreaEffectSystem::createFireArea({.dimension = 0, .origin = fire, .duration = 3 * SECOND, .radius = 3, .damageInterval = 10, .damagePerTick = 1});
-        fake::ticks(45);
-        CHECK(math::distance(bot.pos, fire) > 2.8);
+        AreaEffectSystem::createFireArea({.dimension = 0, .origin = fire, .duration = 4 * SECOND, .radius = 4, .damageInterval = 10, .damagePerTick = 1});
+        fake::ticks(60);
+        CHECK(math::distance(bot.pos, fire) > 3.8);
         float health = bot.health;
         fake::ticks(12);
         CHECK_EQ(bot.health, health); // not right beside it either
     }
+}
+
+TEST("bots leave a dead end through the fire") {
+    Match match;
+    makeBombSite(178, 5);
+    fake::world().walls.push_back(box(135, 86, 1, 156, 95, 2));
+    fake::world().walls.push_back(box(135, 86, 5, 156, 95, 6));
+    fake::world().walls.push_back(box(155, 86, 1, 156, 95, 6));
+    auto& ann = match.attacker("Ann");
+    auto& bot = match.bot(TeamEnum::Defender);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+    ann.pos = UNDERGROUND;
+    match.learnMap();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    takeGrenades(bot);
+    bot.pos = math::v3(154.5, 86, 3.5);
+    AreaEffectSystem::createFireArea({.dimension = 0, .origin = math::v3(150.5, 86, 3.5), .duration = 7 * SECOND, .radius = 4, .damageInterval = 10, .damagePerTick = 1});
+    CHECK(match.within(4 * SECOND, [&] { return bot.pos.x < 146; }));
 }
 
 namespace {

@@ -41,9 +41,9 @@ constexpr int RELEASE_WINDOW = 10; // ticks: a grenade appears 3 to 4 after the 
 std::uint64_t gClearedUntil = 0; // see clearAll()
 
 using When = GrenadeFlight::Trigger::When;
-constexpr GrenadeConfig kFlashbang{"xblockfire.throwing_flash", "xblockfire.flash_explode", "xblockfire.flash_bounce", {When::Fuse, 26}, 20};
+constexpr GrenadeConfig kFlashbang{"xblockfire.throwing_flash", "xblockfire.flash_explode", "xblockfire.flash_bounce", {When::Fuse, 28}, 20};
 constexpr GrenadeConfig kSmoke{"xblockfire.throwing_smoke", "xblockfire.smoke_explode", "xblockfire.smoke_bounce", {When::Rest, 24}, 24};
-constexpr GrenadeConfig kFragmentation{"xblockfire.throwing_frag", "xblockfire.frag_explode", "xblockfire.frag_bounce", {When::Fuse, 26}, 20};
+constexpr GrenadeConfig kFragmentation{"xblockfire.throwing_frag", "xblockfire.frag_explode", "xblockfire.frag_bounce", {When::Fuse, 30}, 20};
 constexpr GrenadeConfig kIncendiary{"xblockfire.throwing_inc", "xblockfire.inc_explode", "xblockfire.inc_bounce", {When::Landing, 0}, 0};
 
 // nullptr when the entity is not a grenade

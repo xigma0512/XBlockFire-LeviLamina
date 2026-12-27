@@ -163,8 +163,8 @@ TEST("x-ray: smoke counts as a wall, but shows no enemy") {
     AreaEffectSystem::clearAll();
     CHECK(!fake::xrayHidden(eve, before, behind));
     AreaEffectSystem::createSmoke(dimensionOf(ann), ann.pos, 15 * SECOND);
-    fake::ticks(15 * SECOND - 5);
-    CHECK(fake::xrayHidden(eve, before, behind)); // the last puffs
+    fake::ticks(15 * SECOND - 15);
+    CHECK(fake::xrayHidden(eve, before, behind)); // it gets thinner
     fake::ticks(10);
     CHECK(!fake::xrayHidden(eve, before, behind));
 }
