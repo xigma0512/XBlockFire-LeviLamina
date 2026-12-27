@@ -29,6 +29,9 @@ void setScoped(Player& player, bool scoped);
 void setCrosshair(Player& player, bool shown);
 // Hidden markers for the resource pack in the subtitle, besides that of the scope (HitMarker.h). Stays until changed.
 void setOverlay(Player& player, std::string const& markers);
+// The first part of the subtitle, which the resource pack takes out of it (C4Progress.h). Not over the place of the player's
+// own death. Stays until changed.
+void setLead(Player& player, std::string const& text);
 
 } // namespace HudDriver
 

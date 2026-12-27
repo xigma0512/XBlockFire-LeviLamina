@@ -45,6 +45,8 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"hud.start_in", "遊戲將在 %1 秒後開始。"},
         {"hud.buying.subtitle", "<手持羽毛右鍵來打開商店>"},
         {"hud.invincible", "無敵時間"},
+        {"hud.c4.planting", "%1 安裝中"},
+        {"hud.c4.defusing", "%1 拆除中"},
         {"hud.watching", "§e正在觀戰§r  %1"},
         {"hud.watching.nobody", "§e自由視角§r  §7沒有存活的隊友"},
         {"hud.death.own", "自己的投擲物  §7%1"},

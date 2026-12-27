@@ -41,6 +41,7 @@ constexpr char const* VANILLA_CROSSHAIR = "crosshair"; // element of the hud com
 std::unordered_set<PlayerId> scopedPlayers;
 std::unordered_set<PlayerId> noCrosshair;
 std::unordered_map<PlayerId, std::string> overlays;
+std::unordered_map<PlayerId, std::string> leads;
 
 std::unordered_map<PlayerId, std::string> lastTitleText;
 std::unordered_map<PlayerId, std::string> lastSubtitleText;
@@ -96,7 +97,9 @@ void updateTitleSubtitle(Player& player) {
     auto titleText    = getActiveMessageText(id, titleQueue);
     auto subtitleText = getActiveMessageText(id, subtitleQueue);
     if (scopedPlayers.contains(id)) subtitleText += SCOPE_MARKER;
-    if (!noCrosshair.contains(id) && !TeammateView::deathAge(player)) subtitleText += CROSSHAIR_MARKER; // nothing to aim at
+    bool seesDeath = TeammateView::deathAge(player).has_value();
+    if (!noCrosshair.contains(id) && !seesDeath) subtitleText += CROSSHAIR_MARKER; // nothing to aim at
+    if (auto it = leads.find(id); it != leads.end() && !seesDeath) subtitleText.insert(0, it->second);
     if (auto it = overlays.find(id); it != overlays.end()) subtitleText += it->second;
 
     // A title makes the client work out the whole bar and the map again, so what is only in the subtitle goes without one.
@@ -137,6 +140,7 @@ void cleanupPlayer(PlayerId id) {
     scopedPlayers.erase(id);
     noCrosshair.erase(id);
     overlays.erase(id);
+    leads.erase(id);
     lastTitleText.erase(id);
     lastSubtitleText.erase(id);
     lastActionbarText.erase(id);
@@ -178,6 +182,7 @@ void shutdown() {
     scopedPlayers.clear();
     noCrosshair.clear();
     overlays.clear();
+    leads.clear();
     lastTitleText.clear();
     lastSubtitleText.clear();
     lastActionbarText.clear();
@@ -217,6 +222,11 @@ void setCrosshair(Player& player, bool shown) {
 void setOverlay(Player& player, std::string const& markers) {
     if (markers.empty()) overlays.erase(idOf(player));
     else overlays[idOf(player)] = markers;
+}
+
+void setLead(Player& player, std::string const& text) {
+    if (text.empty()) leads.erase(idOf(player));
+    else leads[idOf(player)] = text;
 }
 
 } // namespace xbf::game::HudDriver

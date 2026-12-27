@@ -130,7 +130,7 @@ void C4PlantedState::on_exit() {
 
 std::optional<C4Work> C4PlantedState::work() const {
     if (!mDefuser) return std::nullopt;
-    return C4Work{*mDefuser, mDefuseTicksLeft};
+    return C4Work{*mDefuser, mDefuseTicksLeft, DEFUSING_TIME};
 }
 
 Actor* C4PlantedState::c4() const {
