@@ -1,5 +1,7 @@
 #pragma once
 
+#include "xbf/api/WorkTimer.h"
+
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -21,9 +23,10 @@ public:
 
     [[nodiscard]] std::uint64_t currentTick() const { return mTick; }
 
-    TaskId run(std::function<void()> fn);
-    TaskId runTimeout(std::function<void()> fn, int ticks);
-    TaskId runInterval(std::function<void()> fn, int period = 1);
+    // `place` names the task in the hitch log.
+    TaskId run(std::function<void()> fn, work::Place place = work::Place::current());
+    TaskId runTimeout(std::function<void()> fn, int ticks, work::Place place = work::Place::current());
+    TaskId runInterval(std::function<void()> fn, int period = 1, work::Place place = work::Place::current());
     void   clearRun(TaskId id);
 
     // Internal: advance one tick and execute due tasks.
@@ -35,6 +38,7 @@ private:
         std::shared_ptr<std::function<void()>> fn;
         std::uint64_t                          nextTick;
         int                                    period; // 0 = one shot
+        work::Place                            place;
     };
     std::uint64_t          mTick   = 0;
     TaskId                 mNextId = 0;

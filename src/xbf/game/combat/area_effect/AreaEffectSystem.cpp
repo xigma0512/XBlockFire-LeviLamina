@@ -121,6 +121,24 @@ void burnPlayers(FireAreaOptions const& options, std::vector<FireColumn> const& 
     }
 }
 
+// Every flame is a packet to every player, 350 per second, so they are spread over the ticks: a fifth of them in each, every
+// flame once per CYCLE. Only the first tick (0) sends all 87, for the whole area to burn at once.
+void drawFlames(FireAreaOptions const& options, std::vector<FireColumn> const& columns, int tick) {
+    constexpr int CYCLE = 5, PER_COLUMN = 3;
+
+    int cycleEnd = (tick + CYCLE - 1) / CYCLE * CYCLE;
+    if (cycleEnd >= options.duration) return; // only whole cycles, and what is lit still burns for a while
+
+    auto players = playersInDimension(options.dimension);
+    for (int i = 0; i < (int)columns.size() * PER_COLUMN; ++i) {
+        if (tick > 0 && i % CYCLE != tick % CYCLE) continue;
+        auto const& column = columns[i / PER_COLUMN];
+        double      dx = 0.5 + (math::random() - 0.5) * 0.8, dz = 0.5 + (math::random() - 0.5) * 0.8;
+        double      y  = column.flames[dx >= 0.5][dz >= 0.5];
+        spawnParticleFor(players, "minecraft:basic_flame_particle", math::v3(column.x + dx, y, column.z + dz));
+    }
+}
+
 struct FireAreaState {
     FireAreaOptions         options;
     std::vector<FireColumn> columns; // drawn and hurting
@@ -293,18 +311,7 @@ void createFireArea(FireAreaOptions const& options) {
                 return;
             }
 
-            // Render visual effects (particles)
-            if (state->elapsedTicks % 5 == 0) {
-                // Every flame is a packet to every player: this is already 350 per second.
-                auto players = playersInDimension(opts.dimension);
-                for (auto const& column : state->columns) {
-                    for (int i = 0; i < 3; ++i) {
-                        double dx = 0.5 + (math::random() - 0.5) * 0.8, dz = 0.5 + (math::random() - 0.5) * 0.8;
-                        double y  = column.flames[dx >= 0.5][dz >= 0.5];
-                        spawnParticleFor(players, "minecraft:basic_flame_particle", math::v3(column.x + dx, y, column.z + dz));
-                    }
-                }
-            }
+            drawFlames(opts, state->columns, state->elapsedTicks);
 
             // Handle damage
             if (state->elapsedTicks >= state->nextDamageTick) {

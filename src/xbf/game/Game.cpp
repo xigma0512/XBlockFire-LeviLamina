@@ -11,10 +11,12 @@
 #include "xbf/api/Performance.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/Combat.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/command/CommandRegistry.h"
+#include "xbf/game/command/handlers/DebugWeapons.h"
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/LoadoutManager.h"
@@ -51,7 +53,11 @@ namespace xbf::game {
 void init() {
     // ---- base services ----
     Hud::init();
-    Performance::init();
+    Performance::init([] {
+        Hitch::Scene scene{PhaseManager::matchRunning(), std::string(PhaseManager::getPhase().phaseId())};
+        for (auto* player : allPlayers()) ++(isSimulated(*player) ? scene.bots : scene.players);
+        return scene;
+    });
     MatchSettings::load();
 
     // ---- combat ----
@@ -91,6 +97,7 @@ void init() {
 
     // ---- command / ui ----
     CommandRegistry::init();
+    DebugWeaponCommand::init();
     WatchHud::init(); // after TeammateView: every tick it shows whom the players see from that tick on
     Ui::init(); // shop listener, lobby menu listener, WeaponView
 
@@ -143,6 +150,7 @@ void shutdown() {
     GameModeRegistry::clear();
     Ui::shutdown();
     WatchHud::shutdown();
+    DebugWeaponCommand::shutdown();
     CommandRegistry::shutdown();
     GunFireCooldownView::shutdown();
     HealthPacks::shutdown();

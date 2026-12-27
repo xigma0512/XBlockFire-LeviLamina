@@ -1,5 +1,7 @@
 #pragma once
 
+#include "xbf/api/WorkTimer.h"
+
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -17,9 +19,10 @@ class Signal {
 public:
     using Fn = std::function<void(Args...)>;
 
-    SubscriptionId subscribe(Fn fn) {
+    // `place` names the listener in the hitch log.
+    SubscriptionId subscribe(Fn fn, work::Place place = work::Place::current()) {
         auto id = ++mNextId;
-        mListeners.push_back(std::make_shared<Entry>(Entry{id, std::move(fn), true}));
+        mListeners.push_back(std::make_shared<Entry>(Entry{id, std::move(fn), true, place}));
         return id;
     }
 
@@ -36,7 +39,9 @@ public:
     void emit(Args... args) {
         auto snapshot = mListeners;
         for (auto& e : snapshot) {
-            if (e->alive) e->fn(args...);
+            if (!e->alive) continue;
+            work::Timer timer(e->place);
+            e->fn(args...);
         }
     }
 
@@ -45,6 +50,7 @@ private:
         SubscriptionId id;
         Fn             fn;
         bool           alive;
+        work::Place    place;
     };
     std::vector<std::shared_ptr<Entry>> mListeners;
     SubscriptionId                      mNextId = 0;

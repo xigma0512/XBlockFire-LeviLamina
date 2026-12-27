@@ -62,7 +62,8 @@ target("tests")
     add_includedirs("tests/fake", "src") -- in this order: tests/fake/xbf/api/ConfigFile.h
     add_files("tests/**.cpp")
     -- the real game/, without what is nothing but engine and client: tests/fake/GameStubs.cpp
-    add_files("src/xbf/api/Scheduler.cpp", "src/xbf/game/*.cpp", "src/xbf/game/ui/hud/**.cpp",
+    add_files("src/xbf/api/Scheduler.cpp", "src/xbf/api/WorkTimer.cpp", "src/xbf/api/HitchLog.cpp",
+              "src/xbf/game/*.cpp", "src/xbf/game/ui/hud/**.cpp",
               "src/xbf/game/ui/form/results/ResultsTable.cpp", "src/xbf/game/ui/form/lobby/*.cpp",
               "src/xbf/game/ui/form/admin/*.cpp", "src/xbf/game/command/handlers/*.cpp")
     for _, folder in ipairs({"combat", "core", "event", "media", "player", "settings", "util", "world"}) do

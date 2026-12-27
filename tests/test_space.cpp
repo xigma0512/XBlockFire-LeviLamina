@@ -11,6 +11,8 @@
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Property.h"
 
+#include <algorithm>
+#include <map>
 #include <numbers>
 
 using namespace xbf;
@@ -296,6 +298,55 @@ TEST("incendiary: fire spreads over the ground, not through walls or to another 
         CHECK_EQ(burnt, 70); // docs/CONFIGURATION.md: 5 every half second for 7 seconds
         CHECK_EQ(spared, 0);
     }
+}
+
+TEST("incendiary: the whole area burns at once, then its flames are spread over the ticks") {
+    constexpr int COLUMNS = 29, FLAMES = 3 * COLUMNS; // a circle of 3 blocks; every column three times
+    constexpr int CYCLE = 5, DURATION = 7 * SECOND, LAST = DURATION - CYCLE;
+
+    Match match;
+    auto& cid     = match.cid;
+    auto* grenade = spawnEntity(0, "xblockfire:incendiary_grenade", at(0.5, 0, 0.5));
+    fake::hitBlock(*grenade, BlockHit{BlockPos{}, BlockFace::Up, at(0.5, 0, 0.5)});
+
+    using Columns = std::map<std::pair<int, int>, int>; // how many flames each got
+    auto nextTick = [&](Columns& columns) {
+        cid.particles.clear();
+        fake::ticks();
+        int count = 0;
+        for (auto const& particle : cid.particles) {
+            if (particle.id != "minecraft:basic_flame_particle") continue;
+            ++count;
+            ++columns[{(int)std::floor(particle.at.x), (int)std::floor(particle.at.z)}];
+        }
+        return count;
+    };
+    auto isEverywhere = [](Columns const& columns) {
+        return columns.size() == COLUMNS && std::ranges::all_of(columns, [](auto const& column) { return column.second == 3; });
+    };
+
+    Columns first;
+    CHECK_EQ(nextTick(first), FLAMES);
+    CHECK(isEverywhere(first));
+
+    int most = 0, least = FLAMES, incomplete = 0;
+    for (int tick = 1; tick <= LAST; tick += CYCLE) {
+        Columns cycle;
+        for (int i = 0; i < CYCLE; ++i) {
+            int count = nextTick(cycle);
+            most      = std::max(most, count);
+            least     = std::min(least, count);
+        }
+        if (!isEverywhere(cycle)) ++incomplete;
+    }
+    CHECK_EQ(most, 18); // a fifth of them
+    CHECK_EQ(least, 17);
+    CHECK_EQ(incomplete, 0);
+
+    Columns after; // what was lit last burns out by itself
+    int     late = 0;
+    for (int i = 0; i < 2 * SECOND; ++i) late += nextTick(after);
+    CHECK_EQ(late, 0);
 }
 
 TEST("drops: places on the floor, apart, that can be reached from the body") {

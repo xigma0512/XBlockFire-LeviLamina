@@ -816,10 +816,11 @@ bool ChunkLoading::finished(Player& player) { return isSimulated(player) || of(p
 void ChunkLoading::forget(Player const&) {}
 void ChunkLoading::forgetAll() {}
 
-void   Performance::init() {}
+void   Performance::init(std::function<Hitch::Scene()>) {}
 void   Performance::shutdown() {}
 double Performance::tps() { return 20; }
 double Performance::mspt() { return 1; }
+std::vector<Hitch> Performance::recentHitches() { return world().hitches; }
 
 } // namespace xbf
 
