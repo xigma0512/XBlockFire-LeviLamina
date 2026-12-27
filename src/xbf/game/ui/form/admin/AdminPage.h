@@ -42,7 +42,7 @@ struct Page {
     std::vector<Card> cards;
     // Of the columns, and Place::Score. Columns next to each other need one each, which may be empty, or none.
     std::vector<std::pair<Place, std::string>> headings;
-    std::string                                result; // of what was done last, next to the title
+    std::string                                result; // of what was done last, or a note; next to the title
     bool                                       lists = false;
 };
 

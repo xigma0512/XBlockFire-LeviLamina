@@ -244,7 +244,7 @@ python scripts/check.py      # 約 20 秒，不會改到儲存庫
 
 ### 在比賽外測試武器
 
-管理員可以不開始比賽就拿到武器：`/xblockfire:debug.weapon <武器> [玩家]`。
+管理員可以不開始比賽就拿到武器：管理員設定的「測試」頁（比賽中不顯示），或 `/xblockfire:debug.weapon <武器> [玩家]`。
 
 - 武器名稱：`glock17`、`deagle`、`ak47`、`m4a4`、`p90`、`sg200`、`awp`、`smoke_grenade`、`flashbang`、`fragmentation`、`incendiary_grenade`、`ump45`、`mdr`、`m249`、`ssg08`、`sawed_off`、`skorpion`、`usp_s`；`clear` 收回所有測試武器。
 - 武器放在比賽中的固定格子，所以主武器與手槍各只能帶一把，再拿一把會取代原本的。

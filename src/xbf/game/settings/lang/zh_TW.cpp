@@ -164,6 +164,12 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"admin.bots.active", "機器人：參與比賽"},
         {"admin.bots.passive", "機器人：站著不動"},
         {"admin.bots.add", "+ 機器人"},
+        {"admin.weapons", "測試"},
+        {"admin.weapons.note", "§7備彈無限，比賽開始時收回"},
+        {"admin.weapons.clear", "收回武器"},
+        {"admin.weapons.secondary", "副武器"},
+        {"admin.weapons.primary", "主武器"},
+        {"admin.weapons.throwable", "投擲物"},
 
         // Settings: the names are those of match.json
         {"setting.autoStartPlayers", "需要的人數"},

@@ -8,7 +8,7 @@ SimpleForm:
     ADMIN_STATE) + ":" + the label. Each group runs the same button factory and only shows its own letter (invisible
     controls take no room in a stack panel).
 The lobby menu ("team") has the teams next to the lists of who is in them, the admin menu ("menu") its tabs next to the
-page: what a page does not use takes no room, only the lists of the teams have a place of their own.
+page: what a page does not use takes no room, only the lists (teams, weapons to try) have a place of their own.
 The results page (src/xbf/game/ui/form/results/ResultsTable.h) is a SimpleForm too: every button is a part of a team's
 table, "xr" + team (A D) + kind + ":" + text, drawn as a plain label. H (the team) and T (the title of a column) stay in
 place; N (names) and V (values of a column) have one line per player and are scrolled together (common.scrolling_panel).
@@ -29,7 +29,7 @@ SHOP = "§s§h§o§p"
 MARKER = {"full": SHOP + "§b§r", "guns": SHOP + "§d§r"}
 RESULTS = SHOP + "§e§r"  # these share the prefix: the default form is hidden for them as well
 MENU, TEAM = SHOP + "§1§r", SHOP + "§2§r"
-MENU_LISTS = "§3§r"  # follows MENU: the page with the lists of the teams
+MENU_LISTS = "§3§r"  # follows MENU: a page with lists: the teams, the weapons to try
 
 # Must fit the smallest usual GUI space (about 450 x 240 at the default GUI scale).
 CARD_H, GAP, HEADER_H, TOP_H, PAD, COL_GAP = 26, 2, 13, 26, 6, 4

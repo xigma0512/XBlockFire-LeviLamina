@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/command/handlers/Bots.h"
+#include "xbf/game/command/handlers/DebugWeapons.h"
 #include "xbf/game/command/handlers/Rooms.h"
 #include "xbf/game/core/AdminSettings.h"
 #include "xbf/game/core/GameModeEnum.h"
@@ -10,6 +11,7 @@
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/players/BotManager.h"
+#include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/ui/form/admin/AdminPage.h"
@@ -52,22 +54,24 @@ bool mayUse(Player& player) {
 bool        inMatch() { return !PhaseManager::inLobby(); }
 std::string label(char const* field) { return L::translate(cat("setting.", field)); }
 
-// Runs a handler of the commands, then opens a page again (`then` may be empty: the menu stays closed). Only failures
-// are told: the handlers announce the rest in the chat, or the page shows it.
+// Runs a handler of the commands, then opens a page again (`then` may be empty: the menu stays closed). Failures are
+// always told, successes only with `tellSuccess`: most handlers announce them in the chat, or the page shows it.
 template <class Action>
-Click action(Action run, Click then) {
+Click action(Action run, Click then, bool tellSuccess = false) {
     return [=](Player& p) {
         if (!mayUse(p)) return;
         CommandResult result = run(p);
         if (!result.success) sendMessage(p, cat(FC::Red, result.message));
+        else if (tellSuccess) sendMessage(p, result.message);
         if (then) then(p);
     };
 }
 
 void openMatch(Player& player, std::string const& result);
 void openTeams(Player& player);
+void openWeapons(Player& player);
 
-enum class Tab { Match, Teams };
+enum class Tab { Match, Teams, Weapons };
 
 // Every page of this menu is shown by this one.
 void show(Player& player, Tab tab, Page page) {
@@ -76,10 +80,12 @@ void show(Player& player, Tab tab, Page page) {
         auto state = of == tab ? CardState::Owned : CardState::Available;
         return Card{.place = Place::Tab, .name = L::translate(name), .onClick = std::move(open), .state = state};
     };
-    page.cards.insert(
-        page.cards.begin(),
-        {tabCard(Tab::Match, "admin.match", [](Player& p) { openMatch(p, ""); }), tabCard(Tab::Teams, "admin.teams", openTeams)}
-    );
+    std::vector<Card> tabs{
+        tabCard(Tab::Match, "admin.match", [](Player& p) { openMatch(p, ""); }),
+        tabCard(Tab::Teams, "admin.teams", openTeams)
+    };
+    if (DebugWeaponCommand::allowed()) tabs.push_back(tabCard(Tab::Weapons, "admin.weapons", openWeapons));
+    page.cards.insert(page.cards.begin(), tabs.begin(), tabs.end());
     AdminPage::show(player, page);
 }
 
@@ -364,6 +370,41 @@ void openTeams(Player& player) {
         names.spectators
     );
     show(player, Tab::Teams, std::move(page));
+}
+
+// ---- weapons to try ----
+// The menu stays closed after a choice: the weapon is what the player wants to look at now.
+void openWeapons(Player& player) {
+    if (!DebugWeaponCommand::allowed()) { // since the page with this tab was opened
+        openMatch(player, cat(FC::Red, L::translate("debug.in_match")));
+        return;
+    }
+    Page page{.result = L::translate("admin.weapons.note"), .lists = true};
+    page.cards.push_back(
+        {.place   = Place::Wide,
+         .name    = L::translate("admin.weapons.clear"),
+         .onClick = action([](Player& p) { return DebugWeaponCommand::clear({&p}); }, nullptr, true),
+         .state   = CardState::Danger}
+    );
+    auto addList = [&](Place place, char const* title, ShopCategoryId category) {
+        page.cards.push_back({.place = place, .name = L::translate(title), .state = CardState::Heading});
+        for (auto const* product : ShopCatalogLookup::getProductsByCategory(category)) {
+            bool gun = category != ShopCategoryId::Throwable;
+            page.cards.push_back(
+                {.place   = place,
+                 .name    = gun ? cat(product->name, "  ", FC::Gray, L::translate(roleKey(product->role))) : product->name,
+                 .onClick = action(
+                     [id = product->productId](Player& p) { return DebugWeaponCommand::give({&p}, id); },
+                     nullptr,
+                     true
+                 )}
+            );
+        }
+    };
+    addList(Place::List1, "admin.weapons.secondary", ShopCategoryId::Secondary);
+    addList(Place::List2, "admin.weapons.primary", ShopCategoryId::Primary);
+    addList(Place::List3, "admin.weapons.throwable", ShopCategoryId::Throwable);
+    show(player, Tab::Weapons, std::move(page));
 }
 
 } // namespace
