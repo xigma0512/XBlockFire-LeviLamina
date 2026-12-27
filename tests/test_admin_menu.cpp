@@ -3,6 +3,7 @@
 #include "GameTest.h"
 #include "fake/FakeForm.h"
 
+#include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/event/GameEvents.h"
@@ -116,6 +117,16 @@ void openTeams(fake::Actor& admin) {
     click(admin, 'N', "隊伍");
 }
 
+void openWeapons(fake::Actor& admin) {
+    AdminMenu::open(admin);
+    click(admin, 'N', "測試");
+}
+// The gun in a slot of the hotbar, "" without one.
+std::string gunIn(fake::Actor const& player, int slot) {
+    auto gun = ActorManager::getActor(player.inventory[(std::size_t)slot]);
+    return gun ? gun->config.id : std::string();
+}
+
 bool told(fake::Actor const& player, std::string const& text) {
     return std::ranges::any_of(player.messages, [&](auto const& message) { return message.contains(text); });
 }
@@ -137,7 +148,7 @@ TEST("admin menu: the clock and the command open it, for admins only") {
     fake::select(ann, clock);
     fake::click(ann);
     fake::ticks(2);
-    CHECK((names(ann, 'N') == std::vector<std::string>{"對局", "隊伍"}));
+    CHECK((names(ann, 'N') == std::vector<std::string>{"對局", "隊伍", "測試"}));
 
     ann.form = nullptr;
     gameEvents::adminMenuRequested().emit(ann);
@@ -163,7 +174,7 @@ TEST("admin menu: the first page in the lobby, and nothing but what was agreed o
     CHECK_EQ(cards(ann, 'M')["團隊死鬥"], 'N');
     CHECK_EQ(heading(ann, 'L'), "規則");
     CHECK_EQ(heading(ann, 'Q'), "(none)");
-    CHECK_EQ(ann.form->buttons.size(), 2u + 1 + 2 + 3 + 3 + 2 + 5); // tabs, start, mode, map, rotation, rules, headings
+    CHECK_EQ(ann.form->buttons.size(), 3u + 1 + 2 + 3 + 3 + 2 + 5); // tabs, start, mode, map, rotation, rules, headings
 }
 
 TEST("admin menu: mode and map, then the rules of that mode") {
@@ -453,6 +464,86 @@ TEST("admin menu: the teams in a match, where nobody is undecided") {
     CHECK(std::ranges::contains(names(ann, 'U'), "Bob"));
 }
 
+TEST("admin menu: the weapons to try, one click gives one and closes the menu") {
+    Game  game;
+    auto& ann = joinAdmin("Ann");
+    auto& bob = fake::join("Bob");
+    openWeapons(ann);
+    CHECK_EQ(cards(ann, 'N')["測試"], 'O');
+    CHECK(ann.form->title.contains("§3§r")); // the layout with the lists
+    CHECK((names(ann, 'W') == std::vector<std::string>{"收回武器"}));
+    CHECK_EQ(cards(ann, 'I')["副武器"], 'H');
+    CHECK_EQ(names(ann, 'I').size(), 1u + 5);
+    CHECK_EQ(names(ann, 'J').size(), 1u + 9);
+    CHECK((names(ann, 'U') == std::vector<std::string>{"投擲物", "煙霧彈", "閃光彈", "破片手雷", "燃燒手雷"}));
+
+    CHECK(click(ann, 'J', "AK47"));
+    CHECK(ann.form == nullptr);
+    CHECK_EQ(gunIn(ann, 0), "ak47");
+    CHECK(told(ann, "已給予 Ann：AK47"));
+
+    // Every one of them, a gun in place of the one before.
+    for (char list : {'I', 'J', 'U'}) {
+        openWeapons(ann);
+        auto page = ann.form;
+        auto all  = names(ann, list);
+        for (std::size_t i = 1; i < all.size(); ++i) {
+            ann.messages.clear();
+            CHECK(clickOn(ann, page, list, all[i]));
+            CHECK(told(ann, "已給予 Ann：" + all[i].substr(0, all[i].find("  "))));
+        }
+    }
+    CHECK_EQ(gunIn(ann, 0), "awp");
+    CHECK_EQ(gunIn(ann, 1), "deagle");
+    for (int slot : {4, 5, 6, 7}) CHECK(!isEmpty(ann.inventory[(std::size_t)slot]));
+    for (int slot : {0, 1}) CHECK_EQ(gunIn(bob, slot), "");
+
+    openWeapons(ann);
+    CHECK(click(ann, 'W', "收回武器"));
+    CHECK(ann.form == nullptr);
+    CHECK(told(ann, "已收回 Ann 的測試武器"));
+    for (int slot : {0, 1, 4, 5, 6, 7}) CHECK(isEmpty(ann.inventory[(std::size_t)slot]));
+}
+
+TEST("admin menu: no weapons to try in a match, nor from a page that was open when it began") {
+    Game  game;
+    auto& ann = joinAdmin("Ann");
+    game.defender("Bob");
+    AdminMenu::open(ann);
+    auto first = ann.form;
+    openWeapons(ann);
+    auto weapons = ann.form;
+
+    auto refused = [&] {
+        auto before = gunIn(ann, 0);
+        for (auto const& [place, text] : {std::pair{'J', "AWP"}, std::pair{'W', "收回武器"}}) {
+            ann.messages.clear();
+            CHECK(clickOn(ann, weapons, place, text));
+            CHECK(ann.form == nullptr);
+            CHECK(told(ann, "比賽進行中"));
+            CHECK_EQ(gunIn(ann, 0), before);
+        }
+        // The tab of the older page leads to the first one, which says why.
+        CHECK(clickOn(ann, first, 'N', "測試"));
+        CHECK(ann.form->content.contains("比賽進行中"));
+        CHECK((names(ann, 'N') == std::vector<std::string>{"對局", "隊伍"}));
+        CHECK_EQ(cards(ann, 'N')["對局"], 'O');
+        openTeams(ann);
+        CHECK((names(ann, 'N') == std::vector<std::string>{"對局", "隊伍"}));
+    };
+    game.start();
+    refused(); // on the way into the match
+    CHECK(runUntil("bombplant.action", 60 * SECOND));
+    refused();
+
+    game.stop(false);
+    fake::ticks(5 * SECOND);
+    CHECK(PhaseManager::inLobby());
+    openWeapons(ann);
+    CHECK(click(ann, 'J', "AWP"));
+    CHECK_EQ(gunIn(ann, 0), "awp");
+}
+
 // Whoever has lost the permission while a page was open: every button of every page.
 TEST("admin menu: no button works any more for somebody who is no admin any more") {
     Game  game;
@@ -460,6 +551,8 @@ TEST("admin menu: no button works any more for somebody who is no admin any more
     joinTeam("Bob", TeamEnum::Attacker);
     BotManager::add(TeamEnum::Defender);
     fake::ticks(5);
+    openWeapons(ann);
+    CHECK(click(ann, 'J', "SSG 08")); // neither replaced nor taken away below
 
     auto tryAll = [&](std::shared_ptr<fake::Form> const& page) {
         CHECK(page != nullptr);
@@ -481,6 +574,7 @@ TEST("admin menu: no button works any more for somebody who is no admin any more
         CHECK(!BotBrain::isActive());
         CHECK_EQ(BotManager::list().size(), 1u);
         CHECK(MemberManager::chosenTeam(*findPlayerByName("Bob")) == TeamEnum::Attacker);
+        if (PhaseManager::inLobby()) CHECK_EQ(gunIn(ann, 0), "ssg08");
         ann.messages.clear();
     };
     auto pages = [&](std::vector<std::function<void()>> const& ways) {
@@ -497,6 +591,7 @@ TEST("admin menu: no button works any more for somebody who is no admin any more
              [&] { AdminMenu::open(ann); },
              [&] { openTeams(ann); },
              [&] { CHECK(click(ann, 'I', "Bob")); },
+             [&] { openWeapons(ann); },
          }))
         tryAll(page);
 

@@ -28,9 +28,6 @@ namespace xbf::game::DebugWeaponCommand {
 
 namespace {
 
-// While a transition runs the old (idle) phase is still current, but the match is already handing out its hotbars.
-bool allowed() { return PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); }
-
 // The gun in hand is about to be replaced: end what it was doing.
 void stopUsingGun(Player& player) {
     PlayerId id = idOf(player);
@@ -65,6 +62,9 @@ std::string namesOf(std::vector<Player*> const& players) {
 }
 
 } // namespace
+
+// While a transition runs the old (idle) phase is still current, but the match is already handing out its hotbars.
+bool allowed() { return PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); }
 
 CommandResult give(std::vector<Player*> const& players, std::string const& productId) {
     if (!allowed()) return CommandResult::fail(L::translate("debug.in_match"));

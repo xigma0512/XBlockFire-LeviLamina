@@ -4,8 +4,8 @@
 
 namespace xbf::game::AdminMenu {
 
-// Two tabs: the match with its rules, and who is in which team. Every page and every action checks the permission
-// again.
+// Three tabs: the match with its rules, who is in which team, and outside a match weapons to try. Every page and every
+// action checks the permission again.
 void open(Player& player);
 
 } // namespace xbf::game::AdminMenu
