@@ -46,7 +46,7 @@ GUNS = {
     "awp": ("bone", 20, 60, 20, "sniper"),
     "sg200": ("bone", 15, 40, 16, "shotgun"),
     "ump45": ("bone", 12, 45, 2.8, "rifle"),
-    "skorpion": ("bone", 8, 32, 2.6, "machine_pistol"),
+    "skorpion": ("bone", 8, 32, 2.4, "machine_pistol"),
     "mdr": ("bone", 15, 45, 1.2, "rifle"),  # rate: within the burst
     "m249": ("bone", 24, 90, 2.2, "rifle"),
     "ssg08": ("bone", 16, 50, 18, "sniper"),

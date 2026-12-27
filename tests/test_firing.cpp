@@ -90,8 +90,8 @@ TEST("firing: automatic guns and pistols have the fan, shotguns and sniper rifle
         double      standing, moving, sneaking;
     };
     for (auto const& [id, standing, moving, sneaking] :
-         {Case{"sg200", 0.08, 0.12, 0.06},
-          Case{"sawed_off", 0.16, 0.18, 0.13}, Case{"ssg08", 0, 0.3, 0}, Case{"awp", 0, 0.5, 0}}) {
+         {Case{"sg200", 0.05, 0.075, 0.0375},
+          Case{"sawed_off", 0.14, 0.1575, 0.114}, Case{"ssg08", 0, 0.3, 0}, Case{"awp", 0, 0.5, 0}}) {
         duel.ready(id);
         CHECK(!gunConfig(id).sprayFan);
         prop::setNative(duel.ann, prop::kIsMoving, false);
@@ -169,7 +169,8 @@ TEST("firing: a pistol scatters more and more when clicked faster than it settle
         double last = -1;
         for (int i = 0; i < 4; ++i) {
             double heat = click(fast);
-            CHECK(heat > last + 0.05 || heat == 1.0);
+            // one shot opens the fan of the Deagle: from the second on it is the same every time
+            CHECK(heat > last + 0.05 || heat == 1.0 || (gunConfig(id).sprayFan->shots == 1 && heat == last));
             last = heat;
         }
         CHECK(last > 0.4 || std::string(id) == "deagle"); // 350 ms is not its fastest

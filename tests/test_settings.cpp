@@ -65,7 +65,7 @@ TEST("settings: without a file, everything is as it always was") {
     CHECK_EQ(bomb.buyingSeconds, 10);
     CHECK_EQ(bomb.roundSeconds, 120);
     CHECK_EQ(bomb.c4Seconds, 50);
-    CHECK((bomb.pointLimits == std::vector{10, 20, 33, 40}));
+    CHECK((bomb.pointLimits == std::vector{8, 20, 33, 35}));
     CHECK_EQ(config.deathmatch.winningScore, 50);
     CHECK_EQ(config.deathmatch.matchSeconds, 600);
     CHECK_EQ(config.deathmatch.respawnSeconds, 5);
@@ -158,7 +158,7 @@ TEST("settings: impossible values, by hand or against each other, become possibl
     Config empty;
     empty.bombPlant.pointLimits.clear();
     MatchSettings::correct(empty);
-    CHECK((empty.bombPlant.pointLimits == std::vector{10, 20, 33, 40}));
+    CHECK((empty.bombPlant.pointLimits == std::vector{8, 20, 33, 35}));
 }
 
 TEST("settings: a file is replaced as a whole, or not at all") {

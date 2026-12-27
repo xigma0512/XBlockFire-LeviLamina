@@ -57,7 +57,7 @@ void winRound(fake::Actor& winner, fake::Actor& loser) {
 
 } // namespace
 
-TEST("shop: the ten points of the first round, and giving back") {
+TEST("shop: the eight points of the first round, and giving back") {
     Game  game;
     auto& ann = game.attacker("Ann");
     game.defender("Cid");
@@ -65,6 +65,7 @@ TEST("shop: the ten points of the first round, and giving back") {
     CHECK(runUntil("bombplant.buying", 20));
 
     CHECK_EQ(buy(ann, "ak47"), NO_POINTS);
+    CHECK_EQ(buy(ann, "ump45"), NO_POINTS); // the cheapest primary
     CHECK_EQ(buy(ann, "armor_heavy"), NO_POINTS);
     CHECK_EQ(guns(ann, "ak47"), 0);
     CHECK_EQ(points(ann), 0);
@@ -72,19 +73,17 @@ TEST("shop: the ten points of the first round, and giving back") {
     CHECK_EQ(buy(ann, "deagle"), OK);
     CHECK_EQ(guns(ann, "deagle"), 1);
     CHECK_EQ(guns(ann, "glock17"), 0);
-    CHECK_EQ(buy(ann, "armor_light"), OK);
+    CHECK_EQ(buy(ann, "armor_light"), NO_POINTS);
     CHECK_EQ(buy(ann, "flashbang"), OK);
-    CHECK_EQ(points(ann), 10);
+    CHECK_EQ(points(ann), 7);
     CHECK_EQ(buy(ann, "flashbang"), NO_POINTS);
     CHECK_EQ(grenades(ann, "flashbang"), 1);
 
-    CHECK_EQ(buy(ann, "usp_s"), OK); // two points less than the Deagle
-    CHECK_EQ(buy(ann, "flashbang"), OK);
-    CHECK_EQ(grenades(ann, "flashbang"), 2);
-    CHECK_EQ(points(ann), 10);
+    CHECK_EQ(buy(ann, "usp_s"), OK); // three points less than the Deagle
+    CHECK_EQ(buy(ann, "armor_light"), OK);
+    CHECK_EQ(points(ann), 8);
+    CHECK_EQ(buy(ann, "flashbang"), NO_POINTS);
 
-    CHECK_EQ(giveBack(ann, "flashbang"), OK);
-    CHECK_EQ(grenades(ann, "flashbang"), 1);
     CHECK_EQ(giveBack(ann, "armor_light"), OK);
     CHECK_EQ(giveBack(ann, "usp_s"), OK);
     CHECK_EQ(guns(ann, "usp_s"), 0);
@@ -114,7 +113,11 @@ TEST("shop: another primary costs the difference only, and grenades have two lim
     CHECK_EQ(buy(ann, "m249"), OK);
     CHECK_EQ(points(ann), 17);
     CHECK_EQ(buy(ann, "ump45"), OK);
-    CHECK_EQ(points(ann), 11);
+    CHECK_EQ(points(ann), 9);
+    CHECK_EQ(buy(ann, "armor_heavy"), OK); // all of the points
+    CHECK_EQ(buy(ann, "sg200"), NO_POINTS);
+    CHECK_EQ(points(ann), 20);
+    CHECK_EQ(giveBack(ann, "armor_heavy"), OK);
     CHECK_EQ(giveBack(ann, "ump45"), OK);
     CHECK_EQ(guns(ann, "ump45"), 0);
     CHECK_EQ(points(ann), 0);
@@ -142,18 +145,18 @@ TEST("shop: every round begins with the pistol only, for the dead, the survivors
     CHECK(runUntil("bombplant.buying", 20));
     // the second half starts after the fourth round, on the other side
     std::pair sides{&ann, &cid}; // who survives, who dies
-    for (int limit : {10, 20, 33, 40, 10, 20}) {
+    for (int limit : {8, 20, 33, 35, 8, 20}) {
         CHECK_EQ(BombPlantShopRules::pointLimit(), limit);
         for (auto* player : {&ann, &cid}) {
             CHECK(hasOnlyThePistol(*player));
-            CHECK_EQ(buy(*player, "deagle"), OK);
-            CHECK_EQ(buy(*player, limit == 10 ? "flashbang" : "ump45"), OK);
+            CHECK_EQ(buy(*player, "usp_s"), OK);
+            CHECK_EQ(buy(*player, limit == 8 ? "flashbang" : "ump45"), OK);
             CHECK_EQ(buy(*player, "armor_light"), OK);
         }
         auto old = std::array{ann.inventory[0], ann.inventory[1], cid.inventory[0], cid.inventory[1]};
         CHECK(runUntil("bombplant.action", 30 * SECOND));
         for (auto* player : {&ann, &cid}) {
-            fake::select(*player, findItem(*player, limit == 10 ? "xblockfire:flashbang_item" : "xblockfire:ump45").value_or(8)); // what is in the hand goes too
+            fake::select(*player, findItem(*player, limit == 8 ? "xblockfire:flashbang_item" : "xblockfire:ump45").value_or(8)); // what is in the hand goes too
             ActorManager::getActor(player->inventory[1])->ammo = 3;
         }
         fake::hurt(*sides.second, nullptr, 1000);
@@ -199,13 +202,13 @@ TEST("shop: what is bought stays for the round, also in the time after the buyin
     game.defender("Cid");
     game.start();
     CHECK(runUntil("bombplant.buying", 20));
-    CHECK_EQ(buy(ann, "deagle"), OK);
+    CHECK_EQ(buy(ann, "skorpion"), OK);
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK_EQ(buy(ann, "armor_light"), OK);
     fake::ticks(25 * SECOND);
     CHECK(!BombPlantShopRules::canBuy(ann));
-    CHECK_EQ(guns(ann, "deagle"), 1);
-    CHECK_EQ(points(ann), 8);
+    CHECK_EQ(guns(ann, "skorpion"), 1);
+    CHECK_EQ(points(ann), 7);
 }
 
 TEST("shop: only for those who fight, and only they are told how to open it") {

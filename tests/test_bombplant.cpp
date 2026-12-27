@@ -544,7 +544,7 @@ TEST("match: overtime from 4:4 on, the sides change every round, two points ahea
             CHECK_EQ(told.count("攻守互換"), 2 + played);
             fake::ticks();
             CHECK_EQ(told.phase, "加時賽 · 購買階段");
-            CHECK_EQ(BombPlantShopRules::pointLimit(), 40);
+            CHECK_EQ(BombPlantShopRules::pointLimit(), 35);
             CHECK(runUntil("bombplant.action", 30 * SECOND));
             CHECK(fights(ann, played % 2 ? Defender : Attacker));
             CHECK(fights(cid, played % 2 ? Attacker : Defender));

@@ -936,7 +936,7 @@ desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{thir
 GUNS = {  # id: (mode, fire rate in 50 ms)   mode: auto | semi | release
     "glock17": ("server", 1.6), "deagle": ("server", 3.6), "ak47": ("auto", 3), "m4a4": ("auto", 2.4),
     "awp": ("release", 20), "p90": ("auto", 1.6), "sg200": ("semi", 16),
-    "ump45": ("auto", 2.8), "skorpion": ("auto", 2.6), "m249": ("auto", 2.2),
+    "ump45": ("auto", 2.8), "skorpion": ("auto", 2.4), "m249": ("auto", 2.2),
     "usp_s": ("server", 1.6), "mdr": ("server", 7), "sawed_off": ("server", 6), "ssg08": ("release", 18),
 }
 
