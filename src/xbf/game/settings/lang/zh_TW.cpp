@@ -235,6 +235,13 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"bot.passive", "機器人站著不動"},
         {"bot.list_empty", "目前沒有機器人"},
         {"bot.list_header", "機器人（%1 個）："},
+
+        // Whether the server was the cause of a stutter
+        {"hitch.none", "最近 %1 秒伺服器沒有停頓"},
+        {"hitch.header", "最近 %1 秒停頓 %2 次："},
+        {"hitch.longest_only", "最近 %1 秒停頓 %2 次，最嚴重的 %3 次："},
+        {"hitch.slow", "%1 秒前停了 %2 毫秒，插件用了 %3 毫秒"},
+        {"hitch.late", "%1 秒前隔了 %2 毫秒才有下一個 tick，主迴圈只用了 %3 毫秒"},
     };
     return dict;
 }

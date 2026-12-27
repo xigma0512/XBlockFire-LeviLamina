@@ -254,6 +254,7 @@ def run(server):
     # 一隊全部離開，比賽就結束
     server.command_when_ready("xblockfire:setting.gamemode bombplant", "設定遊戲模式為")
     start_match(server)
+    server.command("xblockfire:debug.hitches", "最近 20 秒.*停頓")
     server.command("xblockfire:bot.remove Bot3", "已移除")
     server.command("xblockfire:bot.remove Bot4", "已移除")
     server.expect("Map rotation: 0 -> 2", 15, "比賽結束後換地圖")

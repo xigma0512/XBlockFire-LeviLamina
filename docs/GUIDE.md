@@ -65,6 +65,7 @@
 | `/xblockfire:bot.remove <名稱>`、`bot.clear`、`bot.list` | 移除一個、移除全部、列出機器人 |
 | `/xblockfire:bot.active <true\|false>` | 機器人會參與比賽（移動、開槍、使用投擲物、安裝與拆除 C4），或站著不動；預設會參與 |
 | `/xblockfire:debug.weapon <武器> [玩家]` | 在大廳取得武器來測試；填 `clear` 收回 |
+| `/xblockfire:debug.hitches` | 列出伺服器最近 20 秒的停頓，用來確認玩家感覺到的卡頓是不是伺服器造成的 |
 
 伺服器重新啟動後沿用上次的地圖，模式回到爆破模式。強制開始時兩隊都要有人，人不夠可以先加入機器人。
 

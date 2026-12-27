@@ -11,6 +11,7 @@
 #include "xbf/api/Performance.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/Combat.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
@@ -51,7 +52,11 @@ namespace xbf::game {
 void init() {
     // ---- base services ----
     Hud::init();
-    Performance::init();
+    Performance::init([] {
+        Hitch::Scene scene{PhaseManager::matchRunning(), std::string(PhaseManager::getPhase().phaseId())};
+        for (auto* player : allPlayers()) ++(isSimulated(*player) ? scene.bots : scene.players);
+        return scene;
+    });
     MatchSettings::load();
 
     // ---- combat ----
