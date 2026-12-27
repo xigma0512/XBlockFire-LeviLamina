@@ -29,6 +29,7 @@ void GrenadeHandler::execute() {
 }
 
 void GrenadeHandler::startFuse() {
+    watchForRest();
     if (mConfig.trigger.when == GrenadeFlight::Trigger::When::Landing) return;
 
     // Handlers of removed entities are dropped by GrenadeSystem, so a stale fuse does nothing. -1: this runs one tick after
@@ -39,7 +40,6 @@ void GrenadeHandler::startFuse() {
         },
         (overhand ? mConfig.trigger.fuse : mConfig.underhandFuse) - 1
     );
-    watchForRest();
 }
 
 void GrenadeHandler::onFuse() {
@@ -67,7 +67,11 @@ void GrenadeHandler::watchForRest() {
 void GrenadeHandler::onRest() {
     if (mRests) return;
     mRests = true;
-    if (auto* entity = findActor(mEntityId)) prop::setNative(*entity, prop::kGrenadeSpin, 0);
+    if (auto* entity = findActor(mEntityId)) {
+        prop::setNative(*entity, prop::kGrenadeSpin, 0);
+        // on a dropped gun or C4, which onLanded() is not called for
+        if (mConfig.trigger.when == GrenadeFlight::Trigger::When::Landing) onLanded(location(*entity));
+    }
     if (mConfig.trigger.when == GrenadeFlight::Trigger::When::Rest && mFuseIsOver) execute();
 }
 

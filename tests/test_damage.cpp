@@ -295,8 +295,8 @@ TEST("deathmatch: nothing hurts right after the respawn") {
     shootDown(ann, cid);
     auto& grenade = throwGrenade(ann, "incendiary_grenade");
     ann.pos       = at(0);
-    take(ann, 1);
-    for (int i = 0; i < 6 * SECOND && !MemberManager::isFighting(cid); ++i) fake::ticks();
+    fake::select(ann, 1);
+    for (int i = 0; i < 6 * SECOND && !MemberManager::isFighting(cid); ++i) grenade.pos.y += 0.1f, fake::ticks(); // it flies
     CHECK(MemberManager::isFighting(cid));
 
     cid.pos = at(0, 1.2f);
