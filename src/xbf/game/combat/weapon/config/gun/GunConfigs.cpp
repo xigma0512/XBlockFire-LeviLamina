@@ -35,8 +35,8 @@ std::map<std::string, GunConfigType> build() {
     //   near     : UMP45, P90, SG200, Sawed-off beat a rifle up to 7 blocks and are weak past it. From behind cover the
     //              SG200 still kills at medium distance. Skorpion: a cheap automatic sidearm for the same range.
     //   far      : SSG 08, AWP keep their damage at every distance but lose a close fight by being slow.
-    //   pistols  : lose damage with the distance. Head shots of the Deagle to kill: two near (three through heavy
-    //              armor), three at medium distance, four far.
+    //   pistols  : lose damage with the distance. Head shots of the Deagle to kill, near / medium / far: 2 / 2 / 3
+    //              without armor, 2 / 3 / 4 through light, 3 / 3 / 4 through heavy armor.
     // Armor rounds every bullet up, so one point of damage can cost or save a whole shot: check the shots to kill.
     // Rows: weight (movement speed), raise time, magazine, spare magazines, pellets, rate / camera shake sneaking, hip /
     // damage {head, body, legs} near, medium, far / reload time / spread sneaking, standing, added while moving.

@@ -1197,6 +1197,25 @@ TEST("bots pull down against the spray, but not perfectly") {
     CHECK(down < 0.9 * up);
 }
 
+TEST("bots do not pull down for a pistol they only click once it has settled") {
+    for (auto const* gun : {"deagle", "usp_s"}) {
+        Duel   duel(gun, true);
+        int    ammo = duel.gun().ammo, shots = 0;
+        double height = 0, aim = 0; // of the aim above the chest, in degrees
+        duel.fight(OPEN, 15, 200 * SECOND, [&] {
+            auto& actor = duel.gun();
+            if (actor.ammo < ammo) height += aim, ++shots;
+            if (actor.ammo < 3) actor.ammo = actor.config.magazine.ammo;
+            ammo       = actor.ammo;
+            Vec3 chest = math::lerp(duel.ann.pos, headLocation(duel.ann), 0.7);
+            aim = (std::asin(viewDirection(duel.it).y) - std::asin(math::normalize(math::sub(chest, headLocation(duel.it))).y)) * 57.3;
+        });
+        std::cout << "    " << gun << ": " << shots << " shots, " << height / std::max(1, shots) << " degrees above the chest\n";
+        CHECK(shots > 50);
+        CHECK(height / shots > -0.2); // now and then it aims at the head
+    }
+}
+
 TEST("bots with a sniper rifle walk only between the shots") {
     Duel duel("ssg08");
     Vec3 last = OPEN;
