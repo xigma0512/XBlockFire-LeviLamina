@@ -35,8 +35,9 @@ public:
 private:
     enum class Step { Idle, Aiming, Holding, LettingGo };
 
-    // Tries the next angle. False: it has tried all of them.
+    // Tries the next angles. False: it has tried all of them.
     bool tryNext(Player& bot);
+    void tryOne(Player& bot);
 
     Step                mStep = Step::Idle;
     std::string         mProduct;
@@ -46,6 +47,7 @@ private:
     double              mStride = 0;
     std::optional<Vec3> mView; // the best one until now
     double              mMiss = 0, mAngle = 0;
+    int                 mFlies      = 0; // ticks until it goes off there
     std::uint64_t       mUntil      = 0; // tick
     std::uint64_t       mFlashEnd = 0, mBlastEnd = 0;
     bool                mHasThrown  = false;

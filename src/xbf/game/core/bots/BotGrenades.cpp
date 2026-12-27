@@ -30,9 +30,9 @@ std::map<std::string, Kind> const KINDS{
     {"fragmentation", {9.5, 8.5, 3, 100}}, // it hurts within 5.5 blocks of where it ends up
     {"incendiary_grenade", {6.5, 6.5, 2.5, 140}}, // it burns within 3
     {"flashbang", {7, 0, 4, 80}},
-    {"smoke_grenade", {7, 0, 3, 300}},
+    {"smoke_grenade", {7, 0, 3, 350}}, // with the flight
 };
-constexpr double FARTHEST     = 23; // it does not fly much further
+constexpr double FARTHEST     = 30; // one with a fuse does not get much further
 constexpr double HIGHEST      = 8;
 constexpr double SAME_PLACE   = 7;
 constexpr double FLASH_BLINDS = 20; // blocks: a teammate who looks there
@@ -108,7 +108,7 @@ bool isSafe(Player& bot, Plan const& plan) { return isSafe(bot, plan.productId, 
 void thrown(Player& bot, Plan const& plan) {
     constexpr int APPEARS = 4; // ticks until it is in the air
     auto const&   kind    = KINDS.at(plan.productId);
-    std::uint64_t blast   = plan.productId == "fragmentation" ? now() + APPEARS + GrenadeSystem::fuseOf(plan.productId) : 0;
+    std::uint64_t blast   = plan.productId == "fragmentation" ? now() + APPEARS + GrenadeSystem::triggerOf(plan.productId).fuse : 0;
     gThrows.push_back({MemberManager::getPlayerTeam(bot), plan.productId, plan.target, now() + kind.lasts, blast});
 }
 

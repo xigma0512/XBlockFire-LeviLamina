@@ -72,6 +72,7 @@
     texturepack-required=true
     transport=nethernet
     view-distance=12
+    tick-distance=6
     ```
 
 5. 啟動伺服器。

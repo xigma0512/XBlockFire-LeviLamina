@@ -339,9 +339,8 @@ void aimAt(Actor& player, Vec3 const& target) {
 void hurt(Actor& victim, ::Actor* attacker, float amount) { damage(victim, attacker, amount); }
 
 bool hitBlock(::Actor& projectile, xbf::BlockHit const& hit) {
-    Vec3 hitVector = of(projectile).velocity; // before the poll, whose listeners may change it
-    pollActors();
-    return gProjectileHandler && gProjectileHandler(projectile, hit, hitVector);
+    pollActors(); // its listeners may change the velocity
+    return gProjectileHandler && gProjectileHandler(projectile, hit, Vec3{of(projectile).velocity});
 }
 
 std::vector<Actor*> ofType(std::string const& type) {

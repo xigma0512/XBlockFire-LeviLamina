@@ -40,8 +40,8 @@
                         "player"
                     ],
                     "anchor": 1,
-                    "power": 1.4,
-                    "gravity": 0.08,
+                    "power": 1.25,
+                    "gravity": 0.0384,
                     "inertia": 1,
                     "liquid_inertia": 1,
                     "offset": [0, -0.1, 0]
@@ -61,8 +61,8 @@
                         "player"
                     ],
                     "anchor": 1,
-                    "power": 0.5,
-                    "gravity": 0.08,
+                    "power": 0.375,
+                    "gravity": 0.0384,
                     "inertia": 1,
                     "liquid_inertia": 1,
                     "offset": [0, -0.1, 0]
@@ -92,7 +92,7 @@
 				}
 			},
             "minecraft:timer": {
-                "time": 5,
+                "time": 15,
                 "looping": true,
                 "time_down_event": {
                     "event": "despawn"

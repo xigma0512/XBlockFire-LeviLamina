@@ -13,8 +13,8 @@ struct GrenadeConfig {
     char const* throwSound;
     char const* explodeSound;
     char const* bounceSound;
-    int         overhandFuse; // ticks from the throw to execute(); 0: no fuse
-    int         underhandFuse;
+    GrenadeFlight::Trigger trigger; // thrown overhand
+    int                    underhandFuse;
 };
 
 class GrenadeHandler {
@@ -28,7 +28,6 @@ public:
     bool overhand = true;
     int  bounces  = 0;
 
-    [[nodiscard]] double             bounceFactor() const { return overhand ? GrenadeFlight::OVERHAND_BOUNCE : GrenadeFlight::UNDERHAND_BOUNCE; }
     [[nodiscard]] GrenadeConfig const& config() const { return mConfig; }
 
     // Explode sound, then handler + entity removal 3 ticks later. Subclasses call this at the END of their execute().
@@ -36,6 +35,9 @@ public:
 
     // Called once, one tick after spawn (when `overhand` is known, see GrenadeSystem): schedules execute().
     void startFuse();
+
+    // It does not move any more.
+    void onRest();
 
     // It hit a block from above, at `at`. true: it sticks there instead of bouncing.
     virtual bool onLanded(Vec3 const& at) {
@@ -47,8 +49,13 @@ protected:
     [[nodiscard]] ActorId entityId() const { return mEntityId; }
 
 private:
+    void onFuse();
+    void watchForRest();
+
     ActorId              mEntityId;
     GrenadeConfig const& mConfig;
+    bool                 mFuseIsOver = false, mRests = false;
+    std::optional<Vec3>  mSeenAt; // by watchForRest()
 };
 
 } // namespace xbf::game

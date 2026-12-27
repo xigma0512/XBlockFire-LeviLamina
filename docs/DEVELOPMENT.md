@@ -42,7 +42,7 @@ WORLD_SRC=<新版的 worlds/xblockfire> scripts/deploy.sh --update-world <伺服
 - **世界**：不存在時由 `WORLD_SRC` 複製。已存在時預設不動；加上 `--update-world` 才會換掉，舊世界改名為 `worlds/xblockfire.backup-<時間>` 保留。
 - **插件**：把 `bin/xblockfire/` 的檔案複製到 `mods/xblockfire`（舊版 LeviLamina 為 `plugins/xblockfire`），`config/` 不受影響。
 - **行為包與資源包**：安裝到世界內，並覆寫 `world_behavior_packs.json`／`world_resource_packs.json`（世界原本啟用的其他包會被取代）。版本號從各包的 `manifest.json` 讀取。
-- **`server.properties`**：設定 `level-name=xblockfire`、`texturepack-required=true`、`transport=nethernet`、`view-distance=12`、`content-log-console-output-enabled=true`，沒有的欄位會加上。
+- **`server.properties`**：設定 `level-name=xblockfire`、`texturepack-required=true`、`transport=nethernet`、`view-distance=12`、`tick-distance=6`、`content-log-console-output-enabled=true`，沒有的欄位會加上。
 
 腳本先檢查建置產物、兩個 `manifest.json`、世界與伺服器是否已關閉，任何一項不符就停止，不改任何東西。接著把新檔案以 `*.deploy-new` 複製到目標旁邊，全部完成才替換；中途失敗或按 Ctrl+C 會還原成原本的樣子。
 
@@ -201,6 +201,7 @@ TEST("deathmatch: a kill counts and the dead come back") {
 |---|---|
 | `test_match`、`test_bombplant`、`test_deathmatch` | 比賽流程、分隊與重連、換邊、勝負條件、重生、助攻與擊殺歸屬 |
 | `test_weapons`、`test_damage`、`test_space` | 舉槍、換彈、射速、部位與護甲傷害、延遲補償、牆壁、掉落物的位置 |
+| `test_grenades` | 投擲物的飛行、跳投、何時爆開、閃光彈的距離與角度 |
 | `test_firing` | 逐發擴散、連點、空中的準度、鏡頭晃動、按住扳機時按 Q |
 | `test_c4_pickup`、`test_gun_pickup` | 走過去碰到就撿起 C4 與主武器 |
 | `test_c4`、`test_shop`、`test_chat`、`test_hud` | 安裝與拆除、購買規則、聊天過濾、計分列、側邊欄、暫停頁面、擊殺訊息與準星 |

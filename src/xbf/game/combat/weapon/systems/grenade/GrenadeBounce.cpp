@@ -19,9 +19,12 @@ bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hi
     if (!handler) return false; // not a grenade
     if (hit.face == BlockFace::Up && handler->onLanded(hit.hitPos)) return false;
 
-    auto next = GrenadeFlight::rebound(dimensionOf(projectile), hit, hitVector, ++handler->bounces, handler->bounceFactor());
+    auto next = GrenadeFlight::rebound(dimensionOf(projectile), hit, hitVector, ++handler->bounces);
     teleport(projectile, next.position);
-    if (next.stays) return false;
+    if (next.rests) {
+        handler->onRest();
+        return false;
+    }
     setVelocity(projectile, next.velocity);
     Sound::playAt(handler->config().bounceSound, dimensionOf(projectile), location(projectile), 2.0f);
     return true;
