@@ -239,11 +239,18 @@ TEST("firing: wide at once after a jump, and three ticks after walking off a ste
     }
 }
 
-TEST("firing: Q while the trigger is held stops the AK47 and the UMP45, but the item stays in use") {
+TEST("firing: every automatic gun slows its shooter down while the trigger is held, no other gun does") {
+    for (auto const* gun : {"glock17", "usp_s", "skorpion", "deagle", "ak47", "m4a4", "mdr", "m249", "ump45", "p90", "sg200", "sawed_off", "ssg08", "awp"}) {
+        auto const& fire = gunConfig(gun).fire;
+        CHECK_EQ(fire.walkWhenHeld < 1, fire.mode == FireModeEnum::FullyAuto);
+    }
+}
+
+TEST("firing: Q while the trigger is held stops a gun that slows the shooter down, but the item stays in use") {
     Duel duel;
-    for (auto const* gun : {"ak47", "ump45", "m4a4", "awp"}) {
+    for (auto [gun, slowed] : {std::pair{"ak47", true}, std::pair{"ump45", true}, std::pair{"m4a4", true}, std::pair{"p90", true}, std::pair{"skorpion", true},
+                               std::pair{"m249", true}, std::pair{"mdr", false}, std::pair{"awp", false}}) {
         duel.ready(gun);
-        bool slowed = gun == std::string("ak47") || gun == std::string("ump45");
         fake::click(duel.ann); // a reload needs an empty place
         fake::ticks(2 * SECOND);
         fake::use(duel.ann);
@@ -253,7 +260,7 @@ TEST("firing: Q while the trigger is held stops the AK47 and the UMP45, but the 
         CHECK_EQ(isUsingItem(duel.ann), slowed);
         fake::ticks(10);
         CHECK_EQ(duel.gun().ammo, ammo); // reloading, no shot
-        fake::ticks(4 * SECOND);
+        fake::ticks(5 * SECOND); // the M249 takes 4.5
         CHECK_EQ(duel.gun().ammo, gunConfig(gun).magazine.ammo);
         CHECK_EQ(isUsingItem(duel.ann), slowed);
         fake::release(duel.ann);

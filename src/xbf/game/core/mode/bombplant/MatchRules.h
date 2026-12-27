@@ -16,6 +16,9 @@ std::optional<TeamEnum> winner(int attackerScore, int defenderScore);
 // Between the last round and the next one, at this score.
 bool switchesSides(int attackerScore, int defenderScore);
 
+// The same before the result of this round (from 1 in the match) is known.
+bool switchesSidesAfter(int round);
+
 // The number of the next round, from 1 in each of the two halves. The overtime counts on.
 int roundOfHalf(int attackerScore, int defenderScore);
 

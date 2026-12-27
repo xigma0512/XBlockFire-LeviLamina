@@ -706,6 +706,26 @@ TEST("death: out of the world while blinded, and before the body is back") {
     CHECK(sees(game.eve, game.cid) && game.eve.subtitle.contains("Cid"));
 }
 
+TEST("death: the body stays hidden from whoever was watching") {
+    for (int offset = 0; offset < 5; ++offset) { // hidden anew every fifth tick
+        Round game;
+        kill(game.cid);
+        CHECK(sees(game.cid, game.dee));
+        fake::ticks(offset);
+        for (auto* watchedOne : {&game.dee, &game.eve}) { // the second time nobody is left to watch
+            fake::hurt(*watchedOne, nullptr, 1000);
+            fake::ticks(2);
+            fake::respawn(*watchedOne);
+            for (int i = 0; i < 15; ++i) {
+                fake::ticks();
+                if (watchedOne->hovering) CHECK(hidden(*watchedOne, game.cid)); // the body is held at the place of the death
+            }
+            CHECK(watchedOne->hovering && watched(game.cid) != watchedOne);
+        }
+        CHECK(!watched(game.cid));
+    }
+}
+
 TEST("death: moved to the spectators, leaving, and the whole team dead during it") {
     Round game;
     die(game.cid);

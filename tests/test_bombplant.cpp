@@ -213,6 +213,34 @@ TEST("teams: a reconnect does not change the side, the change of sides in the me
     CHECK_EQ(fake::logged("E "), 0);
 }
 
+TEST("teams: who comes back in the last round before a change of sides is told the next side") {
+    Game game;
+    game.attacker("Ann");
+    game.attacker("Bob");
+    game.defender("Cid");
+    auto* dee = &game.defender("Dee");
+    game.start();
+    auto comesBack = [&](std::string const& side) {
+        fake::leave(*dee);
+        fake::ticks(5);
+        dee = &fake::join("Dee");
+        CHECK(wasTold(*dee, "你已回到" + side + "，下一回合上場"));
+    };
+    for (int round = 1; round <= 8; ++round) { // 4:4, always won by the first team
+        bool secondHalf = round > 4;
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        CHECK(fights(*dee, secondHalf ? Attacker : Defender));
+        bool switches = round == 4 || round == 8;
+        bool attacks  = secondHalf != switches;
+        comesBack(attacks ? "進攻方" : "防守方");
+        playRound(Attacker);
+        comesBack(attacks ? "進攻方" : "防守方"); // the round has ended, the sides are still the old ones
+    }
+    CHECK(runUntil("bombplant.action", 30 * SECOND)); // the overtime
+    CHECK(fights(*dee, Defender));
+    CHECK_EQ(fake::logged("E "), 0);
+}
+
 TEST("teams: an admin moves the living with the next round, everybody else at once") {
     using enum TeamSelection::TeamChange;
     Game  game;

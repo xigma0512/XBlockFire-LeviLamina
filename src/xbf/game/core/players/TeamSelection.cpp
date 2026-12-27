@@ -22,12 +22,13 @@ bool inOvertime() {
     return gameroom().gameMode() == GameModeEnum::BombPlant && PhaseManager::matchRunning()
         && MatchRules::isOvertime((int)variableNumber("attacker_score", 0), (int)variableNumber("defender_score", 0));
 }
-} // namespace
 
+// On which a player of this team plays the next life: in the overtime the sides change before every round.
 TeamEnum sideOfNextLife(TeamEnum team) {
     if (!inOvertime() || team == TeamEnum::Spectator) return team;
     return team == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
 }
+} // namespace
 
 std::string changeKey(TeamChange change) {
     switch (change) {

@@ -1326,8 +1326,8 @@ TEST("bots with a sniper rifle walk only between the shots") {
     CHECK(walked > 0);
 }
 
-TEST("bots walk as slowly as a person while they hold the trigger of an AK47") {
-    for (auto [gun, pace] : {std::pair{"ak47", 0.75}, std::pair{"ump45", 0.85}, std::pair{"m4a4", 1.0}}) {
+TEST("bots walk as slowly as a person while they hold the trigger of an automatic gun") {
+    for (auto [gun, pace] : {std::pair{"ak47", 0.75}, std::pair{"ump45", 0.85}, std::pair{"m4a4", 0.80}, std::pair{"p90", 0.90}, std::pair{"m249", 0.60}}) {
         Duel duel(gun);
         int  ticks = 0;
         bool held  = false;

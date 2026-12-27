@@ -26,6 +26,8 @@ bool switchesSides(int attackerScore, int defenderScore) {
     return attackerScore + defenderScore == rules().switchSidesAfter() || isOvertime(attackerScore, defenderScore);
 }
 
+bool switchesSidesAfter(int round) { return round == rules().switchSidesAfter() || overtimeRound(round + 1) > 0; }
+
 int roundOfHalf(int attackerScore, int defenderScore) {
     int rounds = attackerScore + defenderScore;
     return (rounds < rules().switchSidesAfter() ? rounds : rounds - rules().switchSidesAfter()) + 1;
