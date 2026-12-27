@@ -67,6 +67,10 @@ void setTitle(Player& player, std::string const& title, std::string const& subti
     sendTitlePart(player, SetTitlePacketPayload::TitleType::Title, title);
 }
 
+void setSubtitle(Player& player, std::string const& subtitle) {
+    sendTitlePart(player, SetTitlePacketPayload::TitleType::Subtitle, subtitle);
+}
+
 namespace {
 void sendBossEvent(Player& player, BossEventUpdateType type, std::string const& text) {
     auto pkt = std::static_pointer_cast<BossEventPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::BossEvent));

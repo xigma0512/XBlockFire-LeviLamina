@@ -1,5 +1,7 @@
 #include "xbf/game/ui/hud/components/TopBar.h"
 
+#include "xbf/api/Scheduler.h"
+
 #include <algorithm>
 #include <format>
 
@@ -31,6 +33,12 @@ std::string encScore(int v) {
     s += enc(static_cast<char>('0' + v % 10));
     return s;
 }
+
+struct Shown {
+    std::uint64_t refresh = ~0ull; // never yet
+    int           ticks   = 0;     // left at that time
+};
+Shown gShown;
 } // namespace
 
 std::string format(Data const& d) {
@@ -55,6 +63,15 @@ std::string format(Data const& d) {
         first = false;
     }
     return out;
+}
+
+std::string clock(int ticks, bool precise) {
+    if (precise) {
+        auto refresh = scheduler().currentTick() / REFRESH;
+        if (refresh != gShown.refresh || ticks <= 0) gShown = {refresh, ticks}; // the end stays on the screen for a moment
+        ticks = gShown.ticks;
+    }
+    return formatTime(ticks, precise);
 }
 
 std::string formatTime(int ticks, bool precise) {

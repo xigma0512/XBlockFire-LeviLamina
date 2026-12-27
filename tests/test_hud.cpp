@@ -946,8 +946,88 @@ TEST("crosshair: sent again when the client has loaded") {
     Game  game;
     auto& ann = beginToJoin("Ann");
     fake::ticks(5);
-    ann.subtitle.clear(); // lost
+    ann.title.clear(); // lost, both
+    ann.subtitle.clear();
     events::playerJoin().emit(ann);
     fake::ticks(2);
+    CHECK_EQ(ann.title, " ");
+    CHECK(ann.subtitle.contains("§q§0§r"));
+}
+
+// ---- what is sent: every title makes the client work out the whole bar and the map again ----
+
+TEST("titles: a mark at the crosshair is sent as a subtitle alone") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    fake::ticks(5 * SECOND);
+
+    int        subtitles = 0;
+    auto const before    = ann.subtitlesSent;
+    for (int tick = 0; tick < 2 * SECOND; ++tick) {
+        if (tick % SECOND == 0) DamageSystem::applyPlayerDamage(ann, cid, 1, "ak47", false);
+        auto title = ann.title, subtitle = ann.subtitle;
+        int  sent  = ann.titlesSent;
+        fake::ticks(1);
+        CHECK_EQ(ann.titlesSent - sent, ann.title != title ? 1 : 0);
+        if (ann.title == title && ann.subtitle != subtitle) ++subtitles;
+    }
+    CHECK(subtitles >= 6); // two hits: three steps and the end each, some of them together with a new title
+    CHECK_EQ(ann.subtitlesSent - before, subtitles);
+}
+
+TEST("titles: hundredths and moving players change the bar at most every third tick") {
+    for (bool deathmatch : {false, true}) {
+        Game game;
+        if (deathmatch) game.setMode(GameModeEnum::Deathmatch);
+        auto& ann = game.attacker("Ann");
+        auto& bob = game.attacker("Bob");
+        game.defender("Cid");
+        game.start();
+        CHECK(runUntil(deathmatch ? "deathmatch.action" : "bombplant.action", 30 * SECOND));
+        for (int tick = 0; tick < 600 * SECOND && !barOf(ann).time.starts_with("14."); ++tick) fake::ticks(1);
+        int sent = ann.titlesSent;
+        for (int tick = 0; tick < 9 * SECOND; ++tick) {
+            bob.pos.x += 0.4f;
+            ann.rot.y += 25;
+            fake::ticks(1);
+        }
+        int titles = ann.titlesSent - sent;
+        CHECK(barOf(ann).time.contains('.'));
+        if (titles > 9 * SECOND / 3 + 1 || titles < 9 * SECOND / 3 - 1) fail(__FILE__, __LINE__, std::to_string(titles) + " titles in 9 s");
+    }
+}
+
+TEST("titles: a countdown that is over stands at zero, whenever it began") {
+    for (int late = 0; late < 3; ++late) {
+        for (bool deathmatch : {false, true}) {
+            Game game;
+            if (deathmatch) game.setMode(GameModeEnum::Deathmatch);
+            auto& ann = game.attacker("Ann");
+            game.defender("Cid");
+            fake::ticks(late);
+            game.start();
+            CHECK(runUntil(deathmatch ? "deathmatch.pre_start" : "bombplant.action", 30 * SECOND));
+            std::string last, next = deathmatch ? "deathmatch.action" : "bombplant.roundend";
+            for (int tick = 0; tick < 130 * SECOND && phase() != next; ++tick) {
+                fake::ticks(1);
+                if (auto time = barOf(ann).time; time.contains('.')) last = time;
+            }
+            CHECK_EQ(last, "00.00");
+        }
+    }
+}
+
+TEST("titles: in the lobby the text brings its title again, which may have been lost") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    fake::ticks(5);
+    ann.title.clear();
+    ann.subtitle.clear();
+    game.defender("Cid"); // changes the text
+    fake::ticks(2 * SECOND);
+    CHECK_EQ(ann.title, " ");
     CHECK(ann.subtitle.contains("§q§0§r"));
 }

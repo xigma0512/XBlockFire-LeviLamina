@@ -22,7 +22,7 @@ void updateTitle() {
     bool  action     = phase.phaseId() == BombPlantPhaseEnum::Action;
     bool  lastSecs   = action && totalTicks < 15 * 20;
 
-    std::string time = TopBar::formatTime(totalTicks, lastSecs);
+    std::string time = TopBar::clock(totalTicks, lastSecs);
 
     int attackerTotal = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker}).size();
     int attackerAlive = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker, .is_alive = true}).size();

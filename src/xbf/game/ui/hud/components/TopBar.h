@@ -40,6 +40,13 @@ constexpr char const* CATEGORY = "game_status";
 
 std::string format(Data const& data);
 
+// Ticks between two changes of what moves all the time, the hundredths and the minimap. All of them change in the same tick:
+// every change is a new title.
+constexpr int REFRESH = 3;
+
+// The time for the bar: formatTime, but `precise` only as of the last REFRESH.
+std::string clock(int ticks, bool precise);
+
 // "mm:ss", or "ss.ss" when `precise` (last seconds), from a tick count (always 5 chars).
 std::string formatTime(int ticks, bool precise);
 

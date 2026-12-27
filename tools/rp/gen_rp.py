@@ -277,7 +277,7 @@ bind(MINIMAP, visible=all_of(IS_BAR, f"(not {char_is(MINIMAP_START, 'S')})"))
 
 # Scope of the SSG 08 (ScopeSystem.cpp): shown while the subtitle holds the marker, which HudDriver::setScoped adds. The
 # picture is four times as wide as high and black outside the lens, so one image covers every aspect ratio. The panel it is
-# in (xbf_title_text) sits 19 units above the screen's centre like the vanilla one, which the offset undoes.
+# in (xbf_hud) sits 19 units above the screen's centre like the vanilla one, which the offset undoes.
 SCOPE_MARKER = "§s§c§o§p§e§r"
 SCOPE_SIZE = 512
 
@@ -489,23 +489,21 @@ hud = hud.replace(old_subtitle_binding, old_subtitle_binding.replace("""
                   {{ "binding_type": "view", "source_property_name": "((#text - '{WATCH_MARKER}') = #text)", "target_property_name": "#visible" }}
                 ]"""))
 
-# b) add the top bar inside hud_title_text so it follows the title lifetime / alpha
-old_frame = '''    "propagate_alpha": true,
-    "controls": [
-      {
-        "title_frame": {'''
-new_frame = '''    "propagate_alpha": true,
-    "controls": [
-      { "xbf_scope@hud.xbf_scope": {} },
-      { "xbf_watch@hud.xbf_watch": {} },
-      { "xbf_crosshair@hud.xbf_crosshair": {} },
-      { "xbf_hit_marker@hud.xbf_hit_marker": {} },
-      { "xbf_top_bar@hud.xbf_top_bar": {} },
-      { "xbf_minimap@hud.xbf_minimap": {} },
-      {
-        "title_frame": {'''
-assert hud.count(old_frame) == 1, "hud_title_text controls not found"
-hud = hud.replace(old_frame, new_frame)
+# b) everything of ours that a title or subtitle controls: a panel of its own that is always there, beside the title and not
+#    in it. The game makes the title's control with a factory; as part of it, more than 400 controls would be made again with
+#    every title, several times a second. The offset, the layer and the alpha are those of the title, which the parts reckon with.
+HUD_PARTS = ("xbf_scope", "xbf_watch", "xbf_crosshair", "xbf_hit_marker", "xbf_top_bar", "xbf_minimap")
+XBF_HUD = {"type": "panel", "size": ["100%", "100%"], "offset": [0, -19], "layer": 1, "alpha": 1, "propagate_alpha": True,
+           "controls": [{f"{part}@hud.{part}": {}} for part in HUD_PARTS]}
+
+old_area = '''              "hud_title_text": "hud_title_text@hud.hud_title_text"
+            }
+          }
+        }
+      },'''
+assert hud.count(old_area) == 1, "hud_title_text_area not found"
+hud = hud.replace(old_area, old_area + '''
+      { "xbf_hud@hud.xbf_hud": {} },''')
 
 # c) define the top bar and minimap controls in the hud namespace
 def hud_control(control):
@@ -532,6 +530,9 @@ hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:
 
   // Marks of a hit or a kill at the crosshair (see ui/hud/components/HitMarker.h).
   "xbf_hit_marker": ''' + hud_control(HIT_MARKER) + ''',
+
+  // All of these, a child of the root panel.
+  "xbf_hud": ''' + hud_control(XBF_HUD) + ''',
 
 ''' + anchor)
 # A name of our own: a control with a vanilla name is merged with the vanilla one, whose "orientation" does not suit a panel.

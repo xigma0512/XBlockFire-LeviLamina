@@ -99,11 +99,19 @@ void updateTitleSubtitle(Player& player) {
     if (!noCrosshair.contains(id) && !TeammateView::deathAge(player)) subtitleText += CROSSHAIR_MARKER; // nothing to aim at
     if (auto it = overlays.find(id); it != overlays.end()) subtitleText += it->second;
 
-    if (titleText != lastTitleText[id] || subtitleText != lastSubtitleText[id]) {
-        setTitle(player, titleText.empty() ? " " : titleText, subtitleText.empty() ? " " : subtitleText, 0, 20000000, 0);
-        lastTitleText[id]    = titleText;
-        lastSubtitleText[id] = subtitleText;
-    }
+    // A title makes the client work out the whole bar and the map again, so what is only in the subtitle goes without one.
+    // But a subtitle alone needs a title that is there: the first one is complete, and so is everything outside a match, where
+    // no bar would bring a lost title back.
+    auto last        = lastTitleText.find(id);
+    bool newTitle    = last == lastTitleText.end() || last->second != titleText;
+    bool newSubtitle = subtitleText != lastSubtitleText[id];
+    if (!newTitle && !newSubtitle) return;
+
+    auto const subtitle = subtitleText.empty() ? " " : subtitleText;
+    if (newTitle || titleText.empty()) setTitle(player, titleText.empty() ? " " : titleText, subtitle, 0, 20000000, 0);
+    else setSubtitle(player, subtitle);
+    lastTitleText[id]    = titleText;
+    lastSubtitleText[id] = subtitleText;
 }
 
 void updateActionbar(Player& player) {
