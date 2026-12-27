@@ -389,10 +389,9 @@ void openWeapons(Player& player) {
     auto addList = [&](Place place, char const* title, ShopCategoryId category) {
         page.cards.push_back({.place = place, .name = L::translate(title), .state = CardState::Heading});
         for (auto const* product : ShopCatalogLookup::getProductsByCategory(category)) {
-            bool gun = category != ShopCategoryId::Throwable;
             page.cards.push_back(
                 {.place   = place,
-                 .name    = gun ? cat(product->name, "  ", FC::Gray, L::translate(roleKey(product->role))) : product->name,
+                 .name    = product->name,
                  .onClick = action(
                      [id = product->productId](Player& p) { return DebugWeaponCommand::give({&p}, id); },
                      nullptr,
