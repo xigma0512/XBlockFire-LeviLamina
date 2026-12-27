@@ -1,6 +1,7 @@
 #include "xbf/XBlockFire.h"
 
 #include "xbf/api/Events.h"
+#include "xbf/api/Forms.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/Game.h"
@@ -21,6 +22,7 @@ bool XBlockFire::load() {
 
 bool XBlockFire::enable() {
     events::install();
+    prepareForms();
     game::init();
     // Script `worldLoad` equivalent: the first server tick after enabling.
     Scheduler::get().run([] { events::worldLoad().emit(); });
