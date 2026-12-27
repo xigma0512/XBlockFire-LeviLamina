@@ -290,6 +290,15 @@ def check_overhead_tags():
     return differences("攜帶 C4 的標記", ("OverheadTags.cpp", plugin), ("gen_rp.py 的 TAG_C4", constant("gen_rp", "TAG_C4")))
 
 
+def check_c4_progress():
+    header = SRC / "ui/hud/components/C4Progress.h"
+    plugin = [int(find(header, rf"{name}\s*=\s*(\d+)")[1]) for name in ("LEAD", "STEP_BITS")]
+    pack = [int(n) for n in find(ROOT / "tools/rp/gen_rp.py", r'C4_LEAD, C4_HEAD, C4_OWN_HEAD, C4_BITS = (\d+), "[^"]+", "[^"]+", (\d+)').groups()]
+    plugin.append(find(header, r"FILLER\s*=\s*'(.)'")[1])
+    pack.append(constant("gen_rp", "C4_FILLER"))
+    return differences("安裝與拆除的進度（長度、位元數、補位的字元）", ("C4Progress.h", plugin), ("gen_rp.py 的 C4_LEAD、C4_BITS、C4_FILLER", pack))
+
+
 def pack_names(file, doc):
     """包的一個檔案：(定義的 [(種類, 名稱)], 用到的 [(種類, 名稱)])。"""
     _, pack, folder, *_ = PurePosixPath(file).parts
@@ -535,6 +544,7 @@ def main():
         "按住扳機時的減速": check_walking,
         "C4、投擲物與刀的時間": check_other_times,
         "頭頂資訊": check_overhead_tags,
+        "隊友的 C4 進度": check_c4_progress,
         "包的內容": check_contents,
         "包的版本": lambda: check_versions(skipped),
         "更新紀錄的長度": check_changelog,

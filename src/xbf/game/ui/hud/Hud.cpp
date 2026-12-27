@@ -4,6 +4,7 @@
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/ui/form/results/MatchResults.h"
+#include "xbf/game/ui/hud/components/C4Progress.h"
 #include "xbf/game/ui/hud/components/HitMarker.h"
 #include "xbf/game/ui/hud/components/KillFeed.h"
 #include "xbf/game/ui/hud/components/OverheadTags.h"
@@ -57,6 +58,7 @@ void init() {
     Sidebar::init();
     OverheadTags::init();
     HitMarker::init();
+    C4Progress::init();
     gSubs.add(gameEvents::phaseTicked(), updateView);
     gSubs.add(gameEvents::phaseTicked(), PauseTable::update);
     gSubs.add(gameEvents::matchNotice(), showNotice);
@@ -79,6 +81,7 @@ void shutdown() {
     gSubs.clear();
     OverheadTags::shutdown();
     HitMarker::shutdown();
+    C4Progress::shutdown();
     KillFeed::shutdown();
     PauseTable::shutdown();
     Sidebar::shutdown();
