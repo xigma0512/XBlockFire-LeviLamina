@@ -15,6 +15,7 @@
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/command/CommandRegistry.h"
+#include "xbf/game/command/handlers/DebugWeapons.h"
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/LoadoutManager.h"
@@ -91,6 +92,7 @@ void init() {
 
     // ---- command / ui ----
     CommandRegistry::init();
+    DebugWeaponCommand::init();
     WatchHud::init(); // after TeammateView: every tick it shows whom the players see from that tick on
     Ui::init(); // shop listener, lobby menu listener, WeaponView
 
@@ -143,6 +145,7 @@ void shutdown() {
     GameModeRegistry::clear();
     Ui::shutdown();
     WatchHud::shutdown();
+    DebugWeaponCommand::shutdown();
     CommandRegistry::shutdown();
     GunFireCooldownView::shutdown();
     HealthPacks::shutdown();
