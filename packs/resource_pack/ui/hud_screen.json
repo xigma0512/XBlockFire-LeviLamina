@@ -16041,7 +16041,7 @@
                   },
                   {
                     "binding_type": "view",
-                    "source_property_name": "(('%.128s' * #xs) - ('%.27s' * #xs))",
+                    "source_property_name": "((('%.128s' * #xs) - ('%.27s' * #xs)) - '`')",
                     "target_property_name": "#text"
                   }
                 ]
@@ -16555,7 +16555,7 @@
                   },
                   {
                     "binding_type": "view",
-                    "source_property_name": "(('%.128s' * #xs) - ('%.27s' * #xs))",
+                    "source_property_name": "((('%.128s' * #xs) - ('%.27s' * #xs)) - '`')",
                     "target_property_name": "#text"
                   }
                 ]

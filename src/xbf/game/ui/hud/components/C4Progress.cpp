@@ -40,11 +40,8 @@ std::string shortened(std::string name) {
     return name.substr(0, end) + "…";
 }
 
-// Up to LEAD bytes, with nothing to be seen: format codes, and for the last one or two bytes a space.
 std::string filled(std::string text) {
-    std::size_t const code = std::string_view(FC::Reset).size();
-    while (text.size() + code <= LEAD) text += FC::Reset;
-    text.resize(LEAD, ' ');
+    text.resize(LEAD, FILLER);
     return text;
 }
 

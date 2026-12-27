@@ -19,7 +19,7 @@ namespace {
 
 std::string withoutCodes(std::string text) {
     for (size_t at; (at = text.find("§")) != std::string::npos;) text.erase(at, std::string("§").size() + 1);
-    while (text.ends_with(' ')) text.pop_back();
+    std::erase(text, C4Progress::FILLER); // the resource pack does it, too
     return text;
 }
 
@@ -127,7 +127,7 @@ TEST("c4 progress: the rest of the team sees who plants and how far, the enemies
         CHECK(sees(game.sue));
         auto own = seenBy(*game.planter);
         CHECK(own.own && !own.defusing);
-        CHECK_EQ(own.text, "安裝中");
+        CHECK_EQ(own.text, "安裝中"); // no space at either end: it would not be in the middle
         CHECK_EQ(own.step, seen.step);
         CHECK(own.rest.starts_with("§q§0§r")); // the crosshair
         for (auto* player : {game.planter, game.mate}) CHECK(!player->actionBar.contains("|"));

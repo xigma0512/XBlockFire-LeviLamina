@@ -369,6 +369,7 @@ WATCH_YELLOW, WATCH_RED = [1.0, 0.8, 0.2], [0.9, 0.22, 0.2]
 # How far somebody is with the C4 (C4Progress.cpp): the first bytes of the subtitle, always as many. The watching bar, whose text
 # comes behind them, has to leave them out.
 C4_LEAD, C4_HEAD, C4_OWN_HEAD, C4_BITS = 128, "§u§8", "§u§9", 5  # both heads are as long
+C4_FILLER = "`"
 C4_SHOWN, C4_OWN_SHOWN = (f"(('%.{len(head.encode())}s' * #xs) = '{head}')" for head in (C4_HEAD, C4_OWN_HEAD))
 
 
@@ -453,7 +454,7 @@ C4_TEXT_AT = len(C4_HEAD.encode()) + 3 * (1 + C4_BITS) + len("§r".encode())
 
 def c4_parts(text_y, scale, bar_y, bar_height):
     text = {**label("#text", [0, text_y], WHITE, scale, layer=4, font="default"), "size": ["default", "default"]}
-    return [{"text": subtitle_bound(text, text=f"(('%.{C4_LEAD}s' * #xs) - ('%.{C4_TEXT_AT}s' * #xs))")},
+    return [{"text": subtitle_bound(text, text=f"((('%.{C4_LEAD}s' * #xs) - ('%.{C4_TEXT_AT}s' * #xs)) - '{C4_FILLER}')")},
             {"track": image(WHITE_TEX, [C4_WIDTH, bar_height], [0, bar_y], color=GRAY, layer=2)},
             *[{f"fill_{kind}": c4_fill(kind, bar_y, bar_height)} for kind in range(len(C4_COLORS))]]
 

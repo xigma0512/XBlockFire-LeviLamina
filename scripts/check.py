@@ -294,7 +294,9 @@ def check_c4_progress():
     header = SRC / "ui/hud/components/C4Progress.h"
     plugin = [int(find(header, rf"{name}\s*=\s*(\d+)")[1]) for name in ("LEAD", "STEP_BITS")]
     pack = [int(n) for n in find(ROOT / "tools/rp/gen_rp.py", r'C4_LEAD, C4_HEAD, C4_OWN_HEAD, C4_BITS = (\d+), "[^"]+", "[^"]+", (\d+)').groups()]
-    return differences("隊友安裝與拆除的進度（長度、位元數）", ("C4Progress.h", plugin), ("gen_rp.py 的 C4_LEAD、C4_BITS", pack))
+    plugin.append(find(header, r"FILLER\s*=\s*'(.)'")[1])
+    pack.append(constant("gen_rp", "C4_FILLER"))
+    return differences("安裝與拆除的進度（長度、位元數、補位的字元）", ("C4Progress.h", plugin), ("gen_rp.py 的 C4_LEAD、C4_BITS、C4_FILLER", pack))
 
 
 def pack_names(file, doc):
