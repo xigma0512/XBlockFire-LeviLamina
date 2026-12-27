@@ -17,7 +17,7 @@ void updateTitle() {
     int   totalTicks = phase.currentTick();
     bool  lastSecs   = totalTicks < 15 * 20;
 
-    std::string time   = TopBar::formatTime(totalTicks, lastSecs);
+    std::string time   = TopBar::clock(totalTicks, lastSecs);
     auto        scores = DeathmatchState::getScores();
 
     for (auto* player : MemberManager::getPlayers()) {

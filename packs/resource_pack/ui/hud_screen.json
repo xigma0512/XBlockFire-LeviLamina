@@ -16116,6 +16116,42 @@
     ]
   },
 
+  // All of these, a child of the root panel.
+  "xbf_hud": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "offset": [
+      0,
+      -19
+    ],
+    "layer": 1,
+    "alpha": 1,
+    "propagate_alpha": true,
+    "controls": [
+      {
+        "xbf_scope@hud.xbf_scope": {}
+      },
+      {
+        "xbf_watch@hud.xbf_watch": {}
+      },
+      {
+        "xbf_crosshair@hud.xbf_crosshair": {}
+      },
+      {
+        "xbf_hit_marker@hud.xbf_hit_marker": {}
+      },
+      {
+        "xbf_top_bar@hud.xbf_top_bar": {}
+      },
+      {
+        "xbf_minimap@hud.xbf_minimap": {}
+      }
+    ]
+  },
+
   "xbf_title_text": {
     "offset": [ 0, -19 ],
     "type": "panel",
@@ -16124,12 +16160,6 @@
     "alpha": "@hud.anim_title_text_alpha_in",
     "propagate_alpha": true,
     "controls": [
-      { "xbf_scope@hud.xbf_scope": {} },
-      { "xbf_watch@hud.xbf_watch": {} },
-      { "xbf_crosshair@hud.xbf_crosshair": {} },
-      { "xbf_hit_marker@hud.xbf_hit_marker": {} },
-      { "xbf_top_bar@hud.xbf_top_bar": {} },
-      { "xbf_minimap@hud.xbf_minimap": {} },
       {
         "title_frame": {
           "type": "panel",
@@ -17312,6 +17342,7 @@
           }
         }
       },
+      { "xbf_hud@hud.xbf_hud": {} },
       {
         "mob_effects_renderer@mob_effects_renderer": {
           "size": [ "100%", "75%" ],

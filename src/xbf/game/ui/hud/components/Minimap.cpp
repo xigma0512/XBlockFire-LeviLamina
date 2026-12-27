@@ -7,6 +7,7 @@
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/ui/hud/components/TopBar.h"
 #include "xbf/game/world/MapRegister.h"
 
 #include "mc/world/actor/player/Player.h"
@@ -19,12 +20,11 @@
 namespace xbf::game::Minimap {
 
 namespace {
-constexpr int UPDATE_INTERVAL = 3; // ticks; every change is a new title packet
-constexpr int DIRECTIONS      = 12;
+constexpr int DIRECTIONS = 12;
 
 struct Cached {
     std::string   text;
-    std::uint64_t tick;
+    std::uint64_t refresh;
 };
 std::unordered_map<PlayerId, Cached> cache;
 
@@ -89,9 +89,9 @@ std::string build(Player& viewer) {
 } // namespace
 
 std::string format(Player& viewer) {
-    auto  now   = scheduler().currentTick();
-    auto& entry = cache[idOf(viewer)];
-    if (entry.text.empty() || now >= entry.tick + UPDATE_INTERVAL) entry = {build(viewer), now};
+    auto  refresh = scheduler().currentTick() / TopBar::REFRESH;
+    auto& entry   = cache[idOf(viewer)];
+    if (entry.text.empty() || refresh != entry.refresh) entry = {build(viewer), refresh};
     return entry.text;
 }
 

@@ -18,6 +18,9 @@ void sendMessage(Player& player, std::string const& text);
 void setActionBar(Player& player, std::string const& text);
 // Sends title + subtitle with explicit times (ticks). Mirrors onScreenDisplay.setTitle(title, {subtitle, fadeIn, stay, fadeOut}).
 void setTitle(Player& player, std::string const& title, std::string const& subtitle, int fadeIn, int stay, int fadeOut);
+// Changes the subtitle of the title that is on the screen; without a title nothing is seen. There is no counterpart for the
+// title: a new one without a subtitle takes the old subtitle away.
+void setSubtitle(Player& player, std::string const& subtitle);
 
 // Text of the boss bar, which the resource pack draws as the kill feed at the top right (no bar). Empty = hidden.
 void setBossBarText(Player& player, std::string const& text);

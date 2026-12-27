@@ -81,6 +81,7 @@ struct Actor {
     int                         shakes = 0; // of the camera, so far
     float                       shake  = 0; // the last one
     std::string                 actionBar, title, subtitle, bossBar;
+    int                         titlesSent = 0, subtitlesSent = 0; // so far: titles with their subtitle, subtitles alone
     std::vector<std::string>    list;          // setPlayerList()
     int                         listsSent = 0;
     std::vector<std::string>    sidebar;

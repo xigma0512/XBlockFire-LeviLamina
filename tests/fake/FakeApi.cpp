@@ -626,6 +626,11 @@ void setActionBar(Player& player, std::string const& text) { of(player).actionBa
 void setTitle(Player& player, std::string const& title, std::string const& subtitle, int, int, int) {
     of(player).title    = title;
     of(player).subtitle = subtitle;
+    ++of(player).titlesSent;
+}
+void setSubtitle(Player& player, std::string const& subtitle) {
+    if (!of(player).title.empty()) of(player).subtitle = subtitle; // only with a title on the screen
+    ++of(player).subtitlesSent;
 }
 void setBossBarText(Player& player, std::string const& text) { of(player).bossBar = text; }
 void changeBossBarText(Player& player, std::string const& text) {
