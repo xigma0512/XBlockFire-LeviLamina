@@ -82,7 +82,7 @@ TEST("record: a round of bomb plant with kills") {
     CHECK_EQ(match["map"], 0);
     CHECK_EQ(match["version"], "test");
     CHECK_EQ(match["rules"]["winningScore"], 5);
-    CHECK_EQ(match["rules"]["pointLimits"], (Line{10, 20, 33, 40}));
+    CHECK_EQ(match["rules"]["pointLimits"], (Line{8, 20, 33, 35}));
     auto round = only("round");
     CHECK_EQ(round["round"], 1);
     CHECK_EQ(round["players"].size(), 3u);

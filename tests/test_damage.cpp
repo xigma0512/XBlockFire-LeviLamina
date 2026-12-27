@@ -130,7 +130,7 @@ TEST("armor: hits it takes to kill, with the USP-S and with the knife") {
         ArmorTier armor;
         int       bullets, stabs;
     };
-    for (auto const& [armor, bullets, stabs] : {Case{ArmorTier::None, 6, 4}, {ArmorTier::Light, 7, 4}, {ArmorTier::Heavy, 8, 5}}) {
+    for (auto const& [armor, bullets, stabs] : {Case{ArmorTier::None, 7, 4}, {ArmorTier::Light, 8, 4}, {ArmorTier::Heavy, 10, 5}}) {
         LoadoutManager::setArmorFree(cid, armor);
         auto hits = [](int damage) { return damage > 0 ? (40 + damage - 1) / damage : 0; };
         take(ann, 1);
@@ -139,6 +139,31 @@ TEST("armor: hits it takes to kill, with the USP-S and with the knife") {
         take(ann, 2);
         cid.pos = at(0, 1.2f);
         CHECK_EQ(hits(stab(ann, cid)), stabs);
+    }
+}
+
+// Armor rounds up, so a point of damage more or less can change these.
+TEST("deagle: head shots it takes to kill, near, at medium distance and far") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    ann.pos = at(0);
+    struct Case {
+        ArmorTier armor;
+        int       near, medium, far;
+    };
+    for (auto const& [armor, near, medium, far] : {Case{ArmorTier::None, 2, 2, 3}, {ArmorTier::Light, 2, 3, 4}, {ArmorTier::Heavy, 3, 3, 4}}) {
+        LoadoutManager::setArmorFree(cid, armor);
+        LoadoutManager::setSecondaryFree(ann, "deagle"); // fully loaded
+        take(ann, 1);
+        for (auto [distance, expected] : {std::pair{5.0f, near}, {12.0f, medium}, {25.0f, far}}) {
+            cid.pos    = at(0, distance);
+            int damage = shot(ann, cid, 1.65f);
+            CHECK(damage > 0);
+            if (damage > 0) CHECK_EQ((40 + damage - 1) / damage, expected);
+        }
     }
 }
 

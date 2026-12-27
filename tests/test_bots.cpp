@@ -916,7 +916,7 @@ TEST("bots buy grenades and armor besides a gun, within the points, and not all 
         for (int n = 0; n < 5; ++n) bots.push_back(&match.bot(TeamEnum::Attacker));
         BotBrain::setActive(true);
         match.begin(GameModeEnum::BombPlant, "bombplant.preroundstart");
-        int limit = i % 4 == 0 ? 10 : i % 4 == 1 ? 20 : i % 4 == 2 ? 33 : 40;
+        int limit = i % 4 == 0 ? 8 : i % 4 == 1 ? 20 : i % 4 == 2 ? 33 : 35;
         setVariable("attacker_score", i % 4);
         CHECK(runUntil("bombplant.action", 30 * SECOND));
         int snipers = 0, bought = 0;
@@ -930,9 +930,12 @@ TEST("bots buy grenades and armor besides a gun, within the points, and not all 
             primaries += loadout.primary.has_value();
             pistols += !loadout.primary && loadout.secondary != "glock17";
             snipers += loadout.primary && ShopCatalogLookup::getProduct(*loadout.primary)->role == GunRole::Far;
-            if (limit > 10) CHECK(loadout.primary.has_value());
+            if (limit > 8) CHECK(loadout.primary.has_value());
+            // the grenades leave the points for light armor
+            int guns = ShopCatalogLookup::getProduct(loadout.secondary)->pointCost + (loadout.primary ? ShopCatalogLookup::getProduct(*loadout.primary)->pointCost : 0);
+            CHECK((loadout.armorTier != ArmorTier::None || guns > limit - ShopCatalogLookup::getArmorProduct(ArmorTier::Light)->pointCost));
         }
-        CHECK(bought >= 5);
+        CHECK(bought >= (limit > 8 ? 5 : 1)); // a better pistol and armor can take all of the first points
         CHECK(snipers <= 1);
         throwables += bought;
     }

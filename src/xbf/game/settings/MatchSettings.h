@@ -18,7 +18,7 @@ struct BombPlantRules {
     int  roundSeconds       = 120;
     int  c4Seconds          = 50;
     // Rounds 1, 2, ... of each half. The last one goes on for the rest of the half, and is that of the overtime.
-    std::vector<int> pointLimits = {10, 20, 33, 40};
+    std::vector<int> pointLimits = {8, 20, 33, 35};
 
     // Rounds. Nobody can have won before both sides were played.
     [[nodiscard]] int switchSidesAfter() const { return winningScore - 1; }

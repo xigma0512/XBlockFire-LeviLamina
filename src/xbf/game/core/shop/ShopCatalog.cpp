@@ -60,17 +60,17 @@ ShopProduct armor(std::string id, std::string name, int pointCost, ArmorTier tie
 std::vector<ShopProduct> const& shopCatalog() {
     static std::vector<ShopProduct> const catalog = {
         gun("glock17", ShopCategoryId::Secondary, GunRole::Balanced, "Glock17", 0),
-        gun("usp_s", ShopCategoryId::Secondary, GunRole::Far, "USP-S", 2),
+        gun("usp_s", ShopCategoryId::Secondary, GunRole::Balanced, "USP-S", 2),
         gun("skorpion", ShopCategoryId::Secondary, GunRole::Near, "Skorpion", 3),
         gun("sawed_off", ShopCategoryId::Secondary, GunRole::Near, "Sawed-off", 5),
-        gun("deagle", ShopCategoryId::Secondary, GunRole::Far, "Deagle", 4),
+        gun("deagle", ShopCategoryId::Secondary, GunRole::Near, "Deagle", 5),
         gun("ak47", ShopCategoryId::Primary, GunRole::Balanced, "AK47", 14),
         gun("m4a4", ShopCategoryId::Primary, GunRole::Balanced, "M4A4", 14),
         gun("mdr", ShopCategoryId::Primary, GunRole::Balanced, "MDR", 14),
         gun("m249", ShopCategoryId::Primary, GunRole::Balanced, "M249", 17),
-        gun("ump45", ShopCategoryId::Primary, GunRole::Near, "UMP45", 11),
-        gun("sg200", ShopCategoryId::Primary, GunRole::Near, "SG200", 12),
-        gun("p90", ShopCategoryId::Primary, GunRole::Near, "P90", 12),
+        gun("ump45", ShopCategoryId::Primary, GunRole::Near, "UMP45", 9),
+        gun("sg200", ShopCategoryId::Primary, GunRole::Near, "SG200", 10),
+        gun("p90", ShopCategoryId::Primary, GunRole::Near, "P90", 11),
         gun("ssg08", ShopCategoryId::Primary, GunRole::Far, "SSG 08", 12),
         gun("awp", ShopCategoryId::Primary, GunRole::Far, "AWP", 24),
         throwable(
