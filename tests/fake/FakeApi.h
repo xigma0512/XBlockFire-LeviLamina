@@ -78,6 +78,12 @@ struct Actor {
 
     std::map<std::string, bool> permissions; // as sent; missing = allowed
     std::vector<std::string>    messages, sounds, stoppedSounds;
+    struct Told {
+        std::string name;
+        int         value;
+        std::int64_t ms; // of the 100 Hz clock
+    };
+    std::vector<Told>           toldNow; // setPropertyNow(), so far
     int                         shakes = 0; // of the camera, so far
     float                       shake  = 0; // the last one
     std::string                 actionBar, title, subtitle, bossBar;

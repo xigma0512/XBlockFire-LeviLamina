@@ -9,6 +9,7 @@
 #include "mc/deps/shared_types/legacy/actor/ActorDamageCause.h"
 #include "mc/network/MinecraftPackets.h"
 #include "mc/network/packet/PlayerInputTick.h"
+#include "mc/network/packet/SetActorDataPacket.h"
 #include "mc/network/packet/SetActorMotionPacket.h"
 #include "mc/server/commands/CommandUtils.h"
 #include "mc/world/actor/Actor.h"
@@ -21,6 +22,7 @@
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/state/ActorPropertyUtils.h"
 #include "mc/world/actor/state/PropertyComponent.h"
+#include "mc/world/actor/state/PropertyGroup.h"
 #include "mc/world/attribute/AttributeInstance.h"
 #include "mc/world/attribute/AttributeModifier.h"
 #include "mc/world/attribute/AttributeInstanceConstRef.h"
@@ -33,6 +35,7 @@
 #include "mc/world/level/Level.h"
 #include "mc/world/level/Spawner.h"
 
+#include <algorithm>
 #include <cmath>
 #include <format>
 #include <map>
@@ -178,6 +181,34 @@ bool setProperty(Actor& actor, std::string_view name, PropertyValue const& value
         },
         value
     );
+}
+
+bool setPropertyNow(Player& player, std::string_view name, int value) {
+    auto* props = propsOf(player);
+    if (!props) return false;
+    auto  hash     = HashedString::computeHash(name);
+    auto& metadata = *props->mPropertyContainer->mPropertyGroup->mPropertyMetadata;
+    auto  property = std::ranges::find_if(metadata, [&](PropertyMetadata const& it) { return it.mName->getHash() == hash; });
+    if (property == metadata.end() || property->mType != PropertyMetadata::ContainedType::IntProperty) return false;
+
+    // Not queued: a queued value is applied by the next tick, and the engine's own update could then still bring this client the
+    // number before this one. Marked as changed, so that the engine sends it to everybody as usual.
+    std::size_t index = property->mTypeArrayIndex;
+    auto&       ints  = *props->mPropertyContainer->mValues->mIntValues;
+    if (index >= ints.size()) return false;
+    ints[index] = value;
+    props->mDirtyIntProperties->set(index);
+
+    if (player.isSimulatedPlayer()) return true;
+    auto packet   = std::static_pointer_cast<SetActorDataPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetActorData));
+    packet->mId   = player.getRuntimeID();
+    packet->mTick = PlayerInputTick(player.getEntityContext()); // as in the engine's updates for the player's own client
+    PropertySyncData::PropertySyncIntEntry entry;
+    entry.mPropertyIndex = (uint)property->mOverallIndex;
+    entry.mData          = value;
+    packet->mSynchedProperties->mIntEntries->push_back(entry);
+    packet->sendTo(player);
+    return true;
 }
 
 // ---- alive --------------------------------------------------------------------

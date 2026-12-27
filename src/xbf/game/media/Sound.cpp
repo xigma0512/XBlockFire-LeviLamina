@@ -17,15 +17,15 @@ constexpr double AT_THE_HEAD = 6; // blocks between a spectator in free flight a
 Ears                                                gEars = nullptr;
 std::unordered_map<PlayerId, std::set<std::string>> gBorrowed; // `self` sounds that somebody has heard through the ears they have now
 
-bool hasEarsOf(Player const& listener, Player const& owner) {
-    return gEars && &listener != &owner && gEars(listener) == &owner;
-}
-
 bool fliesAtHeadOf(Player const& listener, Player const& owner) {
     return gameModeOf(listener) == GameMode::Spectator && dimensionOf(listener) == dimensionOf(owner)
         && math::distance(headLocation(listener), headLocation(owner)) < AT_THE_HEAD;
 }
 } // namespace
+
+bool hasEarsOf(Player const& listener, Player const& owner) {
+    return gEars && &listener != &owner && gEars(listener) == &owner;
+}
 
 void playTo(std::string const& soundId, Targets const& target, SoundOptions const& options) {
     for (auto* player : target.resolve()) xbf::playSound(*player, soundId, options);
