@@ -5,9 +5,10 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
-#include "xbf/game/core/players/TeamSelection.h"
+#include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/media/Sound.h"
@@ -16,6 +17,7 @@
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Lifetime.h"
+#include "xbf/game/util/Variable.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -44,10 +46,19 @@ void leaveRoom(PlayerId id, std::string const& playerName) {
     Sound::playTo(MEMBER_LEAVE_SOUND_ID, MemberManager::getPlayers(), SoundOptions{.volume = 0.8f, .pitch = 0.8f});
 }
 
+// Who has just joined waits for it.
+TeamEnum sideOfNextRound(TeamEnum team) {
+    if (gameroom().gameMode() != GameModeEnum::BombPlant || team == TeamEnum::Spectator) return team;
+    int  played = (int)(variableNumber("attacker_score", 0) + variableNumber("defender_score", 0));
+    bool ended  = PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::RoundEnd;
+    if (!MatchRules::switchesSidesAfter(ended ? played : played + 1)) return team;
+    return team == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
+}
+
 // What somebody who has just joined a running match is told.
 std::string joinHint(Player& player) {
     if (PhaseManager::getPhase().phaseId().ends_with(".gameover")) return L::translate("member.watching");
-    auto team = MemberManager::pendingTeam(player).value_or(TeamSelection::sideOfNextLife(MemberManager::getPlayerTeam(player)));
+    auto team = MemberManager::pendingTeam(player).value_or(sideOfNextRound(MemberManager::getPlayerTeam(player)));
     if (team == TeamEnum::Spectator) return L::translate("member.spectating");
     bool rounds = gameroom().gameMode() == GameModeEnum::BombPlant;
     return L::translate(
