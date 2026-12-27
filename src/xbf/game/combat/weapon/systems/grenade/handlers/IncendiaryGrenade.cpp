@@ -21,7 +21,7 @@ bool IncendiaryGrenadeHandler::onLanded(Vec3 const& at) {
         .dimension      = dimensionOf(*entity),
         .origin         = at,
         .duration       = 140, // 7 seconds (7 * 20 ticks)
-        .radius         = 3,
+        .radius         = 4,
         .damageInterval = 10, // 0.5 seconds
         .damagePerTick  = 5,
         .sourcePlayer   = ownerId, // credits the thrower in the kill feed

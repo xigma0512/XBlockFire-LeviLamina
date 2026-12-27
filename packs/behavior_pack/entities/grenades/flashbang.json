@@ -8,6 +8,12 @@
 			"is_experimental": false,
 			"runtime_identifier": "snowball",
             "properties": {
+                "grenade:spin": {
+                    "client_sync": true,
+                    "type": "int",
+                    "range": [0, 4],
+                    "default": 4
+                },
                 "grenade:throwing_type": {
                     "client_sync": true,
                     "type": "int",
@@ -37,8 +43,8 @@
                         "player"
                     ],
                     "anchor": 1,
-                    "power": 1.4,
-                    "gravity": 0.08,
+                    "power": 1.165,
+                    "gravity": 0.0482,
                     "inertia": 1,
                     "liquid_inertia": 1,
                     "offset": [0, -0.1, 0]
@@ -55,8 +61,8 @@
                         "player"
                     ],
                     "anchor": 1,
-                    "power": 0.5,
-                    "gravity": 0.08,
+                    "power": 0.35,
+                    "gravity": 0.0482,
                     "inertia": 1,
                     "liquid_inertia": 1,
                     "offset": [0, -0.1, 0]
@@ -86,7 +92,7 @@
 				}
 			},
             "minecraft:timer": {
-                "time": 5,
+                "time": 15,
                 "looping": true,
                 "time_down_event": {
                     "event": "despawn"

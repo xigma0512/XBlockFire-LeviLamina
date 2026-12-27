@@ -931,7 +931,7 @@ TEST("watching: blinded with the teammate, not with the others") {
         CHECK(spawnEntity(0, "xblockfire:flashbang", math::add(game.dee.pos, Vec3{0, 1.6f, 3})) != nullptr);
         fake::ticks(2 * SECOND + 5);
     }
-    CHECK(game.dee.white == std::array<float, 2>{0.75f, 2.5f});
+    CHECK(game.dee.white && (*game.dee.white)[0] > 0.7f && (*game.dee.white)[0] < 0.75f);
     CHECK_EQ(whiteStep(game.cid), (int)std::ceil(32 * FlashGlow::whiteness(game.dee)));
 
     // The next one takes over by itself.

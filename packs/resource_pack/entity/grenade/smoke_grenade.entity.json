@@ -10,17 +10,29 @@
         "default": "textures/models/grenade/smoke_grenade"
       },
       "geometry": {
-        "default": "geometry.smoke_grenade"
+        "default": "geometry.smoke_grenade_thrown"
       },
       "render_controllers": [
         "controller.render.default"
       ],
       "animations": {
-        "xbf_pin_out": "animation.xbf.smoke_grenade.pin_out"
+        "xbf_spin": "animation.xbf.grenade_spin"
       },
       "scripts": {
+        "initialize": [
+          "v.xbf_turn = math.random(0, 360);",
+          "v.xbf_lies = 0;",
+          "v.xbf_time = q.life_time;"
+        ],
+        "pre_animation": [
+          "v.xbf_gap = q.life_time - v.xbf_time;",
+          "v.xbf_time = q.life_time;",
+          "v.xbf_speed = q.property('grenade:spin');",
+          "v.xbf_lies = v.xbf_speed > 0 ? 0 : math.min(1, v.xbf_lies + v.xbf_gap * 8);",
+          "v.xbf_turn = v.xbf_turn + (v.xbf_speed > 0 ? v.xbf_speed * 180 * v.xbf_gap : (math.floor(v.xbf_turn / 180) * 180 + 90 - v.xbf_turn) * math.min(1, v.xbf_gap * 10));"
+        ],
         "animate": [
-          "xbf_pin_out"
+          "xbf_spin"
         ]
       }
     }

@@ -12,6 +12,10 @@
 
 namespace xbf::game {
 
+namespace {
+constexpr double RANGE = 85; // blocks: weaker and weaker up to there
+}
+
 void FlashbangHandler::execute() {
     auto* entity = findActor(entityId());
     if (!entity || !isValid(entity)) {
@@ -38,7 +42,8 @@ void FlashbangHandler::execute() {
             }
         }
 
-        FlashGlow::start(*player, duration, fadeOut);
+        double strength = 1 - math::length(connect) / RANGE;
+        if (strength > 0) FlashGlow::start(*player, duration * strength, fadeOut * strength);
     }
 
     GrenadeHandler::execute();

@@ -1,5 +1,6 @@
 // Test bots that play: the way they find, whom they see, and what they do with the C4.
 
+#include "Flight.h"
 #include "GameTest.h"
 
 #include "xbf/api/Raycast.h"
@@ -169,15 +170,8 @@ private:
         for (auto& one : thrown) {
             auto* actor = one.lies ? nullptr : findActor(one.id);
             if (!actor || !isValid(actor)) continue;
-            auto& grenade = fake::of(*actor);
-            if (auto hit = getBlockFromRay(0, grenade.pos, grenade.velocity, (float)math::length(grenade.velocity))) {
-                if (hit->face == BlockFace::Up) one.last = hit->hitPos;
-                one.lies = !fake::hitBlock(*actor, *hit);
-            }
-            if (one.lies) continue;
-            grenade.pos = math::add(grenade.pos, grenade.velocity);
-            grenade.velocity.y -= (float)GrenadeFlight::GRAVITY;
-            one.last = grenade.pos;
+            one.lies = !moveGrenade(fake::of(*actor));
+            one.last = fake::of(*actor).pos;
         }
     }
 };
@@ -895,14 +889,14 @@ TEST("grenades end where the bots expect it, also after they have come off a wal
     for (auto type : {"fragmentation", "smoke_grenade", "incendiary_grenade"}) {
         for (double y : {-0.3, 0.0, 0.3, 0.8, 2.0}) {
             Vec3  view     = math::normalize(math::v3(1, y, 0.2));
-            auto  expected = GrenadeFlight::endOf(0, eye, view, GrenadeSystem::fuseOf(type));
+            auto  expected = GrenadeFlight::endOf(0, eye, view, GrenadeSystem::triggerOf(type));
             auto& grenade  = fake::of(*spawnEntity(0, std::string("xblockfire:") + type, eye));
             grenade.velocity = math::scale(view, GrenadeFlight::SPEED);
             Grenades grenades;
             grenades.thrown.push_back({grenade.type, "", eye, eye, grenade.id});
-            grenades.ticks(5 * SECOND);
+            grenades.ticks(12 * SECOND);
             CHECK(expected.has_value());
-            CHECK(math::distance(*expected, grenades.thrown[0].last) < 1.2); // it flies up to 1.4 blocks in a tick
+            CHECK(math::distance(expected->at, grenades.thrown[0].last) < 1.2); // it flies more than a block in a tick
         }
     }
 }
@@ -1453,7 +1447,7 @@ TEST("bots throw a grenade to where an enemy has gone out of sight, but not at a
             int ticks = 5 * SECOND;
             for (; ticks > 0 && grenades.thrown.empty(); --ticks) grenades.ticks();
             Vec3 const from = bot.pos;
-            grenades.ticks(35); // the fuse is longer
+            grenades.ticks(22); // the fuse is longer
             if (grenades.count("fragmentation") > 0) CHECK(math::distance(bot.pos, from) < 0.5);
             grenades.ticks(ticks);
             throws += grenades.count(type);
@@ -1586,9 +1580,9 @@ TEST("bots go round a fire or wait") {
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     match.learnMap();
     takeGrenades(bot);
-    CHECK(match.within(20 * SECOND, [&] { return bot.pos.x > 140; })); // on its way
-    CHECK(bot.pos.x < 146);
-    AreaEffectSystem::createFireArea({.dimension = 0, .origin = math::v3(150.5, 86, 4), .duration = 7 * SECOND, .radius = 3, .damageInterval = 10, .damagePerTick = 5});
+    CHECK(match.within(20 * SECOND, [&] { return bot.pos.x > 138; })); // on its way
+    CHECK(bot.pos.x < 144);
+    AreaEffectSystem::createFireArea({.dimension = 0, .origin = math::v3(150.5, 86, 4), .duration = 7 * SECOND, .radius = 4, .damageInterval = 10, .damagePerTick = 5});
     bot.health = bot.maxHealth;
     fake::ticks(7 * SECOND);
     CHECK_EQ(bot.health, bot.maxHealth);
@@ -1611,13 +1605,32 @@ TEST("bots that rest leave a fire") {
         int still = 0;
         CHECK(match.within(40 * SECOND, [&] { return (still = bot.walksTo ? 0 : still + 1) >= 5; }));
         Vec3 const fire = bot.pos;
-        AreaEffectSystem::createFireArea({.dimension = 0, .origin = fire, .duration = 3 * SECOND, .radius = 3, .damageInterval = 10, .damagePerTick = 1});
-        fake::ticks(45);
-        CHECK(math::distance(bot.pos, fire) > 2.8);
+        AreaEffectSystem::createFireArea({.dimension = 0, .origin = fire, .duration = 4 * SECOND, .radius = 4, .damageInterval = 10, .damagePerTick = 1});
+        fake::ticks(60);
+        CHECK(math::distance(bot.pos, fire) > 3.8);
         float health = bot.health;
         fake::ticks(12);
         CHECK_EQ(bot.health, health); // not right beside it either
     }
+}
+
+TEST("bots leave a dead end through the fire") {
+    Match match;
+    makeBombSite(178, 5);
+    fake::world().walls.push_back(box(135, 86, 1, 156, 95, 2));
+    fake::world().walls.push_back(box(135, 86, 5, 156, 95, 6));
+    fake::world().walls.push_back(box(155, 86, 1, 156, 95, 6));
+    auto& ann = match.attacker("Ann");
+    auto& bot = match.bot(TeamEnum::Defender);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+    ann.pos = UNDERGROUND;
+    match.learnMap();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    takeGrenades(bot);
+    bot.pos = math::v3(154.5, 86, 3.5);
+    AreaEffectSystem::createFireArea({.dimension = 0, .origin = math::v3(150.5, 86, 3.5), .duration = 7 * SECOND, .radius = 4, .damageInterval = 10, .damagePerTick = 1});
+    CHECK(match.within(4 * SECOND, [&] { return bot.pos.x < 146; }));
 }
 
 namespace {
@@ -1766,7 +1779,7 @@ TEST("bots do not walk into the blast of a teammate, and do not stop to throw wh
     Vec3 const at = math::add(bot.pos, math::v3(9, 0, 0));
     BotGrenades::thrown(ann, {"fragmentation", at, 3});
     double nearest = 1000;
-    for (int i = 0; i < 44; ++i) fake::ticks(), nearest = std::min(nearest, (double)math::distance(bot.pos, at));
+    for (int i = 0; i < 30; ++i) fake::ticks(), nearest = std::min(nearest, (double)math::distance(bot.pos, at));
     CHECK(nearest > 8);
     CHECK(match.within(10 * SECOND, [&] { return bot.pos.x > at.x; }));
 
@@ -1779,9 +1792,10 @@ TEST("bots do not walk into the blast of a teammate, and do not stop to throw wh
         cid.pos = UNDERGROUND;
         other.learnMap();
         CHECK(runUntil("bombplant.action", 30 * SECOND));
-        giveGrenade(dee, "smoke_grenade");
+        takeGrenades(dee);
         other.plant(cid, 165, 5, [&] { dee.pos = UNDERGROUND; });
         while (late && PhaseManager::getPhase().currentTick() > 280) dee.pos = UNDERGROUND, fake::ticks();
+        giveGrenade(dee, "smoke_grenade");
         dee.pos = math::v3(148.5, 86, 5.5);
         Grenades grenades;
         grenades.ticks(8 * SECOND);

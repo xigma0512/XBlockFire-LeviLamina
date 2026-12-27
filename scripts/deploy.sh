@@ -221,6 +221,8 @@ set_prop texturepack-required true
 set_prop transport nethernet
 # the maps are up to 128 blocks wide; more only delays the chunks around a player who is teleported to another map
 set_prop view-distance 12
+# chunks: a grenade further away from every player stops in the air; thrown in a run and a jump it flies 80 blocks
+set_prop tick-distance 6
 set_prop content-log-console-output-enabled true
 
 SWAPPING=1

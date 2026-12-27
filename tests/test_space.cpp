@@ -267,7 +267,7 @@ TEST("incendiary: fire spreads over the ground, not through walls or to another 
     Match match;
     auto& [game, ann, bob, cid] = match;
     for (auto const& [what, walls, landed, burning, safe, inAir] : {
-             Case{"at most 3 blocks", {}, middle, at(3.5, 0, 0.5), at(4.5, 0, 0.5)},
+             Case{"at most 4 blocks", {}, middle, at(4.5, 0, 0.5), at(5.5, 0, 0.5)},
              Case{"in a circle", {}, middle, at(2.5, 0, 2.5), at(3.5, 0, 3.5)},
              Case{"a jump", {}, middle, at(1.5, 1.2, 0.5), at(1.5, 1.6, 0.5), true},
              Case{"wall", {box(at(2, 0, -6), at(3, 3, 7))}, middle, at(1.5, 0, 0.5), at(3.5, 0, 0.5)},
@@ -301,7 +301,7 @@ TEST("incendiary: fire spreads over the ground, not through walls or to another 
 }
 
 TEST("incendiary: the whole area burns at once, then its flames are spread over the ticks") {
-    constexpr int COLUMNS = 29, FLAMES = 3 * COLUMNS; // a circle of 3 blocks; every column three times
+    constexpr int COLUMNS = 49, FLAMES = 3 * COLUMNS; // a circle of 4 blocks; every column three times in a cycle
     constexpr int CYCLE = 5, DURATION = 7 * SECOND, LAST = DURATION - CYCLE;
 
     Match match;
@@ -321,26 +321,26 @@ TEST("incendiary: the whole area burns at once, then its flames are spread over 
         }
         return count;
     };
-    auto isEverywhere = [](Columns const& columns) {
-        return columns.size() == COLUMNS && std::ranges::all_of(columns, [](auto const& column) { return column.second == 3; });
+    auto isEverywhere = [](Columns const& columns, int times) {
+        return columns.size() == COLUMNS && std::ranges::all_of(columns, [&](auto const& column) { return column.second >= times; });
     };
 
     Columns first;
-    CHECK_EQ(nextTick(first), FLAMES);
-    CHECK(isEverywhere(first));
+    CHECK_EQ(nextTick(first), COLUMNS);
+    CHECK(isEverywhere(first, 1));
 
-    int most = 0, least = FLAMES, incomplete = 0;
+    int most = 0, mostLater = 0, incomplete = 0;
     for (int tick = 1; tick <= LAST; tick += CYCLE) {
         Columns cycle;
         for (int i = 0; i < CYCLE; ++i) {
-            int count = nextTick(cycle);
-            most      = std::max(most, count);
-            least     = std::min(least, count);
+            int  count = nextTick(cycle);
+            auto& peak = tick == 1 ? most : mostLater;
+            peak       = std::max(peak, count);
         }
-        if (!isEverywhere(cycle)) ++incomplete;
+        if (!isEverywhere(cycle, 3)) ++incomplete;
     }
-    CHECK_EQ(most, 18); // a fifth of them
-    CHECK_EQ(least, 17);
+    CHECK_EQ(most, COLUMNS); // one in each
+    CHECK_EQ(mostLater, 30); // a fifth of them
     CHECK_EQ(incomplete, 0);
 
     Columns after; // what was lit last burns out by itself

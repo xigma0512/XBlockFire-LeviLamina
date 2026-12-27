@@ -502,6 +502,10 @@
       },
       "bones": [
         {
+          "name": "xbf_spin",
+          "pivot": [0.0, 10.0, 0.0]
+        },
+        {
           "name": "held_item",
           "pivot": [0, 0, 0],
           "cubes": [
@@ -809,7 +813,8 @@
               "pivot": [6.1, 17.4, 0],
               "rotation": [0, 0, -6]
             }
-          ]
+          ],
+          "parent": "xbf_spin"
         }
       ]
     }

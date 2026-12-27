@@ -2,14 +2,20 @@
 
 #include "xbf/api/Math.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
 namespace xbf::game::GrenadeFlight {
 
 namespace {
-constexpr double PUSH          = 0.1; // off the face that was hit
-constexpr double FIRST_REBOUND = 0.7; // the first bounce comes off the face weaker by this; the speed along it stays
+constexpr double TILT        = 10;    // degrees above the crosshair, for a level throw
+constexpr double MOVEMENT    = 2.19;  // of the thrower's own speed
+constexpr double JUMP        = 0.478; // blocks per tick upwards
+constexpr double BOUNCE      = 0.45;  // of the speed is left, in every direction
+constexpr double SLOWEST     = 0.066; // blocks per tick: slower off the ground than that, it stays there
+constexpr int    MAX_BOUNCES = 20;
+constexpr double PUSH        = 0.1;   // off the face that was hit
 
 Vec3 normalOf(BlockFace face) {
     switch (face) {
@@ -46,45 +52,50 @@ Vec3 keepStepClear(int dimension, Vec3 const& from, Vec3 velocity) {
     }
     return math::v3(0, 0, 0); // no way out in this tick: let it drop from here
 }
-} // namespace
 
-Vec3 tiltedUp(Vec3 const& v, bool jumped) {
-    constexpr double TILT = 5.0, JUMP_TILT = 15.0; // degrees, for a level throw
-    double           tilt  = jumped ? JUMP_TILT : TILT;
-    double           level = std::hypot(v.x, v.z), speed = math::length(v);
+Vec3 tiltedUp(Vec3 const& v) {
+    double level = std::hypot(v.x, v.z), speed = math::length(v);
     if (level < 1e-3) return v;
     constexpr double RIGHT_ANGLE = std::numbers::pi / 2;
     double           pitch       = std::atan2(v.y, level);
-    pitch += tilt / 90.0 * (RIGHT_ANGLE - std::abs(pitch));
+    pitch += TILT / 90.0 * (RIGHT_ANGLE - std::abs(pitch));
     double flat = speed * std::cos(pitch) / level;
     return math::v3(v.x * flat, speed * std::sin(pitch), v.z * flat);
 }
+} // namespace
 
-Rebound rebound(int dimension, BlockHit const& hit, Vec3 const& before, int bounces, double bounceFactor) {
-    Vec3 normal   = normalOf(hit.face);
-    Vec3 position = math::add(hit.hitPos, math::scale(normal, PUSH));
-    Vec3 velocity = mirrored(math::scale(before, std::pow(bounceFactor, bounces)), hit.face); // slower with every bounce
-    if (bounces == 1) velocity = math::sub(velocity, math::scale(normal, math::dot(velocity, normal) * (1 - FIRST_REBOUND)));
-    if (math::length(velocity) <= 0.01) return {position, velocity, true};
+Vec3 launched(Vec3 const& thrown, Vec3 const& throwerVelocity, bool jumped) {
+    Vec3 own = math::v3(throwerVelocity.x * MOVEMENT, jumped ? JUMP : 0, throwerVelocity.z * MOVEMENT);
+    return math::add(tiltedUp(thrown), own);
+}
+
+Rebound rebound(int dimension, BlockHit const& hit, Vec3 const& before, int bounces) {
+    Vec3 position = math::add(hit.hitPos, math::scale(normalOf(hit.face), PUSH));
+    Vec3 velocity = math::scale(before, BOUNCE);
+    // Not if launched() has already turned it away from there: a hit in its first tick.
+    if (math::dot(velocity, normalOf(hit.face)) < 0) velocity = mirrored(velocity, hit.face);
+    if ((hit.face == BlockFace::Up && math::length(velocity) < SLOWEST) || bounces >= MAX_BOUNCES) return {position, velocity, true};
     return {position, keepStepClear(dimension, position, velocity), false};
 }
 
-std::optional<Vec3> endOf(int dimension, Vec3 const& eye, Vec3 const& view, int fuse) {
-    constexpr int MAX_TICKS = 60;
-    Vec3          position = eye, velocity = tiltedUp(math::scale(math::normalize(view), SPEED), false);
-    int           bounces  = 0;
-    for (int tick = 0; tick <= (fuse > 0 ? fuse : MAX_TICKS); ++tick) { // the fuse begins a tick after the throw
+std::optional<End> endOf(int dimension, Vec3 const& eye, Vec3 const& view, Trigger const& trigger) {
+    using When               = Trigger::When;
+    constexpr int LONGEST    = 200; // ticks
+    bool const    isFuse     = trigger.when == When::Fuse;
+    Vec3          position   = eye, velocity = launched(math::scale(math::normalize(view), SPEED), math::v3(0, 0, 0), false);
+    int           bounces    = 0;
+    for (int tick = 0; tick <= (isFuse ? trigger.fuse : LONGEST); ++tick) { // the fuse begins a tick after the throw
         if (auto hit = getBlockFromRay(dimension, position, velocity, (float)math::length(velocity))) {
-            if (fuse == 0 && hit->face == BlockFace::Up) return hit->hitPos;
-            auto next = rebound(dimension, *hit, velocity, ++bounces, OVERHAND_BOUNCE);
-            if (next.stays) return next.position;
+            if (trigger.when == When::Landing && hit->face == BlockFace::Up) return End{hit->hitPos, tick};
+            auto next = rebound(dimension, *hit, velocity, ++bounces);
+            if (next.rests) return End{next.position, std::max(tick, trigger.fuse)};
             position = next.position;
             velocity = next.velocity;
         }
         position    = math::add(position, velocity);
         velocity.y -= (float)GRAVITY;
     }
-    return fuse > 0 ? std::optional{position} : std::nullopt;
+    return isFuse ? std::optional{End{position, trigger.fuse}} : std::nullopt;
 }
 
 } // namespace xbf::game::GrenadeFlight

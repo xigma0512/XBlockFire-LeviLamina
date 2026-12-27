@@ -608,6 +608,39 @@ def turned(hold, v):
     return [round(sum(m[j][i] * world[j] for j in range(3)) / hold["scale"], 3) + 0.0 for i in range(3)]
 
 
+# The thrown one tumbles. The server says how fast (kGrenadeSpin): 180 degrees per second for each step of 'grenade:spin'. At
+# rest it turns on until it lies on its side.
+SPIN_START = ["v.xbf_turn = math.random(0, 360);", "v.xbf_lies = 0;", "v.xbf_time = q.life_time;"]
+SPIN = [
+    "v.xbf_gap = q.life_time - v.xbf_time;", "v.xbf_time = q.life_time;", "v.xbf_speed = q.property('grenade:spin');",
+    "v.xbf_lies = v.xbf_speed > 0 ? 0 : math.min(1, v.xbf_lies + v.xbf_gap * 8);",
+    "v.xbf_turn = v.xbf_turn + (v.xbf_speed > 0 ? v.xbf_speed * 180 * v.xbf_gap"
+    " : (math.floor(v.xbf_turn / 180) * 180 + 90 - v.xbf_turn) * math.min(1, v.xbf_gap * 10));",
+]
+
+
+def thrown_geometry(doc, grenade, bones, pin):
+    """The model without the pin, in a bone that turns about its middle."""
+    identifier = f"geometry.{grenade}_thrown"
+    geometries = doc["minecraft:geometry"]
+    thrown = next((g for g in geometries if g["description"]["identifier"] == identifier), None)
+    if thrown is None:  # gen_item_models.py makes those of the others
+        thrown = {"description": {**geometries[0]["description"], "identifier": identifier}}
+        geometries.append(thrown)
+    source = bones if pin and grenade in ("flashbang", "smoke_grenade") else thrown["bones"]
+    kept = json.loads(json.dumps([b for b in source if b["name"] not in (pin, "xbf_spin")]))
+    names = {b["name"] for b in kept}
+    for b in kept:
+        if b.get("parent") not in names:
+            b["parent"] = "xbf_spin"
+    cubes = [c for b in kept for c in b["cubes"]]
+    body = max(cubes, key=lambda c: math.prod(c["size"]))
+    low, high = min(c["origin"][1] for c in cubes), max(c["origin"][1] + c["size"][1] for c in cubes)
+    middle = [body["origin"][i] + body["size"][i] / 2 for i in range(3)]
+    pivot = [round(middle[0], 3), round((low + high) / 2, 3), round(middle[2], 3)]
+    thrown["bones"] = [{"name": "xbf_spin", "pivot": pivot}] + kept
+
+
 animations = {}
 for grenade, (bone_name, pin, poses) in GRENADES.items():
     path = RP / "models" / "entity" / "grenade" / f"{grenade}.geo.json"
@@ -629,6 +662,7 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
     pivot = [round(c + p + o, 3) for c, p, o in zip(centre, held["pivot"], hold["position"])]
     geo["bones"] = [{"name": "xbf_root", "pivot": [0, 0, 0], "binding": BINDING},
                     {"name": "xbf_anim", "parent": "xbf_root", "pivot": pivot}] + bones
+    thrown_geometry(doc, grenade, bones, pin)
     dump(path, doc)
 
     name = f"animation.xbf.{grenade}"
@@ -646,7 +680,7 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
         out = {pin: {"scale": 0}}
         for throw in THROWS:
             animations[f"{name}.{throw}"]["bones"].update(out)
-        animations[f"{name}.pin_out"] = {"loop": True, "bones": out}  # third person and the thrown grenade
+        animations[f"{name}.pin_out"] = {"loop": True, "bones": out}  # third person
 
     path = RP / "attachables" / "grenade" / f"{grenade}_item.json"
     doc = load(path)
@@ -675,14 +709,17 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
     if pin:
         desc["animations"]["xbf_pin_out"] = f"{name}.pin_out"
         desc["scripts"]["animate"].append({"xbf_pin_out": "!c.is_first_person && v.xbf_using && v.xbf_ready"})
-        path_thrown = RP / "entity" / "grenade" / f"{grenade}.entity.json"
-        thrown = load(path_thrown)
-        thrown_desc = thrown["minecraft:client_entity"]["description"]
-        if thrown_desc["geometry"]["default"] == f"geometry.{grenade}":  # the others have a model without the pin
-            thrown_desc["animations"] = {"xbf_pin_out": f"{name}.pin_out"}
-            thrown_desc["scripts"] = {"animate": ["xbf_pin_out"]}
-            dump(path_thrown, thrown)
     dump(path, doc)
+
+    path = RP / "entity" / "grenade" / f"{grenade}.entity.json"
+    doc = load(path)
+    desc = doc["minecraft:client_entity"]["description"]
+    desc["geometry"]["default"] = f"geometry.{grenade}_thrown"
+    desc["animations"] = {"xbf_spin": "animation.xbf.grenade_spin"}
+    desc["scripts"] = {"initialize": SPIN_START, "pre_animation": SPIN, "animate": ["xbf_spin"]}
+    dump(path, doc)
+animations["animation.xbf.grenade_spin"] = {"loop": True, "bones": {"xbf_spin": {
+    "rotation": ["v.xbf_turn", "v.xbf_turn * 0.4", 0], "position": [0, "v.xbf_lies * -8", 0]}}}  # on its side: 4 thick, not 12
 dump(RP / "animations" / "xbf_grenade.animation.json", {"format_version": "1.8.0", "animations": animations})
 
 HELD_DOWN = "v.xbf_using && v.xbf_ready"
