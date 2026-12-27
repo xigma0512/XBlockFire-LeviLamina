@@ -34,6 +34,7 @@ void stopOwn(std::string const& soundId, Player& owner);
 // Whose ears a player has instead of the own ones, nullptr: the own. Set by core/players/TeammateView.cpp.
 using Ears = Player* (*)(Player const& listener);
 void setEars(Ears ears);
+bool hasEarsOf(Player const& listener, Player const& owner); // somebody else's: false for the owner
 // Before the listener gets other ears, or the own ones back: ends the `self` sounds heard through them, e.g. a reload.
 void leaveEars(Player& listener);
 } // namespace Sound

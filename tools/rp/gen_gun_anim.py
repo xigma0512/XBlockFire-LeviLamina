@@ -484,10 +484,16 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             "v.xbf_seen = v.xbf_late ? v.xbf_seq : v.xbf_seen;",
             "v.xbf_owed = v.xbf_late ? (v.xbf_owed - 1.0) : v.xbf_owed;",
             # not rendered for a moment = the gun was put away: draw it again (not the AWP: the scope hides it too)
-            "v.xbf_gap = 0.0;" if gun == "awp" else "v.xbf_gap = v.xbf_other ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",
-            "v.xbf_away = q.life_time - (v.xbf_time ?? 0.0);",
-            # it does not go through "draw", so the shots of other guns fired meanwhile are dropped here
-            *(["v.xbf_seen = (v.xbf_away > 0.4 || v.xbf_other) ? v.xbf_seq : v.xbf_seen;"] if gun == "awp" else []),
+            # The clock starts again with every life.
+            "v.xbf_away = q.life_time < (v.xbf_time ?? 0.0) - 0.5 ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",
+            "v.xbf_gap = 0.0;" if gun == "awp" else "v.xbf_gap = v.xbf_other ? 1.0 : v.xbf_away;",
+            # The number belongs to all guns: what was fired while this one was away, by the teammate watched before, or with the
+            # gun before and only arrives now, is dropped. Not until the end of the draw: a number comes at the moment of
+            # its shot, which may be a little sooner than the client is done with the draw. Whoever watches (v.xbf_view) gets gun
+            # and number in the order of the server; the shooter's own switch is ahead of the server by the ping.
+            "v.xbf_drawn = (v.xbf_drawn ?? -10.0) > q.life_time ? -10.0 : (v.xbf_drawn ?? -10.0);",
+            f"v.xbf_drawing = q.life_time < v.xbf_drawn + (v.xbf_view > 0.0 ? {round(raise_t / 20 - 0.2, 2)} : {round(raise_t / 20 - 0.05, 2)});",
+            "v.xbf_seen = (v.xbf_away > 0.4 || v.xbf_other || v.xbf_drawing) ? v.xbf_seq : v.xbf_seen;",
             *look(owner, "v.xbf_away"),
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
@@ -535,7 +541,7 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
             "states": {
                 # No way to "reload" from here: right after a switch the synced property may still say reloading for
                 # the previous gun, and the server does not start a reload before the gun is raised.
-                "draw": {"on_entry": [SEEN], "on_exit": [SEEN], "animations": ["xbf_draw"], "blend_transition": 0.05,
+                "draw": {"on_entry": [SEEN, "v.xbf_drawn = v.xbf_third ? -10.0 : q.life_time;"], "animations": ["xbf_draw"], "blend_transition": 0.05,
                          "transitions": [{"hold": f"{DONE} || v.xbf_third"}]},
                 "hold": {"transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT},
                                          {"inspect": "v.xbf_look"}]},
@@ -554,8 +560,9 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
                          "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {nxt: SHOT},
                                          {"hold": DONE}]}
                    for cur, nxt in (("shot_a", "shot_b"), ("shot_b", "shot_a"))},
-                # a frame hitch while still reloading must not cut the animation
-                "reload": {"on_exit": [SEEN], "animations": ["xbf_reload"], "blend_transition": 0.12,
+                # A frame hitch while still reloading must not cut the animation. Nothing is dropped on exit: the first shot
+                # after the reload may come before the property that ends it.
+                "reload": {"on_entry": [SEEN], "animations": ["xbf_reload"], "blend_transition": 0.12,
                            "transitions": [{"draw": f"{REDRAW} && !{RELOADING}"}, {"hold": f"!{RELOADING}"}]},
             },
         },

@@ -497,6 +497,10 @@ bool setProperty(Actor& actor, std::string_view name, PropertyValue const& value
     of(actor).props[std::string(name)] = value;
     return true;
 }
+bool setPropertyNow(Player& player, std::string_view name, int value) {
+    of(player).toldNow.push_back({std::string(name), value, (std::int64_t)preciseClock::nowMs()});
+    return setProperty(player, name, value);
+}
 
 void                setAliveFlag(PlayerId id, bool alive) { gAlive[id] = alive; }
 std::optional<bool> aliveFlag(PlayerId id) {

@@ -421,6 +421,50 @@ TEST("the item in the hand sets the speed, whatever else changes it") {
     CHECK(near(ann.speed, 0.1 * 0.92));
 }
 
+TEST("every shot tells the shooter's client one new shot_seq at once, also in a burst, after a reload and after another gun") {
+    Range range;
+    auto& ann  = range.ann;
+    int   last = 0;
+    // The times at which it was told, from the last clear() on, like range.shots().
+    auto check = [&](std::string const& what) {
+        std::vector<int> times, gaps, gapsTold;
+        for (auto const& told : ann.toldNow) {
+            CHECK_EQ(told.name, std::string(prop::kShotSeq));
+            CHECK_EQ(what + std::to_string(told.value), what + std::to_string((last + 1) % 16));
+            last = told.value;
+            times.push_back((int)told.ms);
+        }
+        auto const& shots = range.shots();
+        CHECK(shots.size() > 0);
+        CHECK_EQ(times.size(), shots.size());
+        for (std::size_t i = 1; i < std::min(shots.size(), times.size()); ++i) gaps.push_back(shots[i] - shots[i - 1]), gapsTold.push_back(times[i] - times[i - 1]);
+        CHECK_EQ(what + text(gapsTold), what + text(gaps));
+        CHECK_EQ(prop::nativeInt(ann, prop::kShotSeq).value_or(-1), last);
+        ann.toldNow.clear();
+        range.clear();
+    };
+    auto hold = [&](int ticks) {
+        fake::use(ann);
+        fake::ticks(ticks);
+        fake::release(ann);
+        fake::ticks();
+    };
+    for (auto const* gun : allGuns()) {
+        if (gun->fire.releaseToFire) continue; // with the tick, see GunAnimations.cpp
+        range.ready(gun->id);
+        ann.toldNow.clear();
+        last = prop::nativeInt(ann, prop::kShotSeq).value_or(0);
+        hold(2 * SECOND); // more than 16 shots with the fast ones
+        check(gun->id + ": ");
+        fake::drop(ann); // reload
+        fake::ticks(6 * SECOND);
+        CHECK(ann.toldNow.empty());
+        hold(SECOND / 2);
+        check(gun->id + " reloaded: ");
+    }
+    for (auto const& told : range.cid.toldNow) CHECK_EQ(told.name, std::string()); // the others: with the tick
+}
+
 TEST("the knife: every swing is one step of shot_seq, odd and even in turn, and odd again after a pause") {
     Range range;
     auto& ann  = range.ann;

@@ -67,6 +67,9 @@ using PropertyValue = std::variant<int, float, bool, std::string>;
 [[nodiscard]] std::optional<bool>          getPropertyBool(Actor const& actor, std::string_view name);
 // Queues the value like Script setProperty (applied end of tick, synced to clients).
 bool setProperty(Actor& actor, std::string_view name, PropertyValue const& value);
+// An int property, without waiting for the end of the tick: it has the value from here on and the player's own client is told
+// at once. All other clients get it as after setProperty().
+bool setPropertyNow(Player& player, std::string_view name, int value);
 
 // ---- alive in the current round (kept here, not on the entity; forgotten when the player leaves) ----
 void                setAliveFlag(PlayerId id, bool alive);
