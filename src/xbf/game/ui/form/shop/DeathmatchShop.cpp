@@ -19,14 +19,12 @@ void open(Player& player, bool playOpenSound) {
     std::vector<ShopCard> cards;
     for (auto const& product : shopCatalog()) {
         if (!product.isGun()) continue;
-        bool        selected = LoadoutManager::isProductSelected(player, product);
-        std::string free     = L::translate("shop.card.free");
-        if (product.category == ShopCategoryId::Secondary) free += " · " + L::translate(roleKey(product.role));
+        bool selected = LoadoutManager::isProductSelected(player, product);
         cards.push_back(ShopCard{
             .product = &product,
             .state   = selected ? ShopCardState::Owned : ShopCardState::Available,
             .name    = product.name,
-            .detail  = selected ? L::translate("shop.card.selected") : free,
+            .detail  = selected ? L::translate("shop.card.selected") : L::translate("shop.card.free"),
         });
     }
 
