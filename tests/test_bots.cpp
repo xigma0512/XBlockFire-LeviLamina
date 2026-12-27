@@ -827,6 +827,59 @@ TEST("bots defend one site in a round and come when the C4 has been planted") {
     CHECK(widest > 12 && widest < 22);
 }
 
+// A small one in the east and one with 20 times the room in the west.
+void makeUnequalBombSites() {
+    makeBombSite(180, 5);
+    for (int x = 0; x < 4; ++x)
+        for (int z = 0; z < 5; ++z) makeBombSite(124 + 3 * x, 3 * z);
+}
+
+TEST("bots that defend are spread evenly over the sites, however large they are and wherever a person stands") {
+    constexpr int TIMES = 12;
+    int           east  = 0;
+    for (int time = 0; time < TIMES; ++time) {
+        Match match;
+        makeUnequalBombSites();
+        auto& ann = match.attacker("Ann");
+        auto& cid = match.defender("Cid");
+        std::vector<fake::Actor*> bots;
+        for (int i = 0; i < 5; ++i) bots.push_back(&match.bot(TeamEnum::Defender));
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        ann.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        cid.pos = math::v3(181.5, 86, 6.5);
+        fake::ticks(30 * SECOND);
+        auto there = std::ranges::count_if(bots, [](auto* bot) { return bot->pos.x > 155; });
+        CHECK(there == 2 || there == 3);
+        east += there == 3;
+    }
+    CHECK(east > 0 && east < TIMES); // by chance never: 1 of 2000 runs
+}
+
+TEST("bots attack a small site as often as a large one, all of them the same") {
+    constexpr int TIMES = 24;
+    int           east  = 0;
+    for (int time = 0; time < TIMES; ++time) {
+        Match match;
+        makeUnequalBombSites();
+        auto& dan = match.defender("Dan");
+        std::vector<fake::Actor*> bots;
+        for (int i = 0; i < 3; ++i) bots.push_back(&match.bot(TeamEnum::Attacker));
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        dan.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        fake::ticks(20 * SECOND);
+        auto there = std::ranges::count_if(bots, [](auto* bot) { return bot->pos.x > 155; });
+        CHECK(there == 0 || there == 3);
+        east += there == 3;
+    }
+    CHECK(east >= 4 && east <= 20); // by chance not: 1 of 3600 runs
+}
+
 TEST("bots wait for the rest of the map to choose a site, but come at once after the plant") {
     constexpr int TIMES = 24;
     int           east  = 0;
