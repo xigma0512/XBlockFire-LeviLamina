@@ -86,9 +86,9 @@ void applyPlayerDamage(
     }
 
     addSlowness(target, 5);
-    Sound::playTo(PLAYER_HURT_SOUND_ID, target);
+    Sound::playOwn(PLAYER_HURT_SOUND_ID, target);
     xbf::applyDamage(target, 0.001f);
-    Sound::playTo(PLAYER_HIT_SOUND_ID, attacker, SoundOptions{.pitch = 2.5f});
+    Sound::playOwn(PLAYER_HIT_SOUND_ID, attacker, SoundOptions{.pitch = 2.5f});
 }
 
 } // namespace xbf::game::DamageSystem

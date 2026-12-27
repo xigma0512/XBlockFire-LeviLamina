@@ -1,6 +1,7 @@
 #pragma once
 
 #include "xbf/api/Actors.h"
+#include "xbf/api/HitchLog.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Raycast.h"
@@ -24,13 +25,22 @@
 // What is different from the server, apart from there being no clients:
 //  - the world is the ground (everything below `ground`), the boxes in `walls` and the block types in `blocks`
 //  - nothing moves by itself: no gravity, no projectiles. A test moves them and calls hitBlock(). Only simulated players
-//    walk where game/ sends them, straight on, also through walls
+//    walk where game/ sends them, straight on, also through walls. They slow down before the place as in the engine, but
+//    start and turn at once
 //  - the 10 ms steps run at the start of the tick (config preciseTiming = false), not in between
 //  - properties and attributes change at once, not at the end of the tick
 //  - vanilla does not act on its own: no regeneration, no item use that ends because the item in the hand has changed, no
 //    behavior pack
 //  - ping, chunk loading and permissions are whatever the test says
 namespace fake {
+
+struct Particle {
+    std::string       id;
+    Vec3              at;
+    xbf::MolangFloats vars;
+};
+
+struct Form; // FakeForm.h
 
 struct Actor {
     void const* vtable; // first, as in the engine; calling a virtual function ends the program with a message
@@ -51,6 +61,7 @@ struct Actor {
 
     // ---- players only ----
     std::string        name, xuid;
+    bool               op = false; // an admin
     bool               simulated = false, sneaking = false, onGround = true;
     bool               deathScreen = false;
     bool               mapLoaded   = true;
@@ -65,26 +76,46 @@ struct Actor {
     int                       slot = 0;
     std::optional<ItemStack>  inUse;
     std::optional<Vec3>       walksTo; // simulated players
+    double                    pace = 1;
 
     std::map<std::string, bool> permissions; // as sent; missing = allowed
-    std::vector<std::string>    messages, sounds;
+    std::vector<std::string>    messages, sounds, stoppedSounds;
+    struct Told {
+        std::string name;
+        int         value;
+        std::int64_t ms; // of the 100 Hz clock
+    };
+    std::vector<Told>           toldNow; // setPropertyNow(), so far
+    int                         shakes = 0; // of the camera, so far
+    float                       shake  = 0; // the last one
     std::string                 actionBar, title, subtitle, bossBar;
+    int                         titlesSent = 0, subtitlesSent = 0; // so far: titles with their subtitle, subtitles alone
+    std::vector<std::string>    list;          // setPlayerList()
+    int                         listsSent = 0;
+    std::vector<std::string>    sidebar;
+    std::map<std::int64_t, std::string> sidebarTexts; // of every id so far: the client keeps the first one
+    std::string                 sidebarTitle;
+    std::string                 sidebarError; // what the plugin did wrong
+    int                         sidebarsSent = 0;
+    std::vector<Particle>       particles; // spawnParticleFor() with this player
     std::map<xbf::PlayerId, int> variants;       // query.variant of the others on this client, without the zeros
     int                         formsClosed = 0;
+    std::shared_ptr<Form>       form; // the last one, also when it was closed since: the client may still answer
+    int                         inventoriesSent = 0; // whole ones: each ends what the client does with the item in hand
     bool                        hovering = false;
-    std::optional<std::array<float, 2>> white;     // cameraFade: hold, fade out (seconds)
+    struct Fade {
+        float in, hold, out; // seconds
+        bool  white;         // or black
+    };
+    std::vector<Fade>                   fades;     // cameraFade, so far
+    std::optional<std::array<float, 2>> white;     // while the screen is white: hold, fade out of the last one
+    double                              fadeEnds = 0; // steady ms
     std::optional<float>        fov;               // a command: does not reach the dead
     Vec3                        viewPos{0, 0, 0};  // where the client is: the last teleport or movePlayerView()
     std::set<xbf::ActorId>      hiddenBodies;      // whom this player does not see
 
     operator Player&() { return *reinterpret_cast<Player*>(this); }
     Player& player() { return *this; }
-};
-
-struct Particle {
-    std::string       id;
-    Vec3              at;
-    xbf::MolangFloats vars;
 };
 
 struct World {
@@ -98,9 +129,10 @@ struct World {
     bool                                                immediateRespawn = false; // only noted: a test calls respawn()
     std::map<std::string, std::function<void(void*)>>   configs; // file name -> changes the config
     std::map<std::string, std::any>                     data;    // file name -> what was saved
-    std::vector<std::string>                            sidebar;
+    bool                                                diskFull = false; // saveConfigFile() fails
     std::vector<Particle>                               particles; // every one so far
     std::vector<std::string>                            log; // "E ...", "W ...", "I ..."
+    std::vector<xbf::Hitch>                             hitches; // Performance::recentHitches()
 };
 World& world();
 
@@ -126,10 +158,12 @@ Actor& of(::Actor const& actor);
 Actor& join(std::string const& name); // with the same name again: the same XUID, another id
 void   leave(Actor& player);
 void   select(Actor& player, int slot);
-void   use(Actor& player);     // begins to use the item in the hand
+void   use(Actor& player);     // begins to use the item in the hand; without one the client says nothing
+void   useOn(Actor& player);   // the use button on a block or an actor that has nothing to do with the item
 void   release(Actor& player); // and ends it
 void   click(Actor& player);   // both
 void   drop(Actor& player);    // drop key
+void   jump(Actor& player);    // the client says so; the test sets `onGround` and moves the player
 bool   attack(Actor& player, ::Actor& target); // left click on something
 void   leftClick(Actor& player);               // on nothing, or on a block
 void   pickUp(Actor& player, ::Actor& itemEntity);

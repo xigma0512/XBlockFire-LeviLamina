@@ -209,7 +209,8 @@ StartCheck checkStart() {
 
     using enum StartCheck::State;
     StartCheck check{.state = Ready, .players = attackers + defenders + undecided, .needed = MatchSettings::get().autoStartPlayers};
-    if (check.players < check.needed) check.state = NeedPlayers;
+    if (!MatchSettings::get().autoStart) check.state = Off;
+    else if (check.players < check.needed) check.state = NeedPlayers;
     else if (!human) check.state = NeedHuman;
     else if (undecided < emptyTeams) check.state = NeedBothTeams;
     return check;

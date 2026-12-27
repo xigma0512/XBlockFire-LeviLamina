@@ -10,6 +10,7 @@
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/bots/BotFight.h"
 #include "xbf/game/core/bots/BotGrenades.h"
+#include "xbf/game/core/bots/BotMoves.h"
 #include "xbf/game/core/bots/BotShopping.h"
 #include "xbf/game/core/bots/BotTeam.h"
 #include "xbf/game/core/bots/BotThrow.h"
@@ -35,6 +36,7 @@
 #include <cmath>
 #include <map>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <vector>
 
@@ -72,12 +74,17 @@ constexpr double ATTACKERS_HELP = 40;
 constexpr double HELPS_AT       = 6;            // how near to the teammate it goes
 constexpr int    REMEMBERS_HELP = 200;          // ticks: counted as somebody who comes
 constexpr int    NEWS           = 40;           // ticks: the enemy a teammate has seen may still be there
-constexpr double LEAVES_FIRE    = 7;
+constexpr double LEAVES_FIRE    = 11; // from one end of a fire past the other
 constexpr double HEARS_DEFUSING = 50;
 constexpr double RUSHES_FROM    = 12;           // blocks: nearer it goes into the smoke, further away it stands and shoots
 constexpr int    STOPS_DEFUSING = 15;           // ticks after it has heard it, up to twice as long
 constexpr int    DETOURS        = 100;          // ticks
-constexpr int    HURRIES        = 300;          // ticks left: who plants or defuses does not stop to throw
+constexpr int    HURRIES        = 300;          // ticks left: who plants or defuses does not stop to throw or hide
+constexpr double ELBOW_ROOM     = 1.2;          // blocks to a teammate, in a fight
+constexpr double RELOADS_FROM   = 8;            // blocks to the enemy: nearer it rather takes the pistol
+constexpr int    HIDES          = 120;          // ticks at most
+constexpr double WEAK           = 0.35;         // of its health
+constexpr double FLEES          = 0.5;          // how often it hides then, once in a life
 
 std::uint64_t now() { return scheduler().currentTick(); }
 int           between(int from, int to) { return from + (int)(math::random() * (to - from + 1)); }
@@ -85,6 +92,10 @@ int           between(int from, int to) { return from + (int)(math::random() * (
 struct Bot {
     BotWalk            walk;
     BotFight           fight;
+    BotMoves           moves; // in a fight
+    bool               strays   = false; // they have led it off its way
+    std::uint64_t      hidesTo = 0, nextHide = 0;
+    bool               fled     = false;
     BotThrow           throwing;
     BotGrenades::Plan  thrown; // or about to be
     std::uint64_t      nextThrow = 0;
@@ -121,6 +132,7 @@ bool                    gDecided = false; // the round: the C4 does not matter a
 std::uint64_t           gMapWait = 0; // until this tick for the rest of the map; 0: nobody has fought yet
 std::optional<PlayerId> gRunner;    // the one bot that goes to pick up or defuse the C4
 std::uint64_t           gSearched = 0; // tick of the last search for a way: one per tick, they cost the most
+std::uint64_t           gHid      = 0; // and of the last one for a place to hide
 
 struct {
     std::optional<PlayerId> id;
@@ -138,6 +150,7 @@ void letGo(PlayerId id, Bot& bot) {
     if (auto* player = findPlayer(id)) {
         bot.walk.forget(*player);
         bot.throwing.stop(*player);
+        bot.moves.stop(*player);
         bot.fight.stop(*player);
         if (isUsingItem(*player)) simulated::release(*player);
     }
@@ -227,6 +240,31 @@ std::optional<int> siteOf(Vec3 const& place) {
 
 bool isSameSite(int a, int b) { return math::distance(gMap->nodes()[a].pos, gMap->nodes()[b].pos) < SITE_SIZE; }
 
+// The nodes of each bomb site.
+std::vector<std::vector<int>> sites() {
+    std::vector<std::vector<int>> sites;
+    for (int node : gBombSites) {
+        auto site = std::ranges::find_if(sites, [&](auto const& nodes) { return isSameSite(nodes[0], node); });
+        if (site == sites.end()) site = sites.insert(site, std::vector<int>{});
+        site->push_back(node);
+    }
+    return sites;
+}
+
+// Somewhere on a bomb site that the fewest of the other bots defend. People do not count.
+int choosePost() {
+    auto all       = sites();
+    auto defenders = [](std::vector<int> const& site) {
+        return std::ranges::count_if(gBots, [&](auto const& entry) {
+            auto const& post = entry.second.post;
+            return post && std::ranges::contains(site, *post);
+        });
+    };
+    auto fewest = std::ranges::min(all | std::views::transform(defenders));
+    std::erase_if(all, [&](auto const& site) { return defenders(site) != fewest; });
+    return anyOf(anyOf(all));
+}
+
 // Some place within `radius` of this one, on about the same height. One that `fits`, if that is easy to find.
 int placeNear(Vec3 const& middle, double radius, auto&& fits) {
     constexpr int    TRIES = 8;
@@ -310,6 +348,8 @@ void buy(Player& player, Bot& bot) {
 // ---- what to do next ----
 
 bool carriesC4(Player& player) { return typeOf(getSlot(player, C4_SLOT)) == ItemIds::C4; }
+// To plant, pick up or defuse the C4.
+bool hasJob(Player& player) { return !gDecided && (idOf(player) == gRunner || carriesC4(player)); }
 
 // Holds the use button with the C4 or the defuser. The game keeps the time. False: it has to look after itself first.
 bool holdC4Item(Player& player, Bot& bot) {
@@ -331,7 +371,8 @@ bool findWay(Player& player, Bot& bot, int node) {
     for (int node : gFires) crowd[node] = 200;
     bot.replansAt = now() + REPLAN;
     if (bot.walk.start(player, *gMap, node, crowd)) {
-        bot.plan = node;
+        bot.plan   = node;
+        bot.strays = false;
         return true;
     }
     bot.plan.reset();
@@ -341,6 +382,12 @@ bool findWay(Player& player, Bot& bot, int node) {
 
 // One more step. Not into a fire: it looks for a way round, or waits.
 void walkOn(Player& player, Bot& bot) {
+    if (bot.strays && bot.walk.isOnTheWay()) {
+        if (gSearched == now()) return;
+        bot.strays = false;
+        if (bot.plan) findWay(player, bot, *bot.plan);
+        else bot.walk.forget(player);
+    }
     if (!gFires.empty() && bot.walk.isAbout(gFires) && !isInFire(player)) {
         if (bot.plan && now() >= bot.detoursAt && gSearched != now()) {
             bot.detoursAt = now() + DETOURS; // without another way it searches the whole map
@@ -489,8 +536,7 @@ bool throwsGrenade(Player& player, Bot& bot) {
     if (!bot.throwing.isBusy()) {
         auto work = C4Manager::getHandler().work();
         if (now() < bot.nextThrow || (work && work->player == idOf(player))) return false;
-        bool hasJob = !gDecided && (idOf(player) == gRunner || carriesC4(player));
-        if (hasJob && PhaseManager::getPhase().currentTick() < HURRIES) return false;
+        if (hasJob(player) && PhaseManager::getPhase().currentTick() < HURRIES) return false;
         if (std::ranges::any_of(gBots, [](auto const& entry) { return entry.second.throwing.isBusy(); })) return false;
         bot.nextThrow = now() + between(8, 16);
         auto plan     = BotGrenades::choose(player, placesToThrow(player, bot));
@@ -659,10 +705,10 @@ bool playBombPlant(Player& player, Bot& bot) {
         playDeathmatch(player, bot);
         return false;
     }
-    if (!gSite) gSite = anyOf(gBombSites);
+    if (!gSite) gSite = anyOf(anyOf(sites()));
     if (attacker && !planted && carriesC4(player)) return goTo(player, bot, *gSite) && holdC4Item(player, bot);
 
-    if (!attacker && !bot.post) bot.post = anyOf(gBombSites);
+    if (!attacker && !bot.post) bot.post = choosePost();
     Vec3 site = gMap->nodes()[attacker ? *gSite : *bot.post].pos;
     wander(player, bot, [&] { return freePlaceNear(player, site, attacker ? AROUND_SITE : AROUND_POST); });
     return false;
@@ -687,6 +733,60 @@ void lookAround(Player& player, Bot& bot) {
     simulated::lookAt(player, math::add(gMap->nodes()[node].pos, eyes));
 }
 
+// ---- fights ----
+
+// Behind something, to reload or because it is badly hurt. `seen`: an enemy is in sight. False: it does not hide.
+bool hides(Player& player, Bot& bot, bool seen, BotMoves::MayGo const& mayGo) {
+    bool urgent = C4Manager::getHandler().work() || (hasJob(player) && PhaseManager::getPhase().currentTick() < HURRIES);
+    if (bot.moves.isHiding()) {
+        bool isThere = bot.moves.goOnHiding(player, *gMap);
+        if (!urgent && (!isThere || (!seen && (bot.fight.isEmpty(player) || now() < bot.hidesTo)))) return true;
+        bot.moves.stop(player);
+        return false;
+    }
+    if (!seen || urgent || now() < bot.nextHide || gHid == now()) return false;
+    auto footing = bot.fight.footing(player);
+    if (!footing) return false;
+    bool isWeak  = !bot.fled && currentHealth(player) < WEAK * maxHealth(player);
+    bool reloads = bot.fight.isEmpty(player) && math::distance(headLocation(player), footing->enemyEyes) > RELOADS_FROM;
+    if (!isWeak && !reloads) return false;
+    bot.fled |= isWeak;
+    if (!reloads && math::random() > FLEES) return false;
+    gHid         = now();
+    bot.nextHide = now() + between(20, 40);
+    if (!bot.moves.hide(player, footing->enemyEyes, HIDES, *gMap, mayGo)) return false;
+    bot.walk.pause(player);
+    bot.hidesTo = now() + (isWeak ? between(30, 60) : 0);
+    bot.strays  = true;
+    return true;
+}
+
+// With an enemy in sight: what its feet do.
+void moveInFight(Player& player, Bot& bot, BotMoves::MayGo const& mayGo) {
+    if (hides(player, bot, true, mayGo)) return;
+    auto work = C4Manager::getHandler().work();
+    auto place = bot.fight.tooFar(player);
+    if (!place && work && work->player == bot.fight.enemy()) { // does not shoot back, and there is no time
+        bot.moves.stop(player);
+        return bot.walk.pause(player);
+    }
+    if (auto node = place ? gMap->nearest(*place) : std::nullopt) {
+        bot.moves.moveOn(player);
+        goTo(player, bot, *node);
+    } else if (bot.walk.isWalking() && now() < bot.asideTo) {
+        bot.walk.update(player, *gMap);
+    } else if (!bot.moves.isWalking() && isInTheWay(player) && findWay(player, bot, freePlaceNear(player, location(player), STEPS_ASIDE))) {
+        bot.moves.stop(player);
+        bot.plan.reset(); // does not rest there after the fight
+        bot.asideTo = now() + 20;
+        bot.walk.update(player, *gMap);
+    } else {
+        bot.walk.pause(player);
+        if (auto footing = bot.fight.footing(player)) bot.moves.update(player, *footing, *gMap, mayGo);
+        bot.strays |= bot.moves.isWalking();
+    }
+}
+
 void play(Player& player, Bot& bot) {
     auto work     = C4Manager::getHandler().work();
     bool finishes = !gDecided && work && work->player == idOf(player) && work->ticksLeft <= FINISHES;
@@ -694,22 +794,29 @@ void play(Player& player, Bot& bot) {
         throwsGrenade(player, bot);
         return;
     }
-    if (!finishes && bot.fight.update(player, now() >= bot.asideTo && !isInFire(player))) {
+    std::optional<std::vector<Player*>> others; // only when it looks for a place
+    BotMoves::MayGo const mayGo = [&](int node) {
+        if (!others) others = teammates(player);
+        Vec3 const& place = gMap->nodes()[node].pos;
+        return !isBurning(node) && std::ranges::none_of(*others, [&](Player* other) {
+            auto isNear = [&](Vec3 const& there) { return math::distance(there, place) < ELBOW_ROOM; };
+            auto it     = gBots.find(idOf(*other));
+            return isNear(location(*other)) || (it != gBots.end() && std::ranges::any_of(it->second.moves.steps(), [&](int step) { return isNear(gMap->nodes()[step].pos); }));
+        });
+    };
+    if (!finishes && bot.fight.update(player, bot.moves.wantsToCrouch() && !isInFire(player))) {
         if (auto* enemy = findPlayer(*bot.fight.enemy())) BotTeam::report(player, *enemy, bot.fight.lastSeen());
         bot.throwing.stop(player);
-        if (leavesFire(player, bot)) return;
-        auto place = bot.fight.tooFar(player);
-        auto node  = place ? gMap->nearest(*place) : std::nullopt;
-        if (node) goTo(player, bot, *node);
-        else if (bot.walk.isWalking() && now() < bot.asideTo) bot.walk.update(player, *gMap);
-        else if (isInTheWay(player) && findWay(player, bot, freePlaceNear(player, location(player), STEPS_ASIDE))) {
-            bot.plan.reset(); // does not rest there after the fight
-            bot.asideTo = now() + 20;
-            bot.walk.update(player, *gMap);
-        } else bot.walk.pause(player); // the spread is smaller for who stands
+        if (isInFire(player)) bot.moves.stop(player);
+        if (!leavesFire(player, bot)) moveInFight(player, bot, mayGo);
         return;
     }
     if (finishes) return;
+    if (!isInFire(player) && hides(player, bot, false, mayGo)) {
+        lookAround(player, bot);
+        return bot.fight.prepare(player);
+    }
+    bot.moves.stop(player);
     bool holdsC4Item = false;
     if (leavesFire(player, bot)) {
         bot.throwing.stop(player);
@@ -805,7 +912,7 @@ void update() {
 } // namespace
 
 void init() {
-    gActive = false;
+    gActive = true;
     gSubs.add(events::tick(), update);
     gSubs.add(gameEvents::playerHurt(), [](PlayerHurtEvent const& ev) {
         if (!gActive || !ev.direct) return;

@@ -3,15 +3,16 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
-#include "xbf/api/Sidebar.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
+#include "xbf/game/ui/hud/components/PauseTable.h"
+#include "xbf/game/ui/hud/components/Sidebar.h"
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Lifetime.h"
 
 #include <algorithm>
-#include <cctype>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -31,12 +32,16 @@ using QueueMap = std::unordered_map<PlayerId, Queue>;
 QueueMap titleQueue;
 QueueMap subtitleQueue;
 QueueMap actionbarQueue;
-QueueMap actionbarLines;
 
 // Must match SCOPE_MARKER in tools/rp/gen_rp.py. Format codes only: nothing of it is drawn.
 constexpr char const* SCOPE_MARKER = "§s§c§o§p§e§r";
+constexpr char const* CROSSHAIR_MARKER  = "§q§0§r"; // the same there
+constexpr char const* VANILLA_CROSSHAIR = "crosshair"; // element of the hud command
 
 std::unordered_set<PlayerId> scopedPlayers;
+std::unordered_set<PlayerId> noCrosshair;
+std::unordered_map<PlayerId, std::string> overlays;
+std::unordered_map<PlayerId, std::string> leads;
 
 std::unordered_map<PlayerId, std::string> lastTitleText;
 std::unordered_map<PlayerId, std::string> lastSubtitleText;
@@ -92,19 +97,29 @@ void updateTitleSubtitle(Player& player) {
     auto titleText    = getActiveMessageText(id, titleQueue);
     auto subtitleText = getActiveMessageText(id, subtitleQueue);
     if (scopedPlayers.contains(id)) subtitleText += SCOPE_MARKER;
+    bool seesDeath = TeammateView::deathAge(player).has_value();
+    if (!noCrosshair.contains(id) && !seesDeath) subtitleText += CROSSHAIR_MARKER; // nothing to aim at
+    if (auto it = leads.find(id); it != leads.end() && !seesDeath) subtitleText.insert(0, it->second);
+    if (auto it = overlays.find(id); it != overlays.end()) subtitleText += it->second;
 
-    if (titleText != lastTitleText[id] || subtitleText != lastSubtitleText[id]) {
-        setTitle(player, titleText.empty() ? " " : titleText, subtitleText.empty() ? " " : subtitleText, 0, 20000000, 0);
-        lastTitleText[id]    = titleText;
-        lastSubtitleText[id] = subtitleText;
-    }
+    // A title makes the client work out the whole bar and the map again, so what is only in the subtitle goes without one.
+    // But a subtitle alone needs a title that is there: the first one is complete, and so is everything outside a match, where
+    // no bar would bring a lost title back.
+    auto last        = lastTitleText.find(id);
+    bool newTitle    = last == lastTitleText.end() || last->second != titleText;
+    bool newSubtitle = subtitleText != lastSubtitleText[id];
+    if (!newTitle && !newSubtitle) return;
+
+    auto const subtitle = subtitleText.empty() ? " " : subtitleText;
+    if (newTitle || titleText.empty()) setTitle(player, titleText.empty() ? " " : titleText, subtitle, 0, 20000000, 0);
+    else setSubtitle(player, subtitle);
+    lastTitleText[id]    = titleText;
+    lastSubtitleText[id] = subtitleText;
 }
 
 void updateActionbar(Player& player) {
     auto id   = idOf(player);
     auto text = getActiveMessageText(id, actionbarQueue);
-    auto line = getActiveMessageText(id, actionbarLines);
-    if (!line.empty()) text += (text.empty() ? "" : cat("\n", FC::Reset)) + line;
     if (text != lastActionbarText[id]) {
         setActionBar(player, text);
         lastActionbarText[id] = text;
@@ -122,12 +137,16 @@ void cleanupPlayer(PlayerId id) {
     titleQueue.erase(id);
     subtitleQueue.erase(id);
     actionbarQueue.erase(id);
-    actionbarLines.erase(id);
     scopedPlayers.erase(id);
+    noCrosshair.erase(id);
+    overlays.erase(id);
+    leads.erase(id);
     lastTitleText.erase(id);
     lastSubtitleText.erase(id);
     lastActionbarText.erase(id);
     Minimap::forget(id);
+    PauseTable::forget(id);
+    Sidebar::forget(id);
     UiStateManager::forget(id);
 }
 
@@ -135,6 +154,13 @@ void cleanupPlayer(PlayerId id) {
 
 void init() {
     gTask = scheduler().runInterval(update, 1);
+    for (auto* player : allPlayers()) hideHudElements(*player, {VANILLA_CROSSHAIR});
+    gSubs.add(events::playerJoin(), [](Player& player) {
+        hideHudElements(player, {VANILLA_CROSSHAIR});
+        // Once more: what was sent while the client was loading may be lost, and nothing else would bring the crosshair.
+        lastTitleText.erase(idOf(player));
+        lastSubtitleText.erase(idOf(player));
+    });
     gSubs.add(events::playerLeave(), [](Player& player) {
         PlayerId id = idOf(player);
         scheduler().run([id] { cleanupPlayer(id); });
@@ -149,12 +175,14 @@ void shutdown() {
     for (auto* player : allPlayers()) {
         if (!lastTitleText[idOf(*player)].empty() || !lastSubtitleText[idOf(*player)].empty()) setTitle(*player, " ", " ", 0, 20, 0);
     }
-    clearSidebar();
+    for (auto* player : allPlayers()) showHudElement(*player, VANILLA_CROSSHAIR);
     titleQueue.clear();
     subtitleQueue.clear();
     actionbarQueue.clear();
-    actionbarLines.clear();
     scopedPlayers.clear();
+    noCrosshair.clear();
+    overlays.clear();
+    leads.clear();
     lastTitleText.clear();
     lastSubtitleText.clear();
     lastActionbarText.clear();
@@ -168,6 +196,8 @@ void pushSubtitle(Targets const& target, std::string const& text, int duration, 
     for (auto* p : target.resolve()) pushMessage(*p, subtitleQueue, text, duration, category);
 }
 
+void sendTitles(Player& player) { updateTitleSubtitle(player); }
+
 void clearTitle(std::string const& category) {
     for (auto& [id, queue] : titleQueue) std::erase_if(queue, [&](HudMessage const& m) { return m.category == category; });
 }
@@ -179,29 +209,24 @@ void pushActionbar(Targets const& target, std::string const& text, int duration)
     }
 }
 
-void pushActionbarLine(Player& player, std::string const& text, int duration) {
-    pushMessage(player, actionbarLines, text, duration, "line");
-}
-
 void setScoped(Player& player, bool scoped) {
     if (scoped) scopedPlayers.insert(idOf(player));
     else scopedPlayers.erase(idOf(player));
 }
 
-void setSidebar(std::vector<std::string> const& lines) {
-    std::vector<std::string> uniqueLines;
-    int                      blankCount = 0;
-    for (auto line : lines) {
-        bool blank = std::all_of(line.begin(), line.end(), [](unsigned char c) { return std::isspace(c) != 0; });
-        if (blank) {
-            ++blankCount;
-            line = std::string((size_t)blankCount, ' '); // each blank line unique: N spaces
-        }
-        uniqueLines.push_back(std::move(line));
-    }
-    xbf::setSidebar(cat(FC::Gold, FC::Bold, L::translate("system.name")), uniqueLines);
+void setCrosshair(Player& player, bool shown) {
+    if (shown) noCrosshair.erase(idOf(player));
+    else noCrosshair.insert(idOf(player));
 }
 
-void clearSidebar() { setSidebar({}); }
+void setOverlay(Player& player, std::string const& markers) {
+    if (markers.empty()) overlays.erase(idOf(player));
+    else overlays[idOf(player)] = markers;
+}
+
+void setLead(Player& player, std::string const& text) {
+    if (text.empty()) leads.erase(idOf(player));
+    else leads[idOf(player)] = text;
+}
 
 } // namespace xbf::game::HudDriver

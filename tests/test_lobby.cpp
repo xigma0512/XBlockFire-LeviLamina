@@ -5,6 +5,9 @@
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/settings/MatchSettings.h"
+#include "xbf/game/ui/form/lobby/TeamLists.h"
+
+#include <vector>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -108,6 +111,29 @@ TEST("match.json: limits, and the defaults again when the setting is gone") {
     fake::world().configs.clear();
     reload();
     CHECK_EQ(MatchSettings::get().autoStartPlayers, 10);
+}
+
+TEST("the lobby menu lists who is in which team, also without a choice") {
+    using Texts = std::vector<std::string>;
+    Game  game;
+    auto  shown = [] { return TeamLists::buttons(TeamLists::collect(), "Bob"); };
+    CHECK((shown() == Texts{"xtAH:§6進攻方 0", "xtDH:§b防守方 0", "xtUH:§f自動分配 0", "xtSH:§7觀戰 0"}));
+
+    auto& bob = fake::join("Bob");
+    TeamSelection::apply(fake::join("Dee"), TeamEnum::Spectator, false);
+    TeamSelection::apply(fake::join("Cid"), TeamEnum::Attacker, false);
+    TeamSelection::apply(bob, TeamEnum::Attacker, false);
+    TeamSelection::apply(fake::join("Eve"), TeamEnum::Defender, false);
+    fake::join("Ann");
+    CHECK((shown() == Texts{
+        "xtAH:§6進攻方 2", "xtAN:§eBob\n§fCid", "xtDH:§b防守方 1", "xtDN:§fEve", "xtUH:§f自動分配 1", "xtUN:§fAnn", "xtSH:§7觀戰 1", "xtSN:§7Dee"
+    }));
+    TeamSelection::apply(bob, std::nullopt, false);
+    BotManager::add(TeamEnum::Defender);
+    auto texts = shown();
+    CHECK_EQ(texts[1], "xtAN:§fCid");
+    CHECK_EQ(texts[2], "xtDH:§b防守方 2");
+    CHECK_EQ(texts[5], "xtUN:§fAnn\n§eBob");
 }
 
 TEST("the lobby menu is closed when the match starts, and other rounds do not close anything") {

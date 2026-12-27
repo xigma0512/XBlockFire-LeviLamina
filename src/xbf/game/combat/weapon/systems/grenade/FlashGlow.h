@@ -17,8 +17,8 @@ void start(Player& player, double hold, double fadeOut);
 
 // The tick at which the player's white screen has gone; 0 = there is none.
 [[nodiscard]] double endsAt(Player const& player);
-// The dead see the white screen of the teammate they watch (TeammateView), or none: what is left of it at this moment.
-void showTo(Player& viewer, Player const& mate);
-void clearScreen(Player& viewer);
+// How white it is at this moment, 0-1. The dead see that of the teammate they watch, drawn by the HUD (WatchHud): a camera fade
+// always begins at full white and cannot be taken back.
+[[nodiscard]] double whiteness(Player const& player);
 
 } // namespace xbf::game::FlashGlow

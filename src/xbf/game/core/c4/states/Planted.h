@@ -30,7 +30,8 @@ private:
     int                    mDimension;
     Vec3                   mPosition;
     std::optional<ActorId> mEntity;
-    int                    mCurrentTick = BombPlantConfig::C4_PLANTED_TIME;
+    int                    mFullTime    = BombPlantConfig::c4Time();
+    int                    mCurrentTick = mFullTime;
 
     SubscriptionId mItemUseSub = 0;
 

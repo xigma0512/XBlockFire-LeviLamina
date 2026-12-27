@@ -18,7 +18,7 @@ public:
 private:
     void checkGameover();
 
-    int mCurrentTick = BombPlantConfig::C4_PLANTED_TIME;
+    int mCurrentTick = BombPlantConfig::c4Time();
 };
 
 } // namespace xbf::game

@@ -18,7 +18,7 @@ public:
 private:
     void transitions();
 
-    int mCurrentTick = BombPlantConfig::ACTION_TIME;
+    int mCurrentTick = BombPlantConfig::roundTime();
 };
 
 } // namespace xbf::game

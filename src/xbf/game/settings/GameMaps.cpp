@@ -8,6 +8,7 @@ std::map<int, GameMapType> allMaps() {
     {0, {
         0,
         "Melon Map",
+        "Melon Map",
         "xigma0512",
         "A Good Map",
         {
@@ -26,6 +27,7 @@ std::map<int, GameMapType> allMaps() {
     {2, {
         2,
         "Dust II v0.6.2",
+        "Dust II",
         "_Codre_",
         "",
         {
@@ -44,6 +46,7 @@ std::map<int, GameMapType> allMaps() {
     {3, {
         3,
         "Inferno CS1.6",
+        "Inferno",
         "_Codre_",
         "",
         {
@@ -63,6 +66,7 @@ std::map<int, GameMapType> allMaps() {
     {4, {
         4,
         "Mirage CS2",
+        "Mirage",
         "_Codre_",
         "",
         {

@@ -40,6 +40,13 @@ struct DeathCountedEvent {
     Vec3 const&        place;
 };
 
+// An enemy has died by this player: comes right after DeathCountedEvent. Never for a teammate or the player's own death.
+struct KillConfirmedEvent {
+    Player&     killer;
+    Player&     dead;
+    Vec3 const& place;
+};
+
 enum class RoundEndReason {
     Unknown, // forgotten by whoever sent the event
     Eliminated,
@@ -98,6 +105,7 @@ namespace gameEvents {
 Signal<PlayerHurtEvent const&>&   playerHurt();
 Signal<PlayerDiedEvent const&>&   playerDied();
 Signal<DeathCountedEvent const&>& deathCounted();
+Signal<KillConfirmedEvent const&>& killConfirmed();
 
 // Every tick of a phase, after its countdown and before it decides whether it is over: time to refresh the screen.
 Signal<>& phaseTicked();
@@ -123,8 +131,10 @@ Signal<ItemWaitEvent const&>&   itemWait();
 Signal<Player&>& loudShot();
 // The player looks through the custom scope of a gun, or no longer.
 Signal<Player&, bool>& scopeChanged();
-// A dead player wants to choose from the list whom to watch.
-Signal<Player&>& teammateListRequested();
+// Whether the player has a crosshair now.
+Signal<Player&, bool>& crosshairChanged();
+// An admin wants to open the admin menu.
+Signal<Player&>& adminMenuRequested();
 } // namespace gameEvents
 
 } // namespace xbf::game

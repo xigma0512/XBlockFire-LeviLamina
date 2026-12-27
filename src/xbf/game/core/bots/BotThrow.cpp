@@ -18,13 +18,13 @@
 namespace xbf::game {
 
 namespace {
-constexpr double LOWEST = -20, HIGHEST = 65, STRIDE = 8.5; // degrees
-constexpr double FINEST     = 2;
+constexpr double LOWEST = -80, HIGHEST = 84, STRIDE = 4; // degrees: off the ground at its feet, or over a wall
+constexpr double FINEST     = 1;
+constexpr int    PER_TICK   = 2; // angles
 constexpr int    HOLDS      = 8;  // ticks: the pin
 constexpr int    LETS_GO    = 5;  // ticks until the behavior pack has thrown it
 constexpr int    GIVES_UP   = 40; // ticks, when it does not get the grenade in the hand
 constexpr double HAS_MOVED  = 0.05; // blocks: it slides on a little after it has stopped
-constexpr int    FLIES      = 30;   // ticks, about: an incendiary grenade burns where it lands
 
 std::uint64_t now() { return scheduler().currentTick(); }
 
@@ -45,34 +45,44 @@ void BotThrow::start(Player& bot, std::string const& productId, Vec3 const& targ
     mTarget    = target;
     mWithin    = within;
     mUntil     = now() + GIVES_UP;
+    mStride    = 0;
     mView.reset();
 }
 
 bool BotThrow::tryNext(Player& bot) {
     // Standing still, with the head where it is when it throws. After a push it begins again.
     Vec3 eyes = headLocation(bot);
-    if (!mView || math::distance(eyes, mFrom) > HAS_MOVED) {
+    if (mStride == 0 || math::distance(eyes, mFrom) > HAS_MOVED) {
         mFrom = eyes;
+        mMiss = 1000;
         mView.reset();
         mAngles.clear();
         mStride = STRIDE;
         for (double angle = HIGHEST; angle >= LOWEST; angle -= STRIDE) mAngles.push_back(angle);
     }
-    if (mAngles.empty()) return false;
+    for (int i = 0; i < PER_TICK && !mAngles.empty(); ++i) tryOne(bot);
+    return !mAngles.empty();
+}
+
+// Of those that end up near enough the one that is there first, otherwise the nearest.
+void BotThrow::tryOne(Player& bot) {
     double angle = mAngles.back();
     mAngles.pop_back();
     Vec3 view = viewTo(mFrom, mTarget, angle);
-    auto end  = GrenadeFlight::endOf(dimensionOf(bot), mFrom, view, GrenadeSystem::fuseOf(mProduct));
-    if (double miss = end ? math::distance(*end, mTarget) : 1000; !mView || miss < mMiss) {
-        mView  = view;
-        mMiss  = miss;
-        mAngle = angle;
+    if (auto end = GrenadeFlight::endOf(dimensionOf(bot), mFrom, view, GrenadeSystem::triggerOf(mProduct))) {
+        double miss     = math::distance(end->at, mTarget);
+        bool   isSooner = end->ticks < mFlies || (end->ticks == mFlies && miss < mMiss);
+        if (miss <= mWithin && mMiss <= mWithin ? isSooner : miss < mMiss) {
+            mView  = view;
+            mMiss  = miss;
+            mAngle = angle;
+            mFlies = end->ticks;
+        }
     }
     if (mAngles.empty() && mStride > FINEST && mMiss < 100) { // once more, closer to the best one
         mStride /= 2;
         mAngles = {mAngle - mStride, mAngle + mStride};
     }
-    return !mAngles.empty();
 }
 
 void BotThrow::update(Player& bot) {
@@ -107,9 +117,9 @@ void BotThrow::update(Player& bot) {
         mStep      = Step::LettingGo;
         mUntil     = now() + LETS_GO;
         mHasThrown = true;
-        if (mProduct == "flashbang") mFlashEnd = now() + LETS_GO + GrenadeSystem::fuseOf(mProduct);
-        if (mProduct == "fragmentation") mBlastEnd = now() + LETS_GO + GrenadeSystem::fuseOf(mProduct);
-        if (mProduct == "incendiary_grenade") mBlastEnd = now() + LETS_GO + FLIES;
+        if (mProduct == "flashbang") mFlashEnd = now() + LETS_GO + GrenadeSystem::triggerOf(mProduct).fuse;
+        if (mProduct == "fragmentation") mBlastEnd = now() + LETS_GO + GrenadeSystem::triggerOf(mProduct).fuse;
+        if (mProduct == "incendiary_grenade") mBlastEnd = now() + LETS_GO + mFlies;
         return;
     default:
         if (now() >= mUntil) mStep = Step::Idle;

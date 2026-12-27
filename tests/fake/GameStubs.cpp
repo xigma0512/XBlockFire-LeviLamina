@@ -1,9 +1,10 @@
-// The parts of the plugin that are nothing but engine and client: commands, forms, the x-ray.
+// The parts of the plugin that are nothing but engine and client: the shop, the results, the x-ray.
 
 #include "FakeApi.h"
 
 #include "xbf/game/command/CommandRegistry.h"
 #include "xbf/game/ui/Ui.h"
+#include "xbf/game/ui/form/lobby/LobbyMenuListener.h"
 #include "xbf/game/ui/form/results/MatchResults.h"
 #include "xbf/game/ui/hud/views/WeaponView.h"
 #include "xbf/xray/TeamXray.h"
@@ -14,8 +15,14 @@ void shutdown() {}
 } // namespace xbf::game::CommandRegistry
 
 namespace xbf::game::Ui {
-void init() { WeaponView::init(); } // without the forms
-void shutdown() { WeaponView::shutdown(); }
+void init() { // without the shop
+    LobbyMenuListener::init();
+    WeaponView::init();
+}
+void shutdown() {
+    WeaponView::shutdown();
+    LobbyMenuListener::shutdown();
+}
 } // namespace xbf::game::Ui
 
 namespace xbf::game::MatchResults {

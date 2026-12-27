@@ -1,8 +1,20 @@
 #pragma once
 
+#include "xbf/api/Server.h"
+
+#include <string>
+
 namespace xbf::game::Sidebar {
 
-// Map, mode, players and (when enabled) the performance line. `showKDA`: with kills / deaths / assists.
-void update(bool showKDA);
+// The round as the heading, below it the map, the mode and the player's own ping. Different for every player.
+void init();
+
+// "第 3 回合" or "加時賽 第 1 回合" in its colors, empty without rounds (lobby, deathmatch).
+std::string roundText();
+
+void update();
+void clear(); // takes it off all screens; update() shows it again
+void forget(PlayerId id);
+void shutdown();
 
 } // namespace xbf::game::Sidebar

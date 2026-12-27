@@ -17,8 +17,17 @@ inline std::optional<TeamEnum> variableTeam(std::string const& key) {
     return std::nullopt;
 }
 
-// One tick of a mode's waiting phase: counts down while there are enough players, else starts over at `fullTime`.
-void tickWaitingCountdown(int& currentTick, int fullTime);
+// Of a mode's waiting phase: runs while the match may start by itself, else starts over. Its length is that of
+// match.json; when an admin changes that, it starts over, too.
+class WaitingCountdown {
+public:
+    void              tick();
+    [[nodiscard]] int left() const { return mLeft; } // from the first tick() on
+
+private:
+    int mFullTime = 0;
+    int mLeft     = 0;
+};
 
 // The match starts: name, author and description of the map in the chat.
 void announceMap();

@@ -2,13 +2,16 @@
 
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/api/Server.h"
 
+#include "ll/api/io/Logger.h"
 #include "ll/api/memory/Hook.h"
 #include "mc/world/level/Level.h"
 
 #include <algorithm>
 #include <array>
 #include <numeric>
+#include <utility>
 
 namespace xbf::Performance {
 
@@ -35,17 +38,25 @@ RollingAverage gInterval; // ms from one tick to the next
 RollingAverage gDuration; // ms spent in the level tick
 TaskId         gTask   = kNoTask;
 double         gLastMs = 0;
+
+HitchLog                      gHitches;
+std::function<Hitch::Scene()> gScene; // empty before init() and after shutdown()
 } // namespace
 
 LL_AUTO_TYPE_INSTANCE_HOOK(XbfLevelTickHook, HookPriority::Highest, Level, &Level::$tick, void) {
     double start = preciseClock::steadyMs();
+    gHitches.beginTick(start);
     origin();
-    gDuration.add(preciseClock::steadyMs() - start);
+    double end = preciseClock::steadyMs();
+    gHitches.endTick(end);
+    gDuration.add(end - start);
 }
 
-void init() {
-    gLastMs = preciseClock::steadyMs();
-    gTask   = scheduler().runInterval([] {
+void init(std::function<Hitch::Scene()> scene) {
+    gHitches = {};
+    gScene   = std::move(scene);
+    gLastMs  = preciseClock::steadyMs();
+    gTask    = scheduler().runInterval([] {
         double now = preciseClock::steadyMs();
         gInterval.add(now - gLastMs);
         gLastMs = now;
@@ -56,6 +67,26 @@ void shutdown() {
     if (gTask != kNoTask) scheduler().clearRun(gTask);
     gTask = kNoTask;
     gInterval.clear();
+    gScene   = nullptr;
+    gHitches = {};
+}
+
+void beginPass() {
+    if (!gScene) return;
+    work::reset();
+    gHitches.beginPass(preciseClock::steadyMs());
+}
+
+void endPass() {
+    if (!gScene) return;
+    if (auto line = gHitches.endPass(preciseClock::steadyMs(), work::sinceReset(), gScene)) logger().warn("{}", toLogText(*line));
+}
+
+std::vector<Hitch> recentHitches() {
+    double now    = preciseClock::steadyMs();
+    auto   recent = gHitches.recent(now);
+    for (auto& hitch : recent) hitch.at = now - hitch.at;
+    return recent;
 }
 
 double tps() {

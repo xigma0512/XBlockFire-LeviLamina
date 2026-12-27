@@ -16,6 +16,12 @@ void loadConfigFile(T& config, char const* name) {
 }
 
 template <class T>
+bool saveConfigFile(T const& config, char const* name) {
+    fake::setConfig<T>(name, [=](T& loaded) { loaded = config; });
+    return !fake::world().diskFull;
+}
+
+template <class T>
 void loadDataFile(T& data, char const* name) {
     auto it = fake::world().data.find(name);
     data    = it == fake::world().data.end() ? T{} : std::any_cast<T>(it->second);

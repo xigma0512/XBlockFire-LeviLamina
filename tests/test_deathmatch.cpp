@@ -4,9 +4,11 @@
 
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/weapon/systems/gun/WeaponSettings.h"
+#include "xbf/game/core/mode/deathmatch/DeathmatchShopRules.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/world/MapRegister.h"
 
 #include <cmath>
@@ -26,7 +28,11 @@ bool fights(fake::Actor& player) { return MemberManager::isFighting(player); }
 struct Deathmatch : Game {
     std::uint64_t began = 0; // tick
 
+    // Without health packs (test_health_packs.cpp): here many are killed in one place, with next to no health.
     void begin() {
+        auto config                   = MatchSettings::get();
+        config.deathmatch.healthPacks = false;
+        MatchSettings::set(config);
         setMode(GameModeEnum::Deathmatch);
         start();
         CHECK(runUntil("deathmatch.action", 15 * SECOND));
@@ -144,7 +150,7 @@ TEST("deathmatch: back after 5 seconds with everything, and grenades only then")
     CHECK_EQ(fake::countItems(cid, "xblockfire:fragmentation_item"), 0);
 
     kill(ann, cid);
-    CHECK(cid.mode == xbf::GameMode::Spectator);
+    CHECK(!fights(cid));
     CHECK_EQ(fake::countItems(cid, ItemIds::Knife), 0);
     CHECK_EQ(score("attacker"), 1);
     CHECK(isRespawnTime(ticksUntilBack(cid)));
@@ -156,8 +162,9 @@ TEST("deathmatch: back after 5 seconds with everything, and grenades only then")
                       "xblockfire:smoke_grenade_item", "xblockfire:flashbang_item"})
         CHECK_EQ(fake::countItems(cid, item), 1);
 
-    // Safe at first, and time to choose a gun.
+    // Safe at first, and time to choose a gun, which stays for the next lives.
     CHECK(gameroom().activeMode().shopClosedReason(cid) == nullptr);
+    CHECK(!DeathmatchShopRules::choose(cid, *ShopCatalogLookup::getProduct("ak47")));
     aimToKill(ann, cid);
     fake::click(ann);
     fake::ticks(5);
@@ -167,6 +174,8 @@ TEST("deathmatch: back after 5 seconds with everything, and grenades only then")
     kill(ann, cid);
     CHECK_EQ(score("attacker"), 2);
     CHECK_EQ(MatchStats::get("Cid").deaths, 2);
+    CHECK(isRespawnTime(ticksUntilBack(cid)));
+    CHECK_EQ(fake::countItems(cid, "xblockfire:ak47"), 1);
     CHECK_EQ(fake::logged("E "), 0);
 }
 
@@ -403,6 +412,40 @@ TEST("deathmatch: after 10 minutes the team with more kills wins") {
     CHECK(!reads(ann, "驟死賽"));
     CHECK(fake::heard(cid, "xblockfire.match_win"));
     CHECK(fake::heard(ann, "xblockfire.match_lose"));
+}
+
+TEST("deathmatch: other kills, times and respawns, from the next match on") {
+    Deathmatch game;
+    auto&      ann = game.attacker("Ann");
+    auto&      cid = game.defender("Cid");
+    auto       set = [](MatchSettings::DeathmatchRules rules) {
+        auto config       = MatchSettings::get();
+        config.deathmatch = rules;
+        CHECK(MatchSettings::set(config).corrections.empty());
+    };
+    set({.winningScore = 2, .matchSeconds = 90, .respawnSeconds = 1});
+    game.begin();
+    ann.pos = place(0);
+    set({.winningScore = 1, .matchSeconds = 60, .respawnSeconds = 30}); // for the match after this one
+    kill(ann, cid);
+    CHECK(std::abs(ticksUntilBack(cid) - 1 * SECOND) <= 2);
+    CHECK_EQ(phase(), "deathmatch.action");
+    fake::ticks(6 * SECOND);
+    kill(ann, cid);
+    CHECK(runUntil("deathmatch.gameover", 10));
+    CHECK(fake::heard(ann, "xblockfire.match_win"));
+    CHECK(runUntil("deathmatch.idle", 15 * SECOND));
+
+    set({.winningScore = 9, .matchSeconds = 60, .respawnSeconds = 30});
+    game.begin();
+    cid.pos = place(1);
+    kill(cid, ann);
+    fake::ticks(20 * SECOND);
+    CHECK(!fights(ann));
+    game.runTo(59 * SECOND);
+    CHECK_EQ(phase(), "deathmatch.action");
+    CHECK(runUntil("deathmatch.gameover", 2 * SECOND));
+    CHECK_EQ(fake::logged("E "), 0);
 }
 
 TEST("deathmatch: a draw goes on until the next kill of an enemy") {

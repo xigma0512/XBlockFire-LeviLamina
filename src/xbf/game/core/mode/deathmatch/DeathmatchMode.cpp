@@ -6,6 +6,7 @@
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
+#include "xbf/game/core/drops/HealthPacks.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchLoadout.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchShopRules.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
@@ -16,6 +17,7 @@
 #include "xbf/game/core/phase/deathmatch/PreStart.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/settings/MatchSettings.h"
 
 namespace xbf::game {
 
@@ -26,16 +28,17 @@ std::unique_ptr<IPhaseHandler> DeathmatchMode::createForceStartPhase() {
 }
 
 void DeathmatchMode::prepareMatch() {
+    MatchSettings::beginMatch();
     MemberManager::assignTeams();
     auto players = MemberManager::getPlayers();
     for (auto* player : players) LoadoutManager::initialize(*player);
     DeathmatchState::reset(players);
 }
 
-void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 const& /*place*/) {
+void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 const& place) {
     PlayerInventory::clear(deadPlayer);
     xbf::closeAllForms(deadPlayer);
-    TeammateView::start(deadPlayer);
+    TeammateView::die(deadPlayer, place);
 
     if (attacker) {
         auto attackerTeam   = MemberManager::getPlayerTeam(*attacker);
@@ -44,6 +47,7 @@ void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 co
         if (attackerTeam != deadPlayerTeam && (attackerTeam == TeamEnum::Attacker || attackerTeam == TeamEnum::Defender)
             && (deadPlayerTeam == TeamEnum::Attacker || deadPlayerTeam == TeamEnum::Defender)) {
             DeathmatchState::addTeamScore(attackerTeam);
+            if (DeathmatchState::getWinner() == TeamEnum::Spectator) HealthPacks::drop(place);
         }
     }
 

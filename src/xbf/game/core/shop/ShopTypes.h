@@ -4,7 +4,7 @@
 
 namespace xbf::game {
 
-// Free, always there: the pistol of a new loadout, and what a refunded or too expensive one falls back to.
+// Free, always there: the pistol of a new loadout, and what a refunded one falls back to.
 inline constexpr char const* DEFAULT_SECONDARY = "glock17";
 
 enum class ShopCategoryId { Primary, Secondary, Throwable, Armor };
@@ -32,15 +32,5 @@ struct ShopProduct {
 
     [[nodiscard]] bool isGun() const { return category == ShopCategoryId::Primary || category == ShopCategoryId::Secondary; }
 };
-
-// lang key
-inline char const* roleKey(GunRole role) {
-    switch (role) {
-    case GunRole::Near: return "shop.role.near";
-    case GunRole::Far: return "shop.role.far";
-    case GunRole::Balanced: break;
-    }
-    return "shop.role.balanced";
-}
 
 } // namespace xbf::game

@@ -5,6 +5,7 @@
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/Property.h"
 
 #include "nlohmann/json.hpp"
@@ -80,6 +81,8 @@ TEST("record: a round of bomb plant with kills") {
     CHECK_EQ(match["mode"], "BombPlant");
     CHECK_EQ(match["map"], 0);
     CHECK_EQ(match["version"], "test");
+    CHECK_EQ(match["rules"]["winningScore"], 5);
+    CHECK_EQ(match["rules"]["pointLimits"], (Line{8, 20, 33, 35}));
     auto round = only("round");
     CHECK_EQ(round["round"], 1);
     CHECK_EQ(round["players"].size(), 3u);
@@ -256,6 +259,9 @@ TEST("record: deathmatch is one round, and a player keeps the number") {
     Game  game;
     auto& ann = game.attacker("Ann");
     auto& cid = game.defender("Cid");
+    auto  config                  = MatchSettings::get();
+    config.deathmatch.healthPacks = false; // all are killed in one place
+    MatchSettings::set(config);
     game.setMode(GameModeEnum::Deathmatch);
     game.start();
     CHECK(runUntil("deathmatch.action", 15 * SECOND));
@@ -271,6 +277,7 @@ TEST("record: deathmatch is one round, and a player keeps the number") {
     dee.health = 5; // one magazine is not enough for three
     shootDown(ann, dee);
     CHECK_EQ(only("match")["mode"], "Deathmatch");
+    CHECK_EQ(only("match")["rules"], (Line{{"winningScore", 50}, {"matchSeconds", 600}, {"respawnSeconds", 5}, {"healthPacks", false}}));
     CHECK_EQ(only("round")["players"].size(), 2u);
     auto kills = lines("kill");
     CHECK_EQ(kills.size(), 3u);

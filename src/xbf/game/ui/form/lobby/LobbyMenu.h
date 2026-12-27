@@ -4,7 +4,7 @@
 
 namespace xbf::game::LobbyMenu {
 
-// Players choose their team there. Admins also get the map, the mode, and pages for players, bots and test weapons.
+// The same for everybody: the own team, next to the map and the mode. What only admins may do is in AdminMenu.
 void open(Player& player);
 
 } // namespace xbf::game::LobbyMenu

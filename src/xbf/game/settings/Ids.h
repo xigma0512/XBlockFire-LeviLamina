@@ -10,6 +10,8 @@ inline constexpr char const* Defuser   = "xblockfire:defuser";
 inline constexpr char const* Knife     = "xblockfire:knife";  // hotbar slot 2 in every mode
 inline constexpr char const* Shop      = "minecraft:feather"; // opens the shop
 inline constexpr char const* LobbyMenu = "minecraft:compass"; // opens the lobby menu
+inline constexpr char const* AdminMenu = "minecraft:clock";   // opens the admin menu
+inline constexpr char const* EmptyHand = "xblockfire:empty_hand"; // looks like nothing, but the client reports the use button
 } // namespace ItemIds
 
 namespace EntityIds {

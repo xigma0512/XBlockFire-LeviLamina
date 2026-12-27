@@ -30,6 +30,7 @@ Level* level();
 PlayerId    idOf(Player const& player);
 ActorId     actorIdOf(Actor const& actor);
 std::string nameOf(Player const& player);
+bool        isOperator(Player& player); // may use the commands of the admins
 std::string xuidOf(Player const& player); // empty without a Microsoft account (offline, simulated players)
 // Round trip in ms, the average if the transport keeps one; nullopt without a connection (simulated players).
 [[nodiscard]] std::optional<int> pingOf(Player const& player);

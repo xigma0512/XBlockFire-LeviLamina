@@ -1,5 +1,6 @@
 #pragma once
 
+#include "xbf/api/Server.h"
 #include "xbf/api/Signal.h"
 #include "xbf/game/core/c4/IC4StateHandler.h"
 
@@ -28,13 +29,17 @@ public:
     void on_exit() override;
 
 private:
-    void attemptToPickup(Player& player);
+    void                  pickUpByClick(Player& player);
+    void                  pickUpByTouch(Actor& c4);
+    [[nodiscard]] Player* touching(Actor& c4) const; // the nearest who may have it
+    void                  pickedUp(Player& player);
 
-    Vec3                   mLocation;
-    std::optional<Vec3>    mSpot;
-    std::optional<Vec3>    mVelocity;
-    std::optional<ActorId> mEntity;
-    SubscriptionId         mAttackSub = 0;
+    Vec3                    mLocation;
+    std::optional<Vec3>     mSpot;
+    std::optional<Vec3>     mVelocity;
+    std::optional<ActorId>  mEntity;
+    std::optional<PlayerId> mThrower; // until they have been clear of it: it would come back to them at once
+    SubscriptionId          mAttackSub = 0;
 };
 
 } // namespace xbf::game

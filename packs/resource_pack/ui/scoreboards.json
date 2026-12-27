@@ -1,82 +1,103 @@
 {
   "namespace": "scoreboard",
 
-  "scoreboard_sidebar_score": {
-    "type": "label",
-    "layer": 2,
-    "size": [ "default", 10 ],
-    "text": "",
-    "text_alignment": "right",
-    "anchor_from": "top_right",
-    "anchor_to": "top_right",
-    "inherit_max_sibling_width": true,
-    "locked_alpha": 1.0,
-    "color": "$player_score_color",
-    "bindings": [
+  // A row of the sidebar (Sidebar.cpp): the first 15 bytes are the name, the rest is the value. Fixed sizes: with "default"
+  // a text can be cut off at a space. Room for the longest short name of a map (GameMaps.cpp).
+  "xbf_sidebar_row": {
+    "type": "panel",
+    "size": [ "100%", 11 ],
+    "controls": [
       {
-        "binding_name": "#player_score_sidebar",
-        "binding_type": "collection",
-        "binding_collection_name": "scoreboard_scores"
+        "name": {
+          "type": "label",
+          "layer": 3,
+          "text": "#text",
+          "localize": false,
+          "size": [ 48, 10 ],
+          "text_alignment": "left",
+          "anchor_from": "left_middle",
+          "anchor_to": "left_middle",
+          "locked_alpha": 1.0,
+          "font_type": "smooth",
+          "color": [ 1, 1, 1 ],
+          "property_bag": { "#row": "" },
+          "bindings": [
+            {
+              "binding_name": "#player_name_sidebar",
+              "binding_name_override": "#row",
+              "binding_type": "collection",
+              "binding_collection_name": "scoreboard_players"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "('%.15s' * #row)",
+              "target_property_name": "#text"
+            }
+          ]
+        }
+      },
+      {
+        "value": {
+          "type": "label",
+          "layer": 3,
+          "text": "#text",
+          "localize": false,
+          "size": [ 58, 10 ],
+          "text_alignment": "right",
+          "anchor_from": "right_middle",
+          "anchor_to": "right_middle",
+          "locked_alpha": 1.0,
+          "font_type": "smooth",
+          "color": [ 1, 1, 1 ],
+          "property_bag": { "#row": "" },
+          "bindings": [
+            {
+              "binding_name": "#player_name_sidebar",
+              "binding_name_override": "#row",
+              "binding_type": "collection",
+              "binding_collection_name": "scoreboard_players"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#row - ('%.15s' * #row))",
+              "target_property_name": "#text"
+            }
+          ]
+        }
       }
     ]
   },
 
-  "scoreboard_sidebar_player": {
-    "type": "label",
-    "layer": 2,
-    "text": "#player_name_sidebar",
-    "text_alignment": "left",
-    // Fixed: with "default" the box is only as wide as the longest line without a space, and the others are cut off at a
-    // space ("[0ms]..."). Room for "[350ms] 16-character name [10/10/10]" (about 175).
-    "size": [ 180, 10 ],
-    "anchor_from": "top_right",
-    "anchor_to": "top_right",
-    "inherit_max_sibling_width": true,
-    "locked_alpha": 1.0,
-    "font_type": "smooth",
-    "color": "$player_name_color",
-    "bindings": [
-      {
-        "binding_name": "#player_name_sidebar",
-        "binding_type": "collection",
-        "binding_collection_name": "scoreboard_players"
-      }
-    ]
-  },
-
+  // The heading (the title of the objective, up to "加時賽 第 12 回合") and the rows below it. The scores only sort them.
   "scoreboard_sidebar": {
     "type": "panel",
-    "size": [ "100%cm", "100%c" ],
+    "size": [ 88, "100%c" ],
     "anchor_from": "right_middle",
     "anchor_to": "right_middle",
     "controls": [
       {
         "main": {
-          "type": "image",
-          "texture": "textures/ui/Black",
-          "alpha": 0.4,
-          "size": [ "100%cm + 6px", "100%c + 4px" ],
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [ "100%", "100%c" ],
           "controls": [
             {
-              "content_wrapper": {
-                "type": "panel",
-                "size": [ "100%cm", "100%c" ],
-                "anchor_from": "center",
-                "anchor_to": "center",
+              "heading": {
+                "type": "image",
+                "texture": "textures/ui/Black",
+                "alpha": 0.7,
+                "size": [ "100%", 14 ],
                 "controls": [
                   {
-                    "displayed_objective": {
+                    "text": {
                       "type": "label",
-                      "size": [ "default", 10 ],
+                      "layer": 3,
                       "text": "#objective_sidebar_name",
-                      "anchor_from": "top_middle",
-                      "anchor_to": "top_middle",
+                      "size": [ "100%", 10 ],
                       "text_alignment": "center",
-                      "inherit_max_sibling_width": true,
-                      "locked_alpha": 2.0,
-                      "layer": 1,
+                      "locked_alpha": 1.0,
                       "font_type": "smooth",
-                      "color": "$objective_title_color",
+                      "color": [ 1, 1, 1 ],
                       "bindings": [
                         {
                           "binding_name": "#objective_sidebar_name",
@@ -84,57 +105,32 @@
                         }
                       ]
                     }
-                  },
+                  }
+                ]
+              }
+            },
+            {
+              "body": {
+                "type": "image",
+                "texture": "textures/ui/Black",
+                "alpha": 0.4,
+                "size": [ "100%", "100%c + 6px" ],
+                "controls": [
                   {
-                    "lists": {
-                      "type": "panel",
-                      "anchor_from": "top_left",
-                      "anchor_to": "top_left",
-                      "inherit_max_sibling_width": true,
-                      "offset": [ 0, 10 ],
-                      "size": [ "100%c", "100%cm" ],
-                      "controls": [
+                    "rows": {
+                      "type": "stack_panel",
+                      "orientation": "vertical",
+                      "size": [ "100% - 8px", "100%c" ],
+                      "collection_name": "scoreboard_players",
+                      "factory": {
+                        "name": "player_list_factory",
+                        "control_name": "scoreboard.xbf_sidebar_row"
+                      },
+                      "bindings": [
                         {
-                          "players": {
-                            "type": "stack_panel",
-                            "anchor_from": "top_left",
-                            "anchor_to": "top_left",
-                            "size": [ "100%cm", "100%c" ],
-                            "orientation": "vertical",
-                            "collection_name": "scoreboard_players",
-                            "factory": {
-                              "name": "player_list_factory",
-                              "control_name": "scoreboard.scoreboard_sidebar_player"
-                            },
-                            "bindings": [
-                              {
-                                "binding_name": "#scoreboard_sidebar_size",
-                                "binding_type": "global",
-                                "binding_name_override": "#collection_length"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "scores": {
-                            "type": "stack_panel",
-                            "anchor_from": "top_right",
-                            "anchor_to": "top_right",
-                            "size": [ "100%cm", "100%c" ],
-                            "orientation": "vertical",
-                            "collection_name": "scoreboard_scores",
-                            "factory": {
-                              "name": "player_score_factory",
-                              "control_name": "scoreboard.scoreboard_sidebar_score"
-                            },
-                            "bindings": [
-                              {
-                                "binding_name": "#scoreboard_sidebar_size",
-                                "binding_type": "global",
-                                "binding_name_override": "#collection_length"
-                              }
-                            ]
-                          }
+                          "binding_name": "#scoreboard_sidebar_size",
+                          "binding_type": "global",
+                          "binding_name_override": "#collection_length"
                         }
                       ]
                     }

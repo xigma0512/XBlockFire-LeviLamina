@@ -8,13 +8,14 @@ class Player;
 
 namespace xbf::game::DroppedWeapons {
 
-// Weapons left on the ground by dead players (bomb plant only; nothing is dropped in deathmatch).
+// Weapons left on the ground by dead players (bomb plant only; a deathmatch has HealthPacks.h).
 //
 // - Guns: one per death (the primary, else the secondary, else none), shown by the entity xblockfire:dropped_gun
 //   (int property xblockfire:gun_index selects the model). The gun's ItemStack is kept as is, so its GunActor
 //   (magazine / reserve ammo) comes back on pickup. Picked up like the C4: attack it. Any team member may take it;
-//   a gun already in that slot is swapped onto the ground. A picked-up gun lives in the hotbar only (not the
-//   loadout), so it lasts until the next round, or until the player buys another gun for that slot.
+//   a gun already in that slot is swapped onto the ground. Who has no primary gun also takes one, but not a pistol, by
+//   walking into it (TouchPickup.h). A picked-up gun lives in the hotbar only (not the loadout), so it lasts until the
+//   next round, or until the player buys another gun for that slot.
 // - Throwables: vanilla item entities, touch-picked up only while the player can still carry that throwable (shop
 //   maxAmount per type and THROWABLE_TOTAL_LIMIT).
 void init();

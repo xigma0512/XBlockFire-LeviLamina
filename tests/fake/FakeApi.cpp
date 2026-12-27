@@ -13,6 +13,7 @@
 #include "xbf/api/Sidebar.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/Game.h"
+#include "xbf/game/settings/Ids.h"
 
 #include "ll/api/io/Logger.h"
 
@@ -107,13 +108,14 @@ void applyWaitingPermissions() {
 }
 
 void walk(fake::Actor& player) {
-    constexpr double SPEED = 0.2; // per tick
+    double const     SPEED = 0.2 * player.pace * (player.sneaking ? 0.45 : 1); // per tick
     auto             may   = player.permissions.find("lateral_movement");
     if (!player.walksTo || player.deathScreen || (may != player.permissions.end() && !may->second)) return;
     Vec3 way = xbf::math::sub(*player.walksTo, player.pos);
     way.y    = 0;
-    if (xbf::math::length(way) <= SPEED) player.pos = *std::exchange(player.walksTo, std::nullopt);
-    else player.pos = xbf::math::add(player.pos, xbf::math::scale(xbf::math::normalize(way), SPEED));
+    double left = xbf::math::length(way);
+    if (left < 0.01) player.pos = *std::exchange(player.walksTo, std::nullopt);
+    else player.pos = xbf::math::add(player.pos, xbf::math::scale(way, SPEED / std::max(left, xbf::simulated::SLOWS_DOWN)));
 }
 
 void tick() {
@@ -132,7 +134,10 @@ void tick() {
     } else {
         gSteadyMs += 50;
     }
-    for (auto const& actor : fake::world().actors) actor->freed = actor->removed;
+    for (auto const& actor : fake::world().actors) {
+        if (actor->fadeEnds <= gSteadyMs) actor->white.reset();
+        actor->freed = actor->removed;
+    }
 }
 
 Vec2 rotationTo(Vec3 const& eye, Vec3 const& target) {
@@ -262,6 +267,11 @@ void use(Actor& player) {
     if (xbf::isEmpty(item)) return;
     xbf::events::itemUse().emit(event);
     if (!event.cancel && !player.deathScreen) player.inUse = item;
+    xbf::events::useButton().emit(player);
+}
+
+void useOn(Actor& player) {
+    if (!xbf::isEmpty(xbf::mainhandItem(player))) xbf::events::useButton().emit(player);
 }
 
 void release(Actor& player) {
@@ -285,6 +295,8 @@ void drop(Actor& player) {
     if (!gDropHandler || !gDropHandler(player, item)) xbf::spawnItem(0, item, xbf::headLocation(player), 40);
     xbf::events::flushAfterPacket();
 }
+
+void jump(Actor& player) { xbf::events::playerJump().emit(player); }
 
 bool attack(Actor& player, ::Actor& target) {
     if (gSwingHandler && gSwingHandler(player)) return false;
@@ -328,9 +340,8 @@ void aimAt(Actor& player, Vec3 const& target) {
 void hurt(Actor& victim, ::Actor* attacker, float amount) { damage(victim, attacker, amount); }
 
 bool hitBlock(::Actor& projectile, xbf::BlockHit const& hit) {
-    Vec3 hitVector = of(projectile).velocity; // before the poll, whose listeners may change it
-    pollActors();
-    return gProjectileHandler && gProjectileHandler(projectile, hit, hitVector);
+    pollActors(); // its listeners may change the velocity
+    return gProjectileHandler && gProjectileHandler(projectile, hit, Vec3{of(projectile).velocity});
 }
 
 std::vector<Actor*> ofType(std::string const& type) {
@@ -376,6 +387,7 @@ PlayerId           idOf(Player const& player) { return of(player).id; }
 ActorId            actorIdOf(Actor const& actor) { return of(actor).id; }
 std::string        nameOf(Player const& player) { return of(player).name; }
 std::string        xuidOf(Player const& player) { return of(player).xuid; }
+bool               isOperator(Player& player) { return of(player).op; }
 std::optional<int> pingOf(Player const& player) { return of(player).ping; }
 std::string        connectionInfo(Player const&) { return "test"; }
 
@@ -429,6 +441,8 @@ bool isOnGround(Actor const& actor) { return of(actor).onGround; }
 AABB hitbox(Actor const& actor) {
     auto const& a = of(actor);
     float       width = isPlayer(a) ? 0.3f : 0.125f, height = !isPlayer(a) ? 0.25f : a.sneaking ? 1.5f : 1.8f;
+    if (a.type == game::EntityIds::DroppedC4) width = 0.25f, height = 0.5f; // as in the behavior pack
+    if (a.type == "xblockfire:dropped_gun") width = 0.4f, height = 0.4f;
     return AABB{math::sub(a.pos, Vec3{width, 0, width}), math::add(a.pos, Vec3{width, height, width})};
 }
 std::optional<PlayerId> playerOwnerOf(Actor const& projectile) { return of(projectile).owner; }
@@ -482,6 +496,10 @@ std::optional<bool> getPropertyBool(Actor const& actor, std::string_view name) {
 bool setProperty(Actor& actor, std::string_view name, PropertyValue const& value) {
     of(actor).props[std::string(name)] = value;
     return true;
+}
+bool setPropertyNow(Player& player, std::string_view name, int value) {
+    of(player).toldNow.push_back({std::string(name), value, (std::int64_t)preciseClock::nowMs()});
+    return setProperty(player, name, value);
 }
 
 void                setAliveFlag(PlayerId id, bool alive) { gAlive[id] = alive; }
@@ -561,7 +579,11 @@ void setItemData(ItemStack& item, std::string const& key, std::string const& val
 
 int              inventorySize(Player& player) { return (int)of(player).inventory.size(); }
 ItemStack const& getSlot(Player& player, int slot) { return of(player).inventory.at(slot); }
-void             setSlot(Player& player, int slot, ItemStack const& item) { of(player).inventory.at(slot) = item; }
+void             setSlot(Player& player, int slot, ItemStack const& item) {
+    setSlotAlone(player, slot, item);
+    ++of(player).inventoriesSent;
+}
+void             setSlotAlone(Player& player, int slot, ItemStack const& item) { of(player).inventory.at(slot) = item; }
 void             clearSlot(Player& player, int slot) { setSlot(player, slot, EMPTY); }
 void removeItems(Player& player, std::function<bool(ItemStack const& item, int slot)> const& remove) {
     for (int slot = 0; slot < inventorySize(player); ++slot)
@@ -608,10 +630,20 @@ void setActionBar(Player& player, std::string const& text) { of(player).actionBa
 void setTitle(Player& player, std::string const& title, std::string const& subtitle, int, int, int) {
     of(player).title    = title;
     of(player).subtitle = subtitle;
+    ++of(player).titlesSent;
+}
+void setSubtitle(Player& player, std::string const& subtitle) {
+    if (!of(player).title.empty()) of(player).subtitle = subtitle; // only with a title on the screen
+    ++of(player).subtitlesSent;
 }
 void setBossBarText(Player& player, std::string const& text) { of(player).bossBar = text; }
 void changeBossBarText(Player& player, std::string const& text) {
     if (!of(player).bossBar.empty()) of(player).bossBar = text;
+}
+void setPlayerList(Player& player, std::vector<ListRow> const& rows) {
+    of(player).list.clear();
+    for (auto const& row : rows) of(player).list.push_back(row.text);
+    ++of(player).listsSent;
 }
 void setVariantFor(Player& viewer, Player& target, int variant) {
     if (variant) of(viewer).variants[idOf(target)] = variant;
@@ -624,15 +656,25 @@ void playSoundFor(std::vector<Player*> const& players, std::string const& id, Ve
 void playSoundAt(int dimId, std::string const& id, Vec3 const& at, float volume, float pitch) {
     playSoundFor(playersInDimension(dimId), id, at, volume, pitch);
 }
-void stopSound(Player&, std::string const&) {}
+void stopSound(Player& player, std::string const& id) { of(player).stoppedSounds.push_back(id); }
 void spawnParticle(int, std::string const& id, Vec3 const& at, MolangFloats const& vars) { fake::world().particles.push_back({id, at, vars}); }
-void spawnParticleFor(std::vector<Player*> const&, std::string const&, Vec3 const&, MolangFloats const&) {}
+void spawnParticleFor(std::vector<Player*> const& players, std::string const& id, Vec3 const& at, MolangFloats const& vars) {
+    for (auto* player : players) of(*player).particles.push_back({id, at, vars});
+}
 void closeAllForms(Player& player) { ++of(player).formsClosed; }
-void cameraShake(Player&, float, float, bool) {}
-void cameraFade(Player& player, float, float hold, float fadeOut, float, float, float) {
+void cameraShake(Player& player, float intensity, float, bool) {
+    ++of(player).shakes;
+    of(player).shake = intensity;
+}
+void cameraFade(Player& player, float fadeIn, float hold, float fadeOut, float red, float, float) {
     if (!hasLivingBody(player)) return;
-    if (hold + fadeOut > 0) of(player).white = {hold, fadeOut};
-    else of(player).white.reset();
+    // As the client does it: merged with the one that is running, whose colour stays. The later one ends it.
+    auto& to    = of(player);
+    bool  white = to.fadeEnds > gSteadyMs ? to.white.has_value() : red > 0.5f;
+    to.fades.push_back({fadeIn, hold, fadeOut, white});
+    to.fadeEnds = std::max(to.fadeEnds, gSteadyMs + std::max(fadeIn + hold + fadeOut, 0.5f) * 1000);
+    if (white) to.white = {hold, fadeOut};
+    else to.white.reset();
 }
 void cameraFov(Player& player, float fov, float) {
     if (hasLivingBody(player)) of(player).fov = fov;
@@ -648,7 +690,20 @@ void setBodyShown(Player& viewer, Player& target, bool shown) {
 }
 void hideHudElements(Player&, std::vector<std::string> const&) {}
 void showHudElement(Player&, std::string const&) {}
-void setSidebar(std::string const&, std::vector<std::string> const& lines) { world().sidebar = lines; }
+void setSidebar(Player& player, std::string const& title, std::vector<ListRow> const& before, std::vector<ListRow> const& rows) {
+    if (!before.empty() && (before.size() != of(player).sidebar.size() || (!rows.empty() && title != of(player).sidebarTitle))) {
+        of(player).sidebarError = "another sidebar before";
+    }
+    of(player).sidebarTitle = title;
+    of(player).sidebar.clear();
+    for (auto const& row : rows) {
+        auto [known, added] = of(player).sidebarTexts.emplace(row.id, row.text);
+        if (known->second != row.text) of(player).sidebarError = "an id with two texts: " + row.text;
+        of(player).sidebar.push_back(row.text);
+    }
+    ++of(player).sidebarsSent;
+}
+void removeSavedSidebar() {}
 
 // ---- Raycast.h ----
 namespace {
@@ -727,8 +782,10 @@ void disconnectSimulated(Player& player) {
 }
 
 namespace simulated {
-void walkTo(Player& player, Vec3 const& target) {
-    if (isSimulated(player)) of(player).walksTo = target;
+void walkTo(Player& player, Vec3 const& target, double pace) {
+    if (!isSimulated(player)) return;
+    of(player).walksTo = target;
+    of(player).pace    = pace;
 }
 void stopWalking(Player& player) { of(player).walksTo.reset(); }
 void jump(Player&) {}
@@ -759,10 +816,11 @@ bool ChunkLoading::finished(Player& player) { return isSimulated(player) || of(p
 void ChunkLoading::forget(Player const&) {}
 void ChunkLoading::forgetAll() {}
 
-void   Performance::init() {}
+void   Performance::init(std::function<Hitch::Scene()>) {}
 void   Performance::shutdown() {}
 double Performance::tps() { return 20; }
 double Performance::mspt() { return 1; }
+std::vector<Hitch> Performance::recentHitches() { return world().hitches; }
 
 } // namespace xbf
 
@@ -792,6 +850,7 @@ namespace xbf::events {
     }
 
 XBF_SIGNAL(itemUse, ItemUse&)
+XBF_SIGNAL(useButton, Player&)
 XBF_SIGNAL(blockUse, BlockUse&)
 XBF_SIGNAL(playerChat, PlayerChat&)
 XBF_SIGNAL(authInput, Player&, Vec2 const&)

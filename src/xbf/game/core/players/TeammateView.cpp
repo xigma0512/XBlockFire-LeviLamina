@@ -13,6 +13,7 @@
 #include "xbf/game/combat/weapon/systems/gun/ScopeSystem.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/event/GameEvents.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Lang.h"
@@ -30,7 +31,9 @@
 namespace xbf::game::TeammateView {
 
 namespace {
-constexpr int HAND_SLOT = 4, LIST_SLOT = 8; // below the hand: the previous teammate, above: the next one
+constexpr int DEATH_TICKS = 40; // of the picture of the own death
+constexpr int BLACK_TICKS = 6;  // the last ones of them: the screen turns black
+constexpr int SKIP_AFTER  = 12; // ticks: whoever dies while shooting does not want to skip it
 
 constexpr float  EYES     = 1.62f; // above the feet, standing: the client puts the camera there
 constexpr float  JUMP     = 4.0f;  // blocks in one tick: a teleport, not a movement
@@ -38,6 +41,7 @@ constexpr double TICK_MS  = 50;
 constexpr int    REFRESH  = 5;     // ticks: whoever comes into range gets the entities anew, in full size
 constexpr int    HOLD     = 20;    // ticks, longer than the death takes (PlayerDeathHandler)
 constexpr int    USE_GAP  = 6;     // ticks: a button that is held down is used again and again
+constexpr float  VOID     = -64;   // below this there is nothing to see of the own death
 
 struct Pose {
     Vec3 feet{0, 0, 0};
@@ -45,17 +49,20 @@ struct Pose {
 };
 
 struct View {
-    std::optional<PlayerId> target; // empty: free flight
+    bool                    held = false; // the body belongs to the view: hidden, hovering, locked
+    std::uint64_t           deadUntil = 0; // the own death is shown, 0: no longer
+    Vec3                    place{0, 0, 0}; // of the death
+    std::optional<PlayerId> target; // empty: the own death, or free flight
     Pose                    from, to; // the last tick
     double                  toMs = 0; // when `to` was taken
     Pose                    sent;
-    std::string             item;       // in the hand
-    double                  blindUntil = -1; // FlashGlow::endsAt() of the screen that is shown; -1: not known yet
-    int                     ownSlot    = 0; // the selected one, before and after
+    double                  whiteUntil = 0;     // the end of the white screen the player died with, 0: none
+    int                     ownSlot    = 0;     // the selected one, before and after
+    int                     hand       = 0;     // the selected one that the client was told
+    std::uint64_t           handAt     = 0;     // and when
     bool                    other      = false; // changes with every new teammate, see copyState()
-    bool                    listOpen = false;
-    std::uint64_t           diedAt   = 0; // the target, not yet handled
-    std::uint64_t           usedAt   = 0;
+    std::uint64_t           diedAt     = 0;     // the target, not yet handled
+    std::uint64_t           usedAt     = 0;
 };
 
 std::unordered_map<PlayerId, View> gViews;
@@ -117,32 +124,62 @@ void setChanged(Player& player, char const* name, T const& value) {
     if (auto old = getProperty(player, name); !old || *old != PropertyValue(value)) prop::setNative(player, name, value);
 }
 
-ItemStack shownItem(std::string const& type, std::optional<std::string> const& name = std::nullopt) {
-    auto item = makeItem(ItemSpec{.type = type, .nameTag = name, .lockMode = ItemLockMode::LockInSlot}); // cannot be dropped
-    prop::markShownItem(item);
-    return item;
+// ---- the hotbar ----
+// Until then the client may still say something about the slot that it had before.
+bool knowsHand(Player& viewer, View const& view) {
+    return now() - view.handAt > (std::uint64_t)(pingOf(viewer).value_or(100) / TICK_MS + 2);
 }
 
-void giveButtons(Player& viewer) {
-    Hotbar hotbar;
-    hotbar[HAND_SLOT - 1] = shownItem("minecraft:arrow", L::translate("watch.previous"));
-    hotbar[HAND_SLOT + 1] = shownItem("minecraft:arrow", L::translate("watch.next"));
-    hotbar[LIST_SLOT]     = shownItem("minecraft:name_tag", L::translate("watch.list"));
-    sendHotbar(viewer, hotbar);
-    selectSlot(viewer, HAND_SLOT);
+void selectHand(Player& viewer, View& view, int slot) {
+    view.hand   = slot;
+    view.handAt = now();
+    selectSlot(viewer, slot);
 }
 
-// Out of the teammate's eyes, whatever comes next.
-void detach(Player& viewer, View& view) {
-    if (!view.target) return;
-    showAgain(viewer, *view.target);
-    view.target.reset();
-    view.item.clear();
-    ScopeSystem::watch(viewer, nullptr);
+// A picture of everything the teammate has, in the same slots; without a teammate there is nothing but the empty hand. Sends
+// only what is different.
+void showItems(Player& viewer, View const& view, Player* target) {
+    for (int slot = 0; slot < kHotbarSize; ++slot) {
+        auto        type   = target ? typeOf(getSlot(*target, slot)) : std::string();
+        int         amount = target ? amountOf(getSlot(*target, slot)) : 0;
+        auto const& shown  = getSlot(viewer, slot);
+        if (type == ItemIds::Shop || type == ItemIds::LobbyMenu || type == ItemIds::AdminMenu) type.clear(); // they open something
+        if (type.empty() && slot == view.hand) type = ItemIds::EmptyHand, amount = 1;
+        if (type.empty() ? isEmpty(shown) : typeOf(shown) == type && amountOf(shown) == amount && prop::isShownItem(shown)) continue;
+        ItemStack item;
+        if (!type.empty()) {
+            item = makeItem(ItemSpec{.type = type, .amount = amount, .lockMode = ItemLockMode::LockInSlot}); // cannot be dropped
+            prop::markShownItem(item);
+        }
+        setSlotAlone(viewer, slot, item);
+    }
+}
+
+// ---- the body ----
+void hold(Player& viewer, View& view) {
+    if (view.held) return;
+    view.held    = true;
+    view.ownSlot = selectedSlot(viewer);
+    hideBody(viewer, true); // before the spectator turns into somebody the others can see
+    setGameMode(viewer, GameMode::Adventure);
+    setInputPermission(viewer, "movement", false);
+    setInputPermission(viewer, "camera", false);
+    setHovering(viewer, true);
+    selectHand(viewer, view, view.ownSlot);
+}
+
+// Everything back to the player, whatever comes next.
+void letGo(Player& viewer, View& view) {
+    if (!view.held) return;
+    view.held = false;
+    if (view.target) {
+        Sound::leaveEars(viewer);
+        showAgain(viewer, *view.target);
+        view.target.reset();
+        ScopeSystem::watch(viewer, nullptr);
+    }
     removeItems(viewer, [](ItemStack const& item, int) { return prop::isShownItem(item); });
     selectSlot(viewer, view.ownSlot);
-    if (view.blindUntil > 0) FlashGlow::clearScreen(viewer);
-    view.blindUntil = -1;
     if (hasLivingBody(viewer)) resetHealthToMax(viewer);
     prop::setNative(viewer, prop::kView, 0);
     prop::setNative(viewer, prop::kCanUseItem, false);
@@ -155,29 +192,63 @@ void detach(Player& viewer, View& view) {
 }
 
 void flyFreely(Player& viewer, View& view) {
-    detach(viewer, view);
+    letGo(viewer, view);
     if (gameModeOf(viewer) != GameMode::Spectator) setGameMode(viewer, GameMode::Spectator);
 }
 
 void watch(Player& viewer, View& view, Player& target) {
     if (view.target == idOf(target)) return;
+    hold(viewer, view);
     if (view.target) {
+        Sound::leaveEars(viewer);
         showAgain(viewer, *view.target);
-    } else {
-        view.ownSlot = selectedSlot(viewer);
-        hideBody(viewer, true); // before the spectator turns into somebody the others can see
-        setGameMode(viewer, GameMode::Adventure);
-        setInputPermission(viewer, "movement", false);
-        setInputPermission(viewer, "camera", false);
-        setHovering(viewer, true);
-        giveButtons(viewer);
     }
     setBodyShown(viewer, target, false); // the camera is inside the head
     ScopeSystem::watch(viewer, &target);
-    view.other = !view.other;
+    view.other  = !view.other;
     view.target = idOf(target);
     view.diedAt = 0;
     view.from = view.to = poseOf(target);
+    selectHand(viewer, view, selectedSlot(target));
+    showItems(viewer, view, &target);
+    // The whole inventory once: ends what the client does with the item in the hand, the use button may still be down.
+    setSlot(viewer, view.hand, ItemStack(getSlot(viewer, view.hand)));
+}
+
+// ---- the own death: the picture stays where it is, the HUD darkens it and says who it was (WatchHud) ----
+// Not into the own white screen: that would turn full white again (cameraFade()). It ends by itself, WatchHud's black is above.
+void blackScreen(Player& viewer, View const& view, float fadeIn, float hold, float fadeOut) {
+    if (view.whiteUntil <= (double)now()) cameraFade(viewer, fadeIn, hold, fadeOut, 0, 0, 0);
+}
+
+// Still black when the teammate's view comes.
+void turnBlack(Player& viewer, View const& view, float fadeIn) { blackScreen(viewer, view, fadeIn, 0.15f, 0.4f); }
+
+// False when it is over.
+bool showDeath(Player& viewer, View& view) {
+    if (!view.deadUntil) return false;
+    if (now() >= view.deadUntil) {
+        view.deadUntil = 0;
+        return false;
+    }
+    if (!view.held) {
+        hold(viewer, view);
+        // Whoever fell is at the world spawn by now.
+        if (math::distance(location(viewer), view.place) > JUMP) blackScreen(viewer, view, 0, 0.1f, 0.3f);
+        teleport(viewer, view.place, rotation(viewer)); // also stops the body
+    }
+    if (int slot = selectedSlot(viewer); slot != view.hand) selectSlot(viewer, view.hand);
+    showItems(viewer, view, nullptr);
+    if (now() % REFRESH == 0) hideBody(viewer, true);
+    if (view.deadUntil - now() == BLACK_TICKS) turnBlack(viewer, view, BLACK_TICKS / 20.0f);
+    return true;
+}
+
+void skipDeath(Player& viewer, View& view) {
+    auto left = view.deadUntil - now();
+    if (left <= BLACK_TICKS || DEATH_TICKS - left < SKIP_AFTER) return;
+    turnBlack(viewer, view, 0);
+    view.deadUntil = now(); // the next tick goes on
 }
 
 // ---- every tick ----
@@ -193,16 +264,8 @@ void takeAlong(Player& viewer, View& view, Player const& target) {
 void copyState(Player& viewer, View& view, Player& target) {
     float health = currentHealth(target);
     if (health > 0 && health != currentHealth(viewer)) setHealth(viewer, health); // 0 would kill the viewer
-    if (double until = FlashGlow::endsAt(target); until != view.blindUntil) {
-        view.blindUntil = until;
-        FlashGlow::showTo(viewer, target);
-    }
-    auto type = typeOf(mainhandItem(target));
-    if (type == ItemIds::Shop || type == ItemIds::LobbyMenu) type.clear(); // they open something
-    if (type != view.item || typeOf(getSlot(viewer, HAND_SLOT)) != type) {
-        view.item = type;
-        setSlot(viewer, HAND_SLOT, type.empty() ? ItemStack{} : shownItem(type));
-    }
+    if (int slot = selectedSlot(target); slot != view.hand) selectHand(viewer, view, slot);
+    showItems(viewer, view, &target);
     for (auto const* name : {prop::kShotSeq, prop::kInspectSeq, prop::kStateReload, prop::kCanUseItem, prop::kItemRaised})
         if (auto value = getProperty(target, name)) setChanged(viewer, name, *value);
     // Read by the resource pack (tools/rp/gen_gun_anim.py). 0: the player's own hand. Otherwise the player's own clicks do
@@ -210,20 +273,32 @@ void copyState(Player& viewer, View& view, Player& target) {
     setChanged(viewer, prop::kView, 1 + (isUsingItem(target) ? 1 : 0) + (isSneaking(target) ? 2 : 0) + (view.other ? 4 : 0));
 }
 
-void pressButtons(Player& viewer, View& view) {
+void step(Player& viewer, View& view, int direction) {
+    if (auto* mate = neighbour(viewer, view.target, direction)) watch(viewer, view, *mate);
+}
+
+// Another slot than the teammate's: the mouse wheel, a number, a tap. The shorter way round tells the direction, so that the
+// wheel goes on from the last slot to the first.
+void turnWheel(Player& viewer, View& view) {
     int slot = selectedSlot(viewer);
-    if (slot == HAND_SLOT) return;
-    selectSlot(viewer, HAND_SLOT);
-    if (slot == LIST_SLOT) {
-        view.listOpen = true;
-        gameEvents::teammateListRequested().emit(viewer);
-    } else if (auto* mate = neighbour(viewer, view.target, slot < HAND_SLOT ? -1 : 1)) {
-        watch(viewer, view, *mate);
-    }
+    if (slot == view.hand) return;
+    selectSlot(viewer, view.hand);
+    if (!knowsHand(viewer, view)) return;
+    view.handAt = now();
+    step(viewer, view, (slot - view.hand + kHotbarSize) % kHotbarSize <= kHotbarSize / 2 ? 1 : -1);
+}
+
+void pressUse(Player& viewer, View& view) {
+    bool again  = view.usedAt && now() - view.usedAt < USE_GAP;
+    view.usedAt = now();
+    if (again) return;
+    if (view.deadUntil) skipDeath(viewer, view);
+    else if (view.target) step(viewer, view, 1);
 }
 
 void update(Player& viewer, View& view) {
-    if (!hasLivingBody(viewer)) return detach(viewer, view); // still on the death screen
+    if (!hasLivingBody(viewer)) return letGo(viewer, view); // still on the death screen
+    if (showDeath(viewer, view)) return;
 
     if (view.diedAt && now() - view.diedAt > HOLD) view.diedAt = 0;
     auto* target = view.target ? findPlayer(*view.target) : nullptr;
@@ -232,7 +307,7 @@ void update(Player& viewer, View& view) {
         if (!target) return flyFreely(viewer, view);
         watch(viewer, view, *target);
     }
-    pressButtons(viewer, view);
+    turnWheel(viewer, view);
     target = findPlayer(*view.target);
 
     if (now() % REFRESH == 0) {
@@ -270,6 +345,11 @@ void updateFine() {
         movePlayerView(*viewer, pose.feet, pose.rot);
     }
 }
+
+bool isHeld(Player const& player) {
+    auto it = gViews.find(idOf(player));
+    return it != gViews.end() && it->second.held;
+}
 } // namespace
 
 void init() {
@@ -286,16 +366,13 @@ void init() {
             if (view.target == idOf(dead)) view.diedAt = now();
     });
     gSubs.add(events::itemUse(), [](events::ItemUse& ev) {
-        auto it = gViews.find(idOf(ev.player));
-        if (it == gViews.end() || !it->second.target) return;
-        ev.cancel   = true;
-        auto& view  = it->second;
-        bool  again = view.usedAt && now() - view.usedAt < USE_GAP;
-        view.usedAt = now();
-        if (again) return;
-        if (auto* mate = neighbour(ev.player, view.target, 1)) watch(ev.player, view, *mate);
+        if (isHeld(ev.player)) ev.cancel = true;
     });
-    events::setPlayerSwingHandler([](Player& player) { return watchedBy(player) != nullptr; });
+    gSubs.add(events::useButton(), [](Player& player) {
+        if (auto it = gViews.find(idOf(player)); it != gViews.end() && it->second.held) pressUse(player, it->second);
+    });
+    events::setPlayerSwingHandler([](Player& player) { return isHeld(player); });
+    Sound::setEars(watchedBy);
     gFineTask = preciseClock::scheduler().runInterval(updateFine, 1);
 }
 
@@ -305,6 +382,7 @@ void shutdown() {
     if (gFineTask != kNoTask) preciseClock::scheduler().clearRun(gFineTask);
     gFineTask = kNoTask;
     for (auto* player : allPlayers()) stop(*player); // now in adventure mode, like those who are alive
+    Sound::setEars(nullptr);
     gViews.clear();
 }
 
@@ -314,13 +392,22 @@ void start(Player& dead) {
     if (!isSimulated(dead)) gViews.try_emplace(idOf(dead)); // bots have no picture
 }
 
+void die(Player& dead, Vec3 const& place) {
+    if (isActive(dead)) return;
+    if (isSimulated(dead) || place.y < VOID) return start(dead);
+    auto& view      = gViews[idOf(dead)];
+    view.place      = place;
+    view.deadUntil  = now() + DEATH_TICKS;
+    view.whiteUntil = FlashGlow::endsAt(dead); // blinded: stays so, nothing ends it
+    if (hasLivingBody(dead)) showDeath(dead, view);
+    else setGameMode(dead, GameMode::Spectator);
+}
+
 void stop(Player& player) {
     auto it = gViews.find(idOf(player));
     if (it == gViews.end()) return;
-    detach(player, it->second);
-    bool listOpen = it->second.listOpen;
+    letGo(player, it->second);
     gViews.erase(it);
-    if (listOpen) closeAllForms(player);
 }
 
 bool isActive(Player const& player) { return gViews.contains(idOf(player)); }
@@ -330,20 +417,10 @@ Player* watchedBy(Player const& player) {
     return it != gViews.end() && it->second.target ? findPlayer(*it->second.target) : nullptr;
 }
 
-std::vector<Player*> choices(Player const& player) {
-    auto mates = allPlayers();
-    std::erase_if(mates, [&](Player* mate) { return !canWatch(player, *mate); });
-    return mates;
-}
-
-void choose(Player& player, PlayerId teammate) {
-    auto  it   = gViews.find(idOf(player));
-    auto* mate = findPlayer(teammate);
-    if (it != gViews.end() && mate && hasLivingBody(player) && canWatch(player, *mate)) watch(player, it->second, *mate);
-}
-
-void listClosed(Player& player) {
-    if (auto it = gViews.find(idOf(player)); it != gViews.end()) it->second.listOpen = false;
+std::optional<int> deathAge(Player const& player) {
+    auto it = gViews.find(idOf(player));
+    if (it == gViews.end() || !it->second.deadUntil) return std::nullopt;
+    return DEATH_TICKS - (int)(it->second.deadUntil - now());
 }
 
 } // namespace xbf::game::TeammateView

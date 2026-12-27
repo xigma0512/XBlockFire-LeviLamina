@@ -373,7 +373,7 @@ def fire_explode():
 
 
 def smoke_explode():
-    length = 14.0 * DEEP  # 14 s once lowered: it fades out just before the smoke is gone (15 s, SmokeGrenade.cpp)
+    length = 17.0 * DEEP  # 17 s once lowered: it fades out just before the smoke is gone (18 s, SmokeGrenade.cpp)
     n = int(length * RATE)
     x, piece, step = np.zeros(n), band(even(take("sse/co2-long", 1.6, 3.6), 0.15), 350, 12000), int(2.6 * RATE)
     window = np.sqrt(np.minimum(1, np.minimum(np.arange(len(piece)), np.arange(len(piece))[::-1]) / RATE))
@@ -449,7 +449,7 @@ def beep():
 
 
 def planting():
-    """Seven keys, then the unit is armed. Heard by the planter for the 3.5 s (Planting.cpp); others hear defusing()."""
+    """Seven keys, then the unit is armed. Heard by everybody for the 3.5 s (Planting.cpp), which stops it when interrupted."""
     x = np.zeros(int(3.4 * RATE))
     for i, key in enumerate((697, 770, 852, 770, 941, 697, 852)):
         at = 0.25 + i * 0.33
@@ -461,7 +461,7 @@ def planting():
 
 
 def defusing():
-    """A short cue at the start of planting and defusing: it is not stopped when either is interrupted."""
+    """A short cue at the start of defusing: it is not stopped when that is interrupted."""
     x = np.zeros(int(1.0 * RATE))
     for at, start in ((0.0, 5.570), (0.26, 7.320), (0.47, 8.820), (0.72, 17.860)):
         add(x, at, air(unit(take("sse/lock", start, 0.20)), 0.1), 0.8)
@@ -482,21 +482,29 @@ def announce(name):
     return finish(x, -16, 0.04)
 
 
+def knock(length, partials, noise):
+    """Something hard is hit: (Hz, level, fall in s) of what it rings with, too short for a bell, and (low, high, level, fall) of noise."""
+    t = np.arange(int(length * RATE)) / RATE
+    x = sum(level * np.sin(2 * np.pi * f * t) * np.exp(-t / fall) for f, level, fall in partials)
+    for low, high, level, fall in noise:
+        x = x + level * unit(band(NOISE.standard_normal(len(t)), low, high)) * np.exp(-t / fall)
+    return x * np.minimum(t / 0.0008, 1)
+
+
 def kill(headshot):
-    """Confirms a kill to the shooter only: a dry, low knock; for a headshot something breaks on top of it. Made
-    without recordings, so any source directory will do."""
-    x = np.zeros(int((0.30 if headshot else 0.26) * RATE))
-    t = np.arange(len(x)) / RATE
-    click = band(NOISE.standard_normal(len(x)), 1200, 5000) * np.exp(-t / 0.006)
-    x += 0.8 * thump(len(x) / RATE, 150, 0.045) + 0.35 * unit(click)
-    x += 0.5 * np.sin(2 * np.pi * 430 * t) * np.minimum(t / 0.001, 1) * np.exp(-t / 0.028)  # what small speakers play of it
+    """Confirms a kill to the shooter only: two dry clacks; for a headshot something breaks on top of them. Most of the level is
+    at 1-3 kHz, where it is above the gunshots (deeper it was lost in them) and small speakers play. Made without
+    recordings, so any source directory will do."""
+    x = np.zeros(int(0.34 * RATE))
+    for at, pitch, level in ((0, 1.0, 1.0), (0.062, 1.26, 0.8)):
+        add(x, at, knock(0.12, ((1350 * pitch, 1.0, 0.016), (2290 * pitch, 0.8, 0.012), (3480 * pitch, 0.5, 0.008)),
+                         ((2000, 7000, 0.55, 0.006),)), level)
     if headshot:
         # Only noise: tones that ring on sound like a bell.
-        for at, low, high, level, fall in ((0, 1500, 8000, 3.4, 0.011), (0.022, 900, 4500, 2.4, 0.013), (0.047, 1300, 6000, 1.6, 0.016),
-                                           (0.075, 800, 3500, 0.9, 0.022)):
-            n = int(0.15 * RATE)
-            add(x, at, unit(band(NOISE.standard_normal(n), low, high)) * np.exp(-np.arange(n) / RATE / fall), level)
-    return finish(x, -14, 0.4)
+        for at, low, high, level, fall in ((0, 1800, 9000, 2.4, 0.016), (0.026, 1200, 6000, 1.8, 0.018), (0.052, 1600, 8000, 1.3, 0.022),
+                                           (0.085, 1000, 5000, 0.85, 0.03)):
+            add(x, at, knock(0.16, (), ((low, high, 1.0, fall),)), level)
+    return finish(x, -12 if headshot else -12.5, 0.4)
 
 
 def stabs(length, notes, bright, hits, hall):

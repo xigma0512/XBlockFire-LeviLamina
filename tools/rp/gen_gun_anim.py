@@ -38,20 +38,20 @@ RP = Path(sys.argv[1] if len(sys.argv) > 1 else "packs/resource_pack")
 
 # id: (attachable, bone of the hold pose, raise, reload, fire rate, style) - GunConfigs.cpp's times in units of 50 ms
 GUNS = {
-    "glock17": ("main2", 7, 25, 3, "pistol"),
-    "deagle": ("bone", 9, 40, 10, "pistol"),
+    "glock17": ("main2", 7, 25, 1.6, "pistol"),
+    "deagle": ("bone", 9, 40, 3.6, "pistol"),
     "ak47": ("bone", 15, 45, 3, "rifle"),
     "m4a4": ("bone", 15, 40, 2.4, "rifle"),
     "p90": ("bone", 12, 50, 1.6, "rifle"),
     "awp": ("bone", 20, 60, 20, "sniper"),
     "sg200": ("bone", 15, 40, 16, "shotgun"),
     "ump45": ("bone", 12, 45, 2.8, "rifle"),
-    "skorpion": ("bone", 8, 32, 2.6, "machine_pistol"),
+    "skorpion": ("bone", 8, 32, 2.4, "machine_pistol"),
     "mdr": ("bone", 15, 45, 1.2, "rifle"),  # rate: within the burst
     "m249": ("bone", 24, 90, 2.2, "rifle"),
     "ssg08": ("bone", 16, 50, 18, "sniper"),
     "sawed_off": ("bone", 12, 40, 6, "double"),
-    "usp_s": ("bone", 7, 28, 3.2, "pistol"),
+    "usp_s": ("bone", 7, 28, 1.6, "pistol"),
 }
 # Size in first person, with the P90 (as it was modelled) as the measure: length of the gun and distance from its near end to
 # the camera, in 1/16 block. Not to scale: a gun that is much longer in reality is a little longer here.
@@ -484,10 +484,16 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             "v.xbf_seen = v.xbf_late ? v.xbf_seq : v.xbf_seen;",
             "v.xbf_owed = v.xbf_late ? (v.xbf_owed - 1.0) : v.xbf_owed;",
             # not rendered for a moment = the gun was put away: draw it again (not the AWP: the scope hides it too)
-            "v.xbf_gap = 0.0;" if gun == "awp" else "v.xbf_gap = v.xbf_other ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",
-            "v.xbf_away = q.life_time - (v.xbf_time ?? 0.0);",
-            # it does not go through "draw", so the shots of other guns fired meanwhile are dropped here
-            *(["v.xbf_seen = (v.xbf_away > 0.4 || v.xbf_other) ? v.xbf_seq : v.xbf_seen;"] if gun == "awp" else []),
+            # The clock starts again with every life.
+            "v.xbf_away = q.life_time < (v.xbf_time ?? 0.0) - 0.5 ? 1.0 : (q.life_time - (v.xbf_time ?? 0.0));",
+            "v.xbf_gap = 0.0;" if gun == "awp" else "v.xbf_gap = v.xbf_other ? 1.0 : v.xbf_away;",
+            # The number belongs to all guns: what was fired while this one was away, by the teammate watched before, or with the
+            # gun before and only arrives now, is dropped. Not until the end of the draw: a number comes at the moment of
+            # its shot, which may be a little sooner than the client is done with the draw. Whoever watches (v.xbf_view) gets gun
+            # and number in the order of the server; the shooter's own switch is ahead of the server by the ping.
+            "v.xbf_drawn = (v.xbf_drawn ?? -10.0) > q.life_time ? -10.0 : (v.xbf_drawn ?? -10.0);",
+            f"v.xbf_drawing = q.life_time < v.xbf_drawn + (v.xbf_view > 0.0 ? {round(raise_t / 20 - 0.2, 2)} : {round(raise_t / 20 - 0.05, 2)});",
+            "v.xbf_seen = (v.xbf_away > 0.4 || v.xbf_other || v.xbf_drawing) ? v.xbf_seq : v.xbf_seen;",
             *look(owner, "v.xbf_away"),
             "v.xbf_time = q.life_time;",
             "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
@@ -535,7 +541,7 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
             "states": {
                 # No way to "reload" from here: right after a switch the synced property may still say reloading for
                 # the previous gun, and the server does not start a reload before the gun is raised.
-                "draw": {"on_entry": [SEEN], "on_exit": [SEEN], "animations": ["xbf_draw"], "blend_transition": 0.05,
+                "draw": {"on_entry": [SEEN, "v.xbf_drawn = v.xbf_third ? -10.0 : q.life_time;"], "animations": ["xbf_draw"], "blend_transition": 0.05,
                          "transitions": [{"hold": f"{DONE} || v.xbf_third"}]},
                 "hold": {"transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT},
                                          {"inspect": "v.xbf_look"}]},
@@ -554,8 +560,9 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
                          "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {nxt: SHOT},
                                          {"hold": DONE}]}
                    for cur, nxt in (("shot_a", "shot_b"), ("shot_b", "shot_a"))},
-                # a frame hitch while still reloading must not cut the animation
-                "reload": {"on_exit": [SEEN], "animations": ["xbf_reload"], "blend_transition": 0.12,
+                # A frame hitch while still reloading must not cut the animation. Nothing is dropped on exit: the first shot
+                # after the reload may come before the property that ends it.
+                "reload": {"on_entry": [SEEN], "animations": ["xbf_reload"], "blend_transition": 0.12,
                            "transitions": [{"draw": f"{REDRAW} && !{RELOADING}"}, {"hold": f"!{RELOADING}"}]},
             },
         },
@@ -601,6 +608,39 @@ def turned(hold, v):
     return [round(sum(m[j][i] * world[j] for j in range(3)) / hold["scale"], 3) + 0.0 for i in range(3)]
 
 
+# The thrown one tumbles. The server says how fast (kGrenadeSpin): 180 degrees per second for each step of 'grenade:spin'. At
+# rest it turns on until it lies on its side.
+SPIN_START = ["v.xbf_turn = math.random(0, 360);", "v.xbf_lies = 0;", "v.xbf_time = q.life_time;"]
+SPIN = [
+    "v.xbf_gap = q.life_time - v.xbf_time;", "v.xbf_time = q.life_time;", "v.xbf_speed = q.property('grenade:spin');",
+    "v.xbf_lies = v.xbf_speed > 0 ? 0 : math.min(1, v.xbf_lies + v.xbf_gap * 8);",
+    "v.xbf_turn = v.xbf_turn + (v.xbf_speed > 0 ? v.xbf_speed * 180 * v.xbf_gap"
+    " : (math.floor(v.xbf_turn / 180) * 180 + 90 - v.xbf_turn) * math.min(1, v.xbf_gap * 10));",
+]
+
+
+def thrown_geometry(doc, grenade, bones, pin):
+    """The model without the pin, in a bone that turns about its middle."""
+    identifier = f"geometry.{grenade}_thrown"
+    geometries = doc["minecraft:geometry"]
+    thrown = next((g for g in geometries if g["description"]["identifier"] == identifier), None)
+    if thrown is None:  # gen_item_models.py makes those of the others
+        thrown = {"description": {**geometries[0]["description"], "identifier": identifier}}
+        geometries.append(thrown)
+    source = bones if pin and grenade in ("flashbang", "smoke_grenade") else thrown["bones"]
+    kept = json.loads(json.dumps([b for b in source if b["name"] not in (pin, "xbf_spin")]))
+    names = {b["name"] for b in kept}
+    for b in kept:
+        if b.get("parent") not in names:
+            b["parent"] = "xbf_spin"
+    cubes = [c for b in kept for c in b["cubes"]]
+    body = max(cubes, key=lambda c: math.prod(c["size"]))
+    low, high = min(c["origin"][1] for c in cubes), max(c["origin"][1] + c["size"][1] for c in cubes)
+    middle = [body["origin"][i] + body["size"][i] / 2 for i in range(3)]
+    pivot = [round(middle[0], 3), round((low + high) / 2, 3), round(middle[2], 3)]
+    thrown["bones"] = [{"name": "xbf_spin", "pivot": pivot}] + kept
+
+
 animations = {}
 for grenade, (bone_name, pin, poses) in GRENADES.items():
     path = RP / "models" / "entity" / "grenade" / f"{grenade}.geo.json"
@@ -622,6 +662,7 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
     pivot = [round(c + p + o, 3) for c, p, o in zip(centre, held["pivot"], hold["position"])]
     geo["bones"] = [{"name": "xbf_root", "pivot": [0, 0, 0], "binding": BINDING},
                     {"name": "xbf_anim", "parent": "xbf_root", "pivot": pivot}] + bones
+    thrown_geometry(doc, grenade, bones, pin)
     dump(path, doc)
 
     name = f"animation.xbf.{grenade}"
@@ -639,7 +680,7 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
         out = {pin: {"scale": 0}}
         for throw in THROWS:
             animations[f"{name}.{throw}"]["bones"].update(out)
-        animations[f"{name}.pin_out"] = {"loop": True, "bones": out}  # third person and the thrown grenade
+        animations[f"{name}.pin_out"] = {"loop": True, "bones": out}  # third person
 
     path = RP / "attachables" / "grenade" / f"{grenade}_item.json"
     doc = load(path)
@@ -668,14 +709,17 @@ for grenade, (bone_name, pin, poses) in GRENADES.items():
     if pin:
         desc["animations"]["xbf_pin_out"] = f"{name}.pin_out"
         desc["scripts"]["animate"].append({"xbf_pin_out": "!c.is_first_person && v.xbf_using && v.xbf_ready"})
-        path_thrown = RP / "entity" / "grenade" / f"{grenade}.entity.json"
-        thrown = load(path_thrown)
-        thrown_desc = thrown["minecraft:client_entity"]["description"]
-        if thrown_desc["geometry"]["default"] == f"geometry.{grenade}":  # the others have a model without the pin
-            thrown_desc["animations"] = {"xbf_pin_out": f"{name}.pin_out"}
-            thrown_desc["scripts"] = {"animate": ["xbf_pin_out"]}
-            dump(path_thrown, thrown)
     dump(path, doc)
+
+    path = RP / "entity" / "grenade" / f"{grenade}.entity.json"
+    doc = load(path)
+    desc = doc["minecraft:client_entity"]["description"]
+    desc["geometry"]["default"] = f"geometry.{grenade}_thrown"
+    desc["animations"] = {"xbf_spin": "animation.xbf.grenade_spin"}
+    desc["scripts"] = {"initialize": SPIN_START, "pre_animation": SPIN, "animate": ["xbf_spin"]}
+    dump(path, doc)
+animations["animation.xbf.grenade_spin"] = {"loop": True, "bones": {"xbf_spin": {
+    "rotation": ["v.xbf_turn", "v.xbf_turn * 0.4", 0], "position": [0, "v.xbf_lies * -8", 0]}}}  # on its side: 4 thick, not 12
 dump(RP / "animations" / "xbf_grenade.animation.json", {"format_version": "1.8.0", "animations": animations})
 
 HELD_DOWN = "v.xbf_using && v.xbf_ready"

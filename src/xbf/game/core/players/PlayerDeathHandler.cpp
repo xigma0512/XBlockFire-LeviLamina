@@ -63,8 +63,8 @@ std::optional<ActorId> getRecentAttacker(PlayerId deadPlayer) {
 }
 
 void playKillSounds(Player& deadPlayer, Player& attacker, bool headshot) {
-    Sound::playTo(headshot ? HEADSHOT_KILL_SOUND_ID : KILL_SOUND_ID, attacker);
-    Sound::playTo(PLAYER_DEATH_SOUND_ID, deadPlayer, SoundOptions{.volume = 1, .pitch = 0.9f});
+    Sound::playOwn(headshot ? HEADSHOT_KILL_SOUND_ID : KILL_SOUND_ID, attacker);
+    Sound::playOwn(PLAYER_DEATH_SOUND_ID, deadPlayer, SoundOptions{.volume = 1, .pitch = 0.9f});
 }
 
 void onPlayerDied(PlayerDiedEvent const& ev) {
@@ -98,7 +98,10 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     MatchStats::onDeath(*deadPlayer, counts ? attacker : nullptr, ev.headshot);
     Vec3 place = ev.place.value_or(location(*deadPlayer));
     gameEvents::deathCounted().emit({*deadPlayer, attacker, ev.headshot, ev.weapon, place});
-    if (counts || (enemyKill && !PhaseManager::matchRunning())) playKillSounds(*deadPlayer, *attacker, ev.headshot);
+    if (counts || (enemyKill && !PhaseManager::matchRunning())) {
+        playKillSounds(*deadPlayer, *attacker, ev.headshot);
+        gameEvents::killConfirmed().emit({*attacker, *deadPlayer, place});
+    }
 
     // In the lobby, or on the way there after a match, nothing would bring a spectator without a menu back.
     if (PhaseManager::matchRunning()) gameroom().activeMode().onPlayerDeath(*deadPlayer, attacker, place);

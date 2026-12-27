@@ -15,6 +15,7 @@
 #include "xbf/game/combat/weapon/systems/gun/GunRaiseSystem.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/Format.h"
 #include "xbf/game/util/Lifetime.h"
@@ -99,7 +100,7 @@ bool onPlayerDrop(Player& player, ItemStack const& item) {
 
     PlayerId id   = idOf(player);
     int      from = selectedSlot(player);
-    events::runAfterPacket([id, from, copy = item, uuid = actor->uuid] {
+    events::runAfterPacket([id, from, copy = item, uuid = actor->uuid, actor] {
         auto* p = findPlayer(id);
         if (!p || !hasLivingBody(*p)) return;               // died meanwhile: the death handler owns the inventory
         if (!ActorManager::getActor(copy)) return;           // re-created meanwhile (round reset): this copy is stale
@@ -116,7 +117,9 @@ bool onPlayerDrop(Player& player, ItemStack const& item) {
         // use, and stop the client predicting a shot for the gun that is about to reload.
         gunRuntimeState().stopFiring(id);
         gunRuntimeState().clearPendingReleaseFire(id);
-        if (isUsingItem(*p)) stopUsingItem(*p);
+        // Not for automatic guns that slow the shooter down while the trigger is held (movement_modifier): the client goes
+        // on holding it, and would walk slower than the server thinks.
+        if (isUsingItem(*p) && actor->config.fire.walkWhenHeld == 1) stopUsingItem(*p);
         FirePrediction::suppress(*p);
         requestReload(*p); // no-op while already reloading
     });
@@ -150,7 +153,7 @@ std::string progress(Player const& player) {
 bool cancel(Player& player) {
     auto session = gunRuntimeState().cancelReload(idOf(player));
     if (!session) return false;
-    stopSound(player, session->reloadSound);
+    Sound::stopOwn(session->reloadSound, player);
     setReloadState(player, GunReloadState::Fail);
     return true;
 }

@@ -7,6 +7,7 @@
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeFlight.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/media/Sound.h"
+#include "xbf/game/util/Property.h"
 
 namespace xbf::game::GrenadeBounce {
 
@@ -19,10 +20,14 @@ bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hi
     if (!handler) return false; // not a grenade
     if (hit.face == BlockFace::Up && handler->onLanded(hit.hitPos)) return false;
 
-    auto next = GrenadeFlight::rebound(dimensionOf(projectile), hit, hitVector, ++handler->bounces, handler->bounceFactor());
+    auto next = GrenadeFlight::rebound(dimensionOf(projectile), hit, hitVector, ++handler->bounces);
     teleport(projectile, next.position);
-    if (next.stays) return false;
+    if (next.rests) {
+        handler->onRest();
+        return false;
+    }
     setVelocity(projectile, next.velocity);
+    prop::setNative(projectile, prop::kGrenadeSpin, handler->bounces == 1 ? 2 : 1);
     Sound::playAt(handler->config().bounceSound, dimensionOf(projectile), location(projectile), 2.0f);
     return true;
 }

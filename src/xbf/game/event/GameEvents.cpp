@@ -33,6 +33,11 @@ Signal<DeathCountedEvent const&>& deathCounted() {
     return s;
 }
 
+Signal<KillConfirmedEvent const&>& killConfirmed() {
+    static Signal<KillConfirmedEvent const&> s;
+    return s;
+}
+
 Signal<>& phaseTicked() {
     static Signal<> s;
     return s;
@@ -93,12 +98,17 @@ Signal<Player&>& loudShot() {
     return s;
 }
 
+Signal<Player&, bool>& crosshairChanged() {
+    static Signal<Player&, bool> s;
+    return s;
+}
+
 Signal<Player&, bool>& scopeChanged() {
     static Signal<Player&, bool> s;
     return s;
 }
 
-Signal<Player&>& teammateListRequested() {
+Signal<Player&>& adminMenuRequested() {
     static Signal<Player&> signal;
     return signal;
 }

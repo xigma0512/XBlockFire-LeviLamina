@@ -1,5 +1,6 @@
 // Test bots that play: the way they find, whom they see, and what they do with the C4.
 
+#include "Flight.h"
 #include "GameTest.h"
 
 #include "xbf/api/Raycast.h"
@@ -8,10 +9,12 @@
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
+#include "xbf/game/combat/weapon/systems/bullet/BulletSystem.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeFlight.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/bots/BotGrenades.h"
+#include "xbf/game/core/bots/BotWalk.h"
 #include "xbf/game/core/bots/NavGraph.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/LoadoutManager.h"
@@ -30,6 +33,8 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <tuple>
+#include <utility>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -166,15 +171,8 @@ private:
         for (auto& one : thrown) {
             auto* actor = one.lies ? nullptr : findActor(one.id);
             if (!actor || !isValid(actor)) continue;
-            auto& grenade = fake::of(*actor);
-            if (auto hit = getBlockFromRay(0, grenade.pos, grenade.velocity, (float)math::length(grenade.velocity))) {
-                if (hit->face == BlockFace::Up) one.last = hit->hitPos;
-                one.lies = !fake::hitBlock(*actor, *hit);
-            }
-            if (one.lies) continue;
-            grenade.pos = math::add(grenade.pos, grenade.velocity);
-            grenade.velocity.y -= (float)GrenadeFlight::GRAVITY;
-            one.last = grenade.pos;
+            one.lies = !moveGrenade(fake::of(*actor));
+            one.last = fake::of(*actor).pos;
         }
     }
 };
@@ -271,6 +269,48 @@ TEST("bots find a way: rather where no teammate goes, but also past them when th
     CHECK_EQ(doorOf(room.graph.findPath(*room.graph.nearest(room.west), *room.graph.nearest(room.east), 1, crowd)), door);
 }
 
+TEST("bots walk at an even speed until the end of the way") {
+    Room  room;
+    auto  way = room.way(room.west, math::v3(9.5, 86, 1.5)); // straight on and diagonal
+    auto& bot = fake::of(*spawnSimulatedPlayer("Bot", room.west));
+    BotWalk walk;
+    walk.start(bot, way);
+    int ticks = 0;
+    for (; ticks < 5 * SECOND && walk.steps().size() > 1; ++ticks) {
+        Vec3 last = bot.pos;
+        walk.update(bot, room.graph);
+        fake::ticks();
+        CHECK(std::abs(math::distance(bot.pos, last) - 0.2) < 0.001); // as fast as on open ground, not faster
+    }
+    CHECK(ticks > 2 * SECOND);
+    for (int i = 0; i < 2 * SECOND && walk.isOnTheWay(); ++i) walk.update(bot, room.graph), fake::ticks();
+    CHECK(!walk.isOnTheWay() && !bot.walksTo);
+    CHECK(math::distance(bot.pos, room.graph.nodes()[way.back()].pos) < 0.35);
+}
+
+TEST("bots walk no further than the place below when they drop down more than a step") {
+    Room room;
+    room.walls = {box(0, 86, 0, 4, 89, 10)};
+    auto  way = room.way(math::v3(0.5, 89, 5.5), room.east);
+    auto& bot = fake::of(*spawnSimulatedPlayer("Bot", math::v3(0.5, 89, 5.5)));
+    BotWalk walk;
+    walk.start(bot, way);
+    int above = 0;
+    for (int i = 0; i < 5 * SECOND && walk.steps().size() > 1; ++i) {
+        walk.update(bot, room.graph);
+        Vec3 next = room.graph.nodes()[walk.steps()[0]].pos;
+        if (next.y < bot.pos.y - 1.3) {
+            ++above;
+            CHECK_EQ(bot.walksTo->x, next.x);
+            CHECK_EQ(bot.walksTo->z, next.z);
+        }
+        fake::ticks();
+        if (bot.pos.x > 4.3) bot.pos.y = 86;
+    }
+    CHECK(above > 0);
+    CHECK(walk.steps().size() <= 1);
+}
+
 TEST("bots wait for the map to be loaded") {
     Room room;
     fake::reset();
@@ -292,6 +332,15 @@ TEST("bots wait for the map to be loaded") {
     CHECK_EQ(ann.health, ann.maxHealth);
     fake::world().loaded = true;
     CHECK(match.within(60 * SECOND, [&] { return MatchStats::get(bot.name).kills > 0; }));
+}
+
+TEST("bots play unless an admin switches it off, also after a restart") {
+    Game game;
+    BotBrain::setActive(false);
+    fake::disable();
+    fake::ticks();
+    fake::enable();
+    CHECK(BotBrain::isActive());
 }
 
 TEST("bots stand still until they are told to play") {
@@ -324,23 +373,23 @@ TEST("bots come nearer with a gun that does not reach far") {
     BotBrain::setActive(true);
     ann.pos = math::v3(180.5, 60, -15.5); // under the ground: nobody finds her before she can be hurt
     fake::ticks(8 * SECOND);
-    for (auto [gun, reach] : {std::pair{"sg200", 8.0}, std::pair{"p90", 20.0}, std::pair{"ak47", 40.0}}) {
+    for (auto [gun, reach] : {std::pair{"sg200", 6.0}, std::pair{"p90", 20.0}, std::pair{"ak47", 40.0}}) {
         CHECK(!LoadoutManager::setPrimaryFree(bot, gun));
         double nearest = 1000;
         for (int i = 0; i < 20 * SECOND; ++i) {
             ann.pos    = math::v3(185.5, 86, 0.5);
-            ann.health = ann.maxHealth;
+            ann.health = ann.maxHealth = 1000; // not dead by one shot
             if (i < 4) { // it looks for enemies every third tick
                 bot.pos = math::v3(125.5, 86, 0.5);
                 fake::select(bot, 0);
                 fake::aimAt(bot, ann.pos);
             }
             fake::ticks();
-            if (bot.slot != 0) break; // the magazine is empty; it goes on with the pistol
+            if (bot.slot != 0 || ActorManager::getActor(bot.inventory[0])->ammo == 0) break; // the pistol, or it hides to reload
             nearest = std::min(nearest, math::distance(bot.pos, ann.pos));
         }
         CHECK(nearest < reach + 0.1);
-        CHECK(nearest > reach - 3);
+        CHECK(nearest > reach - 5); // it does not stand still there
     }
 }
 
@@ -778,6 +827,59 @@ TEST("bots defend one site in a round and come when the C4 has been planted") {
     CHECK(widest > 12 && widest < 22);
 }
 
+// A small one in the east and one with 20 times the room in the west.
+void makeUnequalBombSites() {
+    makeBombSite(180, 5);
+    for (int x = 0; x < 4; ++x)
+        for (int z = 0; z < 5; ++z) makeBombSite(124 + 3 * x, 3 * z);
+}
+
+TEST("bots that defend are spread evenly over the sites, however large they are and wherever a person stands") {
+    constexpr int TIMES = 12;
+    int           east  = 0;
+    for (int time = 0; time < TIMES; ++time) {
+        Match match;
+        makeUnequalBombSites();
+        auto& ann = match.attacker("Ann");
+        auto& cid = match.defender("Cid");
+        std::vector<fake::Actor*> bots;
+        for (int i = 0; i < 5; ++i) bots.push_back(&match.bot(TeamEnum::Defender));
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        ann.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        cid.pos = math::v3(181.5, 86, 6.5);
+        fake::ticks(30 * SECOND);
+        auto there = std::ranges::count_if(bots, [](auto* bot) { return bot->pos.x > 155; });
+        CHECK(there == 2 || there == 3);
+        east += there == 3;
+    }
+    CHECK(east > 0 && east < TIMES); // by chance never: 1 of 2000 runs
+}
+
+TEST("bots attack a small site as often as a large one, all of them the same") {
+    constexpr int TIMES = 24;
+    int           east  = 0;
+    for (int time = 0; time < TIMES; ++time) {
+        Match match;
+        makeUnequalBombSites();
+        auto& dan = match.defender("Dan");
+        std::vector<fake::Actor*> bots;
+        for (int i = 0; i < 3; ++i) bots.push_back(&match.bot(TeamEnum::Attacker));
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        dan.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        fake::ticks(20 * SECOND);
+        auto there = std::ranges::count_if(bots, [](auto* bot) { return bot->pos.x > 155; });
+        CHECK(there == 0 || there == 3);
+        east += there == 3;
+    }
+    CHECK(east >= 4 && east <= 20); // by chance not: 1 of 3600 runs
+}
+
 TEST("bots wait for the rest of the map to choose a site, but come at once after the plant") {
     constexpr int TIMES = 24;
     int           east  = 0;
@@ -883,14 +985,14 @@ TEST("grenades end where the bots expect it, also after they have come off a wal
     for (auto type : {"fragmentation", "smoke_grenade", "incendiary_grenade"}) {
         for (double y : {-0.3, 0.0, 0.3, 0.8, 2.0}) {
             Vec3  view     = math::normalize(math::v3(1, y, 0.2));
-            auto  expected = GrenadeFlight::endOf(0, eye, view, GrenadeSystem::fuseOf(type));
+            auto  expected = GrenadeFlight::endOf(0, eye, view, GrenadeSystem::triggerOf(type));
             auto& grenade  = fake::of(*spawnEntity(0, std::string("xblockfire:") + type, eye));
             grenade.velocity = math::scale(view, GrenadeFlight::SPEED);
             Grenades grenades;
             grenades.thrown.push_back({grenade.type, "", eye, eye, grenade.id});
-            grenades.ticks(5 * SECOND);
+            grenades.ticks(12 * SECOND);
             CHECK(expected.has_value());
-            CHECK(math::distance(*expected, grenades.thrown[0].last) < 1.2); // it flies up to 1.4 blocks in a tick
+            CHECK(math::distance(expected->at, grenades.thrown[0].last) < 1.2); // it flies more than a block in a tick
         }
     }
 }
@@ -904,7 +1006,7 @@ TEST("bots buy grenades and armor besides a gun, within the points, and not all 
         for (int n = 0; n < 5; ++n) bots.push_back(&match.bot(TeamEnum::Attacker));
         BotBrain::setActive(true);
         match.begin(GameModeEnum::BombPlant, "bombplant.preroundstart");
-        int limit = i % 4 == 0 ? 10 : i % 4 == 1 ? 20 : i % 4 == 2 ? 33 : 40;
+        int limit = i % 4 == 0 ? 8 : i % 4 == 1 ? 20 : i % 4 == 2 ? 33 : 35;
         setVariable("attacker_score", i % 4);
         CHECK(runUntil("bombplant.action", 30 * SECOND));
         int snipers = 0, bought = 0;
@@ -918,9 +1020,12 @@ TEST("bots buy grenades and armor besides a gun, within the points, and not all 
             primaries += loadout.primary.has_value();
             pistols += !loadout.primary && loadout.secondary != "glock17";
             snipers += loadout.primary && ShopCatalogLookup::getProduct(*loadout.primary)->role == GunRole::Far;
-            if (limit > 10) CHECK(loadout.primary.has_value());
+            if (limit > 8) CHECK(loadout.primary.has_value());
+            // the grenades leave the points for light armor
+            int guns = ShopCatalogLookup::getProduct(loadout.secondary)->pointCost + (loadout.primary ? ShopCatalogLookup::getProduct(*loadout.primary)->pointCost : 0);
+            CHECK((loadout.armorTier != ArmorTier::None || guns > limit - ShopCatalogLookup::getArmorProduct(ArmorTier::Light)->pointCost));
         }
-        CHECK(bought >= 5);
+        CHECK(bought >= (limit > 8 ? 5 : 1)); // a better pistol and armor can take all of the first points
         CHECK(snipers <= 1);
         throwables += bought;
     }
@@ -955,15 +1060,18 @@ TEST("bots buy anew in every round, and only once") {
     }
 }
 
-TEST("bots crouch to shoot from afar, but not when they could not see over something then") {
+// The first shot is accurate in any stance, so it only helps in a spray that does not fit the enemy any more. Now and then:
+// who crouches is easy to hit.
+TEST("bots crouch now and then to shoot from afar, but not when they could not see over something then") {
     struct Case {
         char const* gun;
         double      distance, wall;
         bool        crouches;
     };
     for (auto const& [gun, distance, wall, crouches] : {
-             Case{"ak47", 15, 0, true}, Case{"usp_s", 15, 0, true}, Case{"ak47", 4, 0, false}, Case{"sg200", 7, 0, false}, // its pellets spread anyway
-             Case{"ak47", 15, 1.45, false}, // it sees her head over the wall
+             Case{"ak47", 18, 0, true}, Case{"usp_s", 18, 0, true}, Case{"ak47", 4, 0, false}, Case{"sg200", 5, 0, false},
+             Case{"m249", 18, 0, false}, // crouching hardly helps it
+             Case{"ak47", 18, 1.45, false}, // it sees her head over the wall
          }) {
         Match match;
         auto& ann = match.attacker("Ann");
@@ -979,11 +1087,12 @@ TEST("bots crouch to shoot from afar, but not when they could not see over somet
         takeGrenades(bot);
         if (wall > 0) fake::world().walls.push_back(box(131, 86, -10, 132, 86 + wall, 20));
         int crouched = 0, shots = 0;
-        for (int i = 0; i < 4 * SECOND; ++i) {
+        for (int i = 0; i < 20 * SECOND; ++i) {
             ann.pos    = math::v3(130.5 + distance, 86, 3.5);
             ann.health = 1000;
             bot.pos    = math::v3(130.5, 86, 3.5);
             if (i < 4) fake::aimAt(bot, ann.pos);
+            if (auto held = ActorManager::getActor(bot.inventory[0]); held && held->ammo < 5) held->ammo = held->config.magazine.ammo; // else it takes the pistol
             fake::ticks();
             crouched += bot.sneaking;
             shots    += isUsingItem(bot);
@@ -991,12 +1100,415 @@ TEST("bots crouch to shoot from afar, but not when they could not see over somet
         CHECK(shots > 2);
         if (crouches) {
             CHECK(crouched > 2 * SECOND);
+            CHECK(crouched < 18 * SECOND);
         } else {
             CHECK_EQ(crouched, 0);
         }
         ann.pos = UNDERGROUND;
         fake::ticks(2 * SECOND);
         CHECK(!bot.sneaking);
+    }
+}
+
+namespace {
+// A bot and somebody it fights, on the open ground of map 0.
+struct Duel : Match {
+    fake::Actor& ann = attacker("Ann");
+    fake::Actor& it  = bot(TeamEnum::Defender);
+    fake::Actor& bob = defender("Bob"); // a person, out of the way
+    Vec3         start;
+
+    explicit Duel(char const* gun, bool pistol = false) {
+        begin(GameModeEnum::Deathmatch, "deathmatch.action");
+        BotBrain::setActive(true);
+        ann.pos = bob.pos = UNDERGROUND;
+        learnMap();
+        fake::ticks(8 * SECOND); // it has chosen a gun itself, and nobody is invincible any more
+        arm(gun, pistol);
+        fake::ticks(2 * SECOND);
+    }
+    void arm(char const* gun, bool pistol) {
+        LoadoutManager::getLoadout(it).throwables.clear();
+        if (pistol) {
+            LoadoutManager::clearPrimary(it);
+            CHECK(!LoadoutManager::setSecondaryFree(it, gun));
+        } else CHECK(!LoadoutManager::setPrimaryFree(it, gun));
+        LoadoutManager::applyCurrentHotbar(it);
+        fake::select(it, mSlot = pistol ? 1 : 0);
+    }
+    // Ann does not die and stands `distance` blocks in front of the bot.
+    void fight(Vec3 const& from, double distance, int ticks, auto&& eachTick) {
+        start = from;
+        for (int i = 0; i < ticks; ++i) {
+            ann.pos    = math::add(from, math::v3(distance, 0, 0));
+            ann.health = ann.maxHealth = 1000;
+            if (i < 4) {
+                it.pos = from;
+                fake::aimAt(it, ann.pos);
+            }
+            fake::ticks();
+            eachTick();
+        }
+    }
+    GunActor& gun() { return *ActorManager::getActor(it.inventory[mSlot]); }
+
+private:
+    int mSlot = 0;
+};
+Vec3 const OPEN = math::v3(135.5, 86, 5.5);
+} // namespace
+
+TEST("bots walk to and fro in a fight, near more than from afar, and stay about where it began") {
+    int    walked[2] = {}, turns = 0;
+    double farthest  = 0;
+    for (bool far : {false, true}) {
+        Duel duel("m4a4");
+        Vec3 last = OPEN;
+        int  side = 0;
+        duel.fight(OPEN, far ? 30 : 5, 20 * SECOND, [&] {
+            Vec3 step = math::sub(duel.it.pos, last);
+            last      = duel.it.pos;
+            if (math::length(step) < 0.01) return;
+            ++walked[far];
+            int now = step.z > 0.05 ? 1 : step.z < -0.05 ? -1 : side;
+            turns  += now != side;
+            side    = now;
+            farthest = std::max(farthest, math::distance(duel.it.pos, OPEN));
+        });
+    }
+    std::cout << "    walks " << walked[0] / 4 << " % of the time, from afar " << walked[1] / 4 << " %; " << turns << " turns, up to " << farthest << " blocks away\n";
+    CHECK(farthest < 5.5);
+    CHECK(walked[0] > 6 * SECOND);
+    CHECK(walked[1] < walked[0] * 3 / 4);
+    CHECK(turns > 10);
+}
+
+TEST("bots do not step off a ledge, into a fire or into a teammate in a fight") {
+    // On a wall of three blocks, 5 blocks above the ground.
+    {
+        Match match;
+        auto& walls = fake::world().walls;
+        for (int i = 0; i < 5; ++i) walls.push_back(box(128 + i, 86, 4, 129 + i, 87 + i, 7));
+        walls.push_back(box(133, 86, 4, 150, 91, 7));
+        auto& ann = match.attacker("Ann");
+        auto& bot = match.bot(TeamEnum::Defender);
+        match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
+        BotBrain::setActive(true);
+        ann.pos = UNDERGROUND;
+        match.learnMap();
+        fake::ticks(8 * SECOND);
+        LoadoutManager::setPrimaryFree(bot, "m4a4");
+        takeGrenades(bot);
+        int walked = 0;
+        for (int i = 0; i < 30 * SECOND; ++i) {
+            ann.pos    = math::v3(141.5, 91, 5.5);
+            ann.health = ann.maxHealth = 1000;
+            if (i < 4) bot.pos = math::v3(137.5, 91, 5.5), fake::aimAt(bot, ann.pos);
+            fake::ticks();
+            walked += bot.walksTo.has_value();
+            CHECK(bot.pos.z > 4 && bot.pos.z < 7);
+            if (bot.walksTo && i > SECOND) CHECK_EQ(bot.walksTo->y, 91.0f);
+        }
+        CHECK(walked > 0);
+    }
+    Duel  duel("m4a4");
+    auto& bob  = duel.bob;
+    int   near = 0;
+    bob.pos = math::add(OPEN, math::v3(0, 0, 2.5));
+    duel.fight(OPEN, 5, 30 * SECOND, [&] {
+        bob.pos    = math::add(OPEN, math::v3(0, 0, 2.5));
+        bob.health = bob.maxHealth;
+        if (AreaEffectSystem::burningPlaces(0).empty())
+            AreaEffectSystem::createFireArea({.dimension = 0, .origin = math::add(OPEN, math::v3(0, 0, -4)), .duration = 40 * SECOND, .radius = 2, .damageInterval = 10, .damagePerTick = 1});
+        near += math::distance(duel.it.pos, bob.pos) < 0.9;
+    });
+    CHECK_EQ(near, 0);
+    CHECK_EQ(duel.it.health, duel.it.maxHealth);
+}
+
+TEST("bots spray when somebody is near, and from afar only as long as the shots still hit") {
+    struct Seen {
+        double hottest = 0; // of a shot
+        double coolest = 1; // of a first shot, the hottest of them
+        int    shots = 0, bursts = 0;
+    };
+    auto watch = [](char const* gun, bool pistol, double distance) {
+        Duel duel(gun, pistol);
+        Seen seen{.coolest = 0};
+        int  ammo = duel.gun().ammo;
+        double heat = 0;
+        bool held = false;
+        duel.fight(OPEN, distance, 30 * SECOND, [&] {
+            auto& actor = duel.gun();
+            if (actor.ammo < ammo) {
+                seen.shots  += ammo - actor.ammo;
+                seen.hottest = std::max(seen.hottest, heat);
+                if (!held) ++seen.bursts, seen.coolest = std::max(seen.coolest, heat);
+            }
+            held = isUsingItem(duel.it);
+            ammo = actor.ammo;
+            if (ammo < 5) actor.ammo = ammo = actor.config.magazine.ammo;
+            heat = actor.heat();
+        });
+        std::cout << "    " << gun << " at " << distance << ": " << (double)seen.shots / std::max(1, seen.bursts) << " shots at once, up to heat " << seen.hottest << ", begins below " << seen.coolest << "\n";
+        return seen;
+    };
+    auto near = watch("ak47", false, 5), middle = watch("ak47", false, 15), far = watch("ak47", false, 30);
+    CHECK(near.hottest > 0.95);
+    CHECK((double)near.shots / near.bursts > (double)middle.shots / middle.bursts);
+    CHECK((double)middle.shots / middle.bursts > (double)far.shots / far.bursts);
+    CHECK(far.hottest < 0.95); // crouching
+    CHECK(far.coolest < 0.5);
+    // A pistol is not clicked faster than it settles, unless they are very near.
+    CHECK(watch("usp_s", true, 4).hottest > 0.3);
+    CHECK(watch("usp_s", true, 15).hottest < 0.5);
+    CHECK(watch("deagle", true, 15).hottest < 0.6);
+}
+
+TEST("bots pull down against the spray, but not perfectly") {
+    Duel   duel("ak47");
+    double height[2] = {}; // of its aim above the chest in degrees, in the first shots and in a spray
+    int    count[2]  = {};
+    duel.fight(OPEN, 10, 200 * SECOND, [&] {
+        auto& gun = duel.gun();
+        if (gun.ammo < 5) gun.ammo = 30;
+        bool sprays = gun.heat() > 0.8;
+        if (duel.it.sneaking || (!sprays && gun.heat() > 0.15)) return;
+        Vec3   chest = math::lerp(duel.ann.pos, headLocation(duel.ann), 0.7);
+        double level = std::asin(math::normalize(math::sub(chest, headLocation(duel.it))).y) * 57.3;
+        height[sprays] += std::asin(viewDirection(duel.it).y) * 57.3 - level;
+        ++count[sprays];
+    });
+    CHECK(count[0] > SECOND);
+    CHECK(count[1] > SECOND);
+    double down = height[0] / count[0] - height[1] / count[1], up = BulletSystem::middleOfFan(duel.gun().config.sprayFan->most);
+    std::cout << "    pulls " << 100 * down / up << " % of it down\n";
+    CHECK(down > 0.15 * up);
+    CHECK(down < 0.9 * up);
+}
+
+TEST("bots do not pull down for a pistol they only click once it has settled") {
+    for (auto const* gun : {"deagle", "usp_s"}) {
+        Duel   duel(gun, true);
+        int    ammo = duel.gun().ammo, shots = 0;
+        double height = 0, aim = 0; // of the aim above the chest, in degrees
+        duel.fight(OPEN, 15, 200 * SECOND, [&] {
+            auto& actor = duel.gun();
+            if (actor.ammo < ammo) height += aim, ++shots;
+            if (actor.ammo < 3) actor.ammo = actor.config.magazine.ammo;
+            ammo       = actor.ammo;
+            Vec3 chest = math::lerp(duel.ann.pos, headLocation(duel.ann), 0.7);
+            aim = (std::asin(viewDirection(duel.it).y) - std::asin(math::normalize(math::sub(chest, headLocation(duel.it))).y)) * 57.3;
+        });
+        std::cout << "    " << gun << ": " << shots << " shots, " << height / std::max(1, shots) << " degrees above the chest\n";
+        CHECK(shots > 50);
+        CHECK(height / shots > -0.2); // now and then it aims at the head
+    }
+}
+
+TEST("bots with a sniper rifle walk only between the shots") {
+    Duel duel("ssg08");
+    Vec3 last = OPEN;
+    int  ammo = duel.gun().ammo, still = 0, shots = 0, walked = 0;
+    duel.fight(OPEN, 20, 40 * SECOND, [&] {
+        auto& gun = duel.gun();
+        if (gun.ammo < ammo) {
+            ++shots;
+            CHECK(still >= 6); // until the behavior pack counts it as standing
+        }
+        if (gun.ammo < 2) gun.ammo = gun.config.magazine.ammo;
+        ammo    = gun.ammo;
+        still   = math::distance(duel.it.pos, last) > 0.01 ? 0 : still + 1;
+        walked += still == 0;
+        last    = duel.it.pos;
+    });
+    CHECK(shots > 8);
+    CHECK(walked > 0);
+}
+
+TEST("bots walk as slowly as a person while they hold the trigger of an AK47") {
+    for (auto [gun, pace] : {std::pair{"ak47", 0.75}, std::pair{"ump45", 0.85}, std::pair{"m4a4", 1.0}}) {
+        Duel duel(gun);
+        int  ticks = 0;
+        bool held  = false;
+        duel.fight(OPEN, 5, 10 * SECOND, [&] {
+            if (duel.gun().ammo < 5) duel.gun().ammo = 25;
+            if (!duel.it.walksTo) return;
+            bool now = isUsingItem(duel.it); // its feet react in the next tick
+            if (std::exchange(held, now) != now) return;
+            CHECK_EQ(duel.it.pace, now ? pace : 1.0);
+            ticks += now;
+        });
+        CHECK(ticks > 10);
+    }
+}
+
+TEST("bots reload behind something when it is near, and come back") {
+    int hidden = 0, reloaded = 0, back = 0;
+    constexpr int RUNS = 10;
+    for (int run = 0; run < RUNS; ++run) {
+        Match match;
+        fake::world().walls.push_back(box(137, 86, 7, 138, 90, 11));
+        auto& ann = match.attacker("Ann");
+        auto& bot = match.bot(TeamEnum::Defender);
+        match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
+        BotBrain::setActive(true);
+        ann.pos = UNDERGROUND;
+        match.learnMap();
+        fake::ticks(8 * SECOND);
+        LoadoutManager::setPrimaryFree(bot, "m4a4");
+        takeGrenades(bot);
+        auto gun = ActorManager::getActor(bot.inventory[0]);
+        bool hid = false, full = false, seen = false;
+        for (int i = 0; i < 15 * SECOND; ++i) {
+            ann.pos    = math::v3(155.5, 86, 5.5);
+            ann.health = ann.maxHealth = 1000;
+            if (i < 4) bot.pos = math::v3(135.5, 86, 5.5), fake::aimAt(bot, ann.pos);
+            if (i == 2 * SECOND) gun->ammo = 0;
+            fake::ticks();
+            bool sees = !isLineBlocked(0, headLocation(bot), headLocation(ann));
+            if (i > 2 * SECOND) {
+                hid  |= !sees && gun->ammo == 0 && i < 8 * SECOND; // later it hides once more
+                full |= hid && gun->ammo == gun->config.magazine.ammo;
+                seen |= full && sees;
+            }
+        }
+        hidden += hid, reloaded += full, back += seen;
+    }
+    std::cout << "    " << hidden << " hid, " << reloaded << " reloaded, " << back << " came back of " << RUNS << "\n";
+    CHECK(hidden >= RUNS / 5); // sometimes it finds no place, and reloads where it stands
+    CHECK(reloaded >= hidden - 1);
+    CHECK(back >= reloaded - 1);
+}
+
+TEST("bots reload behind something, but not in a fire") {
+    int hidden = 0;
+    for (int run = 0; run < 10; ++run) {
+        Match match;
+        fake::world().walls.push_back(box(137, 86, 7, 138, 90, 11));
+        auto& ann = match.attacker("Ann");
+        auto& bot = match.bot(TeamEnum::Defender);
+        match.begin(GameModeEnum::Deathmatch, "deathmatch.action");
+        BotBrain::setActive(true);
+        ann.pos = UNDERGROUND;
+        match.learnMap();
+        fake::ticks(8 * SECOND);
+        LoadoutManager::setPrimaryFree(bot, "m249"); // reloads for long
+        takeGrenades(bot);
+        auto gun   = ActorManager::getActor(bot.inventory[0]);
+        int  still = 0;
+        for (int i = 0; i < 8 * SECOND && still < 5; ++i) {
+            ann.pos    = math::v3(155.5, 86, 5.5);
+            ann.health = ann.maxHealth = 1000;
+            if (i < 4) bot.pos = math::v3(135.5, 86, 5.5), fake::aimAt(bot, ann.pos);
+            if (i == 2 * SECOND) gun->ammo = 0;
+            fake::ticks();
+            bool isHidden = i > 2 * SECOND && gun->ammo == 0 && isLineBlocked(0, headLocation(bot), headLocation(ann));
+            still         = isHidden && !bot.walksTo ? still + 1 : 0;
+        }
+        if (still < 5) continue; // it found no place
+        ++hidden;
+        Vec3 const fire = bot.pos;
+        AreaEffectSystem::createFireArea({.dimension = 0, .origin = fire, .duration = 10 * SECOND, .radius = 2, .damageInterval = 10, .damagePerTick = 1});
+        int burns = 0;
+        for (int i = 0; i < 2 * SECOND; ++i) fake::ticks(), burns += math::distance(bot.pos, fire) < 1.8;
+        CHECK(burns < 25);
+    }
+    CHECK(hidden > 0);
+}
+
+TEST("bots take the pistol when there is no ammunition left for the other gun") {
+    int shots = 0, hidden = 0;
+    for (int run = 0; run < 6; ++run) {
+        Match match;
+        fake::world().walls.push_back(box(137, 86, 7, 138, 90, 11));
+        makeBombSite(180, 30);
+        auto& ann = match.attacker("Ann");
+        auto& bot = match.bot(TeamEnum::Defender);
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        ann.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        CHECK(!LoadoutManager::setPrimaryFree(bot, "m4a4"));
+        CHECK(!LoadoutManager::setSecondaryFree(bot, "usp_s"));
+        takeGrenades(bot);
+        auto gun = ActorManager::getActor(bot.inventory[0]), pistol = ActorManager::getActor(bot.inventory[1]);
+        gun->ammo = gun->storageAmmo = 0;
+        for (int i = 0; i < 8 * SECOND; ++i) {
+            ann.pos    = math::v3(150.5, 86, 5.5);
+            ann.health = ann.maxHealth = 1000;
+            if (i < 4) bot.pos = math::v3(135.5, 86, 5.5), fake::aimAt(bot, ann.pos);
+            int before = pistol->ammo;
+            fake::ticks();
+            shots  += pistol->ammo < before;
+            if (pistol->ammo < 5) pistol->ammo = 12; // no reason to hide
+            hidden += isLineBlocked(0, headLocation(bot), headLocation(ann));
+        }
+    }
+    CHECK(shots > 6 * 8);
+    CHECK(hidden < 6 * SECOND / 2); // a step aside
+}
+
+TEST("bots shoot on as soon as the spray has settled, and change to the pistol at once") {
+    Duel duel("ak47");
+    int  settled = 0, most = 0, shots = 0, ammo = duel.gun().ammo;
+    duel.fight(OPEN, 30, 60 * SECOND, [&] {
+        auto& gun = duel.gun();
+        if (gun.ammo < 5) gun.ammo = ammo = 30;
+        shots  += gun.ammo < ammo;
+        ammo    = gun.ammo;
+        settled = isUsingItem(duel.it) || gun.heat() > 0 || shots == 0 ? 0 : settled + 1;
+        most    = std::max(most, settled);
+    });
+    std::cout << "    " << shots << " shots in a minute, waits up to " << most << " ticks after it has settled\n";
+    CHECK(shots > 60);
+    CHECK(most <= 10);
+
+    int slowest = 0;
+    for (int run = 0; run < 10; ++run) {
+        Duel near("ak47");
+        CHECK(!LoadoutManager::setSecondaryFree(near.it, "usp_s"));
+        int since = -1, pistol = -1;
+        near.fight(OPEN, 5, 5 * SECOND, [&] {
+            if (since >= 0) ++since;
+            if (since < 0 && isUsingItem(near.it)) near.gun().ammo = 0, since = 0; // just pressed
+            if (pistol < 0 && ActorManager::getActor(near.it.inventory[1])->ammo < 12) pistol = since;
+        });
+        CHECK(pistol > 0);
+        slowest = std::max(slowest, pistol);
+    }
+    std::cout << "    the pistol shoots " << slowest << " ticks after the magazine was empty\n";
+    CHECK(slowest < 22);
+}
+
+TEST("bots are about as dangerous as in 1.0.3") {
+    // Seconds until somebody with 40 health who walks to and fro is dead. 1.0.3 with the spray of 1.0.4: 1.5, 2.2, 4.2.
+    for (auto [distance, least, most] : {std::tuple{5.0, 1.4, 2.3}, std::tuple{12.0, 1.8, 3.2}, std::tuple{30.0, 2.6, 5.5}}) {
+        constexpr int RUNS = 60;
+        double        sum  = 0;
+        Duel          duel("ak47");
+        for (int run = 0; run < RUNS; ++run) {
+            duel.ann.pos = UNDERGROUND;
+            fake::ticks(4 * SECOND);
+            duel.arm("ak47", false);
+            fake::ticks(2 * SECOND);
+            duel.it.pos     = OPEN;
+            duel.ann.health = duel.ann.maxHealth = 1000;
+            int    ticks = 0, side = 1, left = 6;
+            double z     = 0;
+            for (; ticks < 20 * SECOND && duel.ann.health > 960; ++ticks) {
+                if (--left <= 0 || std::abs(z + side * 0.2) > 3) side = -side, left = 8 + (int)(math::random() * 14);
+                z           += side * 0.2;
+                duel.ann.pos = math::add(OPEN, math::v3(distance, 0, z));
+                if (ticks < 4) fake::aimAt(duel.it, duel.ann.pos);
+                fake::ticks();
+            }
+            sum += (double)ticks / SECOND;
+        }
+        std::cout << "    " << distance << " blocks: " << sum / RUNS << " s\n";
+        CHECK(sum / RUNS > least);
+        CHECK(sum / RUNS < most);
     }
 }
 
@@ -1031,7 +1543,7 @@ TEST("bots throw a grenade to where an enemy has gone out of sight, but not at a
             int ticks = 5 * SECOND;
             for (; ticks > 0 && grenades.thrown.empty(); --ticks) grenades.ticks();
             Vec3 const from = bot.pos;
-            grenades.ticks(35); // the fuse is longer
+            grenades.ticks(22); // the fuse is longer
             if (grenades.count("fragmentation") > 0) CHECK(math::distance(bot.pos, from) < 0.5);
             grenades.ticks(ticks);
             throws += grenades.count(type);
@@ -1164,9 +1676,9 @@ TEST("bots go round a fire or wait") {
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     match.learnMap();
     takeGrenades(bot);
-    CHECK(match.within(20 * SECOND, [&] { return bot.pos.x > 140; })); // on its way
-    CHECK(bot.pos.x < 146);
-    AreaEffectSystem::createFireArea({.dimension = 0, .origin = math::v3(150.5, 86, 4), .duration = 7 * SECOND, .radius = 3, .damageInterval = 10, .damagePerTick = 5});
+    CHECK(match.within(20 * SECOND, [&] { return bot.pos.x > 138; })); // on its way
+    CHECK(bot.pos.x < 144);
+    AreaEffectSystem::createFireArea({.dimension = 0, .origin = math::v3(150.5, 86, 4), .duration = 7 * SECOND, .radius = 4, .damageInterval = 10, .damagePerTick = 5});
     bot.health = bot.maxHealth;
     fake::ticks(7 * SECOND);
     CHECK_EQ(bot.health, bot.maxHealth);
@@ -1189,13 +1701,32 @@ TEST("bots that rest leave a fire") {
         int still = 0;
         CHECK(match.within(40 * SECOND, [&] { return (still = bot.walksTo ? 0 : still + 1) >= 5; }));
         Vec3 const fire = bot.pos;
-        AreaEffectSystem::createFireArea({.dimension = 0, .origin = fire, .duration = 3 * SECOND, .radius = 3, .damageInterval = 10, .damagePerTick = 1});
-        fake::ticks(45);
-        CHECK(math::distance(bot.pos, fire) > 2.8);
+        AreaEffectSystem::createFireArea({.dimension = 0, .origin = fire, .duration = 4 * SECOND, .radius = 4, .damageInterval = 10, .damagePerTick = 1});
+        fake::ticks(60);
+        CHECK(math::distance(bot.pos, fire) > 3.8);
         float health = bot.health;
         fake::ticks(12);
         CHECK_EQ(bot.health, health); // not right beside it either
     }
+}
+
+TEST("bots leave a dead end through the fire") {
+    Match match;
+    makeBombSite(178, 5);
+    fake::world().walls.push_back(box(135, 86, 1, 156, 95, 2));
+    fake::world().walls.push_back(box(135, 86, 5, 156, 95, 6));
+    fake::world().walls.push_back(box(155, 86, 1, 156, 95, 6));
+    auto& ann = match.attacker("Ann");
+    auto& bot = match.bot(TeamEnum::Defender);
+    BotBrain::setActive(true);
+    match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+    ann.pos = UNDERGROUND;
+    match.learnMap();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    takeGrenades(bot);
+    bot.pos = math::v3(154.5, 86, 3.5);
+    AreaEffectSystem::createFireArea({.dimension = 0, .origin = math::v3(150.5, 86, 3.5), .duration = 7 * SECOND, .radius = 4, .damageInterval = 10, .damagePerTick = 1});
+    CHECK(match.within(4 * SECOND, [&] { return bot.pos.x < 146; }));
 }
 
 namespace {
@@ -1344,7 +1875,7 @@ TEST("bots do not walk into the blast of a teammate, and do not stop to throw wh
     Vec3 const at = math::add(bot.pos, math::v3(9, 0, 0));
     BotGrenades::thrown(ann, {"fragmentation", at, 3});
     double nearest = 1000;
-    for (int i = 0; i < 44; ++i) fake::ticks(), nearest = std::min(nearest, (double)math::distance(bot.pos, at));
+    for (int i = 0; i < 30; ++i) fake::ticks(), nearest = std::min(nearest, (double)math::distance(bot.pos, at));
     CHECK(nearest > 8);
     CHECK(match.within(10 * SECOND, [&] { return bot.pos.x > at.x; }));
 
@@ -1357,9 +1888,10 @@ TEST("bots do not walk into the blast of a teammate, and do not stop to throw wh
         cid.pos = UNDERGROUND;
         other.learnMap();
         CHECK(runUntil("bombplant.action", 30 * SECOND));
-        giveGrenade(dee, "smoke_grenade");
+        takeGrenades(dee);
         other.plant(cid, 165, 5, [&] { dee.pos = UNDERGROUND; });
         while (late && PhaseManager::getPhase().currentTick() > 280) dee.pos = UNDERGROUND, fake::ticks();
+        giveGrenade(dee, "smoke_grenade");
         dee.pos = math::v3(148.5, 86, 5.5);
         Grenades grenades;
         grenades.ticks(8 * SECOND);
@@ -1448,7 +1980,7 @@ TEST("bots rest after a round when nobody is left to fight, and after the match"
         CHECK(math::distance(bot.pos, place) < 0.1);
     }
     Defused match(TeamEnum::Attacker);
-    setVariable("defender_score", BombPlantConfig::WINNING_SCORE);
+    setVariable("defender_score", BombPlantConfig::rules().winningScore);
     match.cid.pos = UNDERGROUND;
     CHECK(runUntil("bombplant.gameover", 2 * SECOND));
     fake::ticks(5);
@@ -1606,6 +2138,35 @@ TEST("bots go into the smoke to stop a defuser who is near") {
     CHECK(stopped >= RUNS / 2);
 }
 
+TEST("bots with a shotgun go to somebody who defuses far away") {
+    for (int run = 0; run < 4; ++run) {
+        Match match;
+        auto& ann = match.attacker("Ann");
+        auto& bob = match.defender("Bob");
+        auto& bot = match.bot(TeamEnum::Attacker);
+        BotBrain::setActive(true);
+        match.begin(GameModeEnum::BombPlant, "bombplant.buying");
+        bob.pos = UNDERGROUND;
+        match.learnMap();
+        CHECK(runUntil("bombplant.action", 30 * SECOND));
+        CHECK(!LoadoutManager::setPrimaryFree(bot, "sg200"));
+        takeGrenades(bot);
+        Vec3 const start = math::v3(150.5, 86, 5.5);
+        Vec3 const place = match.plant(ann, 165, 5, [&] { bot.pos = start; }).pos;
+        ann.pos          = math::v3(125.5, 60, -15.5);
+        bob.pos          = math::add(place, math::v3(0.4, 0, 1.2));
+        bob.health = bob.maxHealth = 1000;
+        fake::select(bob, 3);
+        fake::ticks(5);
+        fake::aimAt(bot, bob.pos);
+        fake::use(bob);
+        double nearest = 100;
+        for (int i = 0; i < 5 * SECOND; ++i) fake::ticks(), nearest = std::min(nearest, math::distance(bot.pos, bob.pos));
+        CHECK(nearest < 7);
+        CHECK(bob.health < bob.maxHealth);
+    }
+}
+
 TEST("bots do not shoot blinded or at somebody invincible, and rather take the pistol than reload") {
     Match match;
     auto& ann = match.attacker("Ann");
@@ -1615,6 +2176,7 @@ TEST("bots do not shoot blinded or at somebody invincible, and rather take the p
     ann.pos = UNDERGROUND;
     fake::ticks(8 * SECOND);
     CHECK(!LoadoutManager::setPrimaryFree(bot, "ak47"));
+    CHECK(!LoadoutManager::setSecondaryFree(bot, "usp_s")); // reaches her
     int  shots = 0;
     Subs subs;
     subs.add(gameEvents::loudShot(), [&](Player& shooter) { shots += &shooter == &bot.player(); });
@@ -1645,7 +2207,7 @@ TEST("bots do not shoot blinded or at somebody invincible, and rather take the p
             empty = true;
         }
         pistol  |= bot.slot == 1;
-        reloads |= !pistol && fake::heard(bot, "xblockfire.reload.ak47");
+        reloads |= empty && !pistol && fake::heard(bot, "xblockfire.reload.ak47");
     });
     CHECK(empty);
     CHECK(pistol);

@@ -7,6 +7,7 @@
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/drops/HealthPacks.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
@@ -22,9 +23,6 @@
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
-
-#include <algorithm>
-#include <cmath>
 
 namespace xbf::game {
 
@@ -62,12 +60,13 @@ void DeathmatchActionPhase::on_running() {
 void DeathmatchActionPhase::on_exit() { cleanup(); }
 
 void DeathmatchActionPhase::cleanup() {
+    HealthPacks::clearAll();
     if (mPlayerLeaveSub) {
         events::playerLeave().unsubscribe(mPlayerLeaveSub);
         mPlayerLeaveSub = 0;
     }
 
-    for (auto const& [id, task] : mRespawnTasks) clearRespawnTask(task);
+    for (auto const& [id, task] : mRespawnTasks) scheduler().clearRun(task.id);
     mRespawnTasks.clear();
 
     for (auto const& [id, taskId] : mShopTasks) scheduler().clearRun(taskId);
@@ -107,54 +106,29 @@ void DeathmatchActionPhase::queueRespawn(Player& player) {
     PlayerId playerId = xbf::idOf(player);
     if (mRespawnTasks.contains(playerId)) return;
 
-    std::uint64_t startTick = scheduler().currentTick();
-    showRespawnCountdown(player, DeathmatchConfig::RESPAWN_DELAY);
-
-    TaskId countdownTaskId = scheduler().runInterval(
-        [this, playerId, startTick] {
-            Player* p = xbf::findPlayer(playerId);
-            if (!p || !xbf::isValid(p)) return;
-
-            int remainingTicks = DeathmatchConfig::RESPAWN_DELAY - (int)(scheduler().currentTick() - startTick);
-            if (remainingTicks <= 0) return;
-
-            showRespawnCountdown(*p, remainingTicks);
-        },
-        20
-    );
-
-    TaskId respawnTaskId = scheduler().runTimeout(
+    int    delay = DeathmatchConfig::respawnDelay();
+    TaskId task  = scheduler().runTimeout(
         [this, playerId] {
-            auto it = mRespawnTasks.find(playerId);
-            if (it != mRespawnTasks.end()) {
-                scheduler().clearRun(it->second.countdownTaskId);
-                mRespawnTasks.erase(it);
-            }
+            mRespawnTasks.erase(playerId);
             respawn(playerId);
         },
-        DeathmatchConfig::RESPAWN_DELAY
+        delay
     );
-
-    mRespawnTasks[playerId] = RespawnTask{countdownTaskId, respawnTaskId};
+    mRespawnTasks[playerId] = RespawnTask{task, scheduler().currentTick() + delay};
 }
 
 void DeathmatchActionPhase::cancelRespawn(PlayerId playerId) {
     auto it = mRespawnTasks.find(playerId);
     if (it == mRespawnTasks.end()) return;
 
-    clearRespawnTask(it->second);
+    scheduler().clearRun(it->second.id);
     mRespawnTasks.erase(it);
 }
 
-void DeathmatchActionPhase::clearRespawnTask(RespawnTask const& task) {
-    scheduler().clearRun(task.countdownTaskId);
-    scheduler().clearRun(task.respawnTaskId);
-}
-
-void DeathmatchActionPhase::showRespawnCountdown(Player& player, int remainingTicks) {
-    int remainingSeconds = std::max(1, (int)std::ceil(remainingTicks / 20.0));
-    // longer than the 20 ticks until the next one: the HUD is sent before that is pushed
-    gameEvents::playerHint().emit({player, L::translate("deathmatch.respawn_in", remainingSeconds), 22});
+std::optional<int> DeathmatchActionPhase::ticksUntilRespawn(PlayerId playerId) const {
+    auto it = mRespawnTasks.find(playerId);
+    if (it == mRespawnTasks.end()) return std::nullopt;
+    return (int)(it->second.tick - scheduler().currentTick());
 }
 
 void DeathmatchActionPhase::respawn(PlayerId playerId) {
@@ -194,8 +168,8 @@ void DeathmatchActionPhase::transitions() {
     if (attackerCount == 0) return finish(TeamEnum::Defender);
     if (defenderCount == 0) return finish(TeamEnum::Attacker);
 
-    if (scores.attacker >= DeathmatchConfig::WINNING_SCORE) return finish(TeamEnum::Attacker);
-    if (scores.defender >= DeathmatchConfig::WINNING_SCORE) return finish(TeamEnum::Defender);
+    if (scores.attacker >= DeathmatchConfig::rules().winningScore) return finish(TeamEnum::Attacker);
+    if (scores.defender >= DeathmatchConfig::rules().winningScore) return finish(TeamEnum::Defender);
 
     if (mCurrentTick > 0) return;
     if (scores.attacker > scores.defender) return finish(TeamEnum::Attacker);

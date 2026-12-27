@@ -76,7 +76,7 @@ void handOut(Player& player, Parts parts) {
     if (parts.throwables) putThrowables(hotbar, loadout);
     for (int slot : {kPrimarySlot, kSecondarySlot}) {
         auto gun = ActorManager::getActor(hotbar.items[slot]);
-        if (gun && oldGuns[slot] && gun != oldGuns[slot]) gun->takeOverCooldown(*oldGuns[slot]); // buying is no way around it
+        if (gun && oldGuns[slot] && gun != oldGuns[slot]) gun->takeOverFiring(*oldGuns[slot]); // buying is no way around it
     }
     HotbarManager::sendHotbar(player, hotbar);
 

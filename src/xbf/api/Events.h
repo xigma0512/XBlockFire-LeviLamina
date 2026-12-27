@@ -23,6 +23,10 @@ struct ItemUse {
 };
 Signal<ItemUse&>& itemUse();
 
+// The use button of a player's client, whatever it points at: the air, a block or an actor. Comes after itemUse, also when that
+// was cancelled, and again and again while the button is held. The client says nothing while the hand is empty.
+Signal<Player&>& useButton();
+
 // A player uses a block that reacts to it (door, button, chest, crafting table, item frame, ...) — set `cancel = true` to
 // prevent it. Carts, boats and animals with a chest are not covered: closeContainer().
 struct BlockUse {

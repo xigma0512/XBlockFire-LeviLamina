@@ -11,6 +11,7 @@ namespace xbf::game {
 struct C4Work {
     PlayerId player;
     int      ticksLeft;
+    int      ticksTotal;
 };
 
 class IC4StateHandler {

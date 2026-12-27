@@ -11,6 +11,8 @@
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Property.h"
 
+#include <algorithm>
+#include <map>
 #include <numbers>
 
 using namespace xbf;
@@ -265,7 +267,7 @@ TEST("incendiary: fire spreads over the ground, not through walls or to another 
     Match match;
     auto& [game, ann, bob, cid] = match;
     for (auto const& [what, walls, landed, burning, safe, inAir] : {
-             Case{"at most 3 blocks", {}, middle, at(3.5, 0, 0.5), at(4.5, 0, 0.5)},
+             Case{"at most 4 blocks", {}, middle, at(4.5, 0, 0.5), at(5.5, 0, 0.5)},
              Case{"in a circle", {}, middle, at(2.5, 0, 2.5), at(3.5, 0, 3.5)},
              Case{"a jump", {}, middle, at(1.5, 1.2, 0.5), at(1.5, 1.6, 0.5), true},
              Case{"wall", {box(at(2, 0, -6), at(3, 3, 7))}, middle, at(1.5, 0, 0.5), at(3.5, 0, 0.5)},
@@ -296,6 +298,55 @@ TEST("incendiary: fire spreads over the ground, not through walls or to another 
         CHECK_EQ(burnt, 70); // docs/CONFIGURATION.md: 5 every half second for 7 seconds
         CHECK_EQ(spared, 0);
     }
+}
+
+TEST("incendiary: the whole area burns at once, then its flames are spread over the ticks") {
+    constexpr int COLUMNS = 49, FLAMES = 3 * COLUMNS; // a circle of 4 blocks; every column three times in a cycle
+    constexpr int CYCLE = 5, DURATION = 7 * SECOND, LAST = DURATION - CYCLE;
+
+    Match match;
+    auto& cid     = match.cid;
+    auto* grenade = spawnEntity(0, "xblockfire:incendiary_grenade", at(0.5, 0, 0.5));
+    fake::hitBlock(*grenade, BlockHit{BlockPos{}, BlockFace::Up, at(0.5, 0, 0.5)});
+
+    using Columns = std::map<std::pair<int, int>, int>; // how many flames each got
+    auto nextTick = [&](Columns& columns) {
+        cid.particles.clear();
+        fake::ticks();
+        int count = 0;
+        for (auto const& particle : cid.particles) {
+            if (particle.id != "minecraft:basic_flame_particle") continue;
+            ++count;
+            ++columns[{(int)std::floor(particle.at.x), (int)std::floor(particle.at.z)}];
+        }
+        return count;
+    };
+    auto isEverywhere = [](Columns const& columns, int times) {
+        return columns.size() == COLUMNS && std::ranges::all_of(columns, [&](auto const& column) { return column.second >= times; });
+    };
+
+    Columns first;
+    CHECK_EQ(nextTick(first), COLUMNS);
+    CHECK(isEverywhere(first, 1));
+
+    int most = 0, mostLater = 0, incomplete = 0;
+    for (int tick = 1; tick <= LAST; tick += CYCLE) {
+        Columns cycle;
+        for (int i = 0; i < CYCLE; ++i) {
+            int  count = nextTick(cycle);
+            auto& peak = tick == 1 ? most : mostLater;
+            peak       = std::max(peak, count);
+        }
+        if (!isEverywhere(cycle, 3)) ++incomplete;
+    }
+    CHECK_EQ(most, COLUMNS); // one in each
+    CHECK_EQ(mostLater, 30); // a fifth of them
+    CHECK_EQ(incomplete, 0);
+
+    Columns after; // what was lit last burns out by itself
+    int     late = 0;
+    for (int i = 0; i < 2 * SECOND; ++i) late += nextTick(after);
+    CHECK_EQ(late, 0);
 }
 
 TEST("drops: places on the floor, apart, that can be reached from the body") {
@@ -401,6 +452,8 @@ TEST("drops: one gun and every grenade, for the living, as long as there is room
     CHECK(!LoadoutManager::setPrimaryFree(bob, "ak47"));
     for (auto id : {"flashbang", "flashbang", "smoke_grenade", "incendiary_grenade"}) LoadoutManager::addThrowable(bob, id);
     for (auto id : {"flashbang", "fragmentation"}) LoadoutManager::addThrowable(ann, id);
+    ann.pos = math::add(bob.pos, Vec3{10, 0, 0}); // or they would touch the gun
+    cid.pos = math::add(bob.pos, Vec3{-10, 0, 0});
     kill(bob);
     auto guns = fake::ofType("xblockfire:dropped_gun");
     CHECK_EQ(guns.size(), 1u);

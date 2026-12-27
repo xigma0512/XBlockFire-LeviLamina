@@ -2,6 +2,7 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
+#include "xbf/game/core/drops/HealthPacks.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/util/Property.h"
 #include "xbf/xray/TeamXray.h"
@@ -10,10 +11,12 @@
 #include "xbf/api/Performance.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
+#include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/Combat.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/command/CommandRegistry.h"
+#include "xbf/game/command/handlers/DebugWeapons.h"
 #include "xbf/game/core/GameModeRegistry.h"
 #include "xbf/game/core/GameRoom.h"
 #include "xbf/game/core/LoadoutManager.h"
@@ -33,11 +36,13 @@
 #include "xbf/game/core/players/SprintLock.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/core/record/MatchRecorder.h"
+#include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/PlayerChat.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/ui/Ui.h"
 #include "xbf/game/ui/hud/Hud.h"
+#include "xbf/game/ui/hud/components/WatchHud.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
 #include "xbf/game/util/Variable.h"
 #include "xbf/game/world/WorldSetup.h"
@@ -48,7 +53,11 @@ namespace xbf::game {
 void init() {
     // ---- base services ----
     Hud::init();
-    Performance::init();
+    Performance::init([] {
+        Hitch::Scene scene{PhaseManager::matchRunning(), std::string(PhaseManager::getPhase().phaseId())};
+        for (auto* player : allPlayers()) ++(isSimulated(*player) ? scene.bots : scene.players);
+        return scene;
+    });
     MatchSettings::load();
 
     // ---- combat ----
@@ -56,6 +65,7 @@ void init() {
     Combat::init(matchCombatRules());
     GunFireCooldownView::init();
     DroppedWeapons::init();
+    HealthPacks::init();
 
     // ---- core ----
     // Must run before the first gameroom() call
@@ -75,6 +85,7 @@ void init() {
     PlayerChat::init();
     TeammateView::init(); // before PlayerEntry: both listen to playerJoin
     PlayerEntry::init();
+    LobbyInventory::init();
     BotManager::init(); // test bots (SimulatedPlayers)
     BotBrain::init();
     SprintLock::init();
@@ -86,6 +97,8 @@ void init() {
 
     // ---- command / ui ----
     CommandRegistry::init();
+    DebugWeaponCommand::init();
+    WatchHud::init(); // after TeammateView: every tick it shows whom the players see from that tick on
     Ui::init(); // shop listener, lobby menu listener, WeaponView
 
     // Team x-ray.
@@ -122,6 +135,7 @@ void shutdown() {
     PlayerPush::shutdown();
     BlockLock::shutdown();
     SprintLock::shutdown();
+    LobbyInventory::shutdown();
     PlayerEntry::shutdown();
     PlayerChat::shutdown();
     TeammateView::shutdown();
@@ -135,8 +149,11 @@ void shutdown() {
     resetGameRoom();
     GameModeRegistry::clear();
     Ui::shutdown();
+    WatchHud::shutdown();
+    DebugWeaponCommand::shutdown();
     CommandRegistry::shutdown();
     GunFireCooldownView::shutdown();
+    HealthPacks::shutdown();
     DroppedWeapons::shutdown(); // before Combat: removes the dropped guns' actors
     Combat::shutdown();
     InvincibilitySystem::shutdown();

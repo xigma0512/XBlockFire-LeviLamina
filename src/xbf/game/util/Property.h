@@ -20,6 +20,7 @@ inline constexpr const char* kCanUseItem     = "player:can_use_item";
 inline constexpr const char* kItemRaised     = "player:item_raised"; // see ItemRaise.h
 inline constexpr const char* kView           = "player:view"; // see TeammateView.h
 inline constexpr const char* kGrenadeThrowingType = "grenade:throwing_type";
+inline constexpr const char* kGrenadeSpin         = "grenade:spin"; // how fast it turns: 4 in flight (the default), 0 at rest
 
 // Alive in the current round; nullopt when never set (joined during a match).
 std::optional<bool> isAlive(Player const& player);

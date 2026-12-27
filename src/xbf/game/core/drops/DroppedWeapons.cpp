@@ -15,7 +15,9 @@
 #include "xbf/game/combat/weapon/systems/gun/GunSlotGuard.h"
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/drops/DropScatter.h"
+#include "xbf/game/core/drops/TouchPickup.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
+#include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MemberManager.h"
 
 #include "ll/api/io/Logger.h"
@@ -33,6 +35,7 @@ namespace xbf::game::DroppedWeapons {
 namespace {
 constexpr const char* kGunEntity   = "xblockfire:dropped_gun";
 constexpr const char* kGunIndex    = "xblockfire:gun_index";
+constexpr int         kPrimarySlot = 0;
 constexpr int         kThrowStart  = 4; // throwable hotbar slots 4..7
 constexpr int         kThrowEnd    = 7;
 
@@ -48,6 +51,7 @@ struct Ground {
 
 std::unordered_map<ActorId, Ground> gGround;
 SubscriptionId                      gAttackSub = 0;
+SubscriptionId                      gTickSub   = 0;
 
 void forget(ActorId id, bool removeActor) {
     auto it = gGround.find(id);
@@ -94,6 +98,11 @@ int throwableRoom(Player& player, ShopProduct const& product) {
     return std::max(0, std::min(product.maxAmount - have, THROWABLE_TOTAL_LIMIT - total));
 }
 
+void raise(Player& player, GunActor const& gun, int slot) {
+    if (selectedSlot(player) == slot) GunRaiseSystem::startRaise(player, gun);
+    else GunAnimations::playGunRaiseAnimation(player, gun);
+}
+
 void tryPickupGun(Player& player, ActorId entityId) {
     auto it = gGround.find(entityId);
     if (it == gGround.end() || !it->second.gun) return;
@@ -119,8 +128,52 @@ void tryPickupGun(Player& player, ActorId entityId) {
     HotbarManager::sendHotbar(player, hotbar); // also unlocks the gun for the drop key reload
     InspectSystem::clickUsed(player);
 
-    if (selectedSlot(player) == *home) GunRaiseSystem::startRaise(player, *actor);
-    else GunAnimations::playGunRaiseAnimation(player, *actor);
+    raise(player, *actor, *home);
+}
+
+// Also one that is not in its slot at the moment: moved in the inventory screen, or on the cursor.
+bool carriesPrimary(Player& player) {
+    bool found = false;
+    removeItems(player, [&found](ItemStack const& item, int) {
+        found = found || GunSlotGuard::homeSlot(item) == kPrimarySlot;
+        return false;
+    });
+    return found;
+}
+
+// Whoever has no primary gun takes one by walking into it. The item in hand is another one or none, so whatever the player
+// does with it goes on: shooting, a reload, a grenade, planting.
+void pickUpByTouch() {
+    if (gGround.empty()) return;
+    auto players = MemberManager::getPlayers();
+    std::erase_if(players, [](Player* player) { return !isEmpty(getSlot(*player, kPrimarySlot)) || !TouchPickup::isAble(*player); });
+    if (players.empty()) return;
+
+    struct Touch {
+        double  distance;
+        Player* player;
+        ActorId gun;
+    };
+    std::vector<Touch> touches;
+    for (auto const& [id, ground] : gGround) {
+        if (!ground.gun || GunSlotGuard::homeSlot(*ground.gun) != kPrimarySlot) continue;
+        auto* entity = findActor(id);
+        if (!entity || !isValid(entity)) continue;
+        for (auto* player : players)
+            if (TouchPickup::touches(*player, *entity)) touches.push_back({math::distance(location(*player), location(*entity)), player, id});
+    }
+
+    // The nearest pair first: one gun for one player.
+    std::ranges::sort(touches, {}, &Touch::distance);
+    for (auto const& [distance, player, id] : touches) {
+        auto it = gGround.find(id);
+        if (it == gGround.end() || carriesPrimary(*player)) continue;
+        ItemStack gun = *it->second.gun;
+        despawn(id, false);
+        setLockMode(gun, ItemLockMode::None);     // as in HotbarManager::sendHotbar
+        setSlotAlone(*player, kPrimarySlot, gun); // they may be shooting
+        if (auto actor = ActorManager::getActor(gun)) raise(*player, *actor, kPrimarySlot);
+    }
 }
 
 // Vanilla touch pickup of a throwable we dropped: take what still fits into the throwable's fixed slot.
@@ -141,7 +194,7 @@ bool onPickUp(Player& player, Actor& entity) {
     hotbar.items[product->slot] = std::move(item);
     HotbarManager::sendHotbar(player, hotbar);
     if (have == 0 && selectedSlot(player) == product->slot) ItemRaise::itemChanged(player);
-    playSound(player, "random.pop");
+    Sound::playOwn("random.pop", player);
 
     int left = amountOf(*stack) - take;
     if (left <= 0) despawn(actorIdOf(entity), false);
@@ -155,13 +208,15 @@ void init() {
         auto id = actorIdOf(hit);
         if (gGround.count(id)) tryPickupGun(player, id);
     });
+    gTickSub = events::tick().subscribe(pickUpByTouch);
     events::setPlayerPickUpHandler(onPickUp);
 }
 
 void shutdown() {
     clearAll();
     if (gAttackSub) events::playerAttack().unsubscribe(gAttackSub);
-    gAttackSub = 0;
+    if (gTickSub) events::tick().unsubscribe(gTickSub);
+    gAttackSub = gTickSub = 0;
     events::setPlayerPickUpHandler({});
 }
 

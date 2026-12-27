@@ -22,7 +22,7 @@ namespace xbf::game {
 namespace {
 constexpr const char* SWITCH_SIDE_SOUND_ID = "beacon.activate";
 
-void switchSide(const char* titleKey) {
+void switchSide() {
     MemberManager::switchSides();
     for (auto* player : MemberManager::getPlayers()) {
         // not alive: PreRoundStart then gives the starting equipment of the new side
@@ -35,13 +35,13 @@ void switchSide(const char* titleKey) {
     setVariable("attacker_score", defender_score);
     setVariable("defender_score", attacker_score);
 
-    xbf::logger().info("BombPlant: {} (attacker {} : {} defender)", titleKey, defender_score, attacker_score);
+    xbf::logger().info("BombPlant: sides switched (attacker {} : {} defender)", defender_score, attacker_score);
     Sound::playTo(
         SWITCH_SIDE_SOUND_ID,
         MemberManager::getPlayers(),
         SoundOptions{.volume = 1.0f, .pitch = 0.8f}
     );
-    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::News, cat(FC::Gold, L::translate(titleKey)), BombPlantConfig::NEWS_TIME});
+    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::News, cat(FC::Gold, L::translate("game.switch_side.title")), BombPlantConfig::newsTime()});
 }
 
 void processWinner() {
@@ -92,8 +92,7 @@ void RoundEndPhase::transitions() {
         int attackerScore = (int)variableNumber("attacker_score", 0);
         int defenderScore = (int)variableNumber("defender_score", 0);
         if (MatchRules::switchesSides(attackerScore, defenderScore)) {
-            bool overtimeBegins = MatchRules::isOvertime(attackerScore, defenderScore) && MatchRules::isFirstRound(attackerScore, defenderScore);
-            switchSide(overtimeBegins ? "game.overtime.title" : "game.switch_side.title");
+            switchSide();
         }
 
         PhaseManager::updatePhase(std::make_unique<PreRoundStartPhase>());

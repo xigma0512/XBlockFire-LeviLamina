@@ -8,7 +8,7 @@
 namespace xbf::game {
 
 namespace {
-constexpr int DURATION = 15 * 20; // ticks
+constexpr int DURATION = 18 * 20; // ticks
 }
 
 void SmokeGrenadeHandler::execute() {

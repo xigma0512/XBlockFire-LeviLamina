@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/ChunkLoading.h"
 #include "xbf/api/Items.h"
+#include "xbf/api/Performance.h"
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Scheduler.h"
 
@@ -37,6 +38,8 @@
 #include "mc/world/actor/ActorSwingSource.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/actor/player/PlayerItemInUse.h"
+#include "mc/world/inventory/transaction/ItemUseInventoryTransaction.h"
+#include "mc/world/inventory/transaction/ItemUseOnActorInventoryTransaction.h"
 #include "mc/world/Minecraft.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/Level.h"
@@ -63,6 +66,7 @@ namespace xbf::events {
     }
 
 XBF_SIGNAL(itemUse, ItemUse&)
+XBF_SIGNAL(useButton, Player&)
 XBF_SIGNAL(blockUse, BlockUse&)
 XBF_SIGNAL(playerChat, PlayerChat&)
 XBF_SIGNAL(authInput, Player&, Vec2 const&)
@@ -261,9 +265,18 @@ void onTick() {
     flushAfterPacket();
     preciseClock::onLevelTick();
     Scheduler::get().tick();
-    pollPlayers();
-    pollActors();
+    {
+        work::Timer timer;
+        pollPlayers();
+        pollActors();
+    }
     tick().emit();
+}
+
+void beforeMainLoop() {
+    if (std::this_thread::get_id() != gTickThread.load()) return; // before the first level tick
+    std::lock_guard lock(gTickMutex);
+    if (gInstalled) Performance::beginPass();
 }
 
 // The server's main loop: also runs between two level ticks. The level tick itself happens inside.
@@ -273,6 +286,7 @@ void onMainLoop() {
     if (!gInstalled) return;
     try {
         preciseClock::onMainLoop();
+        Performance::endPass();
     } catch (...) { // not inside an event listener: nothing else would catch it before the server's main loop
         ll::error_utils::printCurrentException(logger());
     }
@@ -404,6 +418,38 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
     if (jump) events::playerJump().emit(*player);
 }
 
+// What the client says about the use button, before anything decides whether the item, the block or the actor reacts to it.
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfItemUseTransactionHook,
+    HookPriority::Normal,
+    ItemUseInventoryTransaction,
+    &ItemUseInventoryTransaction::$handle,
+    InventoryTransactionError,
+    Player& player,
+    bool    isSenderAuthority
+) {
+    using enum ItemUseInventoryTransaction::ActionType;
+    bool pressed = mActionType == Place || mActionType == Use;
+    auto result  = origin(player, isSenderAuthority);
+    if (pressed && xbf::events::gInstalled) xbf::events::useButton().emit(player);
+    return result;
+}
+
+LL_AUTO_TYPE_INSTANCE_HOOK(
+    XbfItemUseOnActorTransactionHook,
+    HookPriority::Normal,
+    ItemUseOnActorInventoryTransaction,
+    &ItemUseOnActorInventoryTransaction::$handle,
+    InventoryTransactionError,
+    Player& player,
+    bool    isSenderAuthority
+) {
+    bool pressed = mActionType != ItemUseOnActorInventoryTransaction::ActionType::Attack;
+    auto result  = origin(player, isSenderAuthority);
+    if (pressed && xbf::events::gInstalled) xbf::events::useButton().emit(player);
+    return result;
+}
+
 // The client says why the arm swings: Attack for every left click, whether on nothing, on a block or on a player. Item use,
 // building and the drop key are something else.
 LL_AUTO_TYPE_INSTANCE_HOOK(
@@ -501,17 +547,18 @@ LL_AUTO_TYPE_INSTANCE_HOOK(
         bh.block  = hit.mBlock;
         bh.face   = static_cast<BlockFace>(std::min<int>(hit.mFacing, 5));
         bh.hitPos = hit.mPos;
-        Vec3 hitVector = owner.getPosDelta();
         // A projectile can hit a block on its first tick, before the end-of-tick spawn poll has
         // emitted actorSpawn for it (Script fires entitySpawn on creation). Poll now so spawn
         // subscribers (e.g. grenade handlers) exist before the hit is handled.
+        // They may change the velocity.
         events::pollActors();
-        if (events::gProjectileHandler(owner, bh, hitVector)) return;
+        if (events::gProjectileHandler(owner, bh, owner.getPosDelta())) return;
     }
     origin(owner, hit);
 }
 
 LL_AUTO_TYPE_INSTANCE_HOOK(XbfMainLoopHook, HookPriority::Normal, Minecraft, &Minecraft::update, bool) {
+    xbf::events::beforeMainLoop();
     bool result = origin();
     xbf::events::onMainLoop();
     return result;

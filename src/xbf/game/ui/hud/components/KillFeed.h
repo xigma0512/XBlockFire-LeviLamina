@@ -2,6 +2,8 @@
 
 #include "xbf/game/event/GameEvents.h"
 
+#include <string>
+
 namespace xbf::game::KillFeed {
 
 // Kill messages at the top right of every player's screen: the newest at the bottom, each shown for a few seconds.
@@ -10,5 +12,9 @@ namespace xbf::game::KillFeed {
 // Nothing for a death nobody and nothing is to blame for.
 void pushDeath(DeathCountedEvent const& ev);
 void shutdown();
+
+// As the feed names a weapon of the DeathCountedEvent, also for the message to the victim (WatchHud.cpp).
+[[nodiscard]] std::string weaponName(std::string const& weapon);
+inline constexpr char const* HEADSHOT_ICON = "\xEE\x88\x82"; // \uE202
 
 } // namespace xbf::game::KillFeed

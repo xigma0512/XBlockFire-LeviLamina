@@ -2,8 +2,8 @@
 
 Usage (from the repository root): python tools/rp/gen_grenade_particles.py [resource_pack_dir]   (default: packs/resource_pack)
 
-xbf_smoke.png: the puffs of the smoke (particles/smoke_cloud.json), four of 16x16 in a row, opaque with hard edges, so that
-nobody sees through them. xbf_flash_burst.png: the light of an exploding flashbang (particles/flash_burst.json)."""
+xbf_smoke.png: the puffs of the smoke (particles/smoke_cloud.json, smoke_fade.json), four of 16x16 in a row, opaque with hard
+edges, so that nobody sees through them. xbf_flash_burst.png: the light of an exploding flashbang (particles/flash_burst.json)."""
 import sys
 from pathlib import Path
 

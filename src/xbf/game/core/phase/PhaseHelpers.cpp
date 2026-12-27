@@ -13,6 +13,7 @@
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
+#include "xbf/game/core/drops/HealthPacks.h"
 #include "xbf/game/core/players/BodyPlacement.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
@@ -21,6 +22,7 @@
 #include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
@@ -48,12 +50,13 @@ std::string mapTitle(char const* key, GameMapType const& map) {
 }
 } // namespace
 
-void tickWaitingCountdown(int& currentTick, int fullTime) {
+void WaitingCountdown::tick() {
+    if (int time = MatchSettings::get().autoStartSeconds * 20; time != mFullTime) mLeft = mFullTime = time;
     if (MemberManager::checkStart().state == MemberManager::StartCheck::State::Ready) {
-        if (currentTick == fullTime) playToAll(WAITING_COUNTDOWN_START_SOUND_ID, 1.2f);
-        currentTick--;
-    } else if (currentTick != fullTime) {
-        currentTick = fullTime;
+        if (mLeft == mFullTime) playToAll(WAITING_COUNTDOWN_START_SOUND_ID, 1.2f);
+        mLeft--;
+    } else if (mLeft != mFullTime) {
+        mLeft = mFullTime;
         playToAll(WAITING_COUNTDOWN_CANCEL_SOUND_ID, 0.8f);
     }
 }
@@ -109,6 +112,7 @@ void giveDefusers() {
 
 void clearBattlefield() {
     DroppedWeapons::clearAll();
+    HealthPacks::clearAll(); // of a death that was counted after the fight phase
     GrenadeSystem::clearAll();
     AreaEffectSystem::clearAll();
 }

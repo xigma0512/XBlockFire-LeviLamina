@@ -28,7 +28,7 @@ struct Smoke {
 };
 
 std::set<TaskId>        gRunning;
-std::map<TaskId, Smoke> gSmokes; // also while the last puffs fade
+std::map<TaskId, Smoke> gSmokes; // also while it fades
 std::map<TaskId, std::pair<int, std::vector<Vec3>>> gFires; // dimension, ground
 
 void stop(TaskId task) {
@@ -118,6 +118,24 @@ void burnPlayers(FireAreaOptions const& options, std::vector<FireColumn> const& 
     for (auto* player : MemberManager::getPlayers({.is_alive = true})) {
         if (dimensionOf(*player) != options.dimension || !standsInFire(*player, columns)) continue;
         applyAreaDamage(*player, options.damagePerTick, options.sourcePlayer, options.weapon);
+    }
+}
+
+// Every flame is a packet to every player, 590 per second, so they are spread over the ticks: a fifth of them in each, every
+// flame once per CYCLE. The first three ticks have one in every column each, for the whole area to burn at once.
+void drawFlames(FireAreaOptions const& options, std::vector<FireColumn> const& columns, int tick) {
+    constexpr int CYCLE = 5, PER_COLUMN = 3;
+
+    int cycleEnd = (tick + CYCLE - 1) / CYCLE * CYCLE;
+    if (cycleEnd >= options.duration) return; // only whole cycles, and what is lit still burns for a while
+
+    auto players = playersInDimension(options.dimension);
+    for (int i = 0; i < (int)columns.size() * PER_COLUMN; ++i) {
+        if (tick < PER_COLUMN ? i % PER_COLUMN != tick : i % CYCLE != tick % CYCLE) continue;
+        auto const& column = columns[i / PER_COLUMN];
+        double      dx = 0.5 + (math::random() - 0.5) * 0.8, dz = 0.5 + (math::random() - 0.5) * 0.8;
+        double      y  = column.flames[dx >= 0.5][dz >= 0.5];
+        spawnParticleFor(players, "minecraft:basic_flame_particle", math::v3(column.x + dx, y, column.z + dz));
     }
 }
 
@@ -293,18 +311,7 @@ void createFireArea(FireAreaOptions const& options) {
                 return;
             }
 
-            // Render visual effects (particles)
-            if (state->elapsedTicks % 5 == 0) {
-                // Every flame is a packet to every player: this is already 350 per second.
-                auto players = playersInDimension(opts.dimension);
-                for (auto const& column : state->columns) {
-                    for (int i = 0; i < 3; ++i) {
-                        double dx = 0.5 + (math::random() - 0.5) * 0.8, dz = 0.5 + (math::random() - 0.5) * 0.8;
-                        double y  = column.flames[dx >= 0.5][dz >= 0.5];
-                        spawnParticleFor(players, "minecraft:basic_flame_particle", math::v3(column.x + dx, y, column.z + dz));
-                    }
-                }
-            }
+            drawFlames(opts, state->columns, state->elapsedTicks);
 
             // Handle damage
             if (state->elapsedTicks >= state->nextDamageTick) {
@@ -325,16 +332,22 @@ void createFireArea(FireAreaOptions const& options) {
 void createSmoke(int dimension, Vec3 const& origin, int duration) {
     constexpr int GROW  = 10; // ticks until it has its full size
     constexpr int CYCLE = 20; // ticks a smoke_cloud emitter runs
-    constexpr int FADE  = 50; // ticks the last puffs need to go
+    // The end: smoke_fade is as dense for 2 seconds, while the last smoke_cloud goes, then it gets thinner for 2 seconds.
+    constexpr int FADE_LIFE  = 80; // ticks a smoke_fade lives
+    constexpr int CLOUD_LIFE = 60; // ticks until what a smoke_cloud emitter has made is gone
+    constexpr int THIN       = 10; // ticks before the end: it can be seen through
 
     auto puffs   = std::make_shared<std::vector<Vec3> const>(smokePuffs(dimension, origin));
     auto elapsed = std::make_shared<int>(0);
     // Sent again and again instead of once with a long life: a player who was far away or joins late must see it too, and it
-    // is gone soon after clearAll().
-    TaskId task = scheduler().runInterval([dimension, puffs, elapsed] {
+    // is gone soon after clearAll(). Only smoke_fade is sent once.
+    TaskId task = scheduler().runInterval([dimension, puffs, elapsed, duration] {
         auto players = playersInDimension(dimension);
         for (size_t i = 0; i < puffs->size(); ++i) {
-            int age = *elapsed - (int)(i * GROW / puffs->size());
+            int late = (int)(i * GROW / puffs->size()); // from the middle outwards; it goes the other way round
+            if (*elapsed == duration - FADE_LIFE - late) spawnParticleFor(players, "xblockfire:smoke_fade", (*puffs)[i]);
+            if (*elapsed >= duration - FADE_LIFE / 2 - CLOUD_LIFE) continue;
+            int age = *elapsed - late;
             if (age < 0 || age % CYCLE != 0) continue;
             for (int k = age == 0 ? 3 : 1; k > 0; --k) spawnParticleFor(players, "xblockfire:smoke_cloud", (*puffs)[i]); // dense at once
         }
@@ -342,8 +355,8 @@ void createSmoke(int dimension, Vec3 const& origin, int duration) {
     });
     gRunning.insert(task);
     gSmokes[task] = {dimension, puffs};
-    scheduler().runTimeout([task] { stop(task); }, duration - FADE);
-    scheduler().runTimeout([task] { gSmokes.erase(task); }, duration);
+    scheduler().runTimeout([task] { stop(task); }, duration - FADE_LIFE + 1);
+    scheduler().runTimeout([task] { gSmokes.erase(task); }, duration - THIN);
 }
 
 bool isSmokeBetween(int dimension, Vec3 const& a, Vec3 const& b) {

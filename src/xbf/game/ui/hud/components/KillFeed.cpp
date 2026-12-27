@@ -15,14 +15,13 @@ namespace xbf::game::KillFeed {
 
 namespace {
 constexpr int    LINE_TICKS = 10 * 20;
-constexpr size_t MAX_LINES  = 6; // FEED_LINES in tools/rp/gen_rp.py, which puts the sidebar right below
+constexpr size_t MAX_LINES  = 5; // FEED_LINES in tools/rp/gen_rp.py
 // The last 2.5 seconds of a line: it fades out in steps.
 constexpr int FADE_STEPS = 10;
 constexpr int STEP_TICKS = 5;
 // font/glyph_E2.png of the resource pack, drawn by tools/rp/gen_glyphs.py
 constexpr const char* C4_ICON        = "\xEE\x88\x80"; // \uE200
 constexpr const char* EXPLOSION_ICON = "\xEE\x88\x81"; // \uE201
-constexpr const char* HEADSHOT_ICON  = "\xEE\x88\x82"; // \uE202
 
 struct Line {
     std::string             text;
@@ -51,20 +50,36 @@ std::string markers(size_t index, char level, bool own) {
     return cat("§1", line, "§", std::string(1, level), FC::Reset, own ? cat("§a", line, FC::Reset) : std::string());
 }
 
+size_t characters(std::string const& text) {
+    return (size_t)std::ranges::count_if(text, [](char c) { return (c & 0xC0) != 0x80; }); // UTF-8
+}
+
+// The lines from `first` on, as this player sees them.
+std::string textFor(PlayerId id, size_t first) {
+    std::string hidden, text;
+    for (size_t i = first; i < lines.size(); ++i) {
+        hidden += markers(i - first, shownLevels[i], lines[i].victim == id || lines[i].killer == id);
+        if (!text.empty()) text += cat("\n\n", FC::Reset); // the resource pack counts on the empty line
+        text += lines[i].text;
+    }
+    return hidden + text;
+}
+
+// As many of the newest lines as the client accepts.
+std::string textFor(PlayerId id) {
+    size_t first = 0;
+    auto   text  = textFor(id, first);
+    while (characters(text) > BOSS_BAR_TEXT_MAX) text = textFor(id, ++first);
+    return text;
+}
+
 // `fadeOnly`: the lines are the same as before.
 void send(bool fadeOnly) {
     shownLevels = fadeLevels();
-    std::string text;
-    for (auto const& line : lines) {
-        if (!text.empty()) text += cat("\n\n", FC::Reset); // the resource pack counts on the empty line
-        text += line.text;
-    }
     for (auto* player : allPlayers()) {
-        auto        id = idOf(*player);
-        std::string hidden;
-        for (size_t i = 0; i < lines.size(); ++i) hidden += markers(i, shownLevels[i], lines[i].victim == id || lines[i].killer == id);
-        if (fadeOnly) changeBossBarText(*player, hidden + text);
-        else setBossBarText(*player, hidden + text);
+        auto text = textFor(idOf(*player));
+        if (fadeOnly) changeBossBarText(*player, text);
+        else setBossBarText(*player, text);
     }
 }
 
@@ -90,12 +105,6 @@ std::string coloredName(Player& player) {
     return cat(teamColor(MemberManager::getPlayerTeam(player)), nameOf(player));
 }
 
-std::string weaponName(std::string const& weapon) {
-    if (auto const* product = ShopCatalogLookup::getProduct(weapon)) return product->name;
-    // U+E203 of font/glyph_E2.png (tools/rp/gen_glyphs.py)
-    return weapon == "knife" ? cat(FC::White, "\xEE\x88\x83", FC::Gray) : weapon;
-}
-
 // "attacker kills victim (weapon skull)"; the skull marks a headshot
 void pushKill(Player& deadPlayer, Player& attacker, DeathCountedEvent const& ev) {
     auto line = &attacker == &deadPlayer ? L::translate("killfeed.suicide", coloredName(deadPlayer))
@@ -117,6 +126,12 @@ void pushC4Death(Player& deadPlayer) {
     push(cat(coloredName(deadPlayer), " ", FC::Gray, "(", FC::White, C4_ICON, EXPLOSION_ICON, FC::Gray, ")"), idOf(deadPlayer));
 }
 } // namespace
+
+std::string weaponName(std::string const& weapon) {
+    if (auto const* product = ShopCatalogLookup::getProduct(weapon)) return product->name;
+    // U+E203 of font/glyph_E2.png (tools/rp/gen_glyphs.py)
+    return weapon == "knife" ? cat(FC::White, "\xEE\x88\x83", FC::Gray) : weapon;
+}
 
 void pushDeath(DeathCountedEvent const& ev) {
     if (ev.attacker) pushKill(ev.dead, *ev.attacker, ev);

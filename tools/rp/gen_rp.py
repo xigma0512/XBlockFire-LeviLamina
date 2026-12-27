@@ -277,7 +277,7 @@ bind(MINIMAP, visible=all_of(IS_BAR, f"(not {char_is(MINIMAP_START, 'S')})"))
 
 # Scope of the SSG 08 (ScopeSystem.cpp): shown while the subtitle holds the marker, which HudDriver::setScoped adds. The
 # picture is four times as wide as high and black outside the lens, so one image covers every aspect ratio. The panel it is
-# in (xbf_title_text) sits 19 units above the screen's centre like the vanilla one, which the offset undoes.
+# in (xbf_hud) sits 19 units above the screen's centre like the vanilla one, which the offset undoes.
 SCOPE_MARKER = "§s§c§o§p§e§r"
 SCOPE_SIZE = 512
 
@@ -320,6 +320,194 @@ SCOPE = {
          "target_property_name": "#visible"},
     ],
 }
+
+# Marks of a hit or a kill around the crosshair, from hidden markers in the subtitle (HitMarker.h).
+# White pictures with a dark rim, coloured here. In the same panel as the scope, hence the offset of 19.
+def cross_picture(inner, outer, width, size=128, smooth=4):
+    """Four diagonal strokes around an empty centre; `inner` and `outer`: parts of half the picture, `width` in pixels."""
+    n = size * smooth
+    picture = Image.new("RGBA", (n, n), (255, 255, 255, 0))
+    draw = ImageDraw.Draw(picture)
+    for color, more in (((12, 12, 14, 200), 4 * smooth), ((255, 255, 255, 255), 0)):
+        for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            half, grow = (width * smooth / 2 + more) / 2 ** 0.5, more / 2 ** 0.5
+            x0, y0, x1, y1 = (n / 2 * (1 + v) for v in (sx * inner, sy * inner, sx * outer, sy * outer))
+            x0, y0, x1, y1 = x0 - sx * grow, y0 - sy * grow, x1 + sx * grow, y1 + sy * grow
+            draw.polygon([(x0 - sy * half, y0 + sx * half), (x0 + sy * half, y0 - sx * half),
+                          (x1 + sy * half, y1 - sx * half), (x1 - sy * half, y1 + sx * half)], fill=color)
+    return picture.resize((size, size), Image.LANCZOS)
+
+
+cross_picture(0.56, 0.86, 8).save(RP / "textures" / "ui" / "xbf_hit.png", optimize=True)
+cross_picture(0.50, 0.90, 11).save(RP / "textures" / "ui" / "xbf_kill.png", optimize=True)
+
+KILL_RED = [1.0, 0.2, 0.16]
+MARKS = (  # kinds of HitMarker.cpp: (texture, colour, size, alpha of each step)
+    ("xbf_hit", WHITE, 14, (0.9, 0.55, 0.25)),
+    ("xbf_kill", KILL_RED, 18, (1, 0.6, 0.25)),
+)
+
+
+def overlay_if(control, marker):
+    """Visible while the subtitle holds the marker."""
+    return {**control, "property_bag": {"#xs": ""}, "bindings": [
+        {"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#xs", "binding_type": "global"},
+        {"binding_type": "view", "source_property_name": f"(not ((#xs - '{marker}') = #xs))", "target_property_name": "#visible"}]}
+
+
+# What the dead see below the crosshair (WatchHud.cpp): the subtitle's text in a box, drawn as the hidden marker in front of it
+# says. In the same panel as the scope, hence the offset of 19.
+WATCH_MARKER = "§u§"  # the beginning of all of them: such a text is not drawn at the usual place
+WATCH_BAR, WATCH_KILLER, WATCH_CAUSE, WATCH_KILLER_2, WATCH_CAUSE_2 = (f"§u§{i}§r" for i in (1, 2, 3, 5, 6))
+WATCH_DARK = {f"§u§4§{step:x}": round((step + 1) / 16, 3) for step in range(16)}  # the place of the own death turns black
+# the flash that blinds the teammate, in the colour of the real one (FlashGlow.cpp)
+WATCH_WHITE = {f"§u§7§{step // 16:x}§{step % 16:x}": round((step + 1) / 32, 3) for step in range(32)}
+WATCH_BOTTOM = 82  # px: above the action bar, which has up to three lines (InvincibilitySystem.cpp)
+WATCH_YELLOW, WATCH_RED = [1.0, 0.8, 0.2], [0.9, 0.22, 0.2]
+
+
+# How far somebody is with the C4 (C4Progress.cpp): the first bytes of the subtitle, always as many. The watching bar, whose text
+# comes behind them, has to leave them out.
+C4_LEAD, C4_HEAD, C4_OWN_HEAD, C4_BITS = 128, "§u§8", "§u§9", 5  # both heads are as long
+C4_FILLER = "`"
+C4_SHOWN, C4_OWN_SHOWN = (f"(('%.{len(head.encode())}s' * #xs) = '{head}')" for head in (C4_HEAD, C4_OWN_HEAD))
+
+
+def subtitle_bound(control, visible=None, text=None):
+    """The subtitle is #xs."""
+    bindings = [{"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#xs", "binding_type": "global"}]
+    for source, target in ((text, "#text"), (visible, "#visible")):
+        if source is not None:
+            bindings.append({"binding_type": "view", "source_property_name": source, "target_property_name": target})
+    return {**control, "property_bag": {"#xs": ""}, "bindings": bindings}
+
+
+def watch_box(marker, height, color, heading=None):
+    """As wide as its text, which changes: the box takes the size of its neighbours (%sm) like the vanilla title's."""
+    text = {"type": "label", "text": "#text", "font_type": "default", "font_scale_factor": 1.3, "color": WHITE, "shadow": True,
+            "localize": False, "text_alignment": "center", "layer": 33, "size": ["default", "default"],
+            "anchor_from": "bottom_middle", "anchor_to": "bottom_middle", "offset": [0, -3],
+            "bindings": [{"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#text", "binding_type": "global"}]}
+    edge = {"type": "image", "texture": WHITE_TEX, "color": color, "keep_ratio": False, "size": ["100%", 2], "anchor_from": "top_middle",
+            "anchor_to": "top_middle", "layer": 1}
+    box = {"type": "image", "texture": "textures/ui/Black", "alpha": 0.7, "keep_ratio": False, "size": ["100%sm + 20px", "100%"],
+           "layer": 31, "controls": [{"edge": edge}]}
+    controls = [{"text": text}, {"box": box}]
+    if heading:
+        controls.append({"heading": label(heading, [0, 5], [0.75, 0.75, 0.75], 0.9, layer=33, font="default")})
+    return overlay_if({"type": "panel", "size": ["100%", height], "anchor_from": "bottom_middle", "anchor_to": "bottom_middle",
+                       "offset": [0, -WATCH_BOTTOM], "controls": controls}, marker)
+
+
+def watch_bar(behind_c4):
+    bar = watch_box(WATCH_BAR, 20, WATCH_YELLOW)
+    if behind_c4:
+        del bar["controls"][0]["text"]["bindings"]
+        bar["controls"][0]["text"] = subtitle_bound(bar["controls"][0]["text"], text=f"(#xs - ('%.{C4_LEAD}s' * #xs))")
+    c4 = C4_SHOWN if behind_c4 else f"(not {C4_SHOWN})"
+    return subtitle_bound(bar, visible=all_of(f"(not ((#xs - '{WATCH_BAR}') = #xs))", c4))
+
+
+WATCH = {"type": "panel", "size": ["100%", "100%"], "offset": [0, 19], "layer": 1, "controls": [
+    *[{f"dark_{i}": overlay_if({"type": "image", "texture": "textures/ui/Black", "alpha": alpha, "keep_ratio": False,
+                                "size": ["100%", "100%"], "layer": 1}, marker)}
+      for i, (marker, alpha) in enumerate(WATCH_DARK.items())],
+    *[{f"white_{i}": overlay_if({"type": "image", "texture": WHITE_TEX, "color": [1.0, 0.95, 0.95], "alpha": alpha,
+                                 "keep_ratio": False, "size": ["100%", "100%"], "layer": 1}, marker)}
+      for i, (marker, alpha) in enumerate(WATCH_WHITE.items())],
+    {"bar": watch_bar(False)},
+    {"bar_behind_c4": watch_bar(True)},
+    {"killer": watch_box(WATCH_KILLER, 34, WATCH_RED, "擊殺者")},
+    {"cause": watch_box(WATCH_CAUSE, 34, WATCH_RED, "死因")},
+    # two lines, the second one is the countdown to the respawn
+    {"killer_2": watch_box(WATCH_KILLER_2, 48, WATCH_RED, "擊殺者")},
+    {"cause_2": watch_box(WATCH_CAUSE_2, 48, WATCH_RED, "死因")},
+]}
+
+
+# The teammate's bar, under the match bar and its notifications. One white strip per bit of the step, side by side: a hidden one
+# takes no room in the stack, so what is left is as long as the step says.
+C4_UNIT, C4_HEIGHT = 4, 21  # px: of one step, and of the whole box
+C4_COLORS = ([1.0, 0.72, 0.15], [0.35, 0.8, 1.0])  # planting, defusing: the colours of the two teams
+C4_WIDTH = ((1 << C4_BITS) - 1) * C4_UNIT
+
+
+def c4_char_is(index, letter):
+    """The format code number `index` behind C4_HEAD is `letter`; all of them are § (two bytes) and a letter. No digits: a text of them
+    may count as a number."""
+    at = len(C4_HEAD.encode()) + 3 * index + len("§".encode())
+    return f"(('%.{at + 1}s' * #xs) = (('%.{at}s' * #xs) + '{letter}'))"
+
+
+def c4_fill(kind, y, height):
+    strips = []
+    for bit in range(C4_BITS):
+        strip = {"type": "image", "texture": WHITE_TEX, "color": C4_COLORS[kind], "keep_ratio": False, "layer": 3,
+                 "size": [C4_UNIT << (C4_BITS - 1 - bit), height]}
+        strips.append({f"bit{bit}": subtitle_bound(strip, visible=c4_char_is(1 + bit, "b"))})
+    return subtitle_bound({"type": "stack_panel", "orientation": "horizontal", "size": [C4_WIDTH, height], "anchor_from": "top_middle",
+                           "anchor_to": "top_middle", "offset": [0, y], "layer": 1, "controls": strips}, visible=c4_char_is(0, "ab"[kind]))
+
+
+C4_TEXT_AT = len(C4_HEAD.encode()) + 3 * (1 + C4_BITS) + len("§r".encode())
+
+
+def c4_parts(text_y, scale, bar_y, bar_height):
+    text = {**label("#text", [0, text_y], WHITE, scale, layer=4, font="default"), "size": ["default", "default"]}
+    return [{"text": subtitle_bound(text, text=f"((('%.{C4_LEAD}s' * #xs) - ('%.{C4_TEXT_AT}s' * #xs)) - '{C4_FILLER}')")},
+            {"track": image(WHITE_TEX, [C4_WIDTH, bar_height], [0, bar_y], color=GRAY, layer=2)},
+            *[{f"fill_{kind}": c4_fill(kind, bar_y, bar_height)} for kind in range(len(C4_COLORS))]]
+
+
+C4_BOX = subtitle_bound({"type": "panel", "size": ["100%", C4_HEIGHT], "controls": [
+    *c4_parts(3, 1.0, 15, 3),
+    # as wide as its widest neighbour: the bar, or a long name
+    {"box": {"type": "image", "texture": "textures/ui/Black", "alpha": 0.6, "keep_ratio": False, "size": ["100%sm + 12px", "100%"],
+             "layer": 1}},
+]}, visible=C4_SHOWN)
+C4_PROGRESS = {"type": "stack_panel", "orientation": "vertical", "size": [240, 60], "anchor_from": "top_middle", "anchor_to": "top_middle",
+               "offset": [0, 62], "layer": 30, "controls": [
+    # the room of a notification (notify_box), only while there is one
+    {"below_notification": bind({"type": "panel", "size": ["100%", 27]}, visible=all_of(IS_BAR, f"(not ({REST} = ''))"))},
+    {"box": C4_BOX},
+]}
+# The own one: the box of the watching bar at its place, which is free as long as the player lives, with the bar as a second line.
+c4_own = watch_box(WATCH_BAR, 28, WATCH_YELLOW)
+c4_own["controls"][0:1] = c4_parts(5, 1.3, 20, 4)
+c4_own["controls"][-1]["box"]["layer"] = 1  # below the text
+C4_OWN = {"type": "panel", "size": ["100%", "100%"], "offset": [0, 19], "layer": 30,
+          "controls": [{"box": subtitle_bound(c4_own, visible=C4_OWN_SHOWN)}]}
+
+
+def centred(texture, size, offset, color, alpha):
+    return {"type": "image", "texture": f"textures/ui/{texture}", "size": [size, size], "offset": offset, "color": color,
+            "alpha": alpha, "layer": 33}
+
+
+HIT_MARKER = {"type": "panel", "size": ["100%", "100%"], "offset": [0, 19], "controls": [
+    *[{f"mark_{kind}_{step}": overlay_if(centred(texture, size, [0, 0], color, alpha), f"§m§{kind}§{step}§r")}
+      for kind, (texture, color, size, alphas) in enumerate(MARKS) for step, alpha in enumerate(alphas)],
+]}
+
+
+# Our crosshair instead of the vanilla one, which the server hides (HudDriver.cpp): that one inverts the colour behind it, so
+# it is lost in front of grey. Four pixels of the picture are one of the interface.
+def crosshair_picture(gap=6, length=12, width=2, rim=1, size=64):
+    """Four bars around an empty centre, in pixels of the picture: where they begin, how long and wide they are."""
+    picture = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw, centre = ImageDraw.Draw(picture), size // 2
+    for more, color in ((rim, (0, 0, 0, 210)), (0, (60, 255, 90, 255))):
+        near, far, half = gap - more, gap + length + more, width // 2 + more
+        for sign in (1, -1):
+            a, b = sorted((centre + sign * near, centre + sign * far))
+            draw.rectangle([a, centre - half, b - 1, centre + half - 1], fill=color)
+            draw.rectangle([centre - half, a, centre + half - 1, b - 1], fill=color)
+    return picture
+
+
+CROSSHAIR_MARKER = "§q§0§r"
+crosshair_picture().save(RP / "textures" / "ui" / "xbf_crosshair.png", optimize=True)
+CROSSHAIR = overlay_if({**centred("xbf_crosshair", 16, [0, 19], WHITE, 1), "layer": 32}, CROSSHAIR_MARKER)
 
 hud = (SCRATCH / "hud_resolved.json").read_text(encoding="utf-8")
 
@@ -366,20 +554,36 @@ new_title_binding = '''                "offset": [ 3, 1 ],
 assert hud.count(old_title_binding) == 1, "title label binding not found"
 hud = hud.replace(old_title_binding, new_title_binding)
 
-# b) add the top bar inside hud_title_text so it follows the title lifetime / alpha
-old_frame = '''    "propagate_alpha": true,
-    "controls": [
-      {
-        "title_frame": {'''
-new_frame = '''    "propagate_alpha": true,
-    "controls": [
-      { "xbf_scope@hud.xbf_scope": {} },
-      { "xbf_top_bar@hud.xbf_top_bar": {} },
-      { "xbf_minimap@hud.xbf_minimap": {} },
-      {
-        "title_frame": {'''
-assert hud.count(old_frame) == 1, "hud_title_text controls not found"
-hud = hud.replace(old_frame, new_frame)
+old_subtitle_binding = '''                "bindings": [
+                  {
+                    "binding_name": "#hud_subtitle_text_string",
+                    "binding_name_override": "#text",
+                    "binding_type": "global"
+                  }
+                ]'''
+assert hud.count(old_subtitle_binding) == 1, "subtitle label binding not found"
+hud = hud.replace(old_subtitle_binding, old_subtitle_binding.replace("""
+                  }
+                ]""", f"""
+                  }},
+                  {{ "binding_type": "view", "source_property_name": "((#text - '{WATCH_MARKER}') = #text)", "target_property_name": "#visible" }}
+                ]"""))
+
+# b) everything of ours that a title or subtitle controls: a panel of its own that is always there, beside the title and not
+#    in it. The game makes the title's control with a factory; as part of it, more than 400 controls would be made again with
+#    every title, several times a second. The offset, the layer and the alpha are those of the title, which the parts reckon with.
+HUD_PARTS = ("xbf_scope", "xbf_watch", "xbf_crosshair", "xbf_hit_marker", "xbf_top_bar", "xbf_minimap", "xbf_c4_progress", "xbf_c4_own")
+XBF_HUD = {"type": "panel", "size": ["100%", "100%"], "offset": [0, -19], "layer": 1, "alpha": 1, "propagate_alpha": True,
+           "controls": [{f"{part}@hud.{part}": {}} for part in HUD_PARTS]}
+
+old_area = '''              "hud_title_text": "hud_title_text@hud.hud_title_text"
+            }
+          }
+        }
+      },'''
+assert hud.count(old_area) == 1, "hud_title_text_area not found"
+hud = hud.replace(old_area, old_area + '''
+      { "xbf_hud@hud.xbf_hud": {} },''')
 
 # c) define the top bar and minimap controls in the hud namespace
 def hud_control(control):
@@ -397,6 +601,24 @@ hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:
 
   // Scope overlay of the SSG 08 (see weapon/systems/gun/ScopeSystem.h).
   "xbf_scope": ''' + hud_control(SCOPE) + ''',
+
+  // Who killed the player, and whom the dead are watching (see ui/hud/components/WatchHud.h).
+  "xbf_watch": ''' + hud_control(WATCH) + ''',
+
+  // How far a teammate is with planting or defusing (see ui/hud/components/C4Progress.h).
+  "xbf_c4_progress": ''' + hud_control(C4_PROGRESS) + ''',
+
+  // The player's own planting or defusing, in the box of the watching bar.
+  "xbf_c4_own": ''' + hud_control(C4_OWN) + ''',
+
+  // The crosshair (see ui/hud/drivers/HudDriver.h).
+  "xbf_crosshair": ''' + hud_control(CROSSHAIR) + ''',
+
+  // Marks of a hit or a kill at the crosshair (see ui/hud/components/HitMarker.h).
+  "xbf_hit_marker": ''' + hud_control(HIT_MARKER) + ''',
+
+  // All of these, a child of the root panel.
+  "xbf_hud": ''' + hud_control(XBF_HUD) + ''',
 
 ''' + anchor)
 # A name of our own: a control with a vanilla name is merged with the vanilla one, whose "orientation" does not suit a panel.
@@ -423,7 +645,7 @@ old_boss = '''    "size": [ 182, 20 ],
         }
       }
     ],'''
-FEED_LINES = 6    # KillFeed.cpp MAX_LINES
+FEED_LINES = 5    # KillFeed.cpp MAX_LINES
 FEED_LEVELS = 10  # KillFeed.cpp FADE_STEPS: 0 = solid, 9 = nearly gone
 FEED_BOX, FEED_OWN = 0.5, 0.45  # how solid the black box is, and the colour on top of it on lines about the viewer
 FEED_OWN_COLOR = [0.62, 0.62, 0.62]
@@ -526,17 +748,23 @@ hud = hud.replace(old_grid, new_grid)
 old_pos = '''                    "boss_health_grid@boss_health_grid": {
                       "offset": [ 0, 2 ]'''
 assert hud.count(old_pos) == 1, "boss grid position not found"
-# below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; the sidebar starts
-# right below its last line instead of being centred, so it stays there however many players it lists. On a 1080p screen at
-# GUI scale 4 (270 px high) there is room for 13 lines of it, which is eight players: no more lines in the feed.
+# below the top bar (y 24-52), whose right side a long line would cover on small GUI sizes; five lines end
+# 117 px from the top. The sidebar (Sidebar.cpp) is in the corner below, far from them, and 88 px wide: beside the hotbar,
+# which is 182, from a screen of 366 px on. On a touch screen the hotbar is wider and the screen may be narrower: above it.
+# The hints for a controller come from the same corner: above the sidebar, which is up to 64 px high.
 hud = hud.replace(old_pos, old_pos.replace("[ 0, 2 ]", f"[ -4, {FEED_TOP} ]"))
 old_sidebar = '''        "sidebar@scoreboard.scoreboard_sidebar": {
 '''
 assert hud.count(old_sidebar) == 1, "sidebar not found"
-hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "top_right",
-          "anchor_to": "top_right",
-          "offset": [ 0, ''' + str(FEED_TOP + FEED_LINES * FEED_ROW + 4) + ''' ],
+hud = hud.replace(old_sidebar, old_sidebar + '''          "anchor_from": "bottom_right",
+          "anchor_to": "bottom_right",
+          "$xbf_offset|default": [ -4, -4 ],
+          "variables": [ { "requires": "$touch", "$xbf_offset": [ -4, -28 ] } ],
+          "offset": "$xbf_offset",
 ''')
+old_hints = '"right_helpers@hud.right_helpers": {}'
+assert hud.count(old_hints) == 1, "right_helpers not found"
+hud = hud.replace(old_hints, '"right_helpers@hud.right_helpers": { "offset": [ 0, -72 ] }')
 
 (RP / "ui" / "hud_screen.json").write_text(hud, encoding="utf-8", newline="\n")
 
@@ -793,10 +1021,10 @@ desc["render_controllers"].append({"controller.render.player.xbf_flash": f"{thir
 # plays the fire sound for the first shot the moment the trigger is pressed. player:predict_gun (server-synced enum)
 # names the gun a press would really fire now, or "none"; timing mirrors GunConfigs (fire mode / rate; 1 here = 50 ms).
 GUNS = {  # id: (mode, fire rate in 50 ms)   mode: auto | semi | release
-    "glock17": ("server", 3), "deagle": ("server", 10), "ak47": ("auto", 3), "m4a4": ("auto", 2.4),
+    "glock17": ("server", 1.6), "deagle": ("server", 3.6), "ak47": ("auto", 3), "m4a4": ("auto", 2.4),
     "awp": ("release", 20), "p90": ("auto", 1.6), "sg200": ("semi", 16),
-    "ump45": ("auto", 2.8), "skorpion": ("auto", 2.6), "m249": ("auto", 2.2),
-    "usp_s": ("server", 3.2), "mdr": ("server", 7), "sawed_off": ("server", 6), "ssg08": ("release", 18),
+    "ump45": ("auto", 2.8), "skorpion": ("auto", 2.4), "m249": ("auto", 2.2),
+    "usp_s": ("server", 1.6), "mdr": ("server", 7), "sawed_off": ("server", 6), "ssg08": ("release", 18),
 }
 
 

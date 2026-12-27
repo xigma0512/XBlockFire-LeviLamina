@@ -53,12 +53,12 @@ TEST("scheduler: a task can cancel another one that is due in the same tick") {
 }
 
 TEST("equipment points start over after the sides are switched") {
-    CHECK_EQ(EquipmentPointManager::getPointLimit(0, 0), 10);
+    CHECK_EQ(EquipmentPointManager::getPointLimit(0, 0), 8);
     CHECK_EQ(EquipmentPointManager::getPointLimit(1, 0), 20);
     CHECK_EQ(EquipmentPointManager::getPointLimit(1, 1), 33);
-    CHECK_EQ(EquipmentPointManager::getPointLimit(3, 0), 40);
-    CHECK_EQ(EquipmentPointManager::getPointLimit(3, 1), 10);
-    for (auto [a, d] : {std::pair{4, 4}, {5, 4}, {4, 5}, {5, 5}, {9, 9}}) CHECK_EQ(EquipmentPointManager::getPointLimit(a, d), 40);
+    CHECK_EQ(EquipmentPointManager::getPointLimit(3, 0), 35);
+    CHECK_EQ(EquipmentPointManager::getPointLimit(3, 1), 8);
+    for (auto [a, d] : {std::pair{4, 4}, {5, 4}, {4, 5}, {5, 5}, {9, 9}}) CHECK_EQ(EquipmentPointManager::getPointLimit(a, d), 35);
 }
 
 TEST("match rules: every score that a match can have") {

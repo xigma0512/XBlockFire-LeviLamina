@@ -44,9 +44,6 @@ void addThrowables(Player& bot, int count, int limit) {
 } // namespace
 
 void buyForRound(Player& bot) {
-    // The equipment stays from round to round, and what has been thrown still costs its points.
-    LoadoutManager::initialize(bot);
-    LoadoutManager::applyCurrentHotbar(bot);
     int limit = BombPlantShopRules::pointLimit();
     for (auto const* gun : shuffled(ShopCategoryId::Primary)) {
         if (LoadoutManager::getLoadout(bot).primary) break;
@@ -57,7 +54,9 @@ void buyForRound(Player& bot) {
         auto pistols = shuffled(ShopCategoryId::Secondary);
         BombPlantShopRules::toggle(bot, *pistols.front(), false, limit);
     }
-    addThrowables(bot, hasPrimary ? 2 : 1, limit); // first, or the armor takes all of the points
+    auto const* light = ShopCatalogLookup::getArmorProduct(ArmorTier::Light);
+    // before heavy armor, or it takes all of the points, but light armor must stay possible
+    addThrowables(bot, hasPrimary ? 2 : 1, limit - (light ? light->pointCost : 0));
     for (auto tier : {ArmorTier::Heavy, ArmorTier::Light}) {
         auto const* armor = ShopCatalogLookup::getArmorProduct(tier);
         if (LoadoutManager::getLoadout(bot).armorTier == ArmorTier::None && armor) BombPlantShopRules::toggle(bot, *armor, false, limit);

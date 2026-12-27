@@ -3,8 +3,9 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/player/LobbyInventory.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/settings/Ids.h"
+#include "xbf/game/ui/form/admin/AdminMenu.h"
 #include "xbf/game/ui/form/lobby/LobbyMenu.h"
 #include "xbf/game/util/Lifetime.h"
 
@@ -12,16 +13,21 @@ namespace xbf::game::LobbyMenuListener {
 
 namespace {
 Subs gSubs;
+
+void openLater(Player& player, void (*open)(Player&)) {
+    scheduler().run([id = idOf(player), open] {
+        if (auto* p = findPlayer(id)) open(*p);
+    });
 }
+} // namespace
 
 void init() {
     gSubs.add(events::itemUse(), [](events::ItemUse& ev) {
-        if (typeOf(ev.item) != ItemIds::LobbyMenu) return;
-        PlayerId id = idOf(ev.player);
-        scheduler().run([id] {
-            if (auto* player = findPlayer(id)) LobbyMenu::open(*player);
-        });
+        auto type = typeOf(ev.item);
+        if (type == ItemIds::LobbyMenu) openLater(ev.player, LobbyMenu::open);
+        else if (type == ItemIds::AdminMenu) openLater(ev.player, AdminMenu::open);
     });
+    gSubs.add(gameEvents::adminMenuRequested(), [](Player& player) { openLater(player, AdminMenu::open); });
 }
 
 void shutdown() { gSubs.clear(); }

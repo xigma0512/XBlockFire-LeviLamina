@@ -4,6 +4,7 @@
 #include "mc/world/actor/player/Player.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
 #include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
@@ -25,6 +26,8 @@ void DeathmatchPreStartPhase::on_entry() {
         auto team = MemberManager::getPlayerTeam(*player);
 
         if (team == TeamEnum::Spectator) {
+            PlayerInventory::clear(*player); // weapons tried in the lobby
+            prop::setNative(*player, prop::kCanUseItem, false);
             PhaseHelpers::spectate(*player);
             continue;
         }
