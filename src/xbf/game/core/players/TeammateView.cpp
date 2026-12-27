@@ -109,14 +109,19 @@ Player* neighbour(Player const& viewer, std::optional<PlayerId> from, int step) 
 }
 
 // ---- what changes for the viewer and for the others ----
+bool isHeld(Player const& player) {
+    auto it = gViews.find(idOf(player));
+    return it != gViews.end() && it->second.held;
+}
+
 void hideBody(Player& viewer, bool hidden) {
     for (auto* other : allPlayers())
         if (other != &viewer) setBodyShown(*other, viewer, !hidden);
 }
 
-// Not when the last teammate has died and now watches too.
+// Not one who has died: that body now belongs to the own view.
 void showAgain(Player& viewer, PlayerId id) {
-    if (auto* target = findPlayer(id); target && !watchedBy(*target)) setBodyShown(viewer, *target, true);
+    if (auto* target = findPlayer(id); target && !isHeld(*target)) setBodyShown(viewer, *target, true);
 }
 
 template <class T>
@@ -344,11 +349,6 @@ void updateFine() {
         view.sent = pose;
         movePlayerView(*viewer, pose.feet, pose.rot);
     }
-}
-
-bool isHeld(Player const& player) {
-    auto it = gViews.find(idOf(player));
-    return it != gViews.end() && it->second.held;
 }
 } // namespace
 
