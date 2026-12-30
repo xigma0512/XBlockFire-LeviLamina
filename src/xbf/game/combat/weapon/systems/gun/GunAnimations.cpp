@@ -23,6 +23,8 @@ RecoilConfig shakeOf(Player& owner, GunActor const& gun, double heat) {
 
 void shake(Player& owner, RecoilConfig const& recoil) {
     cameraShake(owner, (float)recoil.level, (float)recoil.duration, true);
+    for (auto* viewer : allPlayers())
+        if (Sound::hasEarsOf(*viewer, owner)) cameraShake(*viewer, (float)recoil.level, (float)recoil.duration, true);
 }
 
 void playForAll(Player& owner, std::string const& sound, float volume) {

@@ -1149,6 +1149,24 @@ TEST("watching: the kick of the gun comes with the shot, once, but not from a te
     CHECK(prop::nativeInt(game.cid, prop::kShotSeq) == prop::nativeInt(game.dee, prop::kShotSeq));
 }
 
+TEST("watching: the camera shakes with every shot of the teammate, as it does to him") {
+    Shots game;
+    auto& fay = fake::join("Fay"); // flies around next to the shooter
+    MemberManager::chooseTeam(fay, Spectator);
+    fay.mode = xbf::GameMode::Spectator;
+    kill(game.cid);
+    CHECK(sees(game.cid, game.dee));
+    fay.pos = game.dee.pos;
+    int own = game.dee.shakes, watcher = game.cid.shakes, mate = game.eve.shakes, flying = fay.shakes, enemy = game.ann.shakes;
+    int shots = game.shoot();
+    CHECK_EQ(game.dee.shakes - own, shots);
+    CHECK_EQ(game.cid.shakes - watcher, shots);
+    CHECK_EQ(game.cid.shake, game.dee.shake);
+    CHECK_EQ(game.eve.shakes, mate);
+    CHECK_EQ(fay.shakes, flying);
+    CHECK_EQ(game.ann.shakes, enemy);
+}
+
 TEST("watching: what only the teammate hears: raising, reloading, hits, the empty gun") {
     Shots game;
     kill(game.cid);
