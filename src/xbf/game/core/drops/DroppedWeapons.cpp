@@ -220,7 +220,7 @@ void shutdown() {
     events::setPlayerPickUpHandler({});
 }
 
-void dropOnDeath(Player& deadPlayer, Vec3 const& place, std::optional<Vec3> const& gunSpot) {
+void dropOnDeath(Player& deadPlayer, Vec3 const& place, std::optional<Vec3> const& gunSpot, std::optional<Vec3> const& c4Spot) {
     auto hotbar = HotbarManager::getPlayerHotbar(deadPlayer);
 
     // one gun: the primary, else the secondary
@@ -232,12 +232,31 @@ void dropOnDeath(Player& deadPlayer, Vec3 const& place, std::optional<Vec3> cons
         }
     }
 
+    // Slot and amount of each thing. Not the items themselves: to move an ItemStack inside a list takes the engine.
+    std::vector<std::pair<int, int>> throwables;
     for (int slot = kThrowStart; slot <= kThrowEnd; ++slot) {
-        auto const& item = hotbar.items[slot];
-        if (isEmpty(item) || !ShopCatalogLookup::getThrowable(typeOf(item))) continue;
-        ItemStack copy = item;
+        auto const& item    = hotbar.items[slot];
+        auto const* product = isEmpty(item) ? nullptr : ShopCatalogLookup::getThrowable(typeOf(item));
+        if (!product) continue;
+        // One by one; what is more than one can buy (the debug command) stays with the last one.
+        int left = amountOf(item);
+        for (int things = std::min(left, product->maxAmount); things > 0; --things) {
+            int amount = things > 1 ? 1 : left;
+            left -= amount;
+            // the two first spots are the farthest apart, see findItemSpots()
+            throwables.insert(product->maxAmount > 1 ? throwables.begin() : throwables.end(), {slot, amount});
+        }
+    }
+    auto spots = DropScatter::findItemSpots(place, (int)throwables.size(), {gunSpot, c4Spot});
+    for (std::size_t i = 0; i < throwables.size(); ++i) {
+        auto [slot, amount] = throwables[i];
+        ItemStack copy      = hotbar.items[slot];
+        setAmount(copy, amount);
         setLockMode(copy, ItemLockMode::None);
-        if (Actor* entity = spawnItem(0, copy, place, 10)) gGround[actorIdOf(*entity)] = Ground{};
+        Actor* entity = spawnItem(0, copy, place, 10);
+        if (!entity) continue;
+        gGround[actorIdOf(*entity)] = Ground{};
+        if (spots[i]) DropScatter::toss(*entity, *spots[i]);
     }
 }
 
