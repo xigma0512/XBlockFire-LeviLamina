@@ -775,3 +775,37 @@ TEST("the client is told which gun a press would fire right now") {
     fake::ticks(1 * SECOND);
     CHECK_EQ(told(), "ak47");
 }
+
+TEST("a reload that is cancelled takes its progress bar off the screen") {
+    Range range;
+    auto& ann = range.ann;
+    // what the behavior pack says
+    auto  holdsGun = [&](bool value) { prop::setNative(ann, prop::kIsHoldingGun, value); };
+    auto  reload   = [&] {
+        range.ready("ak47");
+        holdsGun(true);
+        fake::click(ann);
+        fake::ticks(1 * SECOND);
+        fake::drop(ann);
+        fake::ticks(10);
+        CHECK(!ann.actionBar.empty()); // the bar
+        CHECK(!ann.actionBar.contains("/"));
+    };
+    reload();
+    fake::select(ann, KNIFE);
+    holdsGun(false);
+    fake::ticks();
+    CHECK_EQ(ann.actionBar, "");
+    fake::ticks(5);
+    CHECK_EQ(ann.actionBar, "");
+
+    // the ammo stays: at the end of a reload, and of the other gun that cancels one
+    reload();
+    fake::ticks(5 * SECOND);
+    CHECK(ann.actionBar.contains(std::to_string(range.gun().ammo) + "/"));
+    range.buy("glock17");
+    reload();
+    fake::select(ann, SECONDARY);
+    fake::ticks(5);
+    CHECK(ann.actionBar.contains(std::to_string(range.gun().ammo) + "/"));
+}
