@@ -465,6 +465,42 @@ TEST("every shot tells the shooter's client one new shot_seq at once, also in a 
     for (auto const& told : range.cid.toldNow) CHECK_EQ(told.name, std::string()); // the others: with the tick
 }
 
+// The resource pack starts the draw of the gun by it (tools/rp/gen_gun_anim.py).
+TEST("every raise has a new number in player:raise_seq, which names the gun, told to the client at once") {
+    Range range;
+    auto& ann   = range.ann;
+    int   last  = prop::nativeInt(ann, prop::kRaiseSeq).value_or(0);
+    auto  raise = [&](std::string const& gun, auto&& act) {
+        ann.toldNow.clear();
+        act();
+        int  value = prop::nativeInt(ann, prop::kRaiseSeq).value_or(-1);
+        auto what  = gun + ": ";
+        CHECK_EQ(what + std::to_string(value), what + std::to_string(gunNumber(gun) * 16 + (last % 16 + 1) % 16));
+        CHECK_EQ(std::ranges::count_if(ann.toldNow, [&](auto const& told) { return told.name == prop::kRaiseSeq && told.value == value; }), 1);
+        last = value;
+    };
+    CHECK_EQ(gunNumber("glock17"), 1);
+    CHECK_EQ(gunNumber("usp_s"), 14);
+    for (auto const* gun : allGuns()) {
+        CHECK(gunNumber(gun->id) >= 1 && gunNumber(gun->id) <= 14);
+        fake::select(ann, KNIFE);
+        range.buy(gun->id);
+        fake::ticks();
+        raise(gun->id, [&] {
+            fake::select(ann, ShopCatalogLookup::getProduct(gun->id)->slot);
+            fake::ticks();
+        });
+    }
+    // another one of the same kind in the hand, more often than the counter has numbers
+    for (int i = 0; i < 20; ++i) {
+        raise("ak47", [&] {
+            range.buy("ak47");
+            if (ann.slot != PRIMARY) fake::select(ann, PRIMARY);
+            fake::ticks();
+        });
+    }
+}
+
 TEST("the knife: every swing is one step of shot_seq, odd and even in turn, and odd again after a pause") {
     Range range;
     auto& ann  = range.ann;

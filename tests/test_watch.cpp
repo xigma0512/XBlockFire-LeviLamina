@@ -1137,10 +1137,10 @@ TEST("watching: the kick of the gun comes with the shot, once, but not from a te
 
     // a sniper rifle: with the tick, like the end of the scope
     game.cid.toldNow.clear();
-    toldBefore = game.dee.toldNow.size();
     int before = prop::nativeInt(game.dee, prop::kShotSeq).value_or(0);
     CHECK(!LoadoutManager::setPrimaryFree(game.dee, "awp"));
     fake::ticks(2 * SECOND);
+    toldBefore = game.dee.toldNow.size(); // the raise was told at once
     fake::click(game.dee);
     CHECK_EQ(prop::nativeInt(game.dee, prop::kShotSeq).value_or(-1), (before + 1) % 16);
     fake::ticks(2);
@@ -1165,6 +1165,19 @@ TEST("watching: the camera shakes with every shot of the teammate, as it does to
     CHECK_EQ(game.eve.shakes, mate);
     CHECK_EQ(fay.shakes, flying);
     CHECK_EQ(game.ann.shakes, enemy);
+}
+
+TEST("watching: the raise of the teammate's gun is seen, also that of another one of the same kind") {
+    Shots game;
+    auto  seq = [](fake::Actor& player) { return prop::nativeInt(player, prop::kRaiseSeq).value_or(0); };
+    kill(game.cid);
+    CHECK(sees(game.cid, game.dee));
+    CHECK_EQ(seq(game.cid), seq(game.dee));
+    int before = seq(game.dee);
+    CHECK(!LoadoutManager::setPrimaryFree(game.dee, "ak47"));
+    fake::ticks(2);
+    CHECK(seq(game.dee) != before);
+    CHECK_EQ(seq(game.cid), seq(game.dee));
 }
 
 TEST("watching: what only the teammate hears: raising, reloading, hits, the empty gun") {

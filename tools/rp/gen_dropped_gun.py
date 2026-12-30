@@ -14,7 +14,7 @@ G = {'ak47': ([90, 0, 0], 0.0, 1.56, 0.02, 0.44),
      'sg200': ([0, 0, 90], 0.0, 1.05, 0.19, 0.39),
      'glock17': ([0, 0, 90], 0.15, 8.0, -11.0, 2.5)}
 DROP = {'glock17': {'rightarm', 'leftarm', 'muzzleflash', 'scope'}}
-# order = xblockfire:gun_index 1..14, kGunOrder in DroppedWeapons.cpp; value: size on the ground
+# order = xblockfire:gun_index 1..14, kGunOrder in GunConfigs.h; value: size on the ground
 ORDER = {'glock17': 0.35, 'deagle': 1.1, 'ak47': 1.2, 'm4a4': 0.55, 'awp': 0.7, 'p90': 1.1, 'sg200': 1.2,
          'ump45': 1.1, 'skorpion': 1.1, 'mdr': 1.1, 'm249': 1.1, 'ssg08': 1.1, 'sawed_off': 1.1, 'usp_s': 1.1}
 os.makedirs(DST, exist_ok=True)
