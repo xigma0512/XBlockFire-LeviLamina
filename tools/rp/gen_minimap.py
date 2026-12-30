@@ -17,12 +17,12 @@ from bedrock_world import load
 
 # id: spawn blocks (from GameMaps.cpp) the walkable area is searched from
 MAPS = {0: [(130, 86, 28), (178, 86, -16)],
-        2: [(1019, 81, -6), (992, 75, 83)], 3: [(2034, 84, 102), (1988, 88, -5)],
-        4: [(3030, 79, -209), (2978, 75, -303)]}
+        2: [(1019, 81, -6), (992, 75, 83)], 3: [(2007, 86, 0), (2054, 90, 118)],
+        4: [(3030, 79, -209), (2978, 75, -303)], 5: [(4156, 71, 1), (4033, 71, -25)]}
 RADIUS = 128  # blocks around the spawns that are read
 CELLS = 64    # Minimap::SIZE
 MARGIN = 2    # extra cells around the picture (the HUD control shows CELLS + 2 * MARGIN of them)
-SCALE = 8     # texture pixels per cell
+SCALE = 8     # texture pixels per cell (9 when a cell is 3 blocks, so that a block is a whole number of pixels)
 DIRECTIONS = 12
 
 PASSABLE = re.compile(r"^(air|light_block.*|.*carpet|.*button|.*banner|.*sign|frame|vine|torch|tripwire_hook|.*fern"
@@ -73,14 +73,15 @@ def walkable(blocks, names, starts):
 
 
 def draw_map(height, sites, origin, per_cell):
-    size = (CELLS + 2 * MARGIN) * SCALE
-    px = SCALE // per_cell  # texture pixels per block
+    scale = SCALE if SCALE % per_cell == 0 else 3 * per_cell
+    size = (CELLS + 2 * MARGIN) * scale
+    px = scale // per_cell  # texture pixels per block
     inside = np.zeros((size, size), bool)
     rgb = np.zeros((size, size, 3), np.float32)
     levels = sorted(height.values())
     low, high = levels[len(levels) // 50], levels[-1 - len(levels) // 50]
     for (x, z), y in height.items():
-        u, v = (x - origin[0]) * px + MARGIN * SCALE, (z - origin[1]) * px + MARGIN * SCALE
+        u, v = (x - origin[0]) * px + MARGIN * scale, (z - origin[1]) * px + MARGIN * scale
         shade = 0.62 + 0.38 * min(1, max(0, (y - low) / max(1, high - low)))
         colour = np.array([222, 84, 70] if (x, z) in sites else [150, 162, 178], np.float32) * shade
         inside[v:v + px, u:u + px] = True
@@ -143,8 +144,7 @@ def main():
         high = [max(c[i] for c in height) + 1 for i in (0, 1)]
         per_cell = 1
         while max(h - l for h, l in zip(high, low)) > CELLS * per_cell:
-            per_cell *= 2
-        assert SCALE % per_cell == 0
+            per_cell += 1
         origin = [(l + h - CELLS * per_cell) // 2 for l, h in zip(low, high)]
         draw_map(height, sites, origin, per_cell).save(out / f"map_{map_id}.png")
         print(f"map {map_id}: {len(height)} columns, {len(sites)} site columns, "
