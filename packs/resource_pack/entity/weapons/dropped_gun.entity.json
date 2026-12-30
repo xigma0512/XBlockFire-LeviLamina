@@ -4,7 +4,9 @@
     "description": {
       "identifier": "xblockfire:dropped_gun",
       "materials": {
-        "default": "entity_alphatest"
+        "default": "entity_alphatest",
+        "outline": "xbf_outline",
+        "outline_fade": "xbf_outline_fade"
       },
       "textures": {
         "glock17": "textures/models/gun/glock17",
@@ -20,7 +22,12 @@
         "m249": "textures/models/gun/m249",
         "ssg08": "textures/models/gun/ssg08",
         "sawed_off": "textures/models/gun/sawed_off",
-        "usp_s": "textures/models/gun/usp_s"
+        "usp_s": "textures/models/gun/usp_s",
+        "outline_0": "textures/entity/xbf_gun_outline/level_0",
+        "outline_1": "textures/entity/xbf_gun_outline/level_1",
+        "outline_2": "textures/entity/xbf_gun_outline/level_2",
+        "outline_3": "textures/entity/xbf_gun_outline/level_3",
+        "outline_4": "textures/entity/xbf_gun_outline/level_4"
       },
       "geometry": {
         "glock17": "geometry.dropped_glock17",
@@ -36,14 +43,62 @@
         "m249": "geometry.dropped_m249",
         "ssg08": "geometry.dropped_ssg08",
         "sawed_off": "geometry.dropped_sawed_off",
-        "usp_s": "geometry.dropped_usp_s"
+        "usp_s": "geometry.dropped_usp_s",
+        "glock17_outline0": "geometry.dropped_glock17_outline0",
+        "glock17_outline1": "geometry.dropped_glock17_outline1",
+        "glock17_outline2": "geometry.dropped_glock17_outline2",
+        "deagle_outline0": "geometry.dropped_deagle_outline0",
+        "deagle_outline1": "geometry.dropped_deagle_outline1",
+        "deagle_outline2": "geometry.dropped_deagle_outline2",
+        "ak47_outline0": "geometry.dropped_ak47_outline0",
+        "ak47_outline1": "geometry.dropped_ak47_outline1",
+        "ak47_outline2": "geometry.dropped_ak47_outline2",
+        "m4a4_outline0": "geometry.dropped_m4a4_outline0",
+        "m4a4_outline1": "geometry.dropped_m4a4_outline1",
+        "m4a4_outline2": "geometry.dropped_m4a4_outline2",
+        "awp_outline0": "geometry.dropped_awp_outline0",
+        "awp_outline1": "geometry.dropped_awp_outline1",
+        "awp_outline2": "geometry.dropped_awp_outline2",
+        "p90_outline0": "geometry.dropped_p90_outline0",
+        "p90_outline1": "geometry.dropped_p90_outline1",
+        "p90_outline2": "geometry.dropped_p90_outline2",
+        "sg200_outline0": "geometry.dropped_sg200_outline0",
+        "sg200_outline1": "geometry.dropped_sg200_outline1",
+        "sg200_outline2": "geometry.dropped_sg200_outline2",
+        "ump45_outline0": "geometry.dropped_ump45_outline0",
+        "ump45_outline1": "geometry.dropped_ump45_outline1",
+        "ump45_outline2": "geometry.dropped_ump45_outline2",
+        "skorpion_outline0": "geometry.dropped_skorpion_outline0",
+        "skorpion_outline1": "geometry.dropped_skorpion_outline1",
+        "skorpion_outline2": "geometry.dropped_skorpion_outline2",
+        "mdr_outline0": "geometry.dropped_mdr_outline0",
+        "mdr_outline1": "geometry.dropped_mdr_outline1",
+        "mdr_outline2": "geometry.dropped_mdr_outline2",
+        "m249_outline0": "geometry.dropped_m249_outline0",
+        "m249_outline1": "geometry.dropped_m249_outline1",
+        "m249_outline2": "geometry.dropped_m249_outline2",
+        "ssg08_outline0": "geometry.dropped_ssg08_outline0",
+        "ssg08_outline1": "geometry.dropped_ssg08_outline1",
+        "ssg08_outline2": "geometry.dropped_ssg08_outline2",
+        "sawed_off_outline0": "geometry.dropped_sawed_off_outline0",
+        "sawed_off_outline1": "geometry.dropped_sawed_off_outline1",
+        "sawed_off_outline2": "geometry.dropped_sawed_off_outline2",
+        "usp_s_outline0": "geometry.dropped_usp_s_outline0",
+        "usp_s_outline1": "geometry.dropped_usp_s_outline1",
+        "usp_s_outline2": "geometry.dropped_usp_s_outline2"
       },
       "scripts": {
-        "scale": "(q.property('xblockfire:gun_index') == 1 ? 0.35 : (q.property('xblockfire:gun_index') == 3 ? 1.2 : (q.property('xblockfire:gun_index') == 4 ? 0.55 : (q.property('xblockfire:gun_index') == 5 ? 0.7 : (q.property('xblockfire:gun_index') == 7 ? 1.2 : 1.1)))))"
+        "scale": "(q.property('xblockfire:gun_index') == 1 ? 0.525 : (q.property('xblockfire:gun_index') == 3 ? 1.8 : (q.property('xblockfire:gun_index') == 4 ? 0.825 : (q.property('xblockfire:gun_index') == 5 ? 1.05 : (q.property('xblockfire:gun_index') == 7 ? 1.8 : 1.65)))))"
       },
       "render_controllers": [
         {
           "controller.render.xbf_dropped_gun": "q.property('xblockfire:gun_index') > 0"
+        },
+        {
+          "controller.render.xbf_dropped_gun_outline": "q.property('xblockfire:gun_index') > 0 && q.distance_from_camera < 16"
+        },
+        {
+          "controller.render.xbf_dropped_gun_outline_fade": "q.property('xblockfire:gun_index') > 0 && q.distance_from_camera >= 16 && q.distance_from_camera < 24"
         }
       ]
     }

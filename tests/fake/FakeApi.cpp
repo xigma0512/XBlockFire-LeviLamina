@@ -158,6 +158,7 @@ fake::Actor& add(std::string const& type, Vec3 const& pos) {
 fake::Actor& addPlayer(std::string const& name, Vec3 const& pos) {
     auto& player  = add("minecraft:player", pos);
     player.name   = name;
+    player.nameTag = name;
     player.health = player.maxHealth = 40; // behavior pack
     if (gInstalled) gSlots[player.id] = player.slot;
     return player;
@@ -451,6 +452,9 @@ void                    teleport(Actor& actor, Vec3 const& pos, Vec2 const& rot)
     teleport(actor, pos);
     of(actor).rot = rot;
 }
+
+std::string nameTagOf(Player const& player) { return of(player).nameTag; }
+void        setNameTag(Player& player, std::string const& name) { of(player).nameTag = name; }
 
 bool addTag(Actor& actor, std::string const& tag) { return of(actor).tags.insert(tag).second; }
 bool removeTag(Actor& actor, std::string const& tag) { return of(actor).tags.erase(tag) > 0; }

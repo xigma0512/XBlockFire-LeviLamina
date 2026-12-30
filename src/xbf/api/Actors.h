@@ -41,6 +41,10 @@ void                      addPlayerVelocity(Player& player, Vec3 const& change);
 void                      teleport(Actor& actor, Vec3 const& pos); // keeps the dimension and the rotation
 void                      teleport(Actor& actor, Vec3 const& pos, Vec2 const& rot);
 
+// The name shown above a player, empty: none. Not the name by which the plugin knows the player (nameOf()).
+[[nodiscard]] std::string nameTagOf(Player const& player);
+void                      setNameTag(Player& player, std::string const& name); // everybody is told
+
 bool addTag(Actor& actor, std::string const& tag);
 bool removeTag(Actor& actor, std::string const& tag);
 

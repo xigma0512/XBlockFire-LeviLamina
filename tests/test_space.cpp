@@ -429,6 +429,118 @@ TEST("drops: the gun and the C4 of a dead player stay in the room and do not lie
     CHECK_EQ(fake::logged("E "), 0);
 }
 
+// Not in the original: there the throwables lie where the engine lets them pop to.
+TEST("drops: every throwable gets a place of its own, 1 to 2.6 blocks away, or as near as the room needs") {
+    constexpr double ITEM   = 0.2; // half of its width, and a little
+    AABB const       around = box(at(-3, 0, -3), at(3, 1, 3));
+    struct Spread {
+        char const*       what;
+        std::vector<AABB> walls;
+        Vec3              feet;
+        AABB              area;
+        double            apart; // at least so far, where there is room
+        bool              pond = false;
+    };
+    auto tile = [](double x, double z, double x2, double z2, double y) { return box(at(x, y - 0.5, z), at(x2, y, z2)); };
+    for (auto const& [what, walls, feet, area, apart, pond] : {
+             Spread{"open ground", {}, at(0, 0, 0), around, 1},
+             Spread{"killed in a jump", {}, at(0, 1.2, 0), around, 1},
+             Spread{"beside a wall", {box(at(0.31, 0, -9), at(0.4, 3, 9))}, at(0, 0, 0), box(at(-3, 0, -3), at(0.31 - ITEM, 1, 3)), 0.6},
+             Spread{"in a passage", {box(at(-9, 0, 0.5), at(9, 3, 0.6)), box(at(-9, 0, -0.6), at(9, 3, -0.5))}, at(0, 0, 0),
+                    box(at(-3, 0, -0.5 + ITEM), at(3, 1, 0.5 - ITEM)), 0},
+             Spread{"in a shaft", {box(at(-2, 0, -2), at(-0.5, 3, 2)), box(at(0.5, 0, -2), at(2, 3, 2)), box(at(-2, 0, -2), at(2, 3, -0.5)),
+                    box(at(-2, 0, 0.5), at(2, 3, 2))}, at(0, 0, 0), box(at(-0.5 + ITEM, 0, -0.5 + ITEM), at(0.5 - ITEM, 1, 0.5 - ITEM)), 0},
+             Spread{"on a small roof", {tile(-1.5, -1.5, 1.5, 1.5, 3)}, at(0, 3, 0), box(at(-1.5, 3, -1.5), at(1.5, 4, 1.5)), 0},
+             Spread{"beside a pond", {}, at(0.5, 0, 0), box(at(0, 0, -3.1), at(3.2, 1, 3.1)), 0.6, true},
+         }) {
+        fake::reset();
+        fake::world().walls = walls;
+        for (int x = -4; x < 0 && pond; ++x)
+            for (int z = -4; z < 4; ++z) fake::world().blocks[{200 + x, 86, z}] = "minecraft:water";
+        int    bad = 0, close = 0, near = 0, missing = 0;
+        double farthest = 0;
+        for (int i = 0; i < 200; ++i) {
+            auto gunAndC4 = DropScatter::findSpots(feet, 2);
+            auto spots    = DropScatter::findItemSpots(feet, 4, gunAndC4);
+            for (int n = 0; n < 4; ++n) {
+                auto const& spot = spots[n];
+                if (!spot) {
+                    ++missing;
+                    continue;
+                }
+                bad += spot->x < area.min.x - 1e-3 || spot->x > area.max.x + 1e-3 || spot->z < area.min.z - 1e-3
+                    || spot->z > area.max.z + 1e-3 || std::abs(spot->y - area.min.y) > 1e-3;
+                double way = std::hypot(spot->x - feet.x, spot->z - feet.z);
+                farthest   = std::max(farthest, way);
+                near      += way < 1 - 1e-3;
+                for (auto const& other : gunAndC4)
+                    if (other) close += std::hypot(spot->x - other->x, spot->z - other->z) < apart;
+                for (int m = 0; m < n; ++m)
+                    if (spots[m]) close += std::hypot(spot->x - spots[m]->x, spot->z - spots[m]->z) < apart;
+            }
+        }
+        if (bad || missing || (apart > 0 && (close || near)))
+            std::cout << "    " << what << ": " << bad << " outside, " << missing << " without a place, " << close << " close, " << near << " near\n";
+        CHECK_EQ(bad, 0);
+        CHECK_EQ(missing, 0);
+        CHECK(farthest <= 2.6 + 1e-3);
+        if (apart == 0) continue;
+        CHECK_EQ(close, 0);
+        CHECK_EQ(near, 0);
+        CHECK(farthest > 2);
+    }
+    fake::reset();
+}
+
+TEST("drops: the throwables of a dead player fly apart, also two of a kind, and one that was picked up stays with its new owner") {
+    Match match;
+    auto& [game, ann, bob, cid] = match;
+    CHECK(!LoadoutManager::setPrimaryFree(bob, "ak47"));
+    for (auto id : {"flashbang", "flashbang", "smoke_grenade", "fragmentation"}) LoadoutManager::addThrowable(bob, id);
+    bob.pos = at(0, 0, 0);
+    ann.pos = at(20, 0, 0);
+    cid.pos = at(-20, 0, 0);
+    fake::hurt(bob, nullptr, 1000);
+    for (int t = 0; t < SECOND && fake::ofType("minecraft:item").empty(); ++t) fake::ticks();
+    auto items = fake::ofType("minecraft:item");
+    CHECK_EQ(items.size(), 4u);
+    if (items.size() != 4) return;
+    for (auto* item : items) CHECK_EQ(amountOf(*item->dropped), 1);
+
+    // As the engine of the server moves an item, on the open ground of the fake world.
+    for (int t = 0; t < 25; ++t) {
+        fake::ticks();
+        for (auto* item : items) {
+            Vec3 v = math::sub(item->velocity, Vec3{0, 0.04f, 0}), to = math::add(item->pos, v);
+            bool lies      = to.y <= at(0, 0, 0).y;
+            item->pos      = lies ? Vec3{to.x, at(0, 0, 0).y, to.z} : to;
+            float slip     = lies ? 0.6f * 0.98f : 0.98f;
+            item->velocity = Vec3{v.x * slip, lies ? 0 : v.y * 0.98f, v.z * slip};
+        }
+    }
+    std::vector<Vec3> lying;
+    for (auto* item : items) lying.push_back(item->pos);
+    for (int i = 0; i < 4; ++i) {
+        double way = math::distance(lying[i], at(0, 0, 0));
+        CHECK(way > 0.9 && way < 2.7);
+        for (int j = 0; j < i; ++j) CHECK(math::distance(lying[i], lying[j]) > 1);
+    }
+
+    auto id = typeOf(*items[0]->dropped);
+    fake::pickUp(ann, *items[0]);
+    CHECK_EQ(fake::countItems(ann, id), 1);
+    CHECK_EQ(fake::ofType("minecraft:item").size(), 3u);
+    auto& lost  = *items[3];
+    Vec3  there = lying[3];
+    lost.pos    = at(9, -20, 0); // fell out of the world
+    fake::ticks(SECOND);
+    CHECK_EQ(fake::ofType("minecraft:item").size(), 3u);
+    CHECK_EQ(math::distance(items[1]->pos, lying[1]), 0.0); // short of the place or not, it stays where it lies
+    CHECK(math::distance(lost.pos, there) < 0.1);
+    CHECK(lost.pos.y > there.y); // the engine pushes out what begins inside the floor
+    CHECK_EQ(fake::logged("E "), 0);
+}
+
 TEST("drops: one gun and every grenade, for the living, as long as there is room") {
     Match match;
     auto& [game, ann, bob, cid] = match;

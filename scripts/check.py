@@ -33,7 +33,7 @@ GENERATORS = {
     "gen_pause": [],
     "gen_glyphs": ["PIL"],
     "gen_grenade_particles": ["PIL", "numpy"],
-    "gen_dropped_gun": ["PIL"],
+    "gen_dropped_gun": ["PIL", "numpy"],
     "gen_health_pack": ["PIL"],
 }
 NOT_REPEATABLE = {
@@ -66,6 +66,15 @@ MIXED = (
 )
 SHARED_FOLDERS = {"textures/items", "textures/ui"}  # 原版也有的資料夾；其他放了圖片的資料夾都是專案的
 LOADED_BY_GAME = ["pack_icon", "font/glyph_E2"]  # 遊戲依檔名讀取的圖片，沒有檔案會提到
+
+# 只有 default 字型讀得到 font/glyph_E2.png：用到圖示字元的原始碼 -> ui/hud_screen.json 裡畫出這些文字的控制項
+GLYPH_TEXTS = {
+    "ui/hud/components/KillFeed.cpp": "xbf_kill_feed",
+    "ui/hud/components/KillFeed.h": "xbf_kill_feed",
+    "ui/hud/components/WatchHud.cpp": "xbf_watch",
+    "settings/lang/zh_TW.cpp": "xbf_watch",
+}
+GLYPH_LINES = {"hud.buying.subtitle"}  # zh_TW.cpp 裡有圖示字元、畫在上面那個控制項的文字
 
 
 # ---- 讀取 ----
@@ -152,10 +161,10 @@ def check_layers():
 
 def check_gun_lists():
     guns = list(gun_configs())
-    order = re.findall(r'"(\w+)"', find(SRC / "core/drops/DroppedWeapons.cpp", r"kGunOrder\{(.*?)\}")[1])
+    order = re.findall(r'"(\w+)"', find(SRC / "combat/weapon/config/gun/GunConfigs.h", r"kGunOrder\{(.*?)\}")[1])
     entity = json.loads(read(BEHAVIOR / "entities/weapons/dropped_gun.json"))["minecraft:entity"]["description"]
     lists = {
-        "DroppedWeapons.cpp 的 kGunOrder": order,
+        "GunConfigs.h 的 kGunOrder": order,
         "gen_gun_anim.py 的 GUNS": constant("gen_gun_anim", "GUNS"),
         "gen_rp.py 的 GUNS": constant("gen_rp", "GUNS"),
         "gen_sounds.py 的 RELOAD": reload_sounds(),
@@ -168,10 +177,15 @@ def check_gun_lists():
     model_order = list(constant("gen_dropped_gun", "ORDER"))
     for i in range(max(len(order), len(model_order))):
         ours, theirs = (names[i] if i < len(names) else "（沒有）" for names in (order, model_order))
-        problems += differences(f"地上的第 {i + 1} 把槍", ("DroppedWeapons.cpp", ours), ("gen_dropped_gun.py 的 ORDER", theirs))
+        # 第一人稱的掏槍動畫（gen_gun_anim.py）也用 ORDER 認自己的編號
+        problems += differences(f"第 {i + 1} 把槍", ("GunConfigs.h", ours), ("gen_dropped_gun.py 的 ORDER", theirs))
     limit = entity["properties"]["xblockfire:gun_index"]["range"]
+    player = json.loads(read(BEHAVIOR / "entities/player.json"))["minecraft:entity"]["description"]["properties"]
+    problems += differences(
+        "掏槍編號的上限（編號 × 16 + 15 以內）", ("GunConfigs.h", True), ("player.json 的 player:raise_seq", player["player:raise_seq"]["range"][1] >= len(order) * 16 + 15)
+    )
     return problems + differences(
-        "地上的槍的編號範圍", ("DroppedWeapons.cpp", [0, len(order)]), ("行為包 dropped_gun.json 的 gun_index", limit)
+        "地上的槍的編號範圍", ("GunConfigs.h", [0, len(order)]), ("行為包 dropped_gun.json 的 gun_index", limit)
     )
 
 
@@ -288,6 +302,83 @@ def check_other_times():
 def check_overhead_tags():
     plugin = int(find(SRC / "ui/hud/components/OverheadTags.cpp", r"WITH_C4\s*=\s*(\d+)")[1])
     return differences("攜帶 C4 的標記", ("OverheadTags.cpp", plugin), ("gen_rp.py 的 TAG_C4", constant("gen_rp", "TAG_C4")))
+
+
+def check_feed_icons():
+    """擊殺訊息的武器圖示：插件的表和字型圖一致，每把槍與每種投擲物都有。"""
+    table = find(SRC / "ui/hud/components/KillFeed.cpp", r"kFeedIcons\[\]\{(.*?)\};")[1]
+    plugin = {name: (int(code, 16), int(parts)) for name, code, parts in re.findall(r'\{"(\w+)",\s*0x(\w+),\s*(\d+)\}', table)}
+    pack = constant("gen_glyphs", "WEAPON_ICONS")
+    problems = [
+        problem
+        for name in sorted({*plugin, *pack})
+        for problem in differences(f"{name} 的圖示（字元、格數）", ("KillFeed.cpp", plugin.get(name)), ("gen_glyphs.py", pack.get(name)))
+    ]
+    needed = {*gun_configs(), "knife", *(path.stem for path in (BEHAVIOR / "entities/grenades").glob("*.json"))}
+    return problems + [f"{name} 在擊殺訊息沒有圖示（KillFeed.cpp 的 kFeedIcons）" for name in sorted(needed - plugin.keys())]
+
+
+def nodes(value, name=""):
+    """JSON UI 裡每一個物件和它的鍵名。"""
+    if isinstance(value, dict):
+        yield name, value
+        for key, part in value.items():
+            yield from nodes(part, key)
+    elif isinstance(value, list):
+        for part in value:
+            yield from nodes(part, name)
+
+
+def check_glyph_fonts():
+    """圖示字元（U+E200–E2FF）只能畫在 font_type 是 default 的文字裡，其他字型顯示成缺字的方框。"""
+    glyph = "[\ue200-\ue2ff]"
+    in_source = rf"{glyph}|\\xEE\\x[89AB][0-9A-F]|\\uE2[0-9A-F]{{2}}|\b0xE2[0-9A-F]{{2}}\b|\bHEADSHOT_ICON\b|\bweaponName\("
+    using = set()
+    for path in [*SRC.rglob("*.cpp"), *SRC.rglob("*.h")]:
+        # 字串保留，註解拿掉
+        code = re.sub(r'("(?:\\.|[^"\\\n])*")|//[^\n]*|/\*.*?\*/', lambda m: m[1] or " ", read(path), flags=re.S)
+        if re.search(in_source, code, re.I):
+            using.add(path.relative_to(SRC).as_posix())
+    problems = [
+        f"{file} 用了圖示字元：把它和畫出文字的控制項加進 check.py 的 GLYPH_TEXTS（那些文字的 font_type 要是 default）"
+        for file in sorted(using - GLYPH_TEXTS.keys())
+    ]
+    problems += [f"check.py 的 GLYPH_TEXTS 裡的 {file} 沒有用到圖示字元，要拿掉" for file in sorted(GLYPH_TEXTS.keys() - using)]
+
+    lines = re.findall(rf'\{{"([\w.]+)",\s*"(?:\\.|[^"\\])*?(?:{glyph}|\\uE2[0-9A-F]{{2}})', read(SRC / "settings/lang/zh_TW.cpp"), re.I)
+    problems += [f"zh_TW.cpp 的 {key} 用了圖示字元：確認畫它的文字是 default 字型，再加進 check.py 的 GLYPH_LINES" for key in lines if key not in GLYPH_LINES]
+
+    documents = {path.name: read_json(path) for path in sorted((RESOURCE / "ui").glob("*.json"))}
+    for control in sorted(set(GLYPH_TEXTS.values())):
+        labels = [
+            (name, node)
+            for key, value in nodes(documents["hud_screen.json"])
+            if key.split("@")[0] == control
+            for name, node in nodes(value, key)
+            if node.get("type") == "label"
+        ]
+        if not labels:
+            problems.append(f"ui/hud_screen.json 裡找不到 {control}，或裡面沒有文字（check.py 的 GLYPH_TEXTS）")
+        problems += [
+            f"ui/hud_screen.json 的 {control} 裡，{name} 畫圖示字元，font_type 要是 default（現在是 {node.get('font_type')}）"
+            for name, node in labels
+            if node.get("font_type") != "default"
+        ]
+    problems += [
+        f"ui/{file} 的 {name} 文字裡有圖示字元，font_type 要是 default（現在是 {node.get('font_type')}）"
+        for file, document in documents.items()
+        for name, node in nodes(document)
+        if isinstance(node.get("text"), str) and re.search(glyph, node["text"]) and node.get("font_type") != "default"
+    ]
+    return list(dict.fromkeys(problems))
+
+
+def check_ping_row():
+    """側邊欄的訊號格：資源包依「白色 + 延遲的顏色」認出延遲列，代碼要和插件相同。"""
+    codes = dict(re.findall(r'\b(\w+)\s*=\s*"(§\w)"', read(SRC / "util/FormatCode.h")))
+    colors = re.findall(r"FC::(\w+)", find(SRC / "ui/hud/components/PingText.h", r"color\(int ping\) \{(.*?)\}")[1])
+    pack = sorted(re.findall(r"#row - '(§\w§\w)'", read(RESOURCE / "ui/scoreboards.json")))
+    return differences("延遲列的顏色代碼", ("PingText.h", sorted(codes["White"] + codes[color] for color in colors)), ("scoreboards.json", pack))
 
 
 def check_c4_progress():
@@ -545,6 +636,9 @@ def main():
         "C4、投擲物與刀的時間": check_other_times,
         "頭頂資訊": check_overhead_tags,
         "隊友的 C4 進度": check_c4_progress,
+        "擊殺訊息的圖示": check_feed_icons,
+        "圖示字元的字型": check_glyph_fonts,
+        "延遲的訊號格": check_ping_row,
         "包的內容": check_contents,
         "包的版本": lambda: check_versions(skipped),
         "更新紀錄的長度": check_changelog,

@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <deque>
+#include <string_view>
 
 namespace xbf::game::KillFeed {
 
@@ -22,6 +23,48 @@ constexpr int STEP_TICKS = 5;
 // font/glyph_E2.png of the resource pack, drawn by tools/rp/gen_glyphs.py
 constexpr const char* C4_ICON        = "\xEE\x88\x80"; // \uE200
 constexpr const char* EXPLOSION_ICON = "\xEE\x88\x81"; // \uE201
+
+// The weapons as icons, instead of their names: the first code in font/glyph_E2.png and the number of parts side by side, which
+// join into one picture. Must match WEAPON_ICONS in tools/rp/gen_glyphs.py (scripts/check.py).
+struct FeedIcon {
+    std::string_view weapon;
+    char32_t         first;
+    int              parts;
+};
+constexpr FeedIcon kFeedIcons[]{
+    {"glock17", 0xE210, 2},
+    {"usp_s", 0xE212, 3},
+    {"deagle", 0xE215, 2},
+    {"skorpion", 0xE217, 2},
+    {"ump45", 0xE219, 2},
+    {"p90", 0xE21B, 3},
+    {"sawed_off", 0xE21E, 3},
+    {"ak47", 0xE221, 3},
+    {"m4a4", 0xE224, 3},
+    {"mdr", 0xE227, 3},
+    {"sg200", 0xE22A, 3},
+    {"m249", 0xE22D, 3},
+    {"ssg08", 0xE230, 3},
+    {"awp", 0xE233, 3},
+    {"knife", 0xE236, 2},
+    {"fragmentation", 0xE238, 1},
+    {"incendiary_grenade", 0xE239, 1},
+    {"flashbang", 0xE23A, 1},
+    {"smoke_grenade", 0xE23B, 1},
+};
+
+// The weapon as the feed shows it: its icon, or for what has none the name.
+std::string feedWeapon(std::string const& weapon) {
+    auto const* icon = std::ranges::find(kFeedIcons, weapon, &FeedIcon::weapon);
+    if (icon == std::end(kFeedIcons)) return cat(FC::Gray, weaponName(weapon));
+    std::string text = FC::White; // the color of the text would tint the picture
+    for (char32_t code = icon->first; code < icon->first + icon->parts; ++code) { // three bytes of UTF-8
+        text += (char)0xEE;
+        text += (char)(0x80 | ((code >> 6) & 0x3F));
+        text += (char)(0x80 | (code & 0x3F));
+    }
+    return text;
+}
 
 struct Line {
     std::string             text;
@@ -105,25 +148,29 @@ std::string coloredName(Player& player) {
     return cat(teamColor(MemberManager::getPlayerTeam(player)), nameOf(player));
 }
 
-// "attacker kills victim (weapon skull)"; the skull marks a headshot
+// "attacker (weapon skull) victim", without a weapon "attacker kills victim"; the skull marks a headshot
 void pushKill(Player& deadPlayer, Player& attacker, DeathCountedEvent const& ev) {
-    auto line = &attacker == &deadPlayer ? L::translate("killfeed.suicide", coloredName(deadPlayer))
-                                         : L::translate("killfeed.kill", coloredName(attacker), coloredName(deadPlayer));
-    if (!ev.weapon.empty()) {
-        auto headshot = ev.headshot ? cat(" ", FC::White, HEADSHOT_ICON, FC::Gray) : std::string();
-        line += cat(" ", FC::Gray, "(", weaponName(ev.weapon), headshot, ")");
+    std::string line;
+    if (&attacker == &deadPlayer) {
+        line = L::translate("killfeed.suicide", coloredName(deadPlayer));
+        if (!ev.weapon.empty()) line += cat("  ", feedWeapon(ev.weapon));
+    } else if (ev.weapon.empty()) {
+        line = L::translate("killfeed.kill", coloredName(attacker), coloredName(deadPlayer));
+    } else {
+        auto headshot = ev.headshot ? cat(" ", HEADSHOT_ICON) : std::string(); // white like the icon before it
+        line = cat(coloredName(attacker), "  ", feedWeapon(ev.weapon), headshot, "  ", coloredName(deadPlayer));
     }
     push(line, idOf(deadPlayer), idOf(attacker));
 }
 
-// "victim (weapon)": the thrower has left, or is not known
+// "(weapon) victim": the thrower has left, or is not known
 void pushUncreditedDeath(Player& deadPlayer, std::string const& weapon) {
-    push(cat(coloredName(deadPlayer), " ", FC::Gray, "(", weaponName(weapon), ")"), idOf(deadPlayer));
+    push(cat(feedWeapon(weapon), "  ", coloredName(deadPlayer)), idOf(deadPlayer));
 }
 
-// "victim (C4 explosion)": nobody is credited with the kills of the C4
+// "(C4 explosion) victim": nobody is credited with the kills of the C4
 void pushC4Death(Player& deadPlayer) {
-    push(cat(coloredName(deadPlayer), " ", FC::Gray, "(", FC::White, C4_ICON, EXPLOSION_ICON, FC::Gray, ")"), idOf(deadPlayer));
+    push(cat(FC::White, C4_ICON, EXPLOSION_ICON, "  ", coloredName(deadPlayer)), idOf(deadPlayer));
 }
 } // namespace
 

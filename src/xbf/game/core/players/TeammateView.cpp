@@ -271,7 +271,7 @@ void copyState(Player& viewer, View& view, Player& target) {
     if (health > 0 && health != currentHealth(viewer)) setHealth(viewer, health); // 0 would kill the viewer
     if (int slot = selectedSlot(target); slot != view.hand) selectHand(viewer, view, slot);
     showItems(viewer, view, &target);
-    for (auto const* name : {prop::kShotSeq, prop::kInspectSeq, prop::kStateReload, prop::kCanUseItem, prop::kItemRaised})
+    for (auto const* name : {prop::kShotSeq, prop::kRaiseSeq, prop::kInspectSeq, prop::kStateReload, prop::kCanUseItem, prop::kItemRaised})
         if (auto value = getProperty(target, name)) setChanged(viewer, name, *value);
     // Read by the resource pack (tools/rp/gen_gun_anim.py). 0: the player's own hand. Otherwise the player's own clicks do
     // not count, and 5-8 mean the same as 1-4: the change tells that these are the shots of somebody else.

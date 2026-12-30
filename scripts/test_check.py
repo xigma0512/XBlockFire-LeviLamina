@@ -104,6 +104,87 @@ class PackContents(unittest.TestCase):
         self.assert_reported(file, "沒有用到")
 
 
+class FeedIcons(unittest.TestCase):
+    """在暫存的副本上改 KillFeed.cpp 的表。"""
+
+    def problems(self, old, new):
+        path = "ui/hud/components/KillFeed.cpp"
+        text = check.read(check.SRC / path)
+        self.assertIn(old, text)
+        with tempfile.TemporaryDirectory(prefix="xbf-test-") as directory:
+            shutil.copytree(check.SRC, directory, dirs_exist_ok=True)
+            (Path(directory) / path).write_text(text.replace(old, new, 1), encoding="utf-8")
+            with mock.patch.object(check, "SRC", Path(directory)):
+                return check.check_feed_icons()
+
+    def test_unchanged(self):
+        self.assertEqual(check.check_feed_icons(), [])
+
+    def test_other_code_than_the_picture(self):
+        problems = self.problems('{"ak47", 0xE221, 3}', '{"ak47", 0xE221, 2}')
+        self.assertEqual(len(problems), 1)
+        self.assertIn("ak47", problems[0])
+
+    def test_weapon_without_icon(self):
+        problems = self.problems('{"flashbang", 0xE23A, 1},', "")
+        self.assertTrue(any("flashbang" in problem and "沒有圖示" in problem for problem in problems), problems)
+
+
+class GlyphFonts(unittest.TestCase):
+    """在暫存的副本上每次弄壞一個地方。"""
+
+    def problems(self, path, change):
+        with tempfile.TemporaryDirectory(prefix="xbf-test-") as directory:
+            source, resource = Path(directory) / "game", Path(directory) / "resource_pack"
+            shutil.copytree(check.SRC, source)
+            shutil.copytree(check.RESOURCE / "ui", resource / "ui")
+            file = Path(directory) / path
+            text = check.read(file)
+            changed = change(text)
+            self.assertNotEqual(changed, text)
+            file.write_text(changed, encoding="utf-8")
+            with mock.patch.multiple(check, SRC=source, RESOURCE=resource):
+                return check.check_glyph_fonts()
+
+    def test_unchanged(self):
+        self.assertEqual(check.check_glyph_fonts(), [])
+
+    def test_glyph_in_another_file(self):
+        file = "ui/hud/components/Sidebar.cpp"
+        problems = self.problems(f"game/{file}", lambda text: text + 'auto bars = "\\xEE\\x88\\x87";\n')
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn(file, problems[0])
+
+    def test_glyph_in_another_line(self):
+        problems = self.problems(
+            "game/settings/lang/zh_TW.cpp", lambda text: text.replace('{"hud.sidebar.ping", "', '{"hud.sidebar.ping", "\\uE204', 1)
+        )
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("hud.sidebar.ping", problems[0])
+
+    def test_watch_label_not_default(self):
+        def smooth(text):
+            start = text.index('"xbf_watch":')
+            return text[:start] + text[start:].replace('"font_type": "default"', '"font_type": "smooth"', 1)
+
+        problems = self.problems("resource_pack/ui/hud_screen.json", smooth)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("xbf_watch", problems[0])
+
+
+class PingRow(unittest.TestCase):
+    def test_unchanged(self):
+        self.assertEqual(check.check_ping_row(), [])
+
+    def test_other_code_in_the_pack(self):
+        with tempfile.TemporaryDirectory(prefix="xbf-test-") as directory:
+            file = Path(directory) / "ui/scoreboards.json"
+            file.parent.mkdir()
+            file.write_text(check.read(check.RESOURCE / "ui/scoreboards.json").replace("§f§e", "§f§6"), encoding="utf-8")
+            with mock.patch.object(check, "RESOURCE", Path(directory)):
+                self.assertTrue(check.check_ping_row())
+
+
 class ReadJson(unittest.TestCase):
     def read_json(self, text):
         with tempfile.TemporaryDirectory() as directory:

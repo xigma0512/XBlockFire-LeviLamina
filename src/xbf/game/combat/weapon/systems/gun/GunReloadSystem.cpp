@@ -154,6 +154,7 @@ bool cancel(Player& player) {
     auto session = gunRuntimeState().cancelReload(idOf(player));
     if (!session) return false;
     Sound::stopOwn(session->reloadSound, player);
+    setActionBar(player, ""); // the client keeps the bar for some seconds, and only a gun in the hand would replace it
     setReloadState(player, GunReloadState::Fail);
     return true;
 }

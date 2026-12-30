@@ -13,7 +13,8 @@ struct RecoilConfig {
 };
 
 // Automatic guns and pistols: the first shot goes to the crosshair, whatever the shooter does on the ground, and the following
-// ones astray more and more, into a fan that opens upwards. The camera shakes as far as the fan is open.
+// ones astray more and more, into a fan that opens upwards. The camera shakes as far as the fan is open, at least
+// half as far as when it is open (GunAnimations.cpp).
 struct SprayFan {
     int    shots;                // until it is open
     double most;                 // degrees from the crosshair to the edge, when open

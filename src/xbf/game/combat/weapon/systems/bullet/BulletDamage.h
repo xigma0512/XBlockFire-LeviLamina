@@ -11,6 +11,8 @@
 namespace xbf::game {
 
 namespace DamageSystem {
+// Teammates (and oneself): nothing hurts them, and bullets go past them.
+bool isTeamDamage(Player& attacker, Player& target);
 // from: where the attacker stood when the trigger was pulled. targetBox: the hitbox that was hit, which may be an older
 // one (LagCompensation). The distance between the two counts.
 void applyBulletDamage(

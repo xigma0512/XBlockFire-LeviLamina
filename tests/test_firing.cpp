@@ -391,16 +391,17 @@ TEST("recoil: less spread when crouching but not none, the same standing and wal
     }
 }
 
-TEST("recoil: the camera shakes from the second shot on, harder the wider the fan") {
+TEST("recoil: the camera shakes from the first shot on, harder the wider the fan") {
     Duel duel;
     auto predicted = [&] { return prop::nativeString(duel.ann, "player:predict_gun").value_or(""); };
     for (auto const& [gun, sneaking, most] : {std::tuple{"ak47", false, 0.03}, {"ak47", true, 0.01}, {"ump45", false, 0.03}, {"ump45", true, 0.01}}) {
         duel.ready(gun);
         duel.ann.sneaking = sneaking;
-        CHECK_EQ(duel.spray(1), 0);
+        CHECK_EQ(duel.spray(1), 1);
+        CHECK(near(duel.ann.shake, most * 0.5, 1e-6)); // the fan is closed: half of it counts
         fake::ticks(SECOND);
-        CHECK_EQ(duel.spray(4), 3);
-        CHECK(near(duel.ann.shake, most * 3 / gunConfig(gun).sprayFan->shots, 1e-6));
+        CHECK_EQ(duel.spray(4), 4);
+        CHECK(near(duel.ann.shake, most * std::max(3.0 / gunConfig(gun).sprayFan->shots, 0.5), 1e-6));
         CHECK_EQ(duel.spray(9), 9);
         CHECK(near(duel.ann.shake, most, 1e-6));
         fake::ticks(4);

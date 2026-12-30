@@ -14,6 +14,9 @@ How it works
   - The controller (controller.animation.xbf.gun_fpp) lives on the attachable and reads the owner's synced properties:
     player:state.reload, player:shot_seq (+1 per shot, GunAnimations.cpp) and player:predict_gun (first shot of a
     press, played without waiting for the server; the server's shot_seq for that shot is swallowed when it arrives).
+  - player:raise_seq (GunRaiseSystem.cpp) changes with every raise: gun index * 16 + counter. A new number of this gun starts
+    the draw, also when the gun in the hand has not been out of sight (quick switches, another gun of the same kind, the AWP).
+    The client also starts the draw by its own guess, without waiting; the number of that raise is swallowed when it arrives.
   - The muzzle flash (muzzle_flash.py) adds bones to the gun, shown in first and third person.
   - Grenades work the same way (controller.animation.xbf.grenade_fpp), driven by the use of the item: held = the pin is out,
     released = thrown. The third-person arms are in gen_rp.py.
@@ -22,6 +25,7 @@ How it works
   - Guns and the knife are inspected on a left click: player:inspect_seq (InspectSystem.cpp), see look().
 The script is idempotent. Run it again after gen_item_models.py. Run gen_dropped_gun.py afterwards.
 """
+import ast
 import itertools
 import json
 import math
@@ -53,6 +57,59 @@ GUNS = {
     "sawed_off": ("bone", 12, 40, 6, "double"),
     "usp_s": ("bone", 7, 28, 1.6, "pistol"),
 }
+
+
+def gun_order():
+    """The guns in the order of their index (kGunOrder in GunConfigs.h): the keys of ORDER in gen_dropped_gun.py, which
+    scripts/check.py compares with it. Read, not imported: that script writes files."""
+    for node in ast.parse((Path(__file__).parent / "gen_dropped_gun.py").read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "ORDER" for t in node.targets):
+            return [ast.literal_eval(key) for key in node.value.keys]
+    raise ValueError("ORDER not found in gen_dropped_gun.py")
+
+
+GUN_ORDER = gun_order()
+# Seconds after a draw that the client began by its own guess in which the server's number of this raise is still expected.
+# Who watches a teammate gets gun and number at almost the same time.
+ECHO, ECHO_WATCHING = 0.7, 0.25
+
+
+def raised(index):
+    """v.xbf_due: the server has raised this gun (player:raise_seq) and the draw of it has not begun. Set by every new number
+    of this gun, except the one that belongs to a draw already begun by guess (until v.xbf_guess)."""
+    return [
+        "v.xbf_raise = c.owning_entity->q.property('player:raise_seq');",
+        # not shown before: the number that is there is no raise. A number of another gun is only remembered.
+        "v.xbf_moved = v.xbf_raise != (v.xbf_heard ?? v.xbf_raise);",
+        f"v.xbf_new = v.xbf_moved && math.floor(v.xbf_raise / 16.0) == {index}.0;",
+        "v.xbf_first = (v.xbf_heard ?? -1.0) < 0.0;",
+        "v.xbf_heard = v.xbf_raise;",
+        # back from being put away, and another gun has been raised since: the number of the guess has passed by unseen
+        # Also when it has been put away again after a draw that began with a number already there (v.xbf_unsure): the next
+        # one may as well be that of the second return.
+        "v.xbf_guess = (v.xbf_away > 0.1 && ((v.xbf_moved && !v.xbf_new) || (v.xbf_unsure ?? 0.0))) ? -1.0 : "
+        "(v.xbf_guess ?? -1.0);",
+        # the lower limit: the clock starts again with every life
+        "v.xbf_echo = v.xbf_new && q.life_time < v.xbf_guess && q.life_time > v.xbf_guess - 1.0;",
+        "v.xbf_guess = v.xbf_echo ? -1.0 : v.xbf_guess;",
+        # a mark that could not be used before the gun was put away is not for its return
+        "v.xbf_due = (v.xbf_new && !v.xbf_echo) ? 1.0 : (v.xbf_away > 0.4 ? 0.0 : (v.xbf_due ?? 0.0));",
+        # A number of this gun that is there when the gun comes back, or is shown for the first time, may be an old one, which
+        # arrived after the gun had been put away: then the number of this return is still to come, and belongs to the draw that
+        # begins now. Kept after the draw begins: the controller may enter it twice in the first frame.
+        f"v.xbf_stale = (math.floor(v.xbf_raise / 16.0) == {index}.0 && (v.xbf_first || (v.xbf_moved && v.xbf_away > 0.4))) ? 1.0 : "
+        "((v.xbf_new || v.xbf_other || v.xbf_away > 0.4) ? 0.0 : (v.xbf_stale ?? 0.0));",
+    ]
+
+
+# on entering the draw: the mark is used up. Without one, or with a number that may be old (v.xbf_stale), the draw is the
+# client's guess, and its number is still to come.
+DRAWN_BY = [
+    f"v.xbf_guess = ((v.xbf_due && !v.xbf_stale) || v.xbf_third) ? -1.0 : q.life_time + (v.xbf_view > 0.0 ? {ECHO_WATCHING} : {ECHO});",
+    "v.xbf_unsure = v.xbf_stale;",
+    "v.xbf_due = 0.0;",
+]
+
 # Size in first person, with the P90 (as it was modelled) as the measure: length of the gun and distance from its near end to
 # the camera, in 1/16 block. Not to scale: a gun that is much longer in reality is a little longer here.
 FIRST_PERSON = {
@@ -496,7 +553,8 @@ for gun, (bone_name, raise_t, reload_t, rate, style) in GUNS.items():
             "v.xbf_seen = (v.xbf_away > 0.4 || v.xbf_other || v.xbf_drawing) ? v.xbf_seq : v.xbf_seen;",
             *look(owner, "v.xbf_away"),
             "v.xbf_time = q.life_time;",
-            "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);",
+            *raised(GUN_ORDER.index(gun) + 1),
+            "v.xbf_third = (v.xbf_gap > 0.4 || v.xbf_due) ? 0.0 : (v.xbf_third ?? 0.0);",
         ],
         "animate": [{"fpp_hold": "c.is_first_person"}, {"tpp_hold": "!c.is_first_person"},
                     {"xbf_gun_fpp": "c.is_first_person"}, {"xbf_gun_tpp": "!c.is_first_person"}, {"xbf_sway": "c.is_first_person"}],
@@ -530,6 +588,10 @@ PRESS = "v.xbf_using && v.xbf_armed && v.xbf_can_fire"
 SEEN = "v.xbf_seen = v.xbf_seq;"
 DONE = "q.all_animations_finished"
 REDRAW = "v.xbf_gap > 0.4"
+RAISE = f"{REDRAW} || v.xbf_due"
+# While the draw runs, a change of whose hands these are (v.xbf_other) does not start it again: the item of the other one came
+# a tick before player:view, and has begun the draw already.
+RAISE_AGAIN = f"({REDRAW} && !v.xbf_other) || v.xbf_due"
 RELOADING = "v.xbf_reloading"
 # the same assignments, only when there is a shot
 ON_SHOT_TPP = [re.sub(r"^(\S+) = (.*);$", r"\1 = v.xbf_shot ? (\2) : (\1 ?? 0.0);", line) for line in flash.on_shot("tpp")]
@@ -541,29 +603,31 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
             "states": {
                 # No way to "reload" from here: right after a switch the synced property may still say reloading for
                 # the previous gun, and the server does not start a reload before the gun is raised.
-                "draw": {"on_entry": [SEEN, "v.xbf_drawn = v.xbf_third ? -10.0 : q.life_time;"], "animations": ["xbf_draw"], "blend_transition": 0.05,
-                         "transitions": [{"hold": f"{DONE} || v.xbf_third"}]},
-                "hold": {"transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT},
+                # Two states, like the shots: a raise during the draw starts it again.
+                **{cur: {"on_entry": [SEEN, "v.xbf_drawn = v.xbf_third ? -10.0 : q.life_time;", *DRAWN_BY], "animations": ["xbf_draw"],
+                         "blend_transition": 0.05, "transitions": [{nxt: RAISE_AGAIN}, {"hold": f"{DONE} || v.xbf_third"}]}
+                   for cur, nxt in (("draw", "draw_b"), ("draw_b", "draw"))},
+                "hold": {"transitions": [{"draw": RAISE}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT},
                                          {"inspect": "v.xbf_look"}]},
                 # Everything else comes first and ends it, also a trigger or a scope that only the server knows about, and
                 # the time that the AWP was hidden by its scope.
                 "inspect": {"on_entry": [LOOKED], "animations": ["xbf_inspect"], "blend_transition": 0.1,
-                            "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT},
+                            "transitions": [{"draw": RAISE}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT},
                                             {"hold": f"{DONE} || v.xbf_using || v.xbf_other || v.xbf_away > 0.25"}]},
                 # first shot of a press, predicted
                 "press": {"on_entry": [*flash.on_shot("fpp"), "v.xbf_armed = 0.0;", "v.xbf_owed = v.xbf_owed + 1.0;",
                                        "v.xbf_owed_until = q.life_time + 0.6;"],
                           "animations": ["xbf_fire"],
-                          "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"shot_a": SHOT}, {"hold": DONE}]},
+                          "transitions": [{"draw": RAISE}, {"reload": RELOADING}, {"shot_a": SHOT}, {"hold": DONE}]},
                 # server-confirmed shots; two states because a state cannot restart itself (full auto)
                 **{cur: {"on_entry": [SEEN, *flash.on_shot("fpp")], "animations": ["xbf_fire"],
-                         "transitions": [{"draw": REDRAW}, {"reload": RELOADING}, {"press": PRESS}, {nxt: SHOT},
+                         "transitions": [{"draw": RAISE}, {"reload": RELOADING}, {"press": PRESS}, {nxt: SHOT},
                                          {"hold": DONE}]}
                    for cur, nxt in (("shot_a", "shot_b"), ("shot_b", "shot_a"))},
                 # A frame hitch while still reloading must not cut the animation. Nothing is dropped on exit: the first shot
                 # after the reload may come before the property that ends it.
                 "reload": {"on_entry": [SEEN], "animations": ["xbf_reload"], "blend_transition": 0.12,
-                           "transitions": [{"draw": f"{REDRAW} && !{RELOADING}"}, {"hold": f"!{RELOADING}"}]},
+                           "transitions": [{"draw": f"({RAISE}) && !{RELOADING}"}, {"hold": f"!{RELOADING}"}]},
             },
         },
         # Third person shows no gun animation, only the muzzle flash. It enters a state every frame and keeps the
@@ -571,7 +635,9 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
         # already in hand. Shots fired while the gun was away or out of view do not count.
         "controller.animation.xbf.gun_tpp": {
             "initial_state": "a",
-            "states": {cur: {"on_entry": [f"v.xbf_shot = {SHOT} && v.xbf_away < 0.4;", *ON_SHOT_TPP, SEEN, "v.xbf_third = 1.0;"], "transitions": [{nxt: "1"}]}
+            # Nothing is drawn here: a raise of the third person is over (v.xbf_due).
+            "states": {cur: {"on_entry": [f"v.xbf_shot = {SHOT} && v.xbf_away < 0.4;", *ON_SHOT_TPP, SEEN, "v.xbf_third = 1.0;",
+                                          "v.xbf_due = 0.0;", "v.xbf_stale = 0.0;"], "transitions": [{nxt: "1"}]}
                        for cur, nxt in (("a", "b"), ("b", "a"))},
         },
     },

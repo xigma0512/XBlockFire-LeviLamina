@@ -9,7 +9,7 @@ namespace xbf::game::Sidebar {
 // The round as the heading, below it the map, the mode and the player's own ping. Different for every player.
 void init();
 
-// "第 3 回合" or "加時賽 第 1 回合" in its colors, empty without rounds (lobby, deathmatch).
+// "第 3 回合" or "第 1 回合 加時賽" in its colors, empty without rounds (lobby, deathmatch).
 std::string roundText();
 
 void update();

@@ -204,11 +204,11 @@ TEST("auto-start: switched off, only an admin starts, and the players read it") 
         game.setMode(mode);
         AdminSettings::change(ann, [](Config& config) { config.autoStartPlayers = 2; });
         fake::ticks(5 * SECOND);
-        CHECK(reads(bob, "秒後開始"));
+        CHECK(reads(bob, "即將開始"));
         AdminSettings::change(ann, [](Config& config) { config.autoStart = false; }); // in the middle of the countdown
         fake::ticks(60 * SECOND);
         CHECK(PhaseManager::inLobby());
-        for (auto* player : {&ann, &bob}) CHECK(reads(*player, "等待管理員開始遊戲"));
+        for (auto* player : {&ann, &bob}) CHECK(reads(*player, "等待管理員開始"));
 
         // on again: the whole countdown
         AdminSettings::change(ann, [](Config& config) { config.autoStart = true; });
@@ -229,7 +229,7 @@ TEST("auto-start: another countdown begins anew, also while it runs") {
     fake::ticks(15 * SECOND);
     AdminSettings::change(ann, [](Config& config) { config.autoStartSeconds = 30; });
     fake::ticks(5);
-    CHECK(reads(ann, "30 秒後開始"));
+    CHECK(reads(ann, "§a30§7 秒"));
     fake::ticks(28 * SECOND);
     CHECK(PhaseManager::inLobby());
     AdminSettings::change(ann, [](Config& config) { config.autoStartSeconds = 5; });

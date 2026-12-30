@@ -3,10 +3,13 @@
 #include "GameTest.h"
 
 #include "xbf/api/Events.h"
+#include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
 #include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/MatchSettings.h"
+#include "xbf/game/ui/hud/components/KillFeed.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/world/MapRegister.h"
@@ -505,7 +508,7 @@ TEST("sidebar: map, mode, round and ping, however many players there are") {
     auto& ann   = game.attacker("Ann");
     fake::ticks(5);
     CHECK_EQ(phase(), "bombplant.idle");
-    CHECK(sidebarOf(ann) == Lines({"等待比賽開始", "地圖: Melon Map", "模式: 爆破模式", "在線人數: 1", "延遲: 30 ms"}));
+    CHECK(sidebarOf(ann) == Lines({"等待比賽開始", "地圖: Melon Map", "模式: 爆破模式", "人數: 1", "延遲: 30 ms"}));
 
     for (int i = 2; i <= 5; ++i) game.attacker("Attacker" + std::to_string(i));
     for (int i = 1; i <= 5; ++i) game.defender("Defender" + std::to_string(i));
@@ -526,7 +529,7 @@ TEST("sidebar: map, mode, round and ping, however many players there are") {
     game.start();
     CHECK(runUntil("deathmatch.action", 30 * SECOND));
     fake::ticks(5);
-    CHECK(sidebarOf(ann) == Lines({"團隊死鬥", "地圖: Melon Map", "在線人數: 10", "延遲: 30 ms"}));
+    CHECK(sidebarOf(ann) == Lines({"團隊死鬥", "地圖: Melon Map", "人數: 10", "延遲: 30 ms"}));
 }
 
 TEST("sidebar: everybody sees the own ping") {
@@ -538,8 +541,19 @@ TEST("sidebar: everybody sees the own ping") {
     fake::ticks(2 * SECOND);
     CHECK_EQ(sidebarOf(ann).back(), "延遲: 30 ms");
     CHECK_EQ(sidebarOf(cid).back(), "延遲: 160 ms");
-    CHECK(ann.sidebar.back().ends_with("§a30 ms"));
-    CHECK(cid.sidebar.back().ends_with("§c160 ms"));
+    // the pack knows the row, and how many bars it draws, by these codes (scoreboards.json)
+    auto marked = [](std::string const& line) {
+        return line.find("§f§a") != std::string::npos || line.find("§f§e") != std::string::npos
+            || line.find("§f§c") != std::string::npos;
+    };
+    CHECK(ann.sidebar.back().ends_with("§f§a30 ms"));
+    CHECK(cid.sidebar.back().ends_with("§f§c160 ms"));
+    CHECK(std::none_of(ann.sidebar.begin(), ann.sidebar.end() - 1, marked)); // no other row
+    for (auto [ping, color] : {std::pair{75, "§a"}, {80, "§e"}, {145, "§e"}, {150, "§c"}}) {
+        cid.ping = ping;
+        fake::ticks(2 * SECOND);
+        CHECK(cid.sidebar.back().ends_with(std::string("§f") + color + std::to_string(ping) + " ms"));
+    }
 
     // nothing is sent while nothing changes
     int sent = ann.sidebarsSent;
@@ -549,6 +563,28 @@ TEST("sidebar: everybody sees the own ping") {
     ann.ping = std::nullopt;
     fake::ticks(2 * SECOND);
     CHECK_EQ(sidebarOf(ann).back(), "延遲: --");
+    CHECK(std::none_of(ann.sidebar.begin(), ann.sidebar.end(), marked)); // no bars without a ping
+}
+
+TEST("sidebar: the heading begins with the color of the own team, for the line at the top of the panel") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    fake::ticks(5);
+    for (auto* player : {&ann, &cid}) CHECK_EQ(player->sidebarTitle, "§7§f等待比賽開始"); // grey in the lobby
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    fake::ticks(5);
+    CHECK_EQ(ann.sidebarTitle, "§6§f第 1 回合");
+    CHECK_EQ(cid.sidebarTitle, "§b§f第 1 回合");
+    game.stop(false);
+    fake::ticks(10);
+    game.setMode(GameModeEnum::Deathmatch);
+    game.start();
+    CHECK(runUntil("deathmatch.action", 30 * SECOND));
+    fake::ticks(5);
+    CHECK_EQ(ann.sidebarTitle, "§6§f團隊死鬥");
+    CHECK_EQ(cid.sidebarTitle, "§b§f團隊死鬥");
 }
 
 TEST("sidebar: the short names of the maps, which fit") {
@@ -570,7 +606,7 @@ struct Overtime {
 
 TEST("sidebar: the rounds of the overtime count from 1, and it begins after the round that leads to it") {
     // The time always runs out, so the defenders win every round.
-    std::string const regularRound = "第 ", overtimeRound = "加時賽 第 ", end = " 回合";
+    std::string const before_ = "第 ", end = " 回合", overtimeEnd = " 回合 加時賽";
     for (auto [winningScore, overtime, regular] :
          {Overtime{5, true, 8}, Overtime{2, true, 2}, Overtime{3, true, 4}, Overtime{2, false, 99}}) {
         Game  game;
@@ -587,7 +623,7 @@ TEST("sidebar: the rounds of the overtime count from 1, and it begins after the 
         setVariable("attacker_score", winningScore - 1);
         setVariable("defender_score", winningScore - 2);
         for (int round = before + 1; round <= before + 3; ++round) {
-            auto shown = round > regular ? overtimeRound + std::to_string(round - regular) + end : regularRound + std::to_string(round) + end;
+            auto shown = round > regular ? before_ + std::to_string(round - regular) + overtimeEnd : before_ + std::to_string(round) + end;
             CHECK(runUntil("bombplant.buying", 20 * SECOND));
             fake::ticks(5);
             CHECK_EQ(roundLine(ann), shown);
@@ -613,7 +649,100 @@ TEST("sidebar: the overtime when the match ends because a team has left") {
     fake::leave(cid);
     CHECK(runUntil("bombplant.gameover", 5 * SECOND));
     fake::ticks(5);
-    CHECK_EQ(roundLine(ann), "加時賽 第 2 回合");
+    CHECK_EQ(roundLine(ann), "第 2 回合 加時賽");
+    CHECK(ann.sidebarTitle.ends_with("§f第 2 回合 §d加時賽")); // the parts keep their colors
+}
+
+// ---- the notices before and between the rounds, and the boxes behind those above the hotbar ----
+
+// HINT_WAIT and HINT_COUNT, HINT_ALL and HINT_ABOVE_LAST of tools/rp/gen_rp.py
+std::string const WAITING = "§u§a§r", COUNTDOWN = "§u§b§r", BOX = "§t§1§r", BOX_ABOVE = "§t§2§r";
+
+// The box of this player's subtitle (the watching box of the pack): "yellow", "green" or "" and the text in it.
+std::pair<std::string, std::string> noticeBox(fake::Actor const& player) {
+    std::string text = player.subtitle;
+    std::string color;
+    for (auto [marker, name] : {std::pair{WAITING, "yellow"}, {COUNTDOWN, "green"}}) {
+        auto at = text.find(marker);
+        if (at == std::string::npos) continue;
+        CHECK_EQ(color, ""); // one box only
+        color = name;
+        text.erase(at, marker.size());
+        CHECK(text.find(marker) == std::string::npos);
+    }
+    if (auto at = text.find("§q§0§r"); at != std::string::npos) text.erase(at); // the crosshair, and what comes after
+    return {color, color.empty() ? "" : text};
+}
+
+TEST("notices: waiting and the countdown in the box of the watching bar") {
+    using Box   = std::pair<std::string, std::string>;
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    fake::ticks(5);
+    CHECK(noticeBox(ann) == Box("yellow", "§f等待玩家  §e1§7 / 10"));
+    CHECK(!ann.subtitle.contains("§l")); // not bold
+    auto config      = MatchSettings::get();
+    config.autoStart = false;
+    CHECK(MatchSettings::set(config).corrections.empty());
+    fake::ticks(5);
+    CHECK(noticeBox(ann) == Box("yellow", "§f等待管理員開始"));
+    config.autoStart        = true;
+    config.autoStartPlayers = 2;
+    CHECK(MatchSettings::set(config).corrections.empty());
+    auto& bob = game.attacker("Bob");
+    fake::ticks(5);
+    CHECK(noticeBox(ann) == Box("yellow", "§f兩隊都需要有人才能開始"));
+    fake::leave(bob);
+    game.defender("Cid");
+    fake::ticks(5);
+    auto [color, text] = noticeBox(ann);
+    CHECK_EQ(color, "green");
+    CHECK(text.starts_with("§f即將開始  §a") && text.ends_with("§7 秒"));
+}
+
+TEST("notices: how to open the shop, for the living, and one box only for who watches") {
+    using Box = std::pair<std::string, std::string>;
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    auto& moss = spectator("MOSS");
+    game.start();
+    CHECK(runUntil("bombplant.buying", 30 * SECOND));
+    fake::ticks(5);
+    // the feather is a glyph of font/glyph_E2.png
+    CHECK(noticeBox(ann) == Box("yellow", "§f手持 \uE204 按§e右鍵§f開啟商店"));
+    CHECK(noticeBox(cid) == noticeBox(ann));
+    CHECK_EQ(noticeBox(moss).first, "");
+}
+
+TEST("notices: the hints above the hotbar have a box, the ammunition has none") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    fake::ticks(5 * SECOND);
+    gameEvents::playerHint().emit({ann.player(), "§c此處無法安裝C4", 40});
+    fake::ticks(2);
+    CHECK_EQ(ann.actionBar, BOX + "§c此處無法安裝C4");
+    fake::ticks(3 * SECOND);
+    CHECK_EQ(ann.actionBar, "");
+
+    fake::select(ann, 1); // the pistol
+    ann.props["player:is_holding_gun"] = true; // the behavior pack does this
+    fake::ticks(3 * SECOND);
+    CHECK(ann.actionBar.contains("/"));
+    CHECK(!ann.actionBar.contains("§t§"));
+    // the invincibility is above the ammunition: a box behind all but the last line
+    InvincibilitySystem::setInvincible(ann, 100);
+    fake::ticks(2);
+    CHECK(ann.actionBar.starts_with(BOX_ABOVE + "無敵時間\n"));
+    CHECK(!ann.actionBar.contains(BOX));
+    // without a gun in the hand it is a hint like the others
+    fake::select(ann, 2);
+    ann.props["player:is_holding_gun"] = false;
+    fake::ticks(2);
+    CHECK(ann.actionBar.starts_with(BOX + "無敵時間\n"));
 }
 
 // ---- the pause screen ----
@@ -799,11 +928,61 @@ TEST("kill messages: weapon, head shot, and whom it is about") {
     CHECK_EQ(king.bossBar, "");
     shootDown(king, lion);
     CHECK_EQ(feedOf(king).lines.size(), 1u);
-    CHECK_EQ(newest(king).text, "§6KING_ROMP §f擊殺 §bLION_HQS §7(Glock17 §f\xEE\x88\x82§7)");
+    // the icon of the gun, the skull of a head shot behind it
+    CHECK_EQ(newest(king).text, "§6KING_ROMP  §f\uE210\uE211 \uE202  §bLION_HQS");
     CHECK_EQ(newest(moss).text, newest(king).text);
     CHECK(newest(king).own);
     CHECK(newest(lion).own);
     CHECK(!newest(moss).own);
+}
+
+TEST("kill messages: every weapon has an icon of its own, joined from one to three parts") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    // As WEAPON_ICONS of tools/rp/gen_glyphs.py.
+    std::pair<char const*, char const*> const icons[] = {
+        {"glock17", "\uE210\uE211"}, {"usp_s", "\uE212\uE213\uE214"}, {"deagle", "\uE215\uE216"},
+        {"skorpion", "\uE217\uE218"}, {"ump45", "\uE219\uE21A"}, {"p90", "\uE21B\uE21C\uE21D"},
+        {"sawed_off", "\uE21E\uE21F\uE220"}, {"ak47", "\uE221\uE222\uE223"}, {"m4a4", "\uE224\uE225\uE226"},
+        {"mdr", "\uE227\uE228\uE229"}, {"sg200", "\uE22A\uE22B\uE22C"}, {"m249", "\uE22D\uE22E\uE22F"},
+        {"ssg08", "\uE230\uE231\uE232"}, {"awp", "\uE233\uE234\uE235"}, {"knife", "\uE236\uE237"},
+        {"fragmentation", "\uE238"}, {"incendiary_grenade", "\uE239"}, {"flashbang", "\uE23A"}, {"smoke_grenade", "\uE23B"},
+    };
+    for (auto [weapon, icon] : icons) {
+        std::string const id = weapon;
+        Vec3 const        place{};
+        KillFeed::pushDeath({cid.player(), &ann.player(), false, id, place});
+        fake::ticks(2);
+        CHECK_EQ(newest(ann).text, std::string("§6Ann  §f") + icon + "  §bCid");
+        KillFeed::shutdown();
+        fake::ticks(2);
+    }
+}
+
+TEST("kill messages: the own grenade, the deaths nobody is credited with, and those without a weapon") {
+    Game        game;
+    auto&       ann = game.attacker("Ann");
+    game.defender("Cid");
+    auto& bob = game.attacker("Bob");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    Vec3 const  place{};
+    auto        shown = [&](Player* attacker, std::string const& weapon) {
+        KillFeed::pushDeath({ann.player(), attacker, false, weapon, place});
+        fake::ticks(2);
+        auto text = newest(ann).text;
+        KillFeed::shutdown();
+        fake::ticks(2);
+        return text;
+    };
+    CHECK_EQ(shown(&ann.player(), "fragmentation"), "§6Ann §7被自己的投擲物擊殺  §f\uE238");
+    CHECK_EQ(shown(&ann.player(), ""), "§6Ann §7被自己的投擲物擊殺");
+    CHECK_EQ(shown(nullptr, "incendiary_grenade"), "§f\uE239  §6Ann");
+    CHECK_EQ(shown(nullptr, "c4"), "§f\uE200\uE201  §6Ann");
+    CHECK_EQ(shown(&bob.player(), ""), "§6Bob §f擊殺 §6Ann");
 }
 
 TEST("kill messages: the knife is an icon") {
@@ -814,7 +993,7 @@ TEST("kill messages: the knife is an icon") {
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     DamageSystem::applyPlayerDamage(ann, cid, 1000, "knife");
     fake::ticks(2);
-    CHECK_EQ(newest(ann).text, "§6Ann §f擊殺 §bCid §7(§f\xEE\x88\x83§7)");
+    CHECK_EQ(newest(ann).text, "§6Ann  §f\uE236\uE237  §bCid");
 }
 
 TEST("kill messages: never longer than the client accepts") {
