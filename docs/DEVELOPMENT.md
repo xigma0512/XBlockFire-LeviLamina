@@ -75,6 +75,7 @@ src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關
 packs/behavior_pack/        行為包（原附加包的行為包，已移除腳本模組）
 packs/resource_pack/        資源包
 tools/rp/                   資源包產生工具
+tools/world/                把 Java 地圖搬進遊戲世界的工具
 tests/                      自動化測試（fake/：假的 xbf/api）
 scripts/deploy.sh           部署到本機 BDS
 scripts/check.py            檢查分層、兩邊重複的數值、包的版本與產生的檔案
@@ -165,6 +166,19 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
     ```
 
 3. 把腳本印出的 `MinimapArea` 填進 `GameMaps.cpp`。
+
+## 從 Java 地圖匯入
+
+`tools/world/` 把 _Codre_ 的 Java 地圖（Inferno CS2、Cache CS2）搬進遊戲世界。原圖、轉檔程式 Chunker 與轉出的世界都不放在儲存庫。需要 `amulet-leveldb` 與 `numpy`；完整參數寫在各腳本開頭。
+
+每次都從原本世界 `db` 的複本開始，依序執行：
+
+1. `import_java_maps.py convert`：用 Chunker 轉檔。
+2. `import_java_maps.py import`：放進世界，並套用 `java_maps_changes.tsv` 的方塊修改。改之前的 `db` 會留成 `<db>.old`。
+3. `place_models.py place`：Java 的展示實體搬不過來，用完整方塊取代它們的隱形屏障，碰撞不變。
+4. `check_java_maps.py --models`：和原圖逐格比對，有差異時結束代碼是 1。
+
+`java_maps_changes.tsv` 裡的單格修改，是地圖在伺服器載入後遊戲自己改掉的方塊。換了 Chunker 或 Minecraft 版本，要重新載入地圖、比對前後，再更新這份清單。
 
 ## 測試
 
