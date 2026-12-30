@@ -82,20 +82,31 @@ def raised(index):
         # not shown before: the number that is there is no raise. A number of another gun is only remembered.
         "v.xbf_moved = v.xbf_raise != (v.xbf_heard ?? v.xbf_raise);",
         f"v.xbf_new = v.xbf_moved && math.floor(v.xbf_raise / 16.0) == {index}.0;",
+        "v.xbf_first = (v.xbf_heard ?? -1.0) < 0.0;",
         "v.xbf_heard = v.xbf_raise;",
         # back from being put away, and another gun has been raised since: the number of the guess has passed by unseen
-        "v.xbf_guess = (v.xbf_moved && !v.xbf_new && v.xbf_away > 0.1) ? -1.0 : (v.xbf_guess ?? -1.0);",
+        # Also when it has been put away again after a draw that began with a number already there (v.xbf_unsure): the next
+        # one may as well be that of the second return.
+        "v.xbf_guess = (v.xbf_away > 0.1 && ((v.xbf_moved && !v.xbf_new) || (v.xbf_unsure ?? 0.0))) ? -1.0 : "
+        "(v.xbf_guess ?? -1.0);",
         # the lower limit: the clock starts again with every life
         "v.xbf_echo = v.xbf_new && q.life_time < v.xbf_guess && q.life_time > v.xbf_guess - 1.0;",
         "v.xbf_guess = v.xbf_echo ? -1.0 : v.xbf_guess;",
         # a mark that could not be used before the gun was put away is not for its return
         "v.xbf_due = (v.xbf_new && !v.xbf_echo) ? 1.0 : (v.xbf_away > 0.4 ? 0.0 : (v.xbf_due ?? 0.0));",
+        # A number of this gun that is there when the gun comes back, or is shown for the first time, may be an old one, which
+        # arrived after the gun had been put away: then the number of this return is still to come, and belongs to the draw that
+        # begins now. Kept after the draw begins: the controller may enter it twice in the first frame.
+        f"v.xbf_stale = (math.floor(v.xbf_raise / 16.0) == {index}.0 && (v.xbf_first || (v.xbf_moved && v.xbf_away > 0.4))) ? 1.0 : "
+        "((v.xbf_new || v.xbf_other || v.xbf_away > 0.4) ? 0.0 : (v.xbf_stale ?? 0.0));",
     ]
 
 
-# on entering the draw: the mark is used up; without one the draw is the client's guess, and its number is still to come
+# on entering the draw: the mark is used up. Without one, or with a number that may be old (v.xbf_stale), the draw is the
+# client's guess, and its number is still to come.
 DRAWN_BY = [
-    f"v.xbf_guess = (v.xbf_due || v.xbf_third) ? -1.0 : q.life_time + (v.xbf_view > 0.0 ? {ECHO_WATCHING} : {ECHO});",
+    f"v.xbf_guess = ((v.xbf_due && !v.xbf_stale) || v.xbf_third) ? -1.0 : q.life_time + (v.xbf_view > 0.0 ? {ECHO_WATCHING} : {ECHO});",
+    "v.xbf_unsure = v.xbf_stale;",
     "v.xbf_due = 0.0;",
 ]
 
@@ -578,6 +589,9 @@ SEEN = "v.xbf_seen = v.xbf_seq;"
 DONE = "q.all_animations_finished"
 REDRAW = "v.xbf_gap > 0.4"
 RAISE = f"{REDRAW} || v.xbf_due"
+# While the draw runs, a change of whose hands these are (v.xbf_other) does not start it again: the item of the other one came
+# a tick before player:view, and has begun the draw already.
+RAISE_AGAIN = f"({REDRAW} && !v.xbf_other) || v.xbf_due"
 RELOADING = "v.xbf_reloading"
 # the same assignments, only when there is a shot
 ON_SHOT_TPP = [re.sub(r"^(\S+) = (.*);$", r"\1 = v.xbf_shot ? (\2) : (\1 ?? 0.0);", line) for line in flash.on_shot("tpp")]
@@ -591,7 +605,7 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
                 # the previous gun, and the server does not start a reload before the gun is raised.
                 # Two states, like the shots: a raise during the draw starts it again.
                 **{cur: {"on_entry": [SEEN, "v.xbf_drawn = v.xbf_third ? -10.0 : q.life_time;", *DRAWN_BY], "animations": ["xbf_draw"],
-                         "blend_transition": 0.05, "transitions": [{nxt: RAISE}, {"hold": f"{DONE} || v.xbf_third"}]}
+                         "blend_transition": 0.05, "transitions": [{nxt: RAISE_AGAIN}, {"hold": f"{DONE} || v.xbf_third"}]}
                    for cur, nxt in (("draw", "draw_b"), ("draw_b", "draw"))},
                 "hold": {"transitions": [{"draw": RAISE}, {"reload": RELOADING}, {"press": PRESS}, {"shot_a": SHOT},
                                          {"inspect": "v.xbf_look"}]},
@@ -623,7 +637,7 @@ dump(RP / "animation_controllers" / "xbf_gun_fpp.animation_controllers.json", {
             "initial_state": "a",
             # Nothing is drawn here: a raise of the third person is over (v.xbf_due).
             "states": {cur: {"on_entry": [f"v.xbf_shot = {SHOT} && v.xbf_away < 0.4;", *ON_SHOT_TPP, SEEN, "v.xbf_third = 1.0;",
-                                          "v.xbf_due = 0.0;"], "transitions": [{nxt: "1"}]}
+                                          "v.xbf_due = 0.0;", "v.xbf_stale = 0.0;"], "transitions": [{nxt: "1"}]}
                        for cur, nxt in (("a", "b"), ("b", "a"))},
         },
     },
