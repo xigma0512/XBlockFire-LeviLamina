@@ -1,11 +1,11 @@
 """Draw the glyphs used in texts as font/glyph_E2.png: U+E200 C4, U+E201 explosion, U+E202 skull (headshot), U+E203 knife,
-U+E204 feather (the shop), U+E205..E207 the signal bars of the ping, and from U+E210 the weapon icons of the kill feed.
+U+E204 feather (the shop), and from U+E210 the weapon icons of the kill feed.
 
 Usage (from the repository root): python tools/rp/gen_glyphs.py [resource_pack_dir]   (default: packs/resource_pack)
 A glyph page is a 16 x 16 grid of 16 px cells. Vanilla uses the pages E0 and E1; E2 is free. Bigger cells would be drawn
 bigger, not sharper. Own drawings, no external material; the weapon icons are made from the pack's item pictures
 (textures/items/, so after gen_guns.py and gen_item_models.py). Requires Pillow. The codes are used by KillFeed.cpp,
-Sidebar.cpp (PingText.h), zh_TW.cpp and PlayerDeathHandler.cpp.
+zh_TW.cpp and PlayerDeathHandler.cpp.
 """
 import sys
 from pathlib import Path
@@ -125,18 +125,6 @@ FEATHER = """
 
 GLYPHS = [C4, EXPLOSION, SKULL, KNIFE, FEATHER]
 
-# U+E205..E207: the ping in front of its number, with 1, 2 and 4 of 4 bars lit. White, the colour code of the text tints them.
-PING_LIT = (1, 2, 4)
-PING_ON, PING_OFF = (255, 255, 255, 255), (85, 85, 85, 255)
-
-
-def ping_bars(lit):
-    cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-    for bar in range(4):
-        cell.paste(PING_ON if bar < lit else PING_OFF, (3 * bar, 11 - 3 * bar, 3 * bar + 2, 14))
-    return cell
-
-
 # The weapons of the kill feed: id -> (first code, number of cells). Must match kFeedIcons in KillFeed.cpp (scripts/check.py).
 WEAPON_ICONS = {
     "glock17": (0xE210, 2),
@@ -203,9 +191,6 @@ def put(code, cell):
     index = code - 0xE200
     page.paste(cell, (index % 16 * CELL, index // 16 * CELL))
 
-
-for number, lit in enumerate(PING_LIT):
-    put(0xE205 + number, ping_bars(lit))
 
 code = 0xE210
 for weapon, (first, cells) in WEAPON_ICONS.items():

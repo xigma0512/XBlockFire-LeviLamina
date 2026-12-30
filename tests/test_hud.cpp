@@ -502,23 +502,20 @@ std::vector<std::string> sidebarOf(fake::Actor const& player) {
 }
 std::string roundLine(fake::Actor const& player) { return sidebarOf(player).front(); }
 
-// The signal bars of font/glyph_E2.png (tools/rp/gen_glyphs.py): 4, 2 and 1 of four lit.
-std::string const FULL = "\uE207", HALF = "\uE206", WEAK = "\uE205";
-
 TEST("sidebar: map, mode, round and ping, however many players there are") {
     Game  game;
     using Lines = std::vector<std::string>;
     auto& ann   = game.attacker("Ann");
     fake::ticks(5);
     CHECK_EQ(phase(), "bombplant.idle");
-    CHECK(sidebarOf(ann) == Lines({"等待比賽開始", "地圖: Melon Map", "模式: 爆破模式", "人數: 1", "延遲: " + FULL + " 30 ms"}));
+    CHECK(sidebarOf(ann) == Lines({"等待比賽開始", "地圖: Melon Map", "模式: 爆破模式", "人數: 1", "延遲: 30 ms"}));
 
     for (int i = 2; i <= 5; ++i) game.attacker("Attacker" + std::to_string(i));
     for (int i = 1; i <= 5; ++i) game.defender("Defender" + std::to_string(i));
     game.start();
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     fake::ticks(5);
-    CHECK(sidebarOf(ann) == Lines({"第 1 回合", "地圖: Melon Map", "模式: 爆破模式", "延遲: " + FULL + " 30 ms"}));
+    CHECK(sidebarOf(ann) == Lines({"第 1 回合", "地圖: Melon Map", "模式: 爆破模式", "延遲: 30 ms"}));
     CHECK(runUntil("bombplant.roundend", 300 * SECOND));
     fake::ticks(5);
     CHECK_EQ(roundLine(ann), "第 1 回合"); // the score has changed, the round has not
@@ -532,7 +529,7 @@ TEST("sidebar: map, mode, round and ping, however many players there are") {
     game.start();
     CHECK(runUntil("deathmatch.action", 30 * SECOND));
     fake::ticks(5);
-    CHECK(sidebarOf(ann) == Lines({"團隊死鬥", "地圖: Melon Map", "人數: 10", "延遲: " + FULL + " 30 ms"}));
+    CHECK(sidebarOf(ann) == Lines({"團隊死鬥", "地圖: Melon Map", "人數: 10", "延遲: 30 ms"}));
 }
 
 TEST("sidebar: everybody sees the own ping") {
@@ -542,16 +539,20 @@ TEST("sidebar: everybody sees the own ping") {
     fake::ticks(5);
     cid.ping = 162;
     fake::ticks(2 * SECOND);
-    CHECK_EQ(sidebarOf(ann).back(), "延遲: " + FULL + " 30 ms");
-    CHECK_EQ(sidebarOf(cid).back(), "延遲: " + WEAK + " 160 ms");
-    // the bars take the color of the number
-    CHECK(ann.sidebar.back().ends_with("§a" + FULL + " 30 ms"));
-    CHECK(cid.sidebar.back().ends_with("§c" + WEAK + " 160 ms"));
-    // as many bars as the color says: green all four, yellow two, red one
-    for (auto [ping, shown] : {std::pair{75, "§a" + FULL}, {80, "§e" + HALF}, {145, "§e" + HALF}, {150, "§c" + WEAK}}) {
+    CHECK_EQ(sidebarOf(ann).back(), "延遲: 30 ms");
+    CHECK_EQ(sidebarOf(cid).back(), "延遲: 160 ms");
+    // the pack knows the row, and how many bars it draws, by these codes (scoreboards.json)
+    auto marked = [](std::string const& line) {
+        return line.find("§f§a") != std::string::npos || line.find("§f§e") != std::string::npos
+            || line.find("§f§c") != std::string::npos;
+    };
+    CHECK(ann.sidebar.back().ends_with("§f§a30 ms"));
+    CHECK(cid.sidebar.back().ends_with("§f§c160 ms"));
+    CHECK(std::none_of(ann.sidebar.begin(), ann.sidebar.end() - 1, marked)); // no other row
+    for (auto [ping, color] : {std::pair{75, "§a"}, {80, "§e"}, {145, "§e"}, {150, "§c"}}) {
         cid.ping = ping;
         fake::ticks(2 * SECOND);
-        CHECK(cid.sidebar.back().ends_with(shown + " " + std::to_string(ping) + " ms"));
+        CHECK(cid.sidebar.back().ends_with(std::string("§f") + color + std::to_string(ping) + " ms"));
     }
 
     // nothing is sent while nothing changes
@@ -561,7 +562,8 @@ TEST("sidebar: everybody sees the own ping") {
     CHECK_EQ(ann.sidebarsSent, sent);
     ann.ping = std::nullopt;
     fake::ticks(2 * SECOND);
-    CHECK_EQ(sidebarOf(ann).back(), "延遲: --"); // no bars without a ping
+    CHECK_EQ(sidebarOf(ann).back(), "延遲: --");
+    CHECK(std::none_of(ann.sidebar.begin(), ann.sidebar.end(), marked)); // no bars without a ping
 }
 
 TEST("sidebar: the heading begins with the color of the own team, for the line at the top of the panel") {

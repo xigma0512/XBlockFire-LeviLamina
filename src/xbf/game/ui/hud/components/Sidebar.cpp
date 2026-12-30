@@ -62,7 +62,9 @@ std::string title() {
 std::string pingText(Client const& client) {
     if (!client.ping) return cat(FC::Gray, "--");
     int ping = PingText::rounded(*client.ping);
-    return cat(PingText::color(ping), PingText::bars(ping), " ", std::to_string(ping), " ms");
+    // The pack recognises this row, and draws the signal bars, by the value's color followed by the ping's (scoreboards.json):
+    // no other row may have FC::White directly followed by green, yellow or red.
+    return cat(PingText::color(ping), std::to_string(ping), " ms");
 }
 
 void show(Player& player, Client& client, std::string const& title, std::vector<std::string> const& texts) {
