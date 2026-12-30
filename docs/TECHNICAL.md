@@ -90,6 +90,8 @@
 
 **同 tick 處理**：伺服器收到開火（`PlayerUseItemEvent`）後，在同一個 tick 內完成射線判定、傷害、彈道與鏡頭晃動。
 
+**隊友**：子彈穿過隊友（和傷害用同一條規則，`DamageSystem::isTeamDamage`），彈道與彈孔也一樣落在後面的敵人或牆上。刀不受影響：最近的人擋住揮砍，是隊友就沒有傷害。
+
 **彈道**：每 10 格彈道只用一個粒子封包，由資源包的粒子在這一段上隨機畫 20 個點；同一個封包只編碼一次就送給所有人（`BulletAnimation.cpp`、`spawnParticleFor`）。
 
 **客戶端預測**（`FirePrediction.cpp` 與資源包 `xbf_predicted_fire` 動畫控制器）：
