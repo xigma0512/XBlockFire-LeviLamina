@@ -159,11 +159,14 @@ TEST("the lobby menu is closed when the match starts, and other rounds do not cl
     }
 }
 
-TEST("the world: no death screen, and nobody can sprint in a match") {
+TEST("the world: no death screen, no random ticks, and nobody can sprint in a match") {
     Game  game;
     auto& ann = game.attacker("Ann");
     game.defender("Cid");
     CHECK(fake::world().immediateRespawn);
+    // the maps stay as they were built
+    CHECK_EQ(fake::world().gameRules["randomtickspeed"], "0");
+    CHECK_EQ(fake::world().gameRules["projectilescanbreakblocks"], "false");
     ann.food = 3;
     fake::ticks(1 * SECOND);
     CHECK_EQ(ann.food, 20.0f);

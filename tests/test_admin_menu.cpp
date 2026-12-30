@@ -169,15 +169,15 @@ TEST("admin menu: the first page in the lobby, and nothing but what was agreed o
     AdminMenu::open(ann);
     CHECK((names(ann, 'W') == std::vector<std::string>{"強制開始"}));
     CHECK((names(ann, 'M') == std::vector<std::string>{"爆破模式", "團隊死鬥"}));
-    CHECK_EQ(names(ann, 'G').size(), 3u);
-    CHECK_EQ(names(ann, 'K').size(), 3u);
+    CHECK_EQ(names(ann, 'G').size(), 5u);
+    CHECK_EQ(names(ann, 'K').size(), 5u);
     CHECK((names(ann, 'L') == std::vector<std::string>{"勝負與加時|先贏 5 回合，有加時賽"}));
     CHECK((names(ann, 'R') == std::vector<std::string>{"自動開始|人數足夠時開始"}));
     CHECK_EQ(cards(ann, 'M')["爆破模式"], 'O');
     CHECK_EQ(cards(ann, 'M')["團隊死鬥"], 'N');
     CHECK_EQ(heading(ann, 'L'), "規則");
     CHECK_EQ(heading(ann, 'Q'), "(none)");
-    CHECK_EQ(ann.form->buttons.size(), 3u + 1 + 2 + 3 + 3 + 2 + 5); // tabs, start, mode, map, rotation, rules, headings
+    CHECK_EQ(ann.form->buttons.size(), 3u + 1 + 2 + 5 + 5 + 2 + 5); // tabs, start, mode, map, rotation, rules, headings
 }
 
 TEST("admin menu: mode and map, then the rules of that mode") {
@@ -201,19 +201,19 @@ TEST("admin menu: the rotation, a click takes a map out or puts it at the end") 
     AdminMenu::open(ann);
     CHECK(names(ann, 'K')[1].ends_with("|第 2 張"));
     CHECK(click(ann, 'K', "Dust II"));
-    CHECK((MatchSettings::get().mapRotation == std::vector{0, 4}));
+    CHECK((MatchSettings::get().mapRotation == std::vector{0, 3, 4, 5}));
     CHECK(names(ann, 'K')[1].ends_with("|不輪替"));
     CHECK(names(ann, 'K')[2].ends_with("|第 2 張"));
     CHECK(ann.form->content.contains("已儲存，立即生效"));
     CHECK(click(ann, 'K', "Dust II"));
-    CHECK((MatchSettings::get().mapRotation == std::vector{0, 4, 2}));
+    CHECK((MatchSettings::get().mapRotation == std::vector{0, 3, 4, 5, 2}));
 
     // Two admins see it in the rotation and take it out: it does not come back.
     auto& bob = joinAdmin("Bob");
     AdminMenu::open(bob);
     CHECK(click(ann, 'K', "Dust II"));
     CHECK(click(bob, 'K', "Dust II"));
-    CHECK((MatchSettings::get().mapRotation == std::vector{0, 4}));
+    CHECK((MatchSettings::get().mapRotation == std::vector{0, 3, 4, 5}));
 }
 
 TEST("admin menu: the automatic start, on and off with one click") {
@@ -358,9 +358,12 @@ TEST("admin menu: in a match, the score, and rules that count from the next one 
     AdminMenu::open(ann);
     CHECK(heading(ann, 'Q').ends_with("|進攻方 3 : 2 防守方"));
     CHECK_EQ(heading(ann, 'L'), "規則（下一場生效）");
-    for (char column : {'M', 'G', 'K'}) CHECK_EQ(names(ann, column).size(), 1u); // the rotation, side by side
+    // the rotation, five maps side by side in three columns
+    CHECK_EQ(names(ann, 'M').size(), 2u);
+    CHECK_EQ(names(ann, 'G').size(), 2u);
+    CHECK_EQ(names(ann, 'K').size(), 1u);
     CHECK(click(ann, 'G', "Dust II"));
-    CHECK((MatchSettings::get().mapRotation == std::vector{0, 4}));
+    CHECK((MatchSettings::get().mapRotation == std::vector{0, 3, 4, 5}));
 
     CHECK(click(ann, 'L', "勝負與加時"));
     CHECK(ann.form->content.contains("從下一場開始生效"));

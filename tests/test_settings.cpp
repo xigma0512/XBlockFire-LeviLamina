@@ -187,10 +187,10 @@ TEST("settings: a file is replaced as a whole, or not at all") {
 TEST("settings: the map rotation, one map after the other") {
     Config config;
     AdminSettings::toggleMap(config, 2);
-    CHECK((config.mapRotation == std::vector{0, 4}));
+    CHECK((config.mapRotation == std::vector{0, 3, 4, 5}));
     AdminSettings::toggleMap(config, 2);
-    CHECK((config.mapRotation == std::vector{0, 4, 2}));
-    for (int id : {0, 4, 2}) AdminSettings::toggleMap(config, id);
+    CHECK((config.mapRotation == std::vector{0, 3, 4, 5, 2}));
+    for (int id : {0, 3, 4, 5, 2}) AdminSettings::toggleMap(config, id);
     CHECK(config.mapRotation.empty());
 }
 

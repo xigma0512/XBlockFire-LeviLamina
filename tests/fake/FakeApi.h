@@ -128,6 +128,7 @@ struct World {
     std::map<std::array<int, 3>, std::string>           blocks; // for blockTypeAt(); no shape
     Vec3                                                spawn{0, 86, 0};
     bool                                                immediateRespawn = false; // only noted: a test calls respawn()
+    std::map<std::string, std::string>                  gameRules; // those that were set; only noted
     std::map<std::string, std::function<void(void*)>>   configs; // file name -> changes the config
     std::map<std::string, std::any>                     data;    // file name -> what was saved
     bool                                                diskFull = false; // saveConfigFile() fails

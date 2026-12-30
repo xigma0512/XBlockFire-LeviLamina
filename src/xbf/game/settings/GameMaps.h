@@ -43,7 +43,6 @@ struct GameMapType {
     std::string      description;
     GameMapPositions positions;
     MinimapArea      minimap;
-    bool             disabled = false; // taken out for now: as if it were not in the list
 };
 
 // The maps that can be played. Key = map id (1 was removed; the others keep their number); list order matters for spawn assignment

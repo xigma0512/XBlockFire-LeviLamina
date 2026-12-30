@@ -22,7 +22,7 @@ constexpr double STEP       = 0.6; // without a jump
 constexpr double JUMP       = 1.2;
 constexpr double DROP       = 3; // no damage
 constexpr double TOUCHING   = 0.01;
-constexpr int    MAX_NODES  = 40000; // a map has about a fourth of it
+constexpr int    MAX_NODES  = 40000; // a map has about a seventh of it
 constexpr double CROWDED    = 0.5;   // longer for each of the others who go there
 
 Vec3 middleOf(int x, int z, double y) { return math::v3(x + 0.5, y, z + 0.5); }

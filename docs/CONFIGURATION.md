@@ -20,7 +20,7 @@ XBlockFire 的設定分成兩種：
 | `autoStart` ◆ | `true` | 人數足夠時自動開始。`false` 時只有管理員能開始 |
 | `autoStartPlayers` | `10` | 大廳裡有幾個人就自動開始倒數。可設定 2–20，不要大於伺服器的 `max-players` |
 | `autoStartSeconds` | `20` | 倒數幾秒，5–120 |
-| `mapRotation` ◆ | `[0, 2, 4]` | 每場比賽結束後依序換到下一張[地圖](#地圖)，填地圖編號。空的 `[]` 表示不換 |
+| `mapRotation` ◆ | `[0, 2, 3, 4, 5]` | 每場比賽結束後依序換到下一張[地圖](#地圖)，填地圖編號。空的 `[]` 表示不換 |
 | `playerPush` | `0.1` | 玩家重疊時互相推開的強度。`0.1` 與 Java 版相同，`0` 關閉，最大 `0.5` |
 | `bombPlant.winningScore` ◆ | `5` | 爆破：先贏幾回合獲勝，2–30。打完 `winningScore` − 1 回合後攻守互換 |
 | `bombPlant.overtime` ◆ | `true` | 兩隊都只差一回合獲勝時（預設 4:4）進入加時賽，領先 2 分或先拿到 `winningScore` + 5 分獲勝。`false` 時由下一回合決定勝負 |
@@ -74,15 +74,15 @@ XBlockFire 的設定分成兩種：
 
 ## 地圖
 
-遊戲固定使用以下三張地圖，每場比賽結束後自動輪替（`match.json` 的 `mapRotation`），管理員也可以在管理員設定或以[指令](GUIDE.md#指令)切換。不支援加入其他地圖。
+遊戲固定使用以下五張地圖，每場比賽結束後自動輪替（`match.json` 的 `mapRotation`），管理員也可以在管理員設定或以[指令](GUIDE.md#指令)切換。不支援加入其他地圖。
 
 | 編號 | 地圖 | 作者 |
 |---|---|---|
 | `0` | Melon Map | xigma0512 |
 | `2` | [Dust II v0.6.2](https://www.planetminecraft.com/project/dust-ii-new-5111316/) | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
+| `3` | [Inferno CS2](https://www.planetminecraft.com/project/inferno-cs2/) | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 | `4` | [Mirage CS2](https://www.planetminecraft.com/project/de-mirage-cs-go/) | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
-
-`3` Inferno CS1.6（作者 [\_Codre\_](https://www.planetminecraft.com/member/_codre_/)）暫時停用，不能選也不會輪替。
+| `5` | [Cache CS2](https://www.planetminecraft.com/project/cache-cs2-6949480/) | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 
 ## 遊戲常數
 

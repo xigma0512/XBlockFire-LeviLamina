@@ -1199,7 +1199,7 @@
     "type": "panel",
     "size": [
       446,
-      216
+      234
     ],
     "layer": 2,
     "bindings": [
@@ -1517,7 +1517,7 @@
           "type": "panel",
           "size": [
             358,
-            154
+            172
           ],
           "layer": 2,
           "anchor_from": "top_left",
@@ -1541,7 +1541,7 @@
               "rows@common.scrolling_panel": {
                 "size": [
                   "100%",
-                  154
+                  172
                 ],
                 "offset": [
                   0,
@@ -4609,7 +4609,7 @@
     "type": "panel",
     "size": [
       114,
-      28
+      24
     ],
     "controls": [
       {
@@ -4617,7 +4617,7 @@
           "type": "panel",
           "size": [
             "100%",
-            26
+            22
           ],
           "clips_children": true,
           "anchor_from": "top_left",
@@ -5099,7 +5099,7 @@
     "type": "panel",
     "size": [
       114,
-      28
+      24
     ],
     "controls": [
       {
@@ -5107,7 +5107,7 @@
           "type": "panel",
           "size": [
             "100%",
-            26
+            22
           ],
           "clips_children": true,
           "anchor_from": "top_left",
@@ -5589,7 +5589,7 @@
     "type": "panel",
     "size": [
       114,
-      28
+      24
     ],
     "controls": [
       {
@@ -5597,7 +5597,7 @@
           "type": "panel",
           "size": [
             "100%",
-            26
+            22
           ],
           "clips_children": true,
           "anchor_from": "top_left",

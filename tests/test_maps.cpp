@@ -3,9 +3,13 @@
 #include "GameTest.h"
 
 #include "xbf/game/settings/MatchSettings.h"
+#include "xbf/game/ui/hud/components/Minimap.h"
 #include "xbf/game/world/MapRegister.h"
 
 #include <algorithm>
+#include <cmath>
+#include <set>
+#include <tuple>
 #include <vector>
 
 using namespace xbf;
@@ -116,17 +120,49 @@ TEST("the map outlives a restart, the mode does not") {
     CHECK_EQ(map(), 4);
 }
 
-TEST("a map that is taken out for now is skipped, also by a server that still has it in its files") {
+TEST("maps: five spawns for each team in both modes, one for spectators, none twice") {
     Game game;
-    CHECK(!MapRegister::hasMap(3));
-    GameRoomFactory::createRoom(GameModeEnum::BombPlant, 3); // data/room.json of an older version
-    setRotation({0, 2, 3, 4});                               // match.json of an older version
-    restartPlugin();
+    for (auto const& [id, map] : MapRegister::availableMaps()) {
+        CHECK_EQ(map.id, id);
+        auto const& positions = map.positions;
+        CHECK_EQ(positions.spawns.Spectator.size(), 1u);
+        for (auto const& [attackers, defenders] :
+             {std::pair{&positions.spawns.Attacker, &positions.spawns.Defender},
+              std::pair{&positions.dm_spawns.Attacker, &positions.dm_spawns.Defender}}) {
+            CHECK_EQ(attackers->size(), 5u);
+            CHECK_EQ(defenders->size(), 5u);
+            std::set<std::tuple<double, double, double>> places;
+            for (auto const* team : {attackers, defenders}) {
+                for (auto const& at : *team) {
+                    places.emplace(at.x, at.y, at.z);
+                    // the maps lie side by side, 1024 blocks apart
+                    CHECK(std::abs(at.x - (*attackers)[0].x) < 512);
+                }
+            }
+            CHECK_EQ(places.size(), 10u);
+        }
+        // every spawn is on the minimap
+        auto const& area = map.minimap;
+        double      span = area.blocksPerCell * Minimap::SIZE;
+        CHECK(area.blocksPerCell > 0);
+        for (auto const* list : {&positions.spawns.Attacker, &positions.spawns.Defender, &positions.dm_spawns.Attacker, &positions.dm_spawns.Defender})
+            for (auto const& at : *list) {
+                CHECK(at.x >= area.originX && at.x < area.originX + span);
+                CHECK(at.z >= area.originZ && at.z < area.originZ + span);
+            }
+    }
+}
+
+TEST("map rotation: without a match.json of its own every map is played in turn") {
+    Game             game;
+    std::vector<int> all;
+    for (auto const& [id, map] : MapRegister::availableMaps()) all.push_back(id);
+    CHECK((all == std::vector{0, 2, 3, 4, 5}));
+    CHECK((MatchSettings::get().mapRotation == all));
     CHECK_EQ(map(), 0);
-    CHECK_EQ(fake::logged("there is no map 3"), 1);
 
     game.attacker("Ann");
-    for (int next : {2, 4, 0}) {
+    for (int next : {2, 3, 4, 5, 0}) {
         playMatch(game, "bombplant");
         CHECK(runUntil("bombplant.idle", 15 * 20));
         CHECK_EQ(map(), next);
