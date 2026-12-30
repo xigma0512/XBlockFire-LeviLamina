@@ -62,7 +62,7 @@ std::string title() {
 std::string pingText(Client const& client) {
     if (!client.ping) return cat(FC::Gray, "--");
     int ping = PingText::rounded(*client.ping);
-    return cat(PingText::color(ping), std::to_string(ping), " ms");
+    return cat(PingText::color(ping), PingText::bars(ping), " ", std::to_string(ping), " ms");
 }
 
 void show(Player& player, Client& client, std::string const& title, std::vector<std::string> const& texts) {
@@ -109,7 +109,9 @@ void update() {
         auto texts = common;
         texts.push_back(row("hud.sidebar.ping", pingText(client)));
         for (auto& line : DebugInfo::format()) texts.push_back(std::move(line));
-        show(*player, client, heading, texts);
+        // The heading begins with the color of the own team, of which the pack draws a line at the top (scoreboards.json).
+        auto edge = PhaseManager::inLobby() ? FC::Gray : teamColor(MemberManager::getPlayerTeam(*player));
+        show(*player, client, cat(edge, heading), texts);
     }
 }
 

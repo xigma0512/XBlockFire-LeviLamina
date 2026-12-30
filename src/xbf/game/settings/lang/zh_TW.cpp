@@ -57,7 +57,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"hud.sidebar.map", "地圖"},
         {"hud.sidebar.mode", "模式"},
         {"hud.sidebar.round", "第 %1 回合"},
-        {"hud.sidebar.players", "在線人數"},
+        {"hud.sidebar.players", "人數"},
         {"hud.sidebar.ping", "延遲"},
 
         {"member.join", "%1 加入了房間。"},

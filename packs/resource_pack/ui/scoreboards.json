@@ -68,7 +68,20 @@
     ]
   },
 
-  // The heading (the title of the objective, up to "加時賽 第 12 回合") and the rows below it. The scores only sort them.
+  // The line at the upper edge of the panel, in the color of the viewer's own team. The title of the objective begins with it
+  // (Sidebar.cpp), § and a digit or letter: three bytes. Each of the three images is visible with one of them.
+  "xbf_sidebar_edge": {
+    "type": "image",
+    "texture": "textures/ui/white_background",
+    "keep_ratio": false,
+    "size": [ "100%", 2 ],
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "layer": 2,
+    "property_bag": { "#title": "" }
+  },
+
+  // The heading (the title of the objective, up to "第 12 回合 加時賽") and the rows below it. The scores only sort them.
   "scoreboard_sidebar": {
     "type": "panel",
     "size": [ 88, "100%c" ],
@@ -88,6 +101,33 @@
                 "alpha": 0.7,
                 "size": [ "100%", 14 ],
                 "controls": [
+                  {
+                    "gold@scoreboard.xbf_sidebar_edge": {
+                      "color": [ 1, 0.667, 0 ],
+                      "bindings": [
+                        { "binding_name": "#objective_sidebar_name", "binding_name_override": "#title", "binding_type": "global" },
+                        { "binding_type": "view", "source_property_name": "(('%.3s' * #title) = '§6')", "target_property_name": "#visible" }
+                      ]
+                    }
+                  },
+                  {
+                    "aqua@scoreboard.xbf_sidebar_edge": {
+                      "color": [ 0.333, 1, 1 ],
+                      "bindings": [
+                        { "binding_name": "#objective_sidebar_name", "binding_name_override": "#title", "binding_type": "global" },
+                        { "binding_type": "view", "source_property_name": "(('%.3s' * #title) = '§b')", "target_property_name": "#visible" }
+                      ]
+                    }
+                  },
+                  {
+                    "gray@scoreboard.xbf_sidebar_edge": {
+                      "color": [ 0.776, 0.776, 0.776 ],
+                      "bindings": [
+                        { "binding_name": "#objective_sidebar_name", "binding_name_override": "#title", "binding_type": "global" },
+                        { "binding_type": "view", "source_property_name": "(('%.3s' * #title) = '§7')", "target_property_name": "#visible" }
+                      ]
+                    }
+                  },
                   {
                     "text": {
                       "type": "label",
