@@ -570,7 +570,7 @@ struct Overtime {
 
 TEST("sidebar: the rounds of the overtime count from 1, and it begins after the round that leads to it") {
     // The time always runs out, so the defenders win every round.
-    std::string const regularRound = "第 ", overtimeRound = "加時賽 第 ", end = " 回合";
+    std::string const before_ = "第 ", end = " 回合", overtimeEnd = " 回合 加時賽";
     for (auto [winningScore, overtime, regular] :
          {Overtime{5, true, 8}, Overtime{2, true, 2}, Overtime{3, true, 4}, Overtime{2, false, 99}}) {
         Game  game;
@@ -587,7 +587,7 @@ TEST("sidebar: the rounds of the overtime count from 1, and it begins after the 
         setVariable("attacker_score", winningScore - 1);
         setVariable("defender_score", winningScore - 2);
         for (int round = before + 1; round <= before + 3; ++round) {
-            auto shown = round > regular ? overtimeRound + std::to_string(round - regular) + end : regularRound + std::to_string(round) + end;
+            auto shown = round > regular ? before_ + std::to_string(round - regular) + overtimeEnd : before_ + std::to_string(round) + end;
             CHECK(runUntil("bombplant.buying", 20 * SECOND));
             fake::ticks(5);
             CHECK_EQ(roundLine(ann), shown);
@@ -613,7 +613,8 @@ TEST("sidebar: the overtime when the match ends because a team has left") {
     fake::leave(cid);
     CHECK(runUntil("bombplant.gameover", 5 * SECOND));
     fake::ticks(5);
-    CHECK_EQ(roundLine(ann), "加時賽 第 2 回合");
+    CHECK_EQ(roundLine(ann), "第 2 回合 加時賽");
+    CHECK(ann.sidebarTitle.ends_with("§f第 2 回合 §d加時賽")); // the parts keep their colors
 }
 
 // ---- the pause screen ----

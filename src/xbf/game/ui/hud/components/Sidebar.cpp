@@ -83,7 +83,7 @@ std::string roundText() {
     int  round    = roundNumber();
     int  overtime = MatchRules::overtimeRound(round);
     auto text     = cat(FC::White, L::translate("hud.sidebar.round", overtime > 0 ? overtime : round));
-    return overtime > 0 ? cat(FC::LightPurple, L::translate("round.overtime"), " ", text) : text;
+    return overtime > 0 ? cat(text, " ", FC::LightPurple, L::translate("round.overtime")) : text;
 }
 
 void init() { removeSavedSidebar(); }
