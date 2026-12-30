@@ -1,25 +1,33 @@
-"""Checks import_java_maps.py cell by cell, with its own readers and nothing of the importer's code.
+"""Checks import_java_maps.py and place_models.py cell by cell, with nothing of their code but java_world.py.
 
 Usage:
   python tools/world/check_java_maps.py RESULT_DB ORIGINAL_DB --root <XBlockFire> --out <report dir>
-         --sdk <VanillaBlockTypeIds.h> [--signs <removed-signs.txt>] [--models <cells.json>]
-Needs amulet-leveldb. Exit 1 when anything differs from what is expected, else 0; <out>/differences.txt has every
-difference with its place, <out>/check.json the numbers. The databases are copied before they are opened.
+         --sdk <VanillaBlockTypeIds.h> --layout <layout.json> [--signs <removed-signs.txt>] [--models <cells.json>]
+Needs amulet-leveldb, and the readers java_world.py and bedrock_world.py of the Java repository (<root>/java/tools/world).
+Exit 1 when anything differs from what is expected, else 0; <out>/differences.txt has every difference with its place,
+<out>/check.json the numbers. The databases are copied before they are opened.
 
 What is expected of the two map ranges:
   blocks    the state Dust II and Mirage got for the same Java state, or the one of java_maps_states.tsv where the table
             has none or a wrong one; then the changes of java_maps_changes.tsv. Water in the second layer for Java water
             plants and waterlogged blocks. Barriers under falling blocks over air and behind wall signs that
             hang on nothing. Item frames where the cell is free. Command blocks are air. Nothing else.
-  models    after place_models.py, --models names its cells: each a Java barrier that now holds the listed state
-  data      block entities, sign texts (spaces at the ends of lines aside; --signs lists the blanked ones), books of
-            chiseled bookshelves, skull rotation, framed items and their rotation, flower pot plants, banner colours and
-            patterns, paintings, biomes; no names, owners or container contents anywhere
+  layout    the barriers of --layout and a redstone block under every column of its bomb sites, each in a free cell
+            (air, or for a barrier an invisible light block)
+  models    after place_models.py, --models names its cells: each a layout barrier, or a Java barrier that a block
+            display touches, and now one of the FULL blocks; the WALLS as written here; no layout barrier is left
+            invisible. Which of the FULL blocks a cell gets is not checked, only that the db holds the listed one
+  data      block entities, one in a cell and with none but the KEYS of their type, sign texts (spaces at the ends of
+            lines aside), books of chiseled bookshelves, skull rotation, framed items and their rotation, flower pot
+            plants, banner colours and patterns, paintings, biomes; no container contents. The BLANK signs hold a
+            nickname in Java and must be empty, no other may be; --signs, the importer's list, must name just these
   records   every chunk of a map and its margin is finalized and has only known records; everything outside is
             byte-identical; block names are in the SDK, palettes as in the world
 """
 import argparse
+import itertools
 import json
+import math
 import re
 import shutil
 import struct
@@ -41,12 +49,48 @@ DICTIONARY = b"LevelChunkMetaDataDictionary"
 ALWAYS_WET = ("seagrass", "tall_seagrass", "kelp", "kelp_plant", "bubble_column")
 FALLING = re.compile(r"(red_)?sand|(suspicious_)?(sand|gravel)|.*concrete_powder|dragon_egg|.*anvil")
 MARGIN = 12
+TOUCH = 0.1  # a panel this close in front of a barrier belongs to it
 KNOWN_RECORDS = {0x2B, 0x2C, 0x2F, 0x31, 0x36, 0x3D, 0x3F, 0x40, 0x76}
-PERSONAL = ("CustomName", "Owner", "SkullOwner", "TextOwner", "ExtraData", "PlayerName", "display")
-# block entity -> what it may not keep
-CONTENTS = {**dict.fromkeys(("Chest", "Barrel", "ShulkerBox", "Hopper", "BlastFurnace", "Furnace", "Smoker", "Dispenser",
-                             "Dropper", "BrewingStand", "Crafter"), "Items"),
-            "DecoratedPot": "item", "Jukebox": "RecordItem", "Lectern": "book", "Beehive": "Occupants"}
+PERSONAL = ("CustomName", "Owner", "SkullOwner", "TextOwner", "ExtraData", "PlayerName", "display")  # in an actor
+BLANK = {"inferno": {(2059, 93, 63), (1985, 90, 123)}, "cache": set()}  # signs with a nickname
+# The walls beside a model that the game connects to it: measured on a server, again when the layout or a model changes
+NEXT_TO_MODEL = "granite_wall[wall_connection_type_east=none,wall_connection_type_north=none," \
+                "wall_connection_type_south=none,wall_connection_type_west={},wall_post_bit=1]"
+WALLS = {"inferno": {}, "cache": {(4029, 72, -26): NEXT_TO_MODEL.format("tall"),
+                                  (4029, 73, -26): NEXT_TO_MODEL.format("short")}}
+# What may stand for a barrier: full, solid cubes without gravity, light, block entity or random ticks; opaque but for
+# stained glass, which the models have as windows
+FULL = re.compile(r"""
+    (white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)
+        _(concrete|terracotta|wool|stained_glass)
+    |(oak|spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|pale_oak|bamboo|crimson|warped)_planks
+    |(stripped_(oak|birch|jungle|pale_oak)|pale_oak)_wood\[pillar_axis=y\] |quartz_(block|pillar)\[pillar_axis=y\]
+    |waxed_((exposed|weathered|oxidized)_)?(copper|cut_copper|chiseled_copper)
+    |hardened_clay|smooth_stone|smooth_sandstone|polished_granite|deepslate_tiles|mud_bricks|iron_block|coarse_dirt
+    |bone_block\[deprecated=0,pillar_axis=y\] |brown_mushroom_block\[huge_mushroom_bits=14\]""", re.X)
+
+
+def under(above, keys):
+    return " ".join([above, *(f"{above}.{key}" for key in keys.split())])
+
+
+# block entity -> the keys it may have besides id, x, y, z and isMovable, those of inner compounds after a dot
+ITEM = "Count Damage Name WasPickedUp " + under("Block", "name states version")
+FRAME = "ItemRotation " + under("Item", f"{ITEM} tag tag.DoingAnimation tag.SkullType " + under(
+    "Block.states", "connection_east connection_north connection_south connection_west rail_direction"))
+SIGN = "IsWaxed " + " ".join(under(side, "Text SignTextColor IgnoreLighting") for side in ("FrontText", "BackText"))
+KEYS = {
+    "Banner": under("Patterns", "Color Pattern") + " Base", "Barrel": "Items", "Bed": "color", "Beehive": "", "Bell": "",
+    "BlastFurnace": "Items BurnDuration BurnTime CookTime", "BrushableBlock": "brush_count brush_direction type",
+    "Campfire": " ".join(f"ItemTime{n} " + under(f"Item{n}", ITEM) for n in (1, 2, 3, 4)),
+    "Cauldron": "IsSplash PotionId PotionType", "Chest": "Items", "ChiseledBookshelf": under("Items", ITEM),
+    "CreakingHeart": "", "DaylightDetector": "", "DecoratedPot": "sherds",
+    "FlowerPot": under("PlantBlock", "name states states.age_bit version"), "GlowItemFrame": FRAME, "HangingSign": SIGN,
+    "Hopper": "Items", "ItemFrame": FRAME, "Jukebox": "", "Lectern": "hasBook page", "Lodestone": "", "Music": "note",
+    "PistonArm": "LastProgress NewState Progress State Sticky", "Shelf": under("Items", ITEM),
+    "ShulkerBox": "Items facing", "Sign": SIGN, "Skull": "DoingAnimation Rotation SkullType", "SporeBlossom": "",
+    "TrialSpawner": ""}
+CONTAINERS = ("Chest", "Barrel", "ShulkerBox", "Hopper", "BlastFurnace")  # nothing may be in their Items
 POTTED = {"azalea_bush": "azalea", "flowering_azalea_bush": "flowering_azalea"}  # where the plant's name differs
 DYES = ("white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black").split()
 PATTERNS = dict(p.split(":") for p in (  # Java banner pattern : Bedrock code
@@ -110,6 +154,7 @@ class Bedrock:
 
     def __init__(self, records, wanted):
         self.cells, self.entities, self.palette, self.biomes = {}, {}, {}, {}
+        self.twice = []  # cells with a second block entity
         for key, value in records.items():
             found = chunk_of(key)
             if not found or not wanted(found[0], found[1]):
@@ -119,7 +164,10 @@ class Bedrock:
                 p = 0
                 while p < len(value):
                     entity, p = bw.nbt(value, p)
-                    self.entities[entity["x"], entity["y"], entity["z"]] = entity
+                    at = entity["x"], entity["y"], entity["z"]
+                    if at in self.entities:
+                        self.twice.append(at)
+                    self.entities[at] = entity
             elif tag == 0x2B:
                 self.biomes[cx, cz] = value
             elif tag == 0x2F:
@@ -225,7 +273,47 @@ def personal(tag):
             yield from personal(value)
 
 
-def check_map(name, java, result, table, changes, blanked, models, differ):
+def keys_of(tag, above=""):
+    """The keys anywhere inside an NBT compound, as in KEYS."""
+    if isinstance(tag, dict):
+        for key, value in tag.items():
+            path = above + key.removeprefix("minecraft:")
+            yield path
+            yield from keys_of(value, path + ".")
+    elif isinstance(tag, list):
+        for value in tag:
+            yield from keys_of(value, above)
+
+
+def rotated(q, v):
+    """The vector v turned by the quaternion q (x, y, z, w)."""
+    def cross(a, b):
+        return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+    once = cross(q, v)
+    twice, size = cross(q, once), sum(c * c for c in q) or 1
+    return [a + 2 * (q[3] * b + c) / size for a, b, c in zip(v, once, twice)]
+
+
+def displayed(java, shift):
+    """The cells that a block display of the Java map reaches into or touches, by the box around its whole block."""
+    cells, stack = set(), [(e, e["Pos"]) for e in java.free]
+    while stack:
+        e, pos = stack.pop()
+        stack += [(rider, pos) for rider in e.get("Passengers", [])]
+        if e["id"] != "minecraft:block_display" or e["block_state"]["Name"] == "minecraft:air":
+            continue
+        t, (yaw, pitch) = e["transformation"], (math.radians(a) / 2 for a in e["Rotation"])
+        corners = []
+        for corner in itertools.product((0, 1), repeat=3):
+            v = rotated(t["left_rotation"], [a * b for a, b in zip(t["scale"], rotated(t["right_rotation"], corner))])
+            v = rotated((math.sin(pitch), 0, 0, math.cos(pitch)), [a + b for a, b in zip(v, t["translation"])])
+            corners.append([a + b for a, b in zip(rotated((0, -math.sin(yaw), 0, math.cos(yaw)), v), pos)])
+        spans = [range(math.floor(min(c) - TOUCH), math.floor(max(c) + TOUCH) + 1) for c in zip(*corners)]
+        cells.update((x + shift, y, z) for x, y, z in itertools.product(*spans))
+    return cells
+
+
+def check_map(name, java, result, table, changes, design, models, differ):
     """Compare one map; report every difference to differ(kind, place, text). Returns numbers."""
     shift = MAPS[name][1]
     source = {(x + shift, y, z): s for x, y, z, s in java_cells(java)}
@@ -259,8 +347,8 @@ def check_map(name, java, result, table, changes, blanked, models, differ):
             expected[below] = "barrier", "air"
             numbers["barriers"] += 1
     for (x, y, z), state in source.items():
-        name, props = split(state)
-        if name.endswith("_wall_sign"):
+        base, props = split(state)
+        if base.endswith("_wall_sign"):
             dx, dz = {"north": (0, 1), "south": (0, -1), "west": (1, 0), "east": (-1, 0)}[props["facing"]]
             if (x + dx, y, z + dz) not in source:
                 expected[x + dx, y, z + dz] = "barrier", "air"
@@ -272,12 +360,40 @@ def check_map(name, java, result, table, changes, blanked, models, differ):
                      for f in frames}
             got = result.cells.get(at, ("air", "air"))[0]
             expected[at] = got if got in faces else min(faces), "air"
-    for at, state in models:
-        if split(source.get(at, "air"))[0] != "barrier":
-            differ("model cell without a Java barrier", at, state)
-            continue
-        expected[at] = join(*split(state)), expected[at][1]
-        numbers["model cells"] += 1
+    if design["blocks"]:
+        differ("layout blocks", name, "their format is not defined: this check knows nothing about them")
+    patches = [(x + shift, y, z) for entry in design["barriers"] for x, y, z in entry["cells"]]
+    sites = [(x + shift, site["y"], z) for site in design["sites"].values() for x1, z1, x2, z2 in site["boxes"]
+             for x in range(x1, x2 + 1) for z in range(z1, z2 + 1)]
+    for block, cells in (("barrier", patches), ("redstone_block", sites)):
+        for at in cells:
+            held = expected.get(at, ("air",))[0]
+            if held != "air" and not (block == "barrier" and held.startswith("light_block")):  # as empty as air
+                differ("layout cell not free", at, f"{block} where {held} is")
+            expected[at] = block, "air"
+        numbers[f"layout {block}"] = len(cells)
+    if models is not None:
+        for at in set(patches) - {at for at, _ in models}:
+            differ("layout barrier left invisible", at, "no model block listed")
+        touched = displayed(java, shift)
+        for at, state in models:
+            if at in WALLS[name]:  # below
+                if state != WALLS[name][at]:
+                    differ("wall listed with another state", at, state)
+            elif not FULL.fullmatch(state):
+                differ("model block not allowed", at, state)
+            elif at not in patches and split(source.get(at, "air"))[0] != "barrier":
+                differ("model cell without a barrier", at, state)
+            elif at not in patches and at not in touched:
+                differ("model cell without a model", at, state)
+            else:
+                expected[at] = state, expected[at][1]
+                numbers["model cells"] += 1
+        for at, state in WALLS[name].items():
+            held = expected.get(at, ("air",))[0]
+            if split(held)[0] != split(state)[0]:
+                differ("no wall beside the model", at, held)
+            expected[at] = state, "air"
     for at in expected.keys() | result.cells.keys():
         want, got = expected.get(at, ("air", "air")), result.cells.get(at, ("air", "air"))
         if want != got:
@@ -301,13 +417,15 @@ def check_map(name, java, result, table, changes, blanked, models, differ):
             for jside, bside in (("front_text", "FrontText"), ("back_text", "BackText")):
                 a = "\n".join(plain(m) for m in t.get(jside, {}).get("messages", []))
                 b = here.get(bside, {}).get("Text", "")
-                if lines_of(a) == lines_of(b):
+                if at in BLANK[name]:
+                    signs["blank"] += 1
+                    if b.strip():
+                        differ("sign not blank", at, f"{bside} holds text")
+                elif lines_of(a) == lines_of(b):
                     signs["same" if a.strip("\n ") == re.sub("§.", "", b).strip("\n ") else "spacing only"] += bool(a or b)
                     if a.strip("\n ") != re.sub("§.", "", b).strip("\n "):
                         numbers.setdefault("signs that differ in spacing", [])
                         numbers["signs that differ in spacing"].append(f"{at} {bside}")
-                elif not b and (at, bside) in blanked:
-                    signs["blanked"] += 1
                 else:
                     differ("sign text", at, f"{bside}: Java {a!r} got {b!r}")
     for at, t in result.entities.items():
@@ -351,10 +469,14 @@ def check_map(name, java, result, table, changes, blanked, models, differ):
                 differ("banner", at, f"expected {want} got {got}")
 
     for at, t in result.entities.items():
-        for key in personal(t):
-            differ("personal data", at, f"{t.get('id')}: {key}")
-        if t.get(CONTENTS.get(t.get("id"), ""), None) not in ("", [], {}, None):
-            differ("contents kept", at, f"{t['id']}: {CONTENTS[t['id']]}")
+        for key in sorted(set(keys_of(t)) - {"id", "x", "y", "z", "isMovable", *KEYS.get(t.get("id"), "").split()}):
+            differ("block entity key not allowed", at, f"{t.get('id')}: {key}")
+        if t.get("id") in CONTAINERS and t.get("Items"):
+            differ("contents kept", at, t["id"])
+    for at in result.twice:
+        differ("second block entity in a cell", at, result.entities[at].get("id"))
+    for at in BLANK[name] - {at for at, t in jbe.items() if t["id"].endswith("sign")}:
+        differ("no sign to blank", at, "the Java map has none here: look where it went")
 
     # item frames
     lost = Counter()
@@ -384,6 +506,7 @@ def main():
     ap.add_argument("original")
     for flag in ("--root", "--out", "--sdk"):
         ap.add_argument(flag, required=True)
+    ap.add_argument("--layout", required=True)
     ap.add_argument("--signs")
     ap.add_argument("--models")
     args = ap.parse_args()
@@ -399,11 +522,7 @@ def main():
     listed = (HERE / "java_maps_states.tsv").read_text("utf8").splitlines()
     table.update(line.split("\t") for line in listed if line and not line.startswith("#"))
     changes = read_changes()
-    blanked = set()
-    for line in Path(args.signs).read_text("utf8").splitlines() if args.signs else []:
-        place, side, _ = line.split("\t")
-        blanked.add((tuple(map(int, place.split())), side))
-
+    layout = json.loads(Path(args.layout).read_text("utf8"))
     models = defaultdict(list)
     for cell in json.loads(Path(args.models).read_text("utf8")) if args.models else []:
         models[cell["map"]].append(((cell["x"], cell["y"], cell["z"]), cell["state"]))
@@ -413,6 +532,10 @@ def main():
     def differ(kind, place, text):
         found.append((kind, str(place), text))
 
+    if args.signs:
+        lines = Path(args.signs).read_text("utf8").splitlines()
+        for at in {tuple(map(int, line.split("\t")[0].split())) for line in lines} ^ set().union(*BLANK.values()):
+            differ("blanked signs are not the agreed ones", at, "only in --signs or only in this check")
     for name in models.keys() - MAPS.keys():
         differ("model cell of an unknown map", name, str(len(models[name])))
     summary, palette, ranges = {}, {}, []
@@ -424,7 +547,8 @@ def main():
         ranges.append(box)
         result = Bedrock(after, lambda cx, cz: inside(cx, cz, [box], MARGIN))
         palette.update(result.palette)
-        summary[name], entities, _ = check_map(name, java, result, table, changes, blanked, models[name], differ)
+        summary[name], entities, _ = check_map(name, java, result, table, changes, layout[name],
+                                             models[name] if args.models else None, differ)
 
         # paintings, the only actors of a map
         paintings = [t for t in entities if t["id"] == "minecraft:painting"]

@@ -1,15 +1,20 @@
 """Rebuild the display models of the imported Java maps from ordinary full blocks, on their barrier cells.
 
-  python tools/world/place_models.py place <db copy> --maps <XBlockFire/maps> --root <XBlockFire> [--cells <json>]
-Check the result with check_java_maps.py --models <that json>.
-Needs amulet-leveldb and numpy. Always: original db copy -> import -> place (the importer refuses a placed db).
+  python tools/world/place_models.py place <db copy> --maps <XBlockFire/maps> --root <XBlockFire> --layout <json>
+         [--cells <json>]
+Check the result with check_java_maps.py --models <the --cells json>.
+Needs amulet-leveldb and numpy, and java_world.py of the Java repository (<root>/java/tools/world).
+Always: original db copy -> import -> place (the importer refuses a placed db).
 
 Chunker drops Java's block_display entities, leaving only the barriers that gave the models their collision. A barrier
 is a full cube, so a full block in its place changes nothing about routes or cover: only cells that are a barrier in the
-original AND in the db are replaced, and only by blocks in ALLOWED. The choice comes from the original alone (what one
-sees of the model through the open faces of a cell), so running it again changes nothing. --cells: list what was chosen.
+original AND in the db are replaced, and only by blocks in ALLOWED (beyond those, the WALLS get their connection). The
+choice comes from the original alone (what one sees of the model through the open faces of a cell), so running it again
+changes nothing. --cells: list what was chosen.
+The barriers that --layout adds close holes in the models: they count as the original's, and every one gets a block.
 """
 import argparse
+import copy
 import itertools
 import json
 import re
@@ -29,6 +34,9 @@ REACH_OUT = 0.5         # wheels and bumpers stick out of their barrier cell by 
 ENTER = 0.08            # a box must reach this far into a cell to claim it, or boxes next door would
 WEIGHT = (1, 1, 0.2, 0.7, 1, 1)  # faces -x +x -y +y -z +z: undersides are hardly seen, tops less than sides
 ODD_KEEP = 0.6          # a cell unlike all its neighbours takes theirs if that shows at least this share as much
+# Measured on a server: do it again when the layout or the models change (check_java_maps.py has the full states)
+WALLS = {("cache", -67, 72, -26): ("west", "tall"),  # walls that connect to a placed block once the game loads them
+         ("cache", -67, 73, -26): ("west", "short")}
 
 ALLOWED = frozenset("""
     black_concrete blue_concrete brown_concrete cyan_concrete gray_concrete green_concrete light_blue_concrete
@@ -159,8 +167,8 @@ def plus(a, b):
 
 
 class Models:
-    def __init__(self, world):
-        self.solid, self.barrier = set(), set()
+    def __init__(self, world, extra=frozenset()):
+        self.solid, self.barrier = set(), set(extra)  # extra: barriers the layout adds
         for (cx, sy, cz), (palette, cells) in world.blocks.items():
             names = [p.split("[")[0] for p in palette]
             for i, c in enumerate(cells):
@@ -343,6 +351,16 @@ class Models:
         chosen.update(self.thin(looks, chosen, hidden))
         return chosen, looks
 
+    def fill(self, cell, looked, chosen):
+        """A block for a layout barrier that the normal choice left empty: the one most used in the models that show
+        in the cell, else that of the nearest filled cell."""
+        near = {self.group[n] for n in self.owner[looked[0]]} if looked else set()
+        used = Counter(block for block, group, _ in chosen.values() if group in near)
+        if used:
+            return max(sorted(used), key=used.get), None, "layout"
+        nearest = min(sorted(chosen), key=lambda c: sum((a - b) ** 2 for a, b in zip(c, cell)))
+        return chosen[nearest][0], None, "layout"
+
 
 # ---- the db ----
 
@@ -366,12 +384,46 @@ def same(tag, other):
     return tag["name"] == other["name"] and tag["states"] == other["states"]
 
 
+def connect(db, batch, listed):
+    """Add to `batch` the connections the game would give the WALLS beside placed blocks; how many were not set yet."""
+    done = 0
+    for (name, x, y, z), (side, height) in WALLS.items():
+        at = x + imp.MAPS[name][1], y, z
+        key = imp.chunk_key(at[0] >> 4, z >> 4, imp.SUBCHUNK, bytes([(y >> 4) & 255]))
+        layers = imp.read_subchunk(batch.get(key) or db.get(key))
+        indexes, palette = layers[0]
+        i = (at[0] & 15) << 8 | (z & 15) << 4 | y & 15
+        tag = copy.deepcopy(palette[indexes[i]])
+        block = imp.block_name(tag)
+        if not block.endswith("_wall"):
+            sys.exit(f"{name}: {at} holds {block}, not a wall")
+        connection = imp.state_key(tag, f"wall_connection_type_{side}")
+        if tag["states"][1][connection][1] != height.encode():
+            tag["states"][1][connection] = [8, height.encode()]
+            if tag not in palette:
+                palette.append(tag)
+            indexes[i] = palette.index(tag)
+            used = sorted(set(indexes))
+            layers[0] = [[used.index(n) for n in indexes], [palette[n] for n in used]]
+            batch[key] = imp.write_subchunk(y >> 4, layers)
+            done += 1
+        states = ",".join(f"{k.removeprefix('minecraft:')}={v[1].decode() if v[0] == 8 else v[1]}"
+                          for k, v in sorted(tag["states"][1].items(), key=lambda kv: kv[0].removeprefix("minecraft:")))
+        listed.append({"map": name, "x": at[0], "y": y, "z": z, "block": block, "state": f"{block}[{states}]",
+                       "by": "wall"})
+    return done
+
+
 def place(args):
     imp.refuse_server(args.db)
     listed, totals, wanted = [], {}, {}
+    layout = json.loads(Path(args.layout).read_text("utf8"))
     for name, (_, shift, _) in imp.MAPS.items():
-        models = Models(load_world(args, name))
-        chosen = models.plan()[0]
+        extra = {tuple(c) for added in layout[name]["barriers"] for c in added["cells"]}
+        models = Models(load_world(args, name), extra)
+        chosen, looks = models.plan()
+        for cell in sorted(extra - chosen.keys()):
+            chosen[cell] = models.fill(cell, looks[cell], chosen)
         for (x, y, z), (block, group, how) in sorted(chosen.items()):
             wanted[x + shift, y, z] = block
             listed.append({"map": name, "x": x + shift, "y": y, "z": z, "block": block,
@@ -405,13 +457,14 @@ def place(args):
                 batch[key] = imp.write_subchunk((key[9] + 128) % 256 - 128, layers)
         if bad:
             sys.exit(f"nothing written: {len(bad)} cells hold neither a barrier nor the planned block, e.g. {bad[:3]}")
+        walls = connect(db, batch, listed)
         if batch:
             db.putBatch(batch)
     finally:
         db.close()
     if args.cells:
         Path(args.cells).write_text(json.dumps(listed, separators=(",", ":")), "utf8")
-    print(f"replaced {done} barriers in {len(batch)} sub-chunks ({len(wanted) - done} were in place already)")
+    print(f"replaced {done} barriers in {len(batch)} sub-chunks ({len(wanted) - done} were in place already), connected {walls} walls")
     for name, numbers in totals.items():
         print(name, json.dumps(numbers))
 
@@ -421,7 +474,7 @@ def main():
     sub = ap.add_subparsers(required=True)
     p = sub.add_parser("place")
     p.add_argument("db")
-    for flag in ("--maps", "--root"):
+    for flag in ("--maps", "--root", "--layout"):
         p.add_argument(flag, required=True)
     p.add_argument("--cells")
     p.set_defaults(run=place)

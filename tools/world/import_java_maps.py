@@ -2,16 +2,19 @@
 
   python tools/world/import_java_maps.py convert --maps <XBlockFire/maps> --work <dir> --java <java.exe> --chunker <jar>
   python tools/world/import_java_maps.py import <db copy> --work <dir> --maps <XBlockFire/maps> --root <XBlockFire>
-         [--hide-words <file>]
+         --layout <java-env/new-maps/layout.json> --hide-words <file>
   python tools/world/import_java_maps.py diff <db> <db>
-Needs amulet-leveldb. Check the result with check_java_maps.py.
+Needs amulet-leveldb, and java_world.py of the Java repository (<root>/java/tools/world). Check the result with
+check_java_maps.py.
 
 convert copies each original into <work>/src and lets Chunker write <work>/out/<map> and, from a copy without the
 entities, <work>/out/<map>-bare (Chunker puts item frames over blocks, so blocks come from the second one).
 import replaces what is in the two target ranges (the old Inferno) with the converted maps, shifted in x, and applies
 the block changes listed in java_maps_changes.tsv. Invisible barriers hold up sand and its kind and the wall signs
-that hang on nothing. It writes <work>/import-report.json and <work>/removed-signs.txt.
---hide-words: one word per line (player names); a sign that holds one is blanked. The words stay out of the repository.
+that hang on nothing. From --layout, the design shared with the Java version, it adds the barriers and a redstone block
+under every column of the bomb sites. It writes <work>/import-report.json and <work>/removed-signs.txt.
+--hide-words: one word per line (player names); a sign that holds one is blanked. The words stay out of the repository;
+an empty file says that there are none.
 
 Always: a copy of the original db -> import -> place_models.py. The db as it was stays beside the result as <db>.old,
 and import refuses to run while that exists, so that later edits are never thrown away unnoticed.
@@ -327,6 +330,25 @@ def supports(m, changes):
     m.report.update({"barriers_behind_signs": signs, "falling_blocks": dict(falling), "barriers": barriers})
 
 
+def layout_cells(layout, m):
+    """{world cell: block name} that the shared layout adds to the map `m`: barriers, and redstone under the sites."""
+    design = layout[m.name]
+    assert design["shift"] == m.shift, f"layout: {m.name} is shifted by {design['shift']}, not {m.shift}"
+    if design["blocks"]:
+        sys.exit(f"layout: {m.name} has \"blocks\", whose format is not defined yet: teach import and check about it")
+    listed = [((x + m.shift, y, z), "barrier") for entry in design["barriers"] for x, y, z in entry["cells"]]
+    listed += [((x + m.shift, site["y"], z), "redstone_block") for site in design["sites"].values()
+               for x1, z1, x2, z2 in site["boxes"] for x in range(x1, x2 + 1) for z in range(z1, z2 + 1)]
+    cells = dict(listed)
+    if len(cells) != len(listed):
+        sys.exit(f"layout: {m.name} lists {len(listed) - len(cells)} cells twice")
+    x0, x1, z0, z1 = (v * 16 for v in m.box)
+    outside = [(x, y, z) for x, y, z in cells if not (x0 <= x - m.shift < x1 + 16 and z0 <= z < z1 + 16)]
+    if outside:
+        sys.exit(f"layout: {m.name} has cells outside the map, e.g. {outside[0]}")
+    return cells
+
+
 def sanitize_item(item, stats):
     """Take names, lore and owners off an item that stays visible."""
     if "tag" in item:
@@ -446,8 +468,8 @@ def shelve_books(tag, books):
             slots[n] = {"Count": [1, 1], "Damage": [2, 0], "Name": [8, b"minecraft:book"], "WasPickedUp": [1, 0]}
 
 
-def convert_chunk(m, cx, cz, barriers, changes, words, signs, stats):
-    """{key without the position: value} to store at (cx + shift // 16, cz)."""
+def convert_chunk(m, cx, cz, added, changes, words, signs, stats):
+    """{key without the position: value} to store at (cx + shift // 16, cz). added: {world cell: block to put in air}."""
     chunk, shift = m.chunks.get((cx, cz)), m.shift
     if chunk is None:
         return None
@@ -456,10 +478,10 @@ def convert_chunk(m, cx, cz, barriers, changes, words, signs, stats):
     out[bytes([FINALIZED])] = struct.pack("<i", 2)  # done, or the server updates every block once
     subs = {struct.unpack("<b", k[1:])[0]: v for k, v in chunk.items() if k[0] == SUBCHUNK}
     subs = {y: v for y, v in subs.items() if is_used(v)}
-    wanted = {}  # sy: [(cell index)]
-    for x, y, z in barriers:
+    wanted = {}  # sy: [(cell index, block name)]
+    for (x, y, z), name in added.items():
         if x >> 4 == wx >> 4 and z >> 4 == wz >> 4:
-            wanted.setdefault(y >> 4, []).append((x & 15) << 8 | (z & 15) << 4 | y & 15)
+            wanted.setdefault(y >> 4, []).append(((x & 15) << 8 | (z & 15) << 4 | y & 15, name))
     version, books, removed = None, {}, set()
     for sy in sorted(set(subs) | set(wanted)):
         data = subs.get(sy)
@@ -487,10 +509,15 @@ def convert_chunk(m, cx, cz, barriers, changes, words, signs, stats):
             if not layers:
                 layers = [[[0] * 4096, [block(b"air")]]]
             cells, palette = layers[0]
-            palette.append(block(b"barrier"))
-            for i in wanted[sy]:
-                assert block_name(palette[cells[i]]) == "air"
-                cells[i] = len(palette) - 1
+            for i, name in wanted[sy]:
+                held = block_name(palette[cells[i]])
+                if held != "air" and not (name == "barrier" and held.startswith("light_block")):  # as empty as air
+                    sys.exit(f"{m.name}: {(wx + (i >> 8), sy * 16 + (i & 15), wz + (i >> 4 & 15))} is to get {name} "
+                             f"but holds {held}")
+                entry = block(name.encode())
+                if entry not in palette:
+                    palette.append(entry)
+                cells[i] = palette.index(entry)
             dirty = True
         out[bytes([SUBCHUNK, sy & 255])] = write_subchunk(sy, layers) if dirty else data
     entities = []
@@ -528,15 +555,18 @@ def actors_of(m, stats):
     return out
 
 
-def plan_map(world, m, changes, words, signs):
+def plan_map(world, m, extra, changes, words, signs):
     """(records to delete, records to put) that clear the target range of one map and write it there."""
     stats, shift = Counter(m.frame_stats), m.shift // 16
     x0, x1, z0, z1 = m.box
     inside = [(cx, cz) for cx in range(x0, x1 + 1) for cz in range(z0, z1 + 1)]
-    barriers = m.report["barriers"]
+    added = {tuple(at): "barrier" for at in m.report["barriers"]}  # what holds things up
+    if taken := added.keys() & extra.keys():
+        sys.exit(f"{m.name}: the layout lists {min(taken)}, which already holds a barrier of the import")
+    added |= extra
     new = {}
     for cx, cz in inside:
-        chunk = convert_chunk(m, cx, cz, barriers, changes, words, signs, stats)
+        chunk = convert_chunk(m, cx, cz, added, changes, words, signs, stats)
         assert chunk is not None, f"{m.name}: Chunker wrote no chunk {cx} {cz}"
         new[cx + shift, cz] = chunk
 
@@ -584,7 +614,7 @@ def plan_map(world, m, changes, words, signs):
             if here in new or here in old:
                 continue
             at = (cx, cz) if (cx, cz) in m.chunks else m.empty  # beyond Chunker's output: one of its empty chunks
-            chunk = convert_chunk(m, *at, [], changes, words, signs, stats)
+            chunk = convert_chunk(m, *at, {}, changes, words, signs, stats)
             assert not cells_of(chunk)[1], f"{m.name}: a block outside the box at chunk {cx} {cz}"
             batch |= {chunk_key(*here, k[0], k[1:]): v for k, v in chunk.items()}
             empty += 1
@@ -597,9 +627,10 @@ def plan_map(world, m, changes, words, signs):
 def plan(world, args, java_world):
     """(records to delete, records to put, report, blanked signs) for both maps; nothing is written."""
     work = Path(args.work)
-    words = Path(args.hide_words).read_text("utf8").split() if args.hide_words else []
+    words = Path(args.hide_words).read_text("utf8").split()
     changes, signs, delete, batch = read_changes(), [], set(), {}
     maps = [Map(name, work) for name in MAPS]
+    layout = json.loads(Path(args.layout).read_text("utf8"))
     dictionary = dictionary_entries(world[DICTIONARY])
     for m in maps:
         supports(m, changes)
@@ -617,7 +648,9 @@ def plan(world, args, java_world):
             stack += entity.get("Passengers", [])
         if extra := sum(framed.values()) - len(framed):
             m.frame_stats["item frame lost, second in its cell"] = extra
-        gone, put = plan_map(world, m, changes, words, signs)
+        extra = layout_cells(layout, m)
+        m.report["layout"] = dict(Counter(extra.values()))
+        gone, put = plan_map(world, m, extra, changes, words, signs)
         delete |= gone
         batch |= put
         m.report["java_entities"] = dict(kinds)
@@ -709,9 +742,8 @@ def main():
     p.set_defaults(run=cmd_convert)
     p = sub.add_parser("import")
     p.add_argument("db")
-    for flag in ("--work", "--maps", "--root"):
+    for flag in ("--work", "--maps", "--root", "--layout", "--hide-words"):
         p.add_argument(flag, required=True)
-    p.add_argument("--hide-words")
     p.set_defaults(run=cmd_import)
     p = sub.add_parser("diff")
     p.add_argument("a")
