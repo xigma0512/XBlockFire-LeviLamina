@@ -1,10 +1,10 @@
 """Draw the icons used in texts (kill feed) as font/glyph_E2.png: U+E200 C4, U+E201 explosion, U+E202 skull (headshot), U+E203 knife,
-U+E205..E207 the signal bars of the ping.
+U+E204 feather (the shop), U+E205..E207 the signal bars of the ping.
 
 Usage (from the repository root): python tools/rp/gen_glyphs.py [resource_pack_dir]   (default: packs/resource_pack)
 A glyph page is a 16 x 16 grid of 16 px cells. Vanilla uses the pages E0 and E1; E2 is free. Bigger cells would be drawn
 bigger, not sharper. Own drawings, no external material. Requires Pillow. The codes are used by KillFeed.cpp,
-PingText.h and PlayerDeathHandler.cpp.
+PingText.h, zh_TW.cpp and PlayerDeathHandler.cpp.
 """
 import sys
 from pathlib import Path
@@ -102,7 +102,27 @@ KNIFE = """
 ...k............
 """
 
-GLYPHS = [C4, EXPLOSION, SKULL, KNIFE]
+# U+E204, "take the feather" of the buying phase
+FEATHER = """
+................
+..........kkkk..
+........kkwwwwk.
+.......kwwwwWwk.
+......kwwwwWwwk.
+.....kwwwwWwwwk.
+....kWwwwWwwwk..
+....kwwwWwwkk...
+...kwwwWwwwk....
+...kWwWwwwk.....
+...kwWwwkk......
+...kWwkk........
+..kHkk..........
+..kHk...........
+.kHk............
+.kk.............
+"""
+
+GLYPHS = [C4, EXPLOSION, SKULL, KNIFE, FEATHER]
 
 # U+E205..E207: the ping in front of its number, with 1, 2 and 4 of 4 bars lit. White, the colour code of the text tints them.
 PING_LIT = (1, 2, 4)

@@ -3,8 +3,10 @@
 #include "GameTest.h"
 
 #include "xbf/api/Events.h"
+#include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
 #include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
@@ -646,6 +648,98 @@ TEST("sidebar: the overtime when the match ends because a team has left") {
     fake::ticks(5);
     CHECK_EQ(roundLine(ann), "第 2 回合 加時賽");
     CHECK(ann.sidebarTitle.ends_with("§f第 2 回合 §d加時賽")); // the parts keep their colors
+}
+
+// ---- the notices before and between the rounds, and the boxes behind those above the hotbar ----
+
+// HINT_WAIT and HINT_COUNT, HINT_ALL and HINT_ABOVE_LAST of tools/rp/gen_rp.py
+std::string const WAITING = "§u§a§r", COUNTDOWN = "§u§b§r", BOX = "§t§1§r", BOX_ABOVE = "§t§2§r";
+
+// The box of this player's subtitle (the watching box of the pack): "yellow", "green" or "" and the text in it.
+std::pair<std::string, std::string> noticeBox(fake::Actor const& player) {
+    std::string text = player.subtitle;
+    std::string color;
+    for (auto [marker, name] : {std::pair{WAITING, "yellow"}, {COUNTDOWN, "green"}}) {
+        auto at = text.find(marker);
+        if (at == std::string::npos) continue;
+        CHECK_EQ(color, ""); // one box only
+        color = name;
+        text.erase(at, marker.size());
+        CHECK(text.find(marker) == std::string::npos);
+    }
+    if (auto at = text.find("§q§0§r"); at != std::string::npos) text.erase(at); // the crosshair, and what comes after
+    return {color, color.empty() ? "" : text};
+}
+
+TEST("notices: waiting and the countdown in the box of the watching bar") {
+    using Box   = std::pair<std::string, std::string>;
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    fake::ticks(5);
+    CHECK(noticeBox(ann) == Box("yellow", "§f等待玩家  §e1§7 / 10"));
+    CHECK(!ann.subtitle.contains("§l")); // not bold
+    auto config      = MatchSettings::get();
+    config.autoStart = false;
+    CHECK(MatchSettings::set(config).corrections.empty());
+    fake::ticks(5);
+    CHECK(noticeBox(ann) == Box("yellow", "§f等待管理員開始"));
+    config.autoStart        = true;
+    config.autoStartPlayers = 2;
+    CHECK(MatchSettings::set(config).corrections.empty());
+    auto& bob = game.attacker("Bob");
+    fake::ticks(5);
+    CHECK(noticeBox(ann) == Box("yellow", "§f兩隊都需要有人才能開始"));
+    fake::leave(bob);
+    game.defender("Cid");
+    fake::ticks(5);
+    auto [color, text] = noticeBox(ann);
+    CHECK_EQ(color, "green");
+    CHECK(text.starts_with("§f即將開始  §a") && text.ends_with("§7 秒"));
+}
+
+TEST("notices: how to open the shop, for the living, and one box only for who watches") {
+    using Box = std::pair<std::string, std::string>;
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    auto& moss = spectator("MOSS");
+    game.start();
+    CHECK(runUntil("bombplant.buying", 30 * SECOND));
+    fake::ticks(5);
+    // the feather is a glyph of font/glyph_E2.png
+    CHECK(noticeBox(ann) == Box("yellow", "§f手持 \uE204 按§e右鍵§f開啟商店"));
+    CHECK(noticeBox(cid) == noticeBox(ann));
+    CHECK_EQ(noticeBox(moss).first, "");
+}
+
+TEST("notices: the hints above the hotbar have a box, the ammunition has none") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    fake::ticks(5 * SECOND);
+    gameEvents::playerHint().emit({ann.player(), "§c此處無法安裝C4", 40});
+    fake::ticks(2);
+    CHECK_EQ(ann.actionBar, BOX + "§c此處無法安裝C4");
+    fake::ticks(3 * SECOND);
+    CHECK_EQ(ann.actionBar, "");
+
+    fake::select(ann, 1); // the pistol
+    ann.props["player:is_holding_gun"] = true; // the behavior pack does this
+    fake::ticks(3 * SECOND);
+    CHECK(ann.actionBar.contains("/"));
+    CHECK(!ann.actionBar.contains("§t§"));
+    // the invincibility is above the ammunition: a box behind all but the last line
+    InvincibilitySystem::setInvincible(ann, 100);
+    fake::ticks(2);
+    CHECK(ann.actionBar.starts_with(BOX_ABOVE + "無敵時間\n"));
+    CHECK(!ann.actionBar.contains(BOX));
+    // without a gun in the hand it is a hint like the others
+    fake::select(ann, 2);
+    ann.props["player:is_holding_gun"] = false;
+    fake::ticks(2);
+    CHECK(ann.actionBar.starts_with(BOX + "無敵時間\n"));
 }
 
 // ---- the pause screen ----

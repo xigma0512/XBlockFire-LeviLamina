@@ -221,7 +221,7 @@ TEST("shop: only for those who fight, and only they are told how to open it") {
     CHECK(runUntil("bombplant.buying", 20));
     auto& eve = fake::join("Eve"); // no team yet
     fake::ticks(5);
-    auto isTold = [](fake::Actor const& player) { return player.subtitle.contains("羽毛"); };
+    auto isTold = [](fake::Actor const& player) { return player.subtitle.contains("開啟商店"); };
     CHECK(BombPlantShopRules::canBuy(ann));
     CHECK(isTold(ann));
     for (auto* watcher : {&dee, &eve}) {
