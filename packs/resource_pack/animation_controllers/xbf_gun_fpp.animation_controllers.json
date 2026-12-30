@@ -8,7 +8,8 @@
           "on_entry": [
             "v.xbf_seen = v.xbf_seq;",
             "v.xbf_drawn = v.xbf_third ? -10.0 : q.life_time;",
-            "v.xbf_guess = (v.xbf_due || v.xbf_third) ? -1.0 : q.life_time + (v.xbf_view > 0.0 ? 0.25 : 0.7);",
+            "v.xbf_guess = ((v.xbf_due && !v.xbf_stale) || v.xbf_third) ? -1.0 : q.life_time + (v.xbf_view > 0.0 ? 0.25 : 0.7);",
+            "v.xbf_unsure = v.xbf_stale;",
             "v.xbf_due = 0.0;"
           ],
           "animations": [
@@ -17,7 +18,7 @@
           "blend_transition": 0.05,
           "transitions": [
             {
-              "draw_b": "v.xbf_gap > 0.4 || v.xbf_due"
+              "draw_b": "(v.xbf_gap > 0.4 && !v.xbf_other) || v.xbf_due"
             },
             {
               "hold": "q.all_animations_finished || v.xbf_third"
@@ -28,7 +29,8 @@
           "on_entry": [
             "v.xbf_seen = v.xbf_seq;",
             "v.xbf_drawn = v.xbf_third ? -10.0 : q.life_time;",
-            "v.xbf_guess = (v.xbf_due || v.xbf_third) ? -1.0 : q.life_time + (v.xbf_view > 0.0 ? 0.25 : 0.7);",
+            "v.xbf_guess = ((v.xbf_due && !v.xbf_stale) || v.xbf_third) ? -1.0 : q.life_time + (v.xbf_view > 0.0 ? 0.25 : 0.7);",
+            "v.xbf_unsure = v.xbf_stale;",
             "v.xbf_due = 0.0;"
           ],
           "animations": [
@@ -37,7 +39,7 @@
           "blend_transition": 0.05,
           "transitions": [
             {
-              "draw": "v.xbf_gap > 0.4 || v.xbf_due"
+              "draw": "(v.xbf_gap > 0.4 && !v.xbf_other) || v.xbf_due"
             },
             {
               "hold": "q.all_animations_finished || v.xbf_third"
@@ -198,7 +200,8 @@
             "v.xbf_flash_kind = v.xbf_shot ? (math.random_integer(3, 5)) : (v.xbf_flash_kind ?? 0.0);",
             "v.xbf_seen = v.xbf_seq;",
             "v.xbf_third = 1.0;",
-            "v.xbf_due = 0.0;"
+            "v.xbf_due = 0.0;",
+            "v.xbf_stale = 0.0;"
           ],
           "transitions": [
             {
@@ -213,7 +216,8 @@
             "v.xbf_flash_kind = v.xbf_shot ? (math.random_integer(3, 5)) : (v.xbf_flash_kind ?? 0.0);",
             "v.xbf_seen = v.xbf_seq;",
             "v.xbf_third = 1.0;",
-            "v.xbf_due = 0.0;"
+            "v.xbf_due = 0.0;",
+            "v.xbf_stale = 0.0;"
           ],
           "transitions": [
             {
