@@ -106,7 +106,7 @@ ui → command → core → combat → event → player → media → util → s
 2. 行為包 `entities/player.json` 的 `player:predict_gun` 加上槍的 id（只有全自動與霰彈槍這類由客戶端預測第一發的槍需要）。
 3. `DebugWeapons.cpp` 的 `DebugWeaponParam` 與 `kNames` 各加一項，順序要相同。
 4. 行為包 `items/guns/` 加物品；資源包加圖示、`textures/item_texture.json`、`sounds/sound_definitions.json` 的開槍、換彈、掏槍音效。
-5. 模型與動畫：`gen_guns.py`（模型）、`gen_gun_anim.py` 的 `GUNS` 與 `FIRST_PERSON`（第一人稱的大小）、`muzzle_flash.py` 的 `SIZES`（槍口火光的大小，滅音槍不加）、`gen_rp.py` 的 `GUNS`、`gen_sounds.py`，再依序執行。
+5. 模型與動畫：`gen_guns.py`（模型）、`gen_gun_anim.py` 的 `GUNS` 與 `FIRST_PERSON`（第一人稱的大小）、`muzzle_flash.py` 的 `SIZES`（槍口火光的大小，滅音槍不加）、`gen_rp.py` 的 `GUNS`、`gen_sounds.py`，以及 `gen_glyphs.py` 的 `WEAPON_ICONS` 與 `KillFeed.cpp` 的 `kFeedIcons`（擊殺訊息的圖示），再依序執行。
 6. 地上的槍：`gen_dropped_gun.py` 與 `DroppedWeapons.cpp` 的清單各加在最後，順序必須相同；行為包 `entities/weapons/dropped_gun.json` 的 `gun_index` 上限加 1。
 7. 提高行為包與資源包的版本，更新[設定說明](CONFIGURATION.md)的價格表與定位表。
 
@@ -123,7 +123,7 @@ ui → command → core → combat → event → player → media → util → s
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店、大廳選單、管理員設定、比賽結算頁面（`xbf_shop_*`） |
 | `gen_pause.py` | `ui/pause_screen.json`（暫停頁面：比分、兩隊的戰績與按鈕） |
 | `gen_grenade_particles.py` | `textures/particles/xbf_smoke.png`（煙霧彈的煙團）、`xbf_flash_burst.png`（閃光彈爆炸的光） |
-| `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示） |
+| `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示與武器圖示、商店提示的羽毛、延遲的訊號格）；武器圖示取自 `textures/items/`，要在 `gen_guns.py`、`gen_item_models.py` 之後執行 |
 | `gen_minimap.py` | `textures/ui/xbf_minimap/`（小地圖與標記的圖片，見下方） |
 | `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換；`gen_guns.py` 的槍除外），以及地上槍枝實體的模型清單 |
 | `gen_health_pack.py` | 死鬥回血包的模型與貼圖（本專案原創，沒有使用外部素材）；旋轉與閃爍在 `xbf_health_pack` 的動畫與渲染控制器，直接修改 |
@@ -231,6 +231,7 @@ python scripts/check.py      # 約 20 秒，不會改到儲存庫
 
 - 分層、地上槍枝的順序、行為包與資源包的版本（包含「改了內容卻沒有提高版本」）、更新紀錄的長度。
 - 插件與包兩邊都有的舉槍、換彈、射速、按住扳機時的減速與 C4 時間，以及頭頂資訊的標記，見[要一起修改的地方](CONFIGURATION.md#要一起修改的地方)。
+- 擊殺訊息的武器圖示表（`KillFeed.cpp` 與 `gen_glyphs.py`）一致，每把槍與每種投擲物都有圖示。
 - 包的內容：每個 JSON 都讀得懂，用到的圖示、貼圖、模型、材質、動畫、渲染控制器、粒子與音效都存在，也沒有留下用不到的舊檔案。用到新的原版資源時，要把名稱加進 `check.py` 的 `VANILLA`。
 - `tools/rp/` 產生的檔案是最新的：在暫存目錄重新產生後比對。
 

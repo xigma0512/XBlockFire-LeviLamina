@@ -9,6 +9,7 @@
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/MatchSettings.h"
+#include "xbf/game/ui/hud/components/KillFeed.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/world/MapRegister.h"
@@ -925,11 +926,61 @@ TEST("kill messages: weapon, head shot, and whom it is about") {
     CHECK_EQ(king.bossBar, "");
     shootDown(king, lion);
     CHECK_EQ(feedOf(king).lines.size(), 1u);
-    CHECK_EQ(newest(king).text, "§6KING_ROMP §f擊殺 §bLION_HQS §7(Glock17 §f\xEE\x88\x82§7)");
+    // the icon of the gun, the skull of a head shot behind it
+    CHECK_EQ(newest(king).text, "§6KING_ROMP  §f\uE210\uE211 \uE202  §bLION_HQS");
     CHECK_EQ(newest(moss).text, newest(king).text);
     CHECK(newest(king).own);
     CHECK(newest(lion).own);
     CHECK(!newest(moss).own);
+}
+
+TEST("kill messages: every weapon has an icon of its own, joined from one to three parts") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    // As WEAPON_ICONS of tools/rp/gen_glyphs.py.
+    std::pair<char const*, char const*> const icons[] = {
+        {"glock17", "\uE210\uE211"}, {"usp_s", "\uE212\uE213\uE214"}, {"deagle", "\uE215\uE216"},
+        {"skorpion", "\uE217\uE218"}, {"ump45", "\uE219\uE21A"}, {"p90", "\uE21B\uE21C\uE21D"},
+        {"sawed_off", "\uE21E\uE21F\uE220"}, {"ak47", "\uE221\uE222\uE223"}, {"m4a4", "\uE224\uE225\uE226"},
+        {"mdr", "\uE227\uE228\uE229"}, {"sg200", "\uE22A\uE22B\uE22C"}, {"m249", "\uE22D\uE22E\uE22F"},
+        {"ssg08", "\uE230\uE231\uE232"}, {"awp", "\uE233\uE234\uE235"}, {"knife", "\uE236\uE237"},
+        {"fragmentation", "\uE238"}, {"incendiary_grenade", "\uE239"}, {"flashbang", "\uE23A"}, {"smoke_grenade", "\uE23B"},
+    };
+    for (auto [weapon, icon] : icons) {
+        std::string const id = weapon;
+        Vec3 const        place{};
+        KillFeed::pushDeath({cid.player(), &ann.player(), false, id, place});
+        fake::ticks(2);
+        CHECK_EQ(newest(ann).text, std::string("§6Ann  §f") + icon + "  §bCid");
+        KillFeed::shutdown();
+        fake::ticks(2);
+    }
+}
+
+TEST("kill messages: the own grenade, the deaths nobody is credited with, and those without a weapon") {
+    Game        game;
+    auto&       ann = game.attacker("Ann");
+    game.defender("Cid");
+    auto& bob = game.attacker("Bob");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    Vec3 const  place{};
+    auto        shown = [&](Player* attacker, std::string const& weapon) {
+        KillFeed::pushDeath({ann.player(), attacker, false, weapon, place});
+        fake::ticks(2);
+        auto text = newest(ann).text;
+        KillFeed::shutdown();
+        fake::ticks(2);
+        return text;
+    };
+    CHECK_EQ(shown(&ann.player(), "fragmentation"), "§6Ann §7被自己的投擲物擊殺  §f\uE238");
+    CHECK_EQ(shown(&ann.player(), ""), "§6Ann §7被自己的投擲物擊殺");
+    CHECK_EQ(shown(nullptr, "incendiary_grenade"), "§f\uE239  §6Ann");
+    CHECK_EQ(shown(nullptr, "c4"), "§f\uE200\uE201  §6Ann");
+    CHECK_EQ(shown(&bob.player(), ""), "§6Bob §f擊殺 §6Ann");
 }
 
 TEST("kill messages: the knife is an icon") {
@@ -940,7 +991,7 @@ TEST("kill messages: the knife is an icon") {
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     DamageSystem::applyPlayerDamage(ann, cid, 1000, "knife");
     fake::ticks(2);
-    CHECK_EQ(newest(ann).text, "§6Ann §f擊殺 §bCid §7(§f\xEE\x88\x83§7)");
+    CHECK_EQ(newest(ann).text, "§6Ann  §f\uE236\uE237  §bCid");
 }
 
 TEST("kill messages: never longer than the client accepts") {

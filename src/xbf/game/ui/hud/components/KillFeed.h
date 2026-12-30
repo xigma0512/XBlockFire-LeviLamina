@@ -13,7 +13,7 @@ namespace xbf::game::KillFeed {
 void pushDeath(DeathCountedEvent const& ev);
 void shutdown();
 
-// As the feed names a weapon of the DeathCountedEvent, also for the message to the victim (WatchHud.cpp).
+// The name of a weapon of the DeathCountedEvent, for the message to the victim (WatchHud.cpp). The feed shows icons.
 [[nodiscard]] std::string weaponName(std::string const& weapon);
 inline constexpr char const* HEADSHOT_ICON = "\xEE\x88\x82"; // \uE202
 

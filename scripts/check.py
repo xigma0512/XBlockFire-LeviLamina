@@ -290,6 +290,20 @@ def check_overhead_tags():
     return differences("攜帶 C4 的標記", ("OverheadTags.cpp", plugin), ("gen_rp.py 的 TAG_C4", constant("gen_rp", "TAG_C4")))
 
 
+def check_feed_icons():
+    """擊殺訊息的武器圖示：插件的表和字型圖一致，每把槍與每種投擲物都有。"""
+    table = find(SRC / "ui/hud/components/KillFeed.cpp", r"kFeedIcons\[\]\{(.*?)\};")[1]
+    plugin = {name: (int(code, 16), int(parts)) for name, code, parts in re.findall(r'\{"(\w+)",\s*0x(\w+),\s*(\d+)\}', table)}
+    pack = constant("gen_glyphs", "WEAPON_ICONS")
+    problems = [
+        problem
+        for name in sorted({*plugin, *pack})
+        for problem in differences(f"{name} 的圖示（字元、格數）", ("KillFeed.cpp", plugin.get(name)), ("gen_glyphs.py", pack.get(name)))
+    ]
+    needed = {*gun_configs(), "knife", *(path.stem for path in (BEHAVIOR / "entities/grenades").glob("*.json"))}
+    return problems + [f"{name} 在擊殺訊息沒有圖示（KillFeed.cpp 的 kFeedIcons）" for name in sorted(needed - plugin.keys())]
+
+
 def check_c4_progress():
     header = SRC / "ui/hud/components/C4Progress.h"
     plugin = [int(find(header, rf"{name}\s*=\s*(\d+)")[1]) for name in ("LEAD", "STEP_BITS")]
@@ -545,6 +559,7 @@ def main():
         "C4、投擲物與刀的時間": check_other_times,
         "頭頂資訊": check_overhead_tags,
         "隊友的 C4 進度": check_c4_progress,
+        "擊殺訊息的圖示": check_feed_icons,
         "包的內容": check_contents,
         "包的版本": lambda: check_versions(skipped),
         "更新紀錄的長度": check_changelog,
