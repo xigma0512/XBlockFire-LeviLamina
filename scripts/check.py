@@ -33,7 +33,7 @@ GENERATORS = {
     "gen_pause": [],
     "gen_glyphs": ["PIL"],
     "gen_grenade_particles": ["PIL", "numpy"],
-    "gen_dropped_gun": ["PIL"],
+    "gen_dropped_gun": ["PIL", "numpy"],
     "gen_health_pack": ["PIL"],
 }
 NOT_REPEATABLE = {
