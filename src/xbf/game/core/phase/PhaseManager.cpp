@@ -11,6 +11,14 @@ std::shared_ptr<IPhaseHandler> phaseHandler;
 TaskId                         taskId         = kNoTask;
 bool                           isTransitioning = false;
 
+// What has to happen however the block is left. A fault in a phase gets past the transition to whoever called the tick; without
+// this no phase could begin any more.
+template <class F>
+struct AtExit {
+    F run;
+    ~AtExit() { run(); }
+};
+
 void ensure() {
     if (!phaseHandler) phaseHandler = std::make_shared<BlankPhase>();
 }
@@ -24,6 +32,41 @@ void startRunner() {
         },
         1
     );
+}
+
+void stopRunner() {
+    scheduler().clearRun(taskId);
+    taskId = kNoTask;
+}
+
+// The second step of a transition.
+void enter(std::shared_ptr<IPhaseHandler> const& next) {
+    phaseHandler = next;
+    AtExit finish{[] {
+        startRunner();
+        isTransitioning = false;
+    }};
+    phaseHandler->on_entry();
+}
+
+// The first step.
+void leave(std::shared_ptr<IPhaseHandler> const& next) {
+    bool const toLobby = next->phaseId().ends_with(".idle");
+    bool       left    = false; // on_exit() has come back
+
+    // In this order when the block is left: destroyed from the last to the first.
+    AtExit schedule{[&next] { scheduler().runTimeout([next] { enter(next); }, 5); }};
+    AtExit stop{[&left, toLobby] {
+        if (left) return;
+        stopRunner();
+        // As a task: a second fault while the first is on its way out would end the server.
+        if (toLobby) scheduler().run([] { gameEvents::returningToLobby().emit(); });
+    }};
+
+    phaseHandler->on_exit();
+    left = true;
+    stopRunner();
+    if (toLobby) gameEvents::returningToLobby().emit();
 }
 } // namespace
 
@@ -48,23 +91,7 @@ void updatePhase(std::unique_ptr<IPhaseHandler> newPhase) {
     isTransitioning = true;
 
     std::shared_ptr<IPhaseHandler> next = std::move(newPhase);
-    scheduler().run([next] {
-        phaseHandler->on_exit();
-        scheduler().clearRun(taskId);
-        taskId = kNoTask;
-
-        if (next->phaseId().ends_with(".idle")) gameEvents::returningToLobby().emit();
-
-        scheduler().runTimeout(
-            [next] {
-                phaseHandler = next;
-                phaseHandler->on_entry();
-                startRunner();
-                isTransitioning = false;
-            },
-            5
-        );
-    });
+    scheduler().run([next] { leave(next); });
 }
 
 IPhaseHandler& getPhase() {
