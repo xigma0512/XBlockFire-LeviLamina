@@ -1138,16 +1138,47 @@ TEST("watching: the kick of the gun comes with the shot, once, but not from a te
 
     // a sniper rifle: with the tick, like the end of the scope
     game.cid.toldNow.clear();
-    toldBefore = game.dee.toldNow.size();
     int before = prop::nativeInt(game.dee, prop::kShotSeq).value_or(0);
     CHECK(!LoadoutManager::setPrimaryFree(game.dee, "awp"));
     fake::ticks(2 * SECOND);
+    toldBefore = game.dee.toldNow.size(); // the raise was told at once
     fake::click(game.dee);
     CHECK_EQ(prop::nativeInt(game.dee, prop::kShotSeq).value_or(-1), (before + 1) % 16);
     fake::ticks(2);
     CHECK_EQ(game.dee.toldNow.size(), toldBefore);
     CHECK(game.cid.toldNow.empty());
     CHECK(prop::nativeInt(game.cid, prop::kShotSeq) == prop::nativeInt(game.dee, prop::kShotSeq));
+}
+
+TEST("watching: the camera shakes with every shot of the teammate, as it does to him") {
+    Shots game;
+    auto& fay = fake::join("Fay"); // flies around next to the shooter
+    MemberManager::chooseTeam(fay, Spectator);
+    fay.mode = xbf::GameMode::Spectator;
+    kill(game.cid);
+    CHECK(sees(game.cid, game.dee));
+    fay.pos = game.dee.pos;
+    int own = game.dee.shakes, watcher = game.cid.shakes, mate = game.eve.shakes, flying = fay.shakes, enemy = game.ann.shakes;
+    int shots = game.shoot();
+    CHECK_EQ(game.dee.shakes - own, shots);
+    CHECK_EQ(game.cid.shakes - watcher, shots);
+    CHECK_EQ(game.cid.shake, game.dee.shake);
+    CHECK_EQ(game.eve.shakes, mate);
+    CHECK_EQ(fay.shakes, flying);
+    CHECK_EQ(game.ann.shakes, enemy);
+}
+
+TEST("watching: the raise of the teammate's gun is seen, also that of another one of the same kind") {
+    Shots game;
+    auto  seq = [](fake::Actor& player) { return prop::nativeInt(player, prop::kRaiseSeq).value_or(0); };
+    kill(game.cid);
+    CHECK(sees(game.cid, game.dee));
+    CHECK_EQ(seq(game.cid), seq(game.dee));
+    int before = seq(game.dee);
+    CHECK(!LoadoutManager::setPrimaryFree(game.dee, "ak47"));
+    fake::ticks(2);
+    CHECK(seq(game.dee) != before);
+    CHECK_EQ(seq(game.cid), seq(game.dee));
 }
 
 TEST("watching: what only the teammate hears: raising, reloading, hits, the empty gun") {

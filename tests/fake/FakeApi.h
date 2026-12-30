@@ -61,6 +61,7 @@ struct Actor {
 
     // ---- players only ----
     std::string        name, xuid;
+    std::string        nameTag; // above the head, the name until the plugin changes it
     bool               op = false; // an admin
     bool               simulated = false, sneaking = false, onGround = true;
     bool               deathScreen = false;

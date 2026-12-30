@@ -152,10 +152,10 @@ def check_layers():
 
 def check_gun_lists():
     guns = list(gun_configs())
-    order = re.findall(r'"(\w+)"', find(SRC / "core/drops/DroppedWeapons.cpp", r"kGunOrder\{(.*?)\}")[1])
+    order = re.findall(r'"(\w+)"', find(SRC / "combat/weapon/config/gun/GunConfigs.h", r"kGunOrder\{(.*?)\}")[1])
     entity = json.loads(read(BEHAVIOR / "entities/weapons/dropped_gun.json"))["minecraft:entity"]["description"]
     lists = {
-        "DroppedWeapons.cpp 的 kGunOrder": order,
+        "GunConfigs.h 的 kGunOrder": order,
         "gen_gun_anim.py 的 GUNS": constant("gen_gun_anim", "GUNS"),
         "gen_rp.py 的 GUNS": constant("gen_rp", "GUNS"),
         "gen_sounds.py 的 RELOAD": reload_sounds(),
@@ -168,10 +168,15 @@ def check_gun_lists():
     model_order = list(constant("gen_dropped_gun", "ORDER"))
     for i in range(max(len(order), len(model_order))):
         ours, theirs = (names[i] if i < len(names) else "（沒有）" for names in (order, model_order))
-        problems += differences(f"地上的第 {i + 1} 把槍", ("DroppedWeapons.cpp", ours), ("gen_dropped_gun.py 的 ORDER", theirs))
+        # 第一人稱的掏槍動畫（gen_gun_anim.py）也用 ORDER 認自己的編號
+        problems += differences(f"第 {i + 1} 把槍", ("GunConfigs.h", ours), ("gen_dropped_gun.py 的 ORDER", theirs))
     limit = entity["properties"]["xblockfire:gun_index"]["range"]
+    player = json.loads(read(BEHAVIOR / "entities/player.json"))["minecraft:entity"]["description"]["properties"]
+    problems += differences(
+        "掏槍編號的上限（編號 × 16 + 15 以內）", ("GunConfigs.h", True), ("player.json 的 player:raise_seq", player["player:raise_seq"]["range"][1] >= len(order) * 16 + 15)
+    )
     return problems + differences(
-        "地上的槍的編號範圍", ("DroppedWeapons.cpp", [0, len(order)]), ("行為包 dropped_gun.json 的 gun_index", limit)
+        "地上的槍的編號範圍", ("GunConfigs.h", [0, len(order)]), ("行為包 dropped_gun.json 的 gun_index", limit)
     )
 
 

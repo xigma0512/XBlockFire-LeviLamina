@@ -85,6 +85,9 @@ std::optional<PlayerId> playerOwnerOf(Actor const& projectile) {
 void teleport(Actor& actor, Vec3 const& pos) { actor.teleport(pos, actor.getDimensionId()); }
 void teleport(Actor& actor, Vec3 const& pos, Vec2 const& rot) { actor.teleport(pos, actor.getDimensionId(), rot); }
 
+std::string nameTagOf(Player const& player) { return player.getNameTag(); }
+void        setNameTag(Player& player, std::string const& name) { player.setNameTag(name); }
+
 bool addTag(Actor& actor, std::string const& tag) { return actor.addTag(tag); }
 bool removeTag(Actor& actor, std::string const& tag) { return actor.removeTag(tag); }
 

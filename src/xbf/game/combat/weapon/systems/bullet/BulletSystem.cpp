@@ -31,13 +31,14 @@ struct Hit {
     AABB    box; // the target's hitbox at the moment the shooter saw it
 };
 
-// The closest living player on the ray, teammates too: they stop bullets.
+// The closest living player on the ray. Bullets go past teammates.
 // `rewind`: how old the picture was that the shooter aimed at.
 std::optional<Hit> findHit(Player& shooter, Vec3 const& eye, Vec3 const& direction, double maxDistance, double rewind) {
     int                dim    = dimensionOf(shooter);
     std::optional<Hit> closest;
     for (auto* player : allPlayers()) {
         if (player == &shooter || dimensionOf(*player) != dim || !isValid(player)) continue;
+        if (DamageSystem::isTeamDamage(shooter, *player)) continue;
         if (!prop::isAlive(*player).value_or(false) || InvincibilitySystem::isInvincible(*player)) continue;
         AABB box      = LagCompensation::boxAt(*player, rewind);
         auto distance = rayBox(eye, direction, box, closest ? closest->distance : maxDistance);

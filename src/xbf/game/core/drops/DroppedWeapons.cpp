@@ -6,6 +6,7 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Server.h"
+#include "xbf/game/combat/weapon/config/gun/GunConfigs.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
 #include "xbf/game/combat/weapon/systems/InspectSystem.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
@@ -26,8 +27,6 @@
 #include "mc/world/item/ItemStack.h"
 
 #include <algorithm>
-#include <array>
-#include <string_view>
 #include <unordered_map>
 
 namespace xbf::game::DroppedWeapons {
@@ -38,12 +37,6 @@ constexpr const char* kGunIndex    = "xblockfire:gun_index";
 constexpr int         kPrimarySlot = 0;
 constexpr int         kThrowStart  = 4; // throwable hotbar slots 4..7
 constexpr int         kThrowEnd    = 7;
-
-// Same order as ORDER in tools/rp/gen_dropped_gun.py (index 1..14 = the range of xblockfire:gun_index in the behavior pack).
-constexpr std::array<std::string_view, 14> kGunOrder{
-    "glock17", "deagle", "ak47", "m4a4", "awp", "p90", "sg200",
-    "ump45", "skorpion", "mdr", "m249", "ssg08", "sawed_off", "usp_s",
-};
 
 struct Ground {
     std::optional<ItemStack> gun; // set for a dropped gun entity, empty for a throwable item entity
@@ -71,9 +64,7 @@ void despawn(ActorId id, bool removeActor) {
 bool dropGun(ItemStack const& gunItem, Vec3 const& pos, float yaw, std::optional<Vec3> const& spot = std::nullopt) {
     auto actor = ActorManager::getActor(gunItem);
     if (!actor) return false;
-    int index = 0;
-    for (int i = 0; i < (int)kGunOrder.size(); ++i)
-        if (kGunOrder[i] == actor->config.id) index = i + 1;
+    int index = gunNumber(actor->config.id); // the range of xblockfire:gun_index in the behavior pack
     if (index == 0) return false;
 
     Actor* entity = spawnEntity(0, kGunEntity, pos);

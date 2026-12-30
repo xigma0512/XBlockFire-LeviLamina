@@ -7,13 +7,38 @@
         "draw": {
           "on_entry": [
             "v.xbf_seen = v.xbf_seq;",
-            "v.xbf_drawn = v.xbf_third ? -10.0 : q.life_time;"
+            "v.xbf_drawn = v.xbf_third ? -10.0 : q.life_time;",
+            "v.xbf_guess = (v.xbf_due || v.xbf_third) ? -1.0 : q.life_time + (v.xbf_view > 0.0 ? 0.25 : 0.7);",
+            "v.xbf_due = 0.0;"
           ],
           "animations": [
             "xbf_draw"
           ],
           "blend_transition": 0.05,
           "transitions": [
+            {
+              "draw_b": "v.xbf_gap > 0.4 || v.xbf_due"
+            },
+            {
+              "hold": "q.all_animations_finished || v.xbf_third"
+            }
+          ]
+        },
+        "draw_b": {
+          "on_entry": [
+            "v.xbf_seen = v.xbf_seq;",
+            "v.xbf_drawn = v.xbf_third ? -10.0 : q.life_time;",
+            "v.xbf_guess = (v.xbf_due || v.xbf_third) ? -1.0 : q.life_time + (v.xbf_view > 0.0 ? 0.25 : 0.7);",
+            "v.xbf_due = 0.0;"
+          ],
+          "animations": [
+            "xbf_draw"
+          ],
+          "blend_transition": 0.05,
+          "transitions": [
+            {
+              "draw": "v.xbf_gap > 0.4 || v.xbf_due"
+            },
             {
               "hold": "q.all_animations_finished || v.xbf_third"
             }
@@ -22,7 +47,7 @@
         "hold": {
           "transitions": [
             {
-              "draw": "v.xbf_gap > 0.4"
+              "draw": "v.xbf_gap > 0.4 || v.xbf_due"
             },
             {
               "reload": "v.xbf_reloading"
@@ -48,7 +73,7 @@
           "blend_transition": 0.1,
           "transitions": [
             {
-              "draw": "v.xbf_gap > 0.4"
+              "draw": "v.xbf_gap > 0.4 || v.xbf_due"
             },
             {
               "reload": "v.xbf_reloading"
@@ -77,7 +102,7 @@
           ],
           "transitions": [
             {
-              "draw": "v.xbf_gap > 0.4"
+              "draw": "v.xbf_gap > 0.4 || v.xbf_due"
             },
             {
               "reload": "v.xbf_reloading"
@@ -101,7 +126,7 @@
           ],
           "transitions": [
             {
-              "draw": "v.xbf_gap > 0.4"
+              "draw": "v.xbf_gap > 0.4 || v.xbf_due"
             },
             {
               "reload": "v.xbf_reloading"
@@ -128,7 +153,7 @@
           ],
           "transitions": [
             {
-              "draw": "v.xbf_gap > 0.4"
+              "draw": "v.xbf_gap > 0.4 || v.xbf_due"
             },
             {
               "reload": "v.xbf_reloading"
@@ -154,7 +179,7 @@
           "blend_transition": 0.12,
           "transitions": [
             {
-              "draw": "v.xbf_gap > 0.4 && !v.xbf_reloading"
+              "draw": "(v.xbf_gap > 0.4 || v.xbf_due) && !v.xbf_reloading"
             },
             {
               "hold": "!v.xbf_reloading"
@@ -172,7 +197,8 @@
             "v.xbf_flash_until = v.xbf_shot ? (q.life_time + 0.05) : (v.xbf_flash_until ?? 0.0);",
             "v.xbf_flash_kind = v.xbf_shot ? (math.random_integer(3, 5)) : (v.xbf_flash_kind ?? 0.0);",
             "v.xbf_seen = v.xbf_seq;",
-            "v.xbf_third = 1.0;"
+            "v.xbf_third = 1.0;",
+            "v.xbf_due = 0.0;"
           ],
           "transitions": [
             {
@@ -186,7 +212,8 @@
             "v.xbf_flash_until = v.xbf_shot ? (q.life_time + 0.05) : (v.xbf_flash_until ?? 0.0);",
             "v.xbf_flash_kind = v.xbf_shot ? (math.random_integer(3, 5)) : (v.xbf_flash_kind ?? 0.0);",
             "v.xbf_seen = v.xbf_seq;",
-            "v.xbf_third = 1.0;"
+            "v.xbf_third = 1.0;",
+            "v.xbf_due = 0.0;"
           ],
           "transitions": [
             {

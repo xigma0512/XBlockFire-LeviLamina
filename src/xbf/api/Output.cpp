@@ -277,8 +277,6 @@ void setBodyShown(Player& viewer, Player& target, bool shown) {
     auto pkt = std::static_pointer_cast<SetActorDataPacket>(MinecraftPackets::createPacket(MinecraftPacketIds::SetActorData));
     pkt->mId = target.getRuntimeID();
     pkt->mPackedItems->emplace_back(DataItem::create(SCALE, shown ? 1.0f : 0.01f));
-    // The name would be as large as ever.
-    pkt->mPackedItems->emplace_back(DataItem::create(ActorDataIDs::Name, shown ? std::string(target.getNameTag()) : std::string()));
     pkt->sendTo(viewer);
 }
 

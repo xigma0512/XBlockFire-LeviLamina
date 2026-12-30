@@ -56,7 +56,15 @@
           "v.xbf_look_seen = v.xbf_look_seq;",
           "v.xbf_look = !v.xbf_using && q.life_time >= v.xbf_look_from && q.life_time < v.xbf_look_from + 0.15;",
           "v.xbf_time = q.life_time;",
-          "v.xbf_third = (v.xbf_gap > 0.4) ? 0.0 : (v.xbf_third ?? 0.0);"
+          "v.xbf_raise = c.owning_entity->q.property('player:raise_seq');",
+          "v.xbf_moved = v.xbf_raise != (v.xbf_heard ?? v.xbf_raise);",
+          "v.xbf_new = v.xbf_moved && math.floor(v.xbf_raise / 16.0) == 5.0;",
+          "v.xbf_heard = v.xbf_raise;",
+          "v.xbf_guess = (v.xbf_moved && !v.xbf_new && v.xbf_away > 0.1) ? -1.0 : (v.xbf_guess ?? -1.0);",
+          "v.xbf_echo = v.xbf_new && q.life_time < v.xbf_guess && q.life_time > v.xbf_guess - 1.0;",
+          "v.xbf_guess = v.xbf_echo ? -1.0 : v.xbf_guess;",
+          "v.xbf_due = (v.xbf_new && !v.xbf_echo) ? 1.0 : (v.xbf_away > 0.4 ? 0.0 : (v.xbf_due ?? 0.0));",
+          "v.xbf_third = (v.xbf_gap > 0.4 || v.xbf_due) ? 0.0 : (v.xbf_third ?? 0.0);"
         ],
         "animate": [
           {
