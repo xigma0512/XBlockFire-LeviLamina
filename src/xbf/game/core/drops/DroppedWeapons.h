@@ -22,8 +22,8 @@ void init();
 void shutdown();
 
 // Before the dead player's inventory is cleared. `place`: of the death. The gun is thrown from there to `gunSpot`
-// (DropScatter.h). The drops stay until clearAll().
-void dropOnDeath(Player& deadPlayer, Vec3 const& place, std::optional<Vec3> const& gunSpot);
+// (DropScatter.h), each throwable to a place of its own, not onto the gun or the C4 (`c4Spot`). The drops stay until clearAll().
+void dropOnDeath(Player& deadPlayer, Vec3 const& place, std::optional<Vec3> const& gunSpot, std::optional<Vec3> const& c4Spot);
 
 // Removes every ground weapon (round reset, game over, room close).
 void clearAll();

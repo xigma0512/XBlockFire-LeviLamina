@@ -49,6 +49,134 @@
       "textures": [
         "Array.texs[q.property('xblockfire:gun_index') - 1]"
       ]
+    },
+    "controller.render.xbf_dropped_gun_outline": {
+      "arrays": {
+        "geometries": {
+          "Array.hulls": [
+            "Geometry.glock17_outline0",
+            "Geometry.glock17_outline1",
+            "Geometry.glock17_outline2",
+            "Geometry.deagle_outline0",
+            "Geometry.deagle_outline1",
+            "Geometry.deagle_outline2",
+            "Geometry.ak47_outline0",
+            "Geometry.ak47_outline1",
+            "Geometry.ak47_outline2",
+            "Geometry.m4a4_outline0",
+            "Geometry.m4a4_outline1",
+            "Geometry.m4a4_outline2",
+            "Geometry.awp_outline0",
+            "Geometry.awp_outline1",
+            "Geometry.awp_outline2",
+            "Geometry.p90_outline0",
+            "Geometry.p90_outline1",
+            "Geometry.p90_outline2",
+            "Geometry.sg200_outline0",
+            "Geometry.sg200_outline1",
+            "Geometry.sg200_outline2",
+            "Geometry.ump45_outline0",
+            "Geometry.ump45_outline1",
+            "Geometry.ump45_outline2",
+            "Geometry.skorpion_outline0",
+            "Geometry.skorpion_outline1",
+            "Geometry.skorpion_outline2",
+            "Geometry.mdr_outline0",
+            "Geometry.mdr_outline1",
+            "Geometry.mdr_outline2",
+            "Geometry.m249_outline0",
+            "Geometry.m249_outline1",
+            "Geometry.m249_outline2",
+            "Geometry.ssg08_outline0",
+            "Geometry.ssg08_outline1",
+            "Geometry.ssg08_outline2",
+            "Geometry.sawed_off_outline0",
+            "Geometry.sawed_off_outline1",
+            "Geometry.sawed_off_outline2",
+            "Geometry.usp_s_outline0",
+            "Geometry.usp_s_outline1",
+            "Geometry.usp_s_outline2"
+          ]
+        }
+      },
+      "geometry": "Array.hulls[(q.property('xblockfire:gun_index') - 1) * 3 + (q.distance_from_camera < 4 ? 0 : (q.distance_from_camera < 10 ? 1 : 2))]",
+      "materials": [
+        {
+          "*": "Material.outline"
+        }
+      ],
+      "textures": [
+        "Texture.outline_0"
+      ],
+      "ignore_lighting": true
+    },
+    "controller.render.xbf_dropped_gun_outline_fade": {
+      "arrays": {
+        "geometries": {
+          "Array.hulls": [
+            "Geometry.glock17_outline0",
+            "Geometry.glock17_outline1",
+            "Geometry.glock17_outline2",
+            "Geometry.deagle_outline0",
+            "Geometry.deagle_outline1",
+            "Geometry.deagle_outline2",
+            "Geometry.ak47_outline0",
+            "Geometry.ak47_outline1",
+            "Geometry.ak47_outline2",
+            "Geometry.m4a4_outline0",
+            "Geometry.m4a4_outline1",
+            "Geometry.m4a4_outline2",
+            "Geometry.awp_outline0",
+            "Geometry.awp_outline1",
+            "Geometry.awp_outline2",
+            "Geometry.p90_outline0",
+            "Geometry.p90_outline1",
+            "Geometry.p90_outline2",
+            "Geometry.sg200_outline0",
+            "Geometry.sg200_outline1",
+            "Geometry.sg200_outline2",
+            "Geometry.ump45_outline0",
+            "Geometry.ump45_outline1",
+            "Geometry.ump45_outline2",
+            "Geometry.skorpion_outline0",
+            "Geometry.skorpion_outline1",
+            "Geometry.skorpion_outline2",
+            "Geometry.mdr_outline0",
+            "Geometry.mdr_outline1",
+            "Geometry.mdr_outline2",
+            "Geometry.m249_outline0",
+            "Geometry.m249_outline1",
+            "Geometry.m249_outline2",
+            "Geometry.ssg08_outline0",
+            "Geometry.ssg08_outline1",
+            "Geometry.ssg08_outline2",
+            "Geometry.sawed_off_outline0",
+            "Geometry.sawed_off_outline1",
+            "Geometry.sawed_off_outline2",
+            "Geometry.usp_s_outline0",
+            "Geometry.usp_s_outline1",
+            "Geometry.usp_s_outline2"
+          ]
+        },
+        "textures": {
+          "Array.levels": [
+            "Texture.outline_1",
+            "Texture.outline_2",
+            "Texture.outline_3",
+            "Texture.outline_4"
+          ]
+        }
+      },
+      "geometry": "Array.hulls[(q.property('xblockfire:gun_index') - 1) * 3 + 2]",
+      "materials": [
+        {
+          "*": "Material.outline_fade"
+        }
+      ],
+      "textures": [
+        "Array.levels[math.floor(math.clamp((q.distance_from_camera - 16) / 2.0, 0, 3))]"
+      ],
+      "ignore_lighting": true
     }
   }
 }
