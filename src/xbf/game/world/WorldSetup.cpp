@@ -19,8 +19,12 @@ void hideName(Player& player) {
 }
 
 void init() {
-    // The dead go on as spectators, with the picture of a teammate or towards their respawn.
-    gSubs.add(events::worldLoad(), [] { setImmediateRespawn(true); });
+    gSubs.add(events::worldLoad(), [] {
+        // The dead go on as spectators, with the picture of a teammate or towards their respawn.
+        setImmediateRespawn(true);
+        // The maps do not change by themselves (grass, copper, crops, vines).
+        setRandomTickSpeed(0);
+    });
     // Every tick: also those whose client is still loading, and whatever gives the name back.
     gSubs.add(events::tick(), [] {
         for (auto* player : allPlayers()) hideName(*player);

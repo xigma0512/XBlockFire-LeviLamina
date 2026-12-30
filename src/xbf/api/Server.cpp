@@ -121,6 +121,8 @@ bool runCommand(std::string const& command) {
 
 void setImmediateRespawn(bool on) { runCommand(on ? "gamerule doimmediaterespawn true" : "gamerule doimmediaterespawn false"); }
 
+void setRandomTickSpeed(int speed) { runCommand(std::format("gamerule randomtickspeed {}", speed)); }
+
 std::string target(Player const& player) {
     std::string name = player.getRealName();
     std::string escaped;

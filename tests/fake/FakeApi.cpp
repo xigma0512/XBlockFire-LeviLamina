@@ -417,6 +417,7 @@ std::string blockTypeAt(int, BlockPos const& pos) {
 }
 Vec3 defaultSpawnLocation() { return world().spawn; }
 void setImmediateRespawn(bool on) { world().immediateRespawn = on; }
+void setRandomTickSpeed(int speed) { world().randomTickSpeed = speed; }
 
 // ---- Actors.h ----
 std::string typeIdOf(Actor const& actor) { return of(actor).type; }

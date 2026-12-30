@@ -53,6 +53,9 @@ std::string  blockTypeAt(int dimId, BlockPos const& pos); // e.g. "minecraft:sto
 bool runCommand(std::string const& command);
 // Whether the dead respawn at once, without the death screen (game rule doImmediateRespawn, saved with the world).
 void setImmediateRespawn(bool on);
+// How many blocks of a chunk section get a random tick (game rule randomTickSpeed, saved with the world); 0: none, so
+// grass, copper and plants stay as they are.
+void setRandomTickSpeed(int speed);
 // Quotes a player name for use as a command target, e.g. "\"Some Name\"".
 std::string target(Player const& player);
 
