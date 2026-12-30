@@ -79,8 +79,8 @@ XBlockFire 的設定分成兩種：
 | 編號 | 地圖 | 作者 |
 |---|---|---|
 | `0` | Melon Map | xigma0512 |
-| `2` | Dust II v0.6.2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
-| `4` | Mirage CS2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
+| `2` | [Dust II v0.6.2](https://www.planetminecraft.com/project/dust-ii-new-5111316/) | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
+| `4` | [Mirage CS2](https://www.planetminecraft.com/project/de-mirage-cs-go/) | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 
 `3` Inferno CS1.6（作者 [\_Codre\_](https://www.planetminecraft.com/member/_codre_/)）暫時停用，不能選也不會輪替。
 

@@ -33,8 +33,8 @@
 | 地圖 | 作者 |
 |---|---|
 | Melon Map | xigma0512 |
-| Dust II v0.6.2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
-| Mirage CS2 | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
+| [Dust II v0.6.2](https://www.planetminecraft.com/project/dust-ii-new-5111316/) | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
+| [Mirage CS2](https://www.planetminecraft.com/project/de-mirage-cs-go/) | [\_Codre\_](https://www.planetminecraft.com/member/_codre_/) |
 
 \_Codre\_ 的地圖由 Java 版轉為基岩版。
 
