@@ -7,17 +7,22 @@
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Property.h"
 
-#include <optional>
+#include <algorithm>
 
 namespace xbf::game::GunAnimations {
 
 namespace {
-std::optional<RecoilConfig> shakeOf(Player& owner, GunActor const& gun, double heat) {
+constexpr double LEAST_SHAKE = 0.5; // of the shake of the open fan: the first shot of a spray is felt too
+
+RecoilConfig shakeOf(Player& owner, GunActor const& gun, double heat) {
     auto const& recoil = isSneaking(owner) ? gun.config.recoil.scope : gun.config.recoil.hipfire;
     auto const& fan    = gun.config.sprayFan;
     if (!fan) return recoil;
-    if (heat <= 0) return std::nullopt;
-    return RecoilConfig{(isSneaking(owner) ? fan->shakeSneaking : fan->shake) * heat, recoil.duration};
+    return RecoilConfig{(isSneaking(owner) ? fan->shakeSneaking : fan->shake) * std::max(heat, LEAST_SHAKE), recoil.duration};
+}
+
+void shake(Player& owner, RecoilConfig const& recoil) {
+    cameraShake(owner, (float)recoil.level, (float)recoil.duration, true);
 }
 
 void playForAll(Player& owner, std::string const& sound, float volume) {
@@ -52,7 +57,7 @@ void kick(Player& owner, GunActor const& gun) {
 } // namespace
 
 void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfPress, double heat) {
-    if (auto recoil = shakeOf(owner, gunActor, heat)) cameraShake(owner, (float)recoil->level, (float)recoil->duration, true);
+    shake(owner, shakeOf(owner, gunActor, heat));
 
     kick(owner, gunActor);
 
