@@ -18,6 +18,15 @@
         "DisableCulling"
       ]
     },
+    "xbf_outline_fade:entity_alphablend": {
+      "+states": [
+        "InvertCulling",
+        "DisableDepthWrite"
+      ],
+      "-states": [
+        "DisableCulling"
+      ]
+    },
     "xbf_flash:entity_alphablend": {
       "+states": [
         "DisableDepthWrite"

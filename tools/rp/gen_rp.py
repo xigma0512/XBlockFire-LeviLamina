@@ -797,6 +797,11 @@ dump(RP / "materials" / "entity.material", {
             "-states": ["DisableCulling"],
         },
         # white light around a flashed head: blended, hidden by walls like the player
+        # the outline of a gun on the ground where it fades out with the distance (gen_dropped_gun.py)
+        "xbf_outline_fade:entity_alphablend": {
+            "+states": ["InvertCulling", "DisableDepthWrite"],
+            "-states": ["DisableCulling"],
+        },
         "xbf_flash:entity_alphablend": {
             "+states": ["DisableDepthWrite"],
             "-states": ["DisableCulling"],

@@ -107,7 +107,7 @@ ui → command → core → combat → event → player → media → util → s
 3. `DebugWeapons.cpp` 的 `DebugWeaponParam` 與 `kNames` 各加一項，順序要相同。
 4. 行為包 `items/guns/` 加物品；資源包加圖示、`textures/item_texture.json`、`sounds/sound_definitions.json` 的開槍、換彈、掏槍音效。
 5. 模型與動畫：`gen_guns.py`（模型）、`gen_gun_anim.py` 的 `GUNS` 與 `FIRST_PERSON`（第一人稱的大小）、`muzzle_flash.py` 的 `SIZES`（槍口火光的大小，滅音槍不加）、`gen_rp.py` 的 `GUNS`、`gen_sounds.py`，再依序執行。
-6. 地上的槍：`gen_dropped_gun.py` 與 `DroppedWeapons.cpp` 的清單各加在最後，順序必須相同；行為包 `entities/weapons/dropped_gun.json` 的 `gun_index` 上限加 1。`ORDER` 的值是乘以 `LYING` 之前的大小。執行 `gen_dropped_gun.py`（要在 `gen_guns.py` 之後）會一併產生可見範圍。
+6. 地上的槍：`gen_dropped_gun.py` 與 `DroppedWeapons.cpp` 的清單各加在最後，順序必須相同；行為包 `entities/weapons/dropped_gun.json` 的 `gun_index` 上限加 1。`ORDER` 的值是乘以 `LYING` 之前的大小。執行 `gen_dropped_gun.py`（要在 `gen_guns.py` 之後）會一併產生外框與可見範圍。
 7. 提高行為包與資源包的版本，更新[設定說明](CONFIGURATION.md)的價格表與定位表。
 
 ## 資源包產生工具
@@ -125,7 +125,7 @@ ui → command → core → combat → event → player → media → util → s
 | `gen_grenade_particles.py` | `textures/particles/xbf_smoke.png`（煙霧彈的煙團）、`xbf_flash_burst.png`（閃光彈爆炸的光） |
 | `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示） |
 | `gen_minimap.py` | `textures/ui/xbf_minimap/`（小地圖與標記的圖片，見下方） |
-| `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換；`gen_guns.py` 的槍除外），以及地上槍枝實體的模型清單 |
+| `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換；`gen_guns.py` 的槍除外）、全部槍的可見範圍與白色外框（`*_outline.geo.json`、`textures/entity/xbf_gun_outline/`、渲染控制器），以及地上槍枝實體的模型清單與大小 |
 | `gen_health_pack.py` | 死鬥回血包的模型與貼圖（本專案原創，沒有使用外部素材）；旋轉與閃爍在 `xbf_health_pack` 的動畫與渲染控制器，直接修改 |
 | `gen_sounds.py` | 資源包的所有音效 `sounds/{gun,grenade,impact,c4,game}/**/*.ogg`，由免費錄音剪輯與合成；需要 numpy 與 ffmpeg，錄音不在儲存庫中，來源與授權見 `tools/rp/source/README.md` |
 
