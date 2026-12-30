@@ -191,3 +191,23 @@ TEST("the plugin is disabled before the fight has begun: everybody can walk agai
         CHECK(ann.permissions["lateral_movement"]);
     }
 }
+
+TEST("no name above anybody's head, in the lobby too; the real one is back at leaving and when the plugin stops") {
+    Game  game;
+    auto& ann = fake::join("Ann");
+    auto& cid = beginToJoin("Cid"); // the client is still loading
+    auto& bot = fake::of(*spawnSimulatedPlayer("Bot1", fake::world().spawn));
+    fake::ticks(1);
+    for (auto* player : {&ann, &cid, &bot}) CHECK_EQ(player->nameTag, std::string());
+    CHECK_EQ(nameOf(ann), std::string("Ann"));
+
+    ann.nameTag = "Ann"; // whatever puts it back
+    fake::ticks(1);
+    CHECK_EQ(ann.nameTag, std::string());
+
+    fake::leave(bot);
+    CHECK_EQ(bot.nameTag, std::string("Bot1"));
+    fake::disable();
+    CHECK_EQ(ann.nameTag, std::string("Ann"));
+    CHECK_EQ(cid.nameTag, std::string("Cid"));
+}
