@@ -16,6 +16,7 @@
 #include "xbf/game/ui/hud/views/ActionView.h"
 #include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 #include "xbf/game/ui/hud/views/WaitingView.h"
+#include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lifetime.h"
 
 namespace xbf::game::Hud {
@@ -71,7 +72,7 @@ void init() {
     gSubs.add(gameEvents::deathCounted(), KillFeed::pushDeath);
     gSubs.add(gameEvents::playerHint(), [](PlayerHintEvent const& ev) {
         if (TeammateView::isActive(ev.player)) return; // about the own body, and the teammate's ammunition is there
-        HudDriver::pushActionbar(ev.player, ev.text, ev.ticks);
+        HudDriver::pushActionbar(ev.player, cat(HudDriver::HINT_BOX, ev.text), ev.ticks);
     });
     gSubs.add(gameEvents::scopeChanged(), HudDriver::setScoped);
     gSubs.add(gameEvents::crosshairChanged(), HudDriver::setCrosshair);

@@ -56,10 +56,10 @@ TEST("auto-start: ten players without a setting") {
     TeamSelection::apply(last, TeamEnum::Spectator, false);
     fake::ticks(25 * 20);
     CHECK(PhaseManager::inLobby());
-    CHECK(reads(last, "(9/10)"));
+    CHECK(reads(last, "§e9§7 / 10"));
     TeamSelection::apply(last, std::nullopt, false);
     fake::ticks(5);
-    CHECK(reads(last, "秒後開始"));
+    CHECK(reads(last, "即將開始"));
     fake::ticks(25 * 20);
     CHECK(!PhaseManager::inLobby());
 }
@@ -80,19 +80,19 @@ TEST("auto-start: not without players, humans or a second team, and the players 
     CHECK(reads(ann, "需要真人"));
     BotManager::removeAll();
     fake::ticks(5);
-    CHECK(reads(ann, "(0/2)"));
+    CHECK(reads(ann, "§e0§7 / 2"));
 
     auto& bob = fake::join("Bob");
     TeamSelection::apply(ann, TeamEnum::Attacker, false);
     fake::ticks(5);
-    CHECK(reads(ann, "秒後開始"));
+    CHECK(reads(ann, "即將開始"));
     TeamSelection::apply(bob, TeamEnum::Attacker, false);
     fake::ticks(25 * 20);
     CHECK(PhaseManager::inLobby());
     CHECK(reads(ann, "兩隊都需要有人"));
     fake::leave(bob);
     fake::ticks(5);
-    CHECK(reads(ann, "(1/2)"));
+    CHECK(reads(ann, "§e1§7 / 2"));
 
     // a bot is enough for the other team
     BotManager::add(TeamEnum::Defender);

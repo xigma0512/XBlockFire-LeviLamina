@@ -2,6 +2,7 @@
 
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
+#include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
@@ -61,8 +62,9 @@ void updateTitle() {
 
 void updateSubtitle() {
     if (PhaseManager::getPhase().phaseId() != BombPlantPhaseEnum::Buying) return;
-    auto text = cat(FC::Bold, FC::Yellow, L::translate("hud.buying.subtitle"));
-    HudDriver::pushSubtitle(MemberManager::getPlayers({.is_alive = true}), text, 2);
+    auto players = MemberManager::getPlayers({.is_alive = true});
+    std::erase_if(players, [](Player* player) { return TeammateView::isActive(*player); }); // their box is the watching bar
+    HudDriver::pushSubtitle(players, cat(HudDriver::NOTICE_WAIT, FC::White, L::translate("hud.buying.subtitle")), 2);
 }
 } // namespace
 

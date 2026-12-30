@@ -10,6 +10,14 @@ namespace xbf::game {
 // Central output multiplexer (title / subtitle / actionbar queues).
 namespace HudDriver {
 
+// Hidden markers in front of a text for the resource pack (tools/rp/gen_rp.py): format codes only, nothing of them is drawn.
+// In a subtitle: the notice goes into the box of the watching bar, with a yellow line (waiting, buying) or a green one (countdown).
+inline constexpr char const* NOTICE_WAIT  = "§u§a§r";
+inline constexpr char const* NOTICE_COUNT = "§u§b§r";
+// In an actionbar: a dark box behind the whole text, or behind all but its last line (the ammunition).
+inline constexpr char const* HINT_BOX            = "§t§1§r";
+inline constexpr char const* HINT_BOX_ABOVE_LAST = "§t§2§r";
+
 void init();
 void shutdown();
 

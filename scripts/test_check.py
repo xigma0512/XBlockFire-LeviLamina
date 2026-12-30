@@ -104,6 +104,32 @@ class PackContents(unittest.TestCase):
         self.assert_reported(file, "沒有用到")
 
 
+class FeedIcons(unittest.TestCase):
+    """在暫存的副本上改 KillFeed.cpp 的表。"""
+
+    def problems(self, old, new):
+        path = "ui/hud/components/KillFeed.cpp"
+        text = check.read(check.SRC / path)
+        self.assertIn(old, text)
+        with tempfile.TemporaryDirectory(prefix="xbf-test-") as directory:
+            shutil.copytree(check.SRC, directory, dirs_exist_ok=True)
+            (Path(directory) / path).write_text(text.replace(old, new, 1), encoding="utf-8")
+            with mock.patch.object(check, "SRC", Path(directory)):
+                return check.check_feed_icons()
+
+    def test_unchanged(self):
+        self.assertEqual(check.check_feed_icons(), [])
+
+    def test_other_code_than_the_picture(self):
+        problems = self.problems('{"ak47", 0xE221, 3}', '{"ak47", 0xE221, 2}')
+        self.assertEqual(len(problems), 1)
+        self.assertIn("ak47", problems[0])
+
+    def test_weapon_without_icon(self):
+        problems = self.problems('{"flashbang", 0xE23A, 1},', "")
+        self.assertTrue(any("flashbang" in problem and "沒有圖示" in problem for problem in problems), problems)
+
+
 class ReadJson(unittest.TestCase):
     def read_json(self, text):
         with tempfile.TemporaryDirectory() as directory:

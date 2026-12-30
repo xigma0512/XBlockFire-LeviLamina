@@ -637,8 +637,9 @@ TEST("death: the crosshair, the scope and the marks go along with the death and 
     CHECK(fliesFreely(game.cid) && crosshair(game.cid) && !game.cid.subtitle.contains("§s§c§o§p§e§r"));
     CHECK(runUntil("bombplant.buying", 15 * SECOND));
     fake::ticks(3);
-    CHECK(crosshair(game.cid) && !game.cid.subtitle.contains("§u§"));
-    CHECK(game.cid.subtitle.contains("羽毛")); // the usual subtitle, which only the text of the dead replaces
+    // the notice of the buying phase, in the same box, and nothing of the dead
+    CHECK(crosshair(game.cid) && !game.cid.subtitle.contains("§u§1") && !game.cid.subtitle.contains("§u§4"));
+    CHECK(game.cid.subtitle.contains("§u§a§r") && game.cid.subtitle.contains("開啟商店"));
 }
 
 TEST("death: the body stays hidden from whoever loads it again") {

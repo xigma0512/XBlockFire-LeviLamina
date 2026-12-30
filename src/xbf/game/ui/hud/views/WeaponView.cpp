@@ -40,7 +40,7 @@ void update() {
         if (prop::nativeString(*player, prop::kStateReload) == GunReloadState::Reloading) continue;
         auto text = ammoOf(*player);
         if (text.empty()) continue;
-        if (auto invincibility = InvincibilitySystem::getInvincibilityText(*player)) text = *invincibility + "\n" + text;
+        if (auto invincibility = InvincibilitySystem::getInvincibilityText(*player)) text = cat(HudDriver::HINT_BOX_ABOVE_LAST, *invincibility, "\n", text);
         HudDriver::pushActionbar(*player, text + forceUpdateChar, 2);
     }
 }
