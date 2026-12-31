@@ -143,14 +143,43 @@ TEST("maps: five spawns for each team in both modes, one for spectators, none tw
         }
         // every spawn is on the minimap
         auto const& area = map.minimap;
-        double      span = area.blocksPerCell * Minimap::SIZE;
-        CHECK(area.blocksPerCell > 0);
+        CHECK(area.size > 0);
         for (auto const* list : {&positions.spawns.Attacker, &positions.spawns.Defender, &positions.dm_spawns.Attacker, &positions.dm_spawns.Defender})
             for (auto const& at : *list) {
-                CHECK(at.x >= area.originX && at.x < area.originX + span);
-                CHECK(at.z >= area.originZ && at.z < area.originZ + span);
+                CHECK(at.x >= area.originX && at.x < area.originX + area.size);
+                CHECK(at.z >= area.originZ && at.z < area.originZ + area.size);
             }
     }
+}
+
+TEST("maps: the walkable area fills the minimap, the shorter side in the middle") {
+    Game game;
+    // The area a player can walk to (first block, block after the last, as gen_minimap.py finds it) and the cells of
+    // the blocks at its edges.
+    struct Area {
+        int id, west, east, north, south;
+        int westCell, eastCell, northCell, southCell;
+    };
+    for (auto const& a : {Area{0, 125, 184, -23, 41, 3, 61, 0, 63},
+                          Area{2, 951, 1063, -14, 104, 1, 62, 0, 63},
+                          Area{3, 1972, 2094, -3, 126, 1, 62, 0, 63},
+                          Area{4, 2961, 3061, -324, -203, 5, 58, 0, 63},
+                          Area{5, 4026, 4165, -62, 38, 0, 63, 9, 54}}) {
+        auto const& area = MapRegister::getMap(a.id).minimap;
+        // the middle of the corner blocks
+        CHECK_EQ(Minimap::cell(a.west + 0.5, area.originX, area.size), a.westCell);
+        CHECK_EQ(Minimap::cell(a.east - 0.5, area.originX, area.size), a.eastCell);
+        CHECK_EQ(Minimap::cell(a.north + 0.5, area.originZ, area.size), a.northCell);
+        CHECK_EQ(Minimap::cell(a.south - 0.5, area.originZ, area.size), a.southCell);
+        // the square is as long as the longest side, the other one has as much room before it as after it
+        CHECK_EQ(area.size, std::max(a.east - a.west, a.south - a.north));
+        CHECK_EQ(a.west - area.originX, area.originX + area.size - a.east);
+        CHECK_EQ(a.north - area.originZ, area.originZ + area.size - a.south);
+    }
+    // outside the square: the cell at that edge
+    CHECK_EQ(Minimap::cell(-1000, 0, 100), 0);
+    CHECK_EQ(Minimap::cell(100, 0, 100), Minimap::SIZE - 1);
+    CHECK_EQ(Minimap::cell(1000, 0, 100), Minimap::SIZE - 1);
 }
 
 TEST("map rotation: without a match.json of its own every map is played in turn") {

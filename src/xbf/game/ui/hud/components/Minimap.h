@@ -1,6 +1,7 @@
 #pragma once
 
 #include "xbf/api/Server.h"
+#include "xbf/game/settings/GameMaps.h"
 
 #include <string>
 
@@ -18,6 +19,9 @@ constexpr int CELL_BITS = 6;
 constexpr int SIZE      = 1 << CELL_BITS;
 constexpr int TEAMMATES = 5;
 constexpr int MARKERS   = 1 + TEAMMATES + 1;
+
+// The cell of a world coordinate on one axis, 0..SIZE - 1; outside the area: the cell at that edge. area.size > 0.
+int cell(double at, double origin, int size);
 
 // Text for one viewer; always the same length.
 std::string format(Player& viewer);

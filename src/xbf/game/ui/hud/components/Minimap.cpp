@@ -35,12 +35,9 @@ void appendBits(std::string& out, int cell) {
 }
 
 std::string marker(char kind, Vec3 const& pos, MinimapArea const& area) {
-    auto cell = [&](float at, int origin) {
-        return std::clamp((int)std::floor((at - (float)origin) / (float)area.blocksPerCell), 0, SIZE - 1);
-    };
     std::string out(1, kind);
-    appendBits(out, cell(pos.x, area.originX));
-    appendBits(out, cell(pos.z, area.originZ));
+    appendBits(out, cell(pos.x, area.originX, area.size));
+    appendBits(out, cell(pos.z, area.originZ, area.size));
     return out;
 }
 
@@ -58,7 +55,7 @@ std::string build(Player& viewer) {
     int         dim   = dimensionOf(self);
     Vec3        here  = location(self);
 
-    if (area.blocksPerCell <= 0) {
+    if (area.size <= 0) {
         std::string none = "S";
         for (int i = 0; i < MARKERS; ++i) none += UNUSED;
         return none;
@@ -87,6 +84,10 @@ std::string build(Player& viewer) {
     return out + c4;
 }
 } // namespace
+
+int cell(double at, double origin, int size) {
+    return std::clamp((int)std::floor((at - origin) * SIZE / size), 0, SIZE - 1);
+}
 
 std::string format(Player& viewer) {
     auto  refresh = scheduler().currentTick() / TopBar::REFRESH;
