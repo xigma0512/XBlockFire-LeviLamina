@@ -32,7 +32,7 @@ from pathlib import Path
 
 MAPS = {  # name: (folder below maps/, shift in x, index for actor ids)
     "inferno": ("Inferno CS2 v.1.2/Inferno CS2 v.1.2", 2048, 0),
-    "cache": ("CACHE NEW CS2 v.0.5 Quality/CACHE NEW CS2 v.0.5 Quality", 4096, 1),
+    "cache": ("CACHE NEW CS2 v.0.5 Perfomance/CACHE NEW CS2 v.0.5 Perfomance", 4096, 1),
 }
 OLD_INFERNO = (1884, 2144, 5, 148, -93, 189)  # x0, x1, y0, y1, z0, z1 of what may be thrown away
 TARGET = "BEDROCK_1_26_60"
@@ -429,8 +429,10 @@ def changed(tag, at, changes, stats):
         if new_name:
             entry["name"], entry["states"] = [8, b"minecraft:" + new_name.encode()], [10, {}]
         for key, text in states.items():
-            key = state_key(entry, key)
-            kind = entry["states"][1][key][0]
+            if not new_name:
+                key = state_key(entry, key)
+            # another block starts without states: the type follows from the name
+            kind = entry["states"][1][key][0] if key in entry["states"][1] else 1 if key.endswith("_bit") else 3
             entry["states"] = [10, {**entry["states"][1], key: [kind, text.encode() if kind == 8 else int(text)]}]
         if entry != tag:
             stats[why] += 1

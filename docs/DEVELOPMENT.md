@@ -180,7 +180,9 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
 
 `java_maps_changes.tsv` 裡的單格修改，是地圖在伺服器載入後遊戲自己改掉的方塊。換了 Chunker 或 Minecraft 版本，要重新載入地圖、比對前後，再更新這份清單。
 
-`place_models.py` 的 `WALLS` 是兩格會和模型方塊相連的牆，狀態是在伺服器上量到的。layout 或模型改了要重新測量，並同時更新 `check_java_maps.py` 的 `WALLS`。
+伺服器比對抓不到踩了才會動的壓力板：會供電給門、活板門、音符盒等的壓力板也要列進清單換成地毯。
+
+`place_models.py` 的 `WALLS` 列出會和模型方塊相連的牆（目前沒有），狀態是在伺服器上量到的。layout 或模型改了要重新測量，並同時更新 `check_java_maps.py` 的 `WALLS`。
 
 ## 測試
 

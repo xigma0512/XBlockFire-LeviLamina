@@ -19,8 +19,9 @@ What is expected of the two map ranges:
             invisible. Which of the FULL blocks a cell gets is not checked, only that the db holds the listed one
   data      block entities, one in a cell and with none but the KEYS of their type, sign texts (spaces at the ends of
             lines aside), books of chiseled bookshelves, skull rotation, framed items and their rotation, flower pot
-            plants, banner colours and patterns, paintings, biomes; no container contents. The BLANK signs hold a
-            nickname in Java and must be empty, no other may be; --signs, the importer's list, must name just these
+            plants, banner colours and patterns, paintings, biomes; no container contents. The halves of a double chest
+            name each other and one of them leads, no other chest names one. The BLANK signs hold a nickname in Java
+            and must be empty, no other may be; --signs, the importer's list, must name just these
   records   every chunk of a map and its margin is finalized and has only known records; everything outside is
             byte-identical; block names are in the SDK, palettes as in the world
 """
@@ -41,7 +42,7 @@ from leveldb import LevelDB
 HERE = Path(__file__).parent
 MAPS = {  # name: (folder below maps/, shift in x)
     "inferno": ("Inferno CS2 v.1.2/Inferno CS2 v.1.2", 2048),
-    "cache": ("CACHE NEW CS2 v.0.5 Quality/CACHE NEW CS2 v.0.5 Quality", 4096),
+    "cache": ("CACHE NEW CS2 v.0.5 Perfomance/CACHE NEW CS2 v.0.5 Perfomance", 4096),
 }
 LEARN = (("Dust II v.0.6.2", 1024), ("Mirage CS2 v.0.6", 3072))
 AIRS = ("air", "cave_air", "void_air")
@@ -53,11 +54,9 @@ TOUCH = 0.1  # a panel this close in front of a barrier belongs to it
 KNOWN_RECORDS = {0x2B, 0x2C, 0x2F, 0x31, 0x36, 0x3D, 0x3F, 0x40, 0x76}
 PERSONAL = ("CustomName", "Owner", "SkullOwner", "TextOwner", "ExtraData", "PlayerName", "display")  # in an actor
 BLANK = {"inferno": {(2059, 93, 63), (1985, 90, 123)}, "cache": set()}  # signs with a nickname
-# The walls beside a model that the game connects to it: measured on a server, again when the layout or a model changes
-NEXT_TO_MODEL = "granite_wall[wall_connection_type_east=none,wall_connection_type_north=none," \
-                "wall_connection_type_south=none,wall_connection_type_west={},wall_post_bit=1]"
-WALLS = {"inferno": {}, "cache": {(4029, 72, -26): NEXT_TO_MODEL.format("tall"),
-                                  (4029, 73, -26): NEXT_TO_MODEL.format("short")}}
+# The walls beside a model that the game connects to it, {(x, y, z) in the world: state}: measured on a server, again when
+# the layout or a model changes. None now, as in place_models.py
+WALLS = {"inferno": {}, "cache": {}}
 # What may stand for a barrier: full, solid cubes without gravity, light, block entity or random ticks; opaque but for
 # stained glass, which the models have as windows
 FULL = re.compile(r"""
@@ -83,13 +82,14 @@ KEYS = {
     "Banner": under("Patterns", "Color Pattern") + " Base", "Barrel": "Items", "Bed": "color", "Beehive": "", "Bell": "",
     "BlastFurnace": "Items BurnDuration BurnTime CookTime", "BrushableBlock": "brush_count brush_direction type",
     "Campfire": " ".join(f"ItemTime{n} " + under(f"Item{n}", ITEM) for n in (1, 2, 3, 4)),
-    "Cauldron": "IsSplash PotionId PotionType", "Chest": "Items", "ChiseledBookshelf": under("Items", ITEM),
+    "Cauldron": "IsSplash PotionId PotionType", "Chest": "Items pairlead pairx pairz", "ChiseledBookshelf": under("Items", ITEM),
     "CreakingHeart": "", "DaylightDetector": "", "DecoratedPot": "sherds",
     "FlowerPot": under("PlantBlock", "name states states.age_bit version"), "GlowItemFrame": FRAME, "HangingSign": SIGN,
     "Hopper": "Items", "ItemFrame": FRAME, "Jukebox": "", "Lectern": "hasBook page", "Lodestone": "", "Music": "note",
     "PistonArm": "LastProgress NewState Progress State Sticky", "Shelf": under("Items", ITEM),
     "ShulkerBox": "Items facing", "Sign": SIGN, "Skull": "DoingAnimation Rotation SkullType", "SporeBlossom": "",
     "TrialSpawner": ""}
+PARTNER = {"north": (1, 0), "east": (0, 1), "south": (-1, 0), "west": (0, -1)}  # facing: from a left half to the right one
 CONTAINERS = ("Chest", "Barrel", "ShulkerBox", "Hopper", "BlastFurnace")  # nothing may be in their Items
 POTTED = {"azalea_bush": "azalea", "flowering_azalea_bush": "flowering_azalea"}  # where the plant's name differs
 DYES = ("white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black").split()
@@ -447,6 +447,24 @@ def check_map(name, java, result, table, changes, design, models, differ):
             numbers["skull rotations"] += 1
             if got != int(props["rotation"]) * 22.5:
                 differ("skull rotation", at, f"Java {props['rotation']} got {got}")
+
+    # double chests: Java has the half in the state, Bedrock the place of the other half in the block entity
+    for at, state in source.items():
+        base, props = split(state)
+        if "chest" not in base or "type" not in props or expected.get(at, ("air",))[0] == "air":
+            continue
+        want, lead = {}, result.entities.get(at, {}).get("pairlead")
+        if props["type"] != "single":
+            step = 1 if props["type"] == "left" else -1
+            other = at[0] + step * PARTNER[props["facing"]][0], at[1], at[2] + step * PARTNER[props["facing"]][1]
+            if dry(source.get(other, "air")) == join(base, {**split(dry(state))[1], "type": "right" if step == 1 else "left"}):
+                numbers["halves of double chests"] += 1
+                want = {"pairx": other[0], "pairz": other[2]}
+                if sorted([lead, result.entities.get(other, {}).get("pairlead")], key=str) != [0, 1]:
+                    differ("double chest without one leading half", at, f"pairlead {lead}")
+        got = {k: v for k, v in result.entities.get(at, {}).items() if k in ("pairx", "pairz") or k == "pairlead" and not want}
+        if got != want:
+            differ("chest names a wrong other half", at, f"expected {want} got {got}")
 
     # flower pots and banners: what they show is in the block entity
     for at, state in source.items():

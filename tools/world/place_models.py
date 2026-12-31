@@ -34,9 +34,9 @@ REACH_OUT = 0.5         # wheels and bumpers stick out of their barrier cell by 
 ENTER = 0.08            # a box must reach this far into a cell to claim it, or boxes next door would
 WEIGHT = (1, 1, 0.2, 0.7, 1, 1)  # faces -x +x -y +y -z +z: undersides are hardly seen, tops less than sides
 ODD_KEEP = 0.6          # a cell unlike all its neighbours takes theirs if that shows at least this share as much
-# Measured on a server: do it again when the layout or the models change (check_java_maps.py has the full states)
-WALLS = {("cache", -67, 72, -26): ("west", "tall"),  # walls that connect to a placed block once the game loads them
-         ("cache", -67, 73, -26): ("west", "short")}
+# Walls that connect to a placed block once the game loads them: {(map, x in Java, y, z): (side, height)}. Measured on a
+# server: do it again when the layout or the models change (check_java_maps.py has the full states). None now.
+WALLS = {}
 
 ALLOWED = frozenset("""
     black_concrete blue_concrete brown_concrete cyan_concrete gray_concrete green_concrete light_blue_concrete
