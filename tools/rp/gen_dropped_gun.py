@@ -21,8 +21,8 @@ DROP = {'glock17': {'rightarm', 'leftarm', 'muzzleflash', 'scope'}}
 # order = xblockfire:gun_index 1..14, kGunOrder in GunConfigs.h; value: size on the ground, before LYING
 ORDER = {'glock17': 0.35, 'deagle': 1.1, 'ak47': 1.2, 'm4a4': 0.55, 'awp': 0.7, 'p90': 1.1, 'sg200': 1.2,
          'ump45': 1.1, 'skorpion': 1.1, 'mdr': 1.1, 'm249': 1.1, 'ssg08': 1.1, 'sawed_off': 1.1, 'usp_s': 1.1}
-LYING = 1.5 # every gun on the ground is this much larger than its value above
-SIZE = {g: round(s * LYING, 4) for g, s in ORDER.items()}
+LYING = 1.5 # every gun on the ground but the Glock is this much larger than its value above
+SIZE = {g: round(s * (1 if g == 'glock17' else LYING), 4) for g, s in ORDER.items()}
 os.makedirs(DST, exist_ok=True)
 for g, (roll, cx, cy, cz, hw) in G.items():
     d = json.load(open(f'{SRC}/{g}.geo.json', encoding='utf-8'))

@@ -108,7 +108,7 @@ ui → command → core → combat → event → player → media → util → s
 3. `DebugWeapons.cpp` 的 `DebugWeaponParam` 與 `kNames` 各加一項，順序要相同。
 4. 行為包 `items/guns/` 加物品；資源包加圖示、`textures/item_texture.json`、`sounds/sound_definitions.json` 的開槍、換彈、掏槍音效。
 5. 模型與動畫：`gen_guns.py`（模型）、`gen_gun_anim.py` 的 `GUNS` 與 `FIRST_PERSON`（第一人稱的大小）、`muzzle_flash.py` 的 `SIZES`（槍口火光的大小，滅音槍不加）、`gen_rp.py` 的 `GUNS`、`gen_sounds.py`，以及 `gen_glyphs.py` 的 `WEAPON_ICONS` 與 `KillFeed.cpp` 的 `kFeedIcons`（擊殺訊息的圖示），再依序執行。
-6. 槍的編號：`gen_dropped_gun.py` 的 `ORDER` 與 `GunConfigs.h` 的 `kGunOrder` 各加在最後，順序必須相同（地上的槍與掏槍動畫都依它認槍，加完要執行 `gen_gun_anim.py`）；行為包 `entities/weapons/dropped_gun.json` 的 `gun_index` 上限加 1，`player.json` 的 `player:raise_seq` 上限加 16。`ORDER` 的值是乘以 `LYING` 之前的大小。執行 `gen_dropped_gun.py`（要在 `gen_guns.py` 之後）會一併產生外框與可見範圍。
+6. 槍的編號：`gen_dropped_gun.py` 的 `ORDER` 與 `GunConfigs.h` 的 `kGunOrder` 各加在最後，順序必須相同（地上的槍與掏槍動畫都依它認槍，加完要執行 `gen_gun_anim.py`）；行為包 `entities/weapons/dropped_gun.json` 的 `gun_index` 上限加 1，`player.json` 的 `player:raise_seq` 上限加 16。`ORDER` 的值是乘以 `LYING` 之前的大小（Glock 不乘）。執行 `gen_dropped_gun.py`（要在 `gen_guns.py` 之後）會一併產生外框與可見範圍。
 7. 提高行為包與資源包的版本，更新[設定說明](CONFIGURATION.md)的價格表與定位表。
 
 ## 資源包產生工具
