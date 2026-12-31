@@ -14,19 +14,19 @@ daylight_detector.*	-	redstone_signal=0	*	daylight signal is recomputed on load
 suspicious_gravel	-	brushed_progress=0	*	brushing progress resets on load
 lever	open_bit=1	open_bit=0	1988,100,50 1992,98,79 1993,98,78 1996,98,36 2000,94,43 2006,92,67 2009,93,22 2010,92,38 2017,94,118 2024,95,101 2079,94,71 2090,94,70 4102,75,30	lever that powers something that reacts
 .*lightning_rod	powered_bit=1	powered_bit=0	*	powered lightning rod is a power source
-barrier	-	name=air	3866,72,95 4045,73,11 4054,74,-287 4088,75,-58 4114,74,-151 2030,98,88	sand over a cell a player can be in: no barrier
+barrier	-	name=air	3866,72,95 4054,74,-287 4088,75,-58 4114,74,-151 2030,98,88	sand over a cell a player can be in: no barrier
 acacia_pressure_plate	-	name=brown_carpet	2000,91,73 2003,94,42 2016,91,107 2020,89,63 2028,89,80 2029,85,-9 2036,85,-11	plate that would move or light blocks when walked on: carpet
 heavy_weighted_pressure_plate	-	name=white_carpet	1971,99,90 1987,103,92 1995,105,77 2012,87,-3 2023,90,63 2023,90,65 2023,93,75 2026,87,-3 2057,98,61 2057,98,63 2059,99,60 2059,99,62 2083,92,84 2083,92,86 2083,92,88 2083,92,90 2086,92,84 2086,92,86 2086,92,88 2086,92,90	plate that would move or light blocks when walked on: carpet
 heavy_weighted_pressure_plate	-	name=air	1977,91,63	plate with air below, where a carpet would drop: nothing
 jungle_pressure_plate	-	name=brown_carpet	1974,93,43 1977,93,44 1990,94,89 1990,94,99 1991,94,106 1997,94,80 2000,93,35 2003,93,40 2003,93,47 2043,90,64 2045,84,130 2045,90,63 2058,93,74 2122,97,-124 4093,76,-19	plate that would move or light blocks when walked on: carpet
 light_weighted_pressure_plate	-	name=yellow_carpet	2055,90,57	plate that would move or light blocks when walked on: carpet
-mangrove_pressure_plate	-	name=red_carpet	4099,76,-16 4101,75,-18 4111,75,7 4112,75,7	plate that would move or light blocks when walked on: carpet
-pale_oak_pressure_plate	-	name=white_carpet	4021,71,-28 4023,71,-26 4053,84,-12 4053,84,-3 4059,72,-9 4059,72,-4 4063,72,-8 4063,72,1 4066,84,-8 4066,84,1 4068,79,2 4075,88,11 4089,74,-19 4093,75,-18 4096,73,-50 4097,73,-36 4098,73,-42 4099,71,-12 4114,73,-60 4115,82,9 4243,79,190 4245,84,191 4245,84,200	plate that would move or light blocks when walked on: carpet
+mangrove_pressure_plate	-	name=red_carpet	4099,76,-16 4101,75,-18 4111,75,7 4112,75,7 4072,76,-47 4072,76,-45 4072,76,-43 4073,76,-47 4073,76,-45 4073,76,-43 4074,76,-47 4074,76,-45 4074,76,-43	plate that would move or light blocks when walked on: carpet
+pale_oak_pressure_plate	-	name=white_carpet	4021,71,-28 4023,71,-26 4053,84,-12 4053,84,-3 4059,72,-9 4059,72,-4 4063,72,-8 4063,72,1 4066,84,-8 4066,84,1 4068,79,2 4075,88,11 4089,74,-19 4093,75,-18 4096,73,-50 4097,73,-36 4098,73,-42 4099,71,-12 4114,73,-60 4115,82,9 4243,79,190 4245,84,191 4245,84,200 4055,73,12 4055,73,13 4056,73,12 4056,73,13 4091,73,-51 4094,73,-52 4096,73,-52 4100,73,-51 4081,73,-60 4081,73,-58 4086,73,-69 4086,73,-67 4099,73,-60	plate that would move or light blocks when walked on: carpet
 polished_blackstone_pressure_plate	-	name=gray_carpet	2021,87,-2 2044,81,146 2044,81,147 2055,81,150 2055,81,151 4089,75,7	plate that would move or light blocks when walked on: carpet
-spruce_pressure_plate	-	name=brown_carpet	1999,93,41 2008,91,118 2015,91,103 2017,90,71 2019,91,102 2020,91,101 2037,90,46 2054,91,59 2079,92,53 2079,95,62 2083,91,67 2085,91,84 2085,91,86 2089,95,62 2095,81,218 2107,81,218 2109,90,163 4089,75,6	plate that would move or light blocks when walked on: carpet
-stone_pressure_plate	-	name=light_gray_carpet	1944,91,70 1965,92,34 1971,85,-20 1974,93,35 1976,89,65 1978,89,73 1979,89,72 1989,89,74 1989,93,35 1992,93,35 1993,93,37 1996,93,37 1997,89,57 1997,94,54 1998,92,73 2003,86,-2 2009,89,55 2015,89,72 2020,85,-20 2020,86,-32 2024,89,47 2024,89,68 2026,89,75 2036,89,44 2043,89,38 2045,86,1 2049,92,96 2049,92,98 2050,90,59 2057,78,148 2061,91,107 2061,91,109 2062,91,96 2064,91,96 4031,71,-31 4039,71,18 4052,71,0 4052,71,12 4053,71,1 4054,71,16 4061,71,7 4066,71,20 4066,71,25 4072,71,12 4074,71,12 4104,71,-11 4107,71,4 4115,71,5 4120,71,-12 4125,71,-11 4210,71,199	plate that would move or light blocks when walked on: carpet
-warped_pressure_plate	-	name=cyan_carpet	1990,94,107 4021,73,-34 4021,73,-32 4023,74,-34 4023,74,-32 4107,75,9 4107,75,10 4108,75,9 4108,75,10	plate that would move or light blocks when walked on: carpet
-wooden_pressure_plate	-	name=brown_carpet	1974,88,12 1977,88,11 2024,86,-3	plate that would move or light blocks when walked on: carpet
+spruce_pressure_plate	-	name=brown_carpet	1999,93,41 2008,91,118 2015,91,103 2017,90,71 2019,91,102 2020,91,101 2037,90,46 2054,91,59 2079,92,53 2079,95,62 2083,91,67 2085,91,84 2085,91,86 2089,95,62 2095,81,218 2107,81,218 2109,90,163 4089,75,6 4046,73,-3 4046,73,-2 4046,74,17 4046,74,18 4046,74,19 4046,74,20 4047,73,-3 4047,73,-2 4047,74,17 4047,74,18 4047,74,19 4047,74,20 4048,74,17 4048,74,18 4048,74,19 4048,74,20 4052,73,-4 4052,73,-3 4053,73,-4 4053,73,-3 4054,73,12 4076,72,-1 4101,75,-39 4118,72,27 4137,73,27 4078,71,-14 4099,75,-39 4100,75,-39	plate that would move or light blocks when walked on: carpet
+stone_pressure_plate	-	name=light_gray_carpet	1944,91,70 1965,92,34 1971,85,-20 1974,93,35 1976,89,65 1978,89,73 1979,89,72 1989,89,74 1989,93,35 1992,93,35 1993,93,37 1996,93,37 1997,89,57 1997,94,54 1998,92,73 2003,86,-2 2009,89,55 2015,89,72 2020,85,-20 2020,86,-32 2024,89,47 2024,89,68 2026,89,75 2036,89,44 2043,89,38 2045,86,1 2049,92,96 2049,92,98 2050,90,59 2057,78,148 2061,91,107 2061,91,109 2062,91,96 2064,91,96 4031,71,-31 4039,71,18 4052,71,0 4052,71,12 4053,71,1 4054,71,16 4061,71,7 4066,71,20 4066,71,25 4072,71,12 4074,71,12 4104,71,-11 4107,71,4 4115,71,5 4120,71,-12 4125,71,-11 4210,71,199 4055,71,20 4061,74,13 4088,71,16 4093,73,-51 4097,73,34 4113,71,1 4085,73,-38 4138,71,-3 4146,71,-13	plate that would move or light blocks when walked on: carpet
+warped_pressure_plate	-	name=cyan_carpet	1990,94,107 4021,73,-34 4021,73,-32 4023,74,-34 4023,74,-32 4107,75,9 4107,75,10 4108,75,9 4108,75,10 4026,73,-26 4026,74,-24 4028,73,-26 4028,74,-24 4071,75,-43 4075,76,-49	plate that would move or light blocks when walked on: carpet
+wooden_pressure_plate	-	name=brown_carpet	1974,88,12 1977,88,11 2024,86,-3 4073,72,-15 4111,72,-10	plate that would move or light blocks when walked on: carpet
 andesite_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=0	corner=none	1990,94,102	connection or shape the game redraws when loaded
 andesite_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=1	corner=none	2069,91,122 2080,99,82	connection or shape the game redraws when loaded
 andesite_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=2	corner=none	1997,88,45 2080,95,87 2087,92,69	connection or shape the game redraws when loaded
@@ -56,10 +56,10 @@ andesite_wall	wall_connection_type_east=tall,wall_connection_type_north=none,wal
 andesite_wall	wall_connection_type_east=tall,wall_connection_type_north=none,wall_connection_type_south=none,wall_connection_type_west=tall,wall_post_bit=0	wall_connection_type_east=short,wall_connection_type_south=short,wall_connection_type_west=short,wall_post_bit=1	1996,103,126	connection or shape the game redraws when loaded
 andesite_wall	wall_connection_type_east=tall,wall_connection_type_north=none,wall_connection_type_south=tall,wall_connection_type_west=none,wall_post_bit=1	wall_connection_type_east=none	1988,94,105 1988,95,105 1988,96,105	connection or shape the game redraws when loaded
 azalea	-	name=air	4061,75,28 4116,74,12	cannot stay there: a block entity beside it updates it when loaded
-beetroot	growth=0	name=air	4068,73,-69 4073,73,-71 4088,71,31 4089,71,-18 4107,71,-16 4117,71,13 4118,71,12	cannot stay there: a block entity beside it updates it when loaded
-beetroot	growth=2	name=air	4047,71,-1 4047,71,22 4072,73,-70 4073,73,-70 4073,73,-68 4073,73,-67 4077,71,2 4106,71,-17	cannot stay there: a block entity beside it updates it when loaded
+beetroot	growth=0	name=air	4068,73,-69 4073,73,-71 4088,71,31 4089,71,-18 4107,71,-16 4117,71,13 4118,71,12 4060,73,-32 4068,71,14 4085,73,-42 4085,73,-41 4121,71,26 4123,71,33 4123,71,35 4129,71,-26 4131,71,-26	cannot stay there: a block entity beside it updates it when loaded
+beetroot	growth=2	name=air	4047,71,-1 4047,71,22 4072,73,-70 4073,73,-70 4073,73,-68 4073,73,-67 4077,71,2 4106,71,-17 4086,71,27	cannot stay there: a block entity beside it updates it when loaded
 beetroot	growth=4	name=air	4073,73,-69	cannot stay there: a block entity beside it updates it when loaded
-bush	-	name=air	4112,74,9 4112,77,9 4112,80,9 4112,83,9 4113,81,10 4116,77,13 4117,76,12 4119,71,12 4148,71,29	cannot stay there: a block entity beside it updates it when loaded
+bush	-	name=air	4112,74,9 4112,77,9 4112,80,9 4112,83,9 4113,81,10 4116,77,13 4117,76,12 4119,71,12 4148,71,29 4116,71,48 4121,71,27 4125,71,-26 4146,71,52	cannot stay there: a block entity beside it updates it when loaded
 cave_vines	growing_plant_age=1	name=air	4027,78,-45 4049,78,-45 4117,74,12	cannot stay there: a block entity beside it updates it when loaded
 cave_vines	growing_plant_age=11	name=air	1990,107,45 2021,92,36	cannot stay there: a block entity beside it updates it when loaded
 cave_vines	growing_plant_age=15	name=air	2023,96,46 2046,99,73	cannot stay there: a block entity beside it updates it when loaded
@@ -122,7 +122,7 @@ diorite_wall	wall_connection_type_east=none,wall_connection_type_north=tall,wall
 diorite_wall	wall_connection_type_east=short,wall_connection_type_north=none,wall_connection_type_south=none,wall_connection_type_west=none,wall_post_bit=1	wall_connection_type_east=tall	4077,80,-68	connection or shape the game redraws when loaded
 diorite_wall	wall_connection_type_east=tall,wall_connection_type_north=none,wall_connection_type_south=short,wall_connection_type_west=none,wall_post_bit=1	wall_connection_type_north=tall,wall_connection_type_south=tall	1996,105,45	connection or shape the game redraws when loaded
 diorite_wall	wall_connection_type_east=tall,wall_connection_type_north=none,wall_connection_type_south=tall,wall_connection_type_west=tall,wall_post_bit=1	wall_connection_type_west=none	2082,91,50 2082,92,50 2082,93,50	connection or shape the game redraws when loaded
-fern	-	name=air	4149,71,34	cannot stay there: a block entity beside it updates it when loaded
+fern	-	name=air	4149,71,34 4119,71,32 4149,71,24	cannot stay there: a block entity beside it updates it when loaded
 flower_pot	update_bit=0	name=air	1982,95,98 1988,90,43 1988,95,48 1995,92,46 1995,92,54 2003,92,18 2003,92,19 2020,92,67 2023,94,106 2023,94,111 2024,94,67 2025,94,67 2040,94,115 2113,99,-128 2113,99,-125 2138,99,-128 2138,99,-125	cannot stay there: a block entity beside it updates it when loaded
 frog_spawn	-	name=air	4081,73,-43 4084,73,-45 4093,71,-11	cannot stay there: a block entity beside it updates it when loaded
 granite_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=3	corner=none	1977,89,21	connection or shape the game redraws when loaded
@@ -199,7 +199,6 @@ normal_stone_stairs	corner=inner_left,upside_down_bit=1,weirdo_direction=1	corne
 normal_stone_stairs	corner=inner_left,upside_down_bit=1,weirdo_direction=3	corner=none	1995,93,34	connection or shape the game redraws when loaded
 pale_hanging_moss	tip=1	name=air	4083,78,14 4083,78,20 4113,78,13 4113,78,16	cannot stay there: a block entity beside it updates it when loaded
 pale_moss_carpet	pale_moss_carpet_side_east=none,pale_moss_carpet_side_north=none,pale_moss_carpet_side_south=none,pale_moss_carpet_side_west=none,upper_block_bit=0	pale_moss_carpet_side_north=short	4060,88,-8 4062,88,-8	connection or shape the game redraws when loaded
-pale_moss_carpet	pale_moss_carpet_side_east=none,pale_moss_carpet_side_north=short,pale_moss_carpet_side_south=none,pale_moss_carpet_side_west=none,upper_block_bit=1	name=air	4141,71,-4	cannot stay there: a block entity beside it updates it when loaded
 pale_oak_fence	connection_east=0,connection_north=1,connection_south=0,connection_west=0	connection_north=0	4131,73,27 4131,74,27 4152,73,10 4152,74,10	connection or shape the game redraws when loaded
 pale_oak_fence	connection_east=0,connection_north=1,connection_south=0,connection_west=0	connection_west=1	4113,77,10	connection or shape the game redraws when loaded
 pale_oak_fence	connection_east=1,connection_north=0,connection_south=0,connection_west=0	connection_east=0	4040,73,9 4040,73,16 4040,73,23 4040,73,28 4040,73,34	connection or shape the game redraws when loaded
@@ -224,7 +223,7 @@ quartz_stairs	corner=none,upside_down_bit=0,weirdo_direction=3	corner=outer_righ
 red_sandstone_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=3	corner=none	1989,91,108	connection or shape the game redraws when loaded
 red_sandstone_stairs	corner=inner_left,upside_down_bit=1,weirdo_direction=1	corner=none	2083,93,50	connection or shape the game redraws when loaded
 short_dry_grass	-	name=air	1996,90,105 2064,91,54 2064,91,58	cannot stay there: a block entity beside it updates it when loaded
-short_grass	-	name=air	4078,79,-78 4147,71,29	cannot stay there: a block entity beside it updates it when loaded
+short_grass	-	name=air	4078,79,-78 4147,71,29 4116,71,47 4131,71,35 4148,71,50	cannot stay there: a block entity beside it updates it when loaded
 small_dripleaf_block	cardinal_direction=east,upper_block_bit=1	name=air	1973,93,64	cannot stay there: a block entity beside it updates it when loaded
 small_dripleaf_block	cardinal_direction=north,upper_block_bit=1	name=air	2024,96,43	cannot stay there: a block entity beside it updates it when loaded
 smooth_quartz_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=0	corner=none	4092,75,-22	connection or shape the game redraws when loaded
@@ -332,12 +331,12 @@ waxed_exposed_copper_bars	connection_east=1,connection_north=1,connection_south=
 waxed_exposed_cut_copper_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=0	corner=none	4092,75,-23	connection or shape the game redraws when loaded
 waxed_exposed_cut_copper_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=3	corner=none	4094,71,-19	connection or shape the game redraws when loaded
 waxed_exposed_cut_copper_stairs	corner=inner_left,upside_down_bit=1,weirdo_direction=0	corner=none	4092,71,-21 4093,71,-19	connection or shape the game redraws when loaded
-waxed_oxidized_copper_door	cardinal_direction=north,door_hinge_bit=0,open_bit=0,upper_block_bit=1	name=air	4101,74,-40 4121,72,1	cannot stay there: a block entity beside it updates it when loaded
-wheat	growth=0	name=air	1970,90,93 1972,90,91 2056,78,152 2056,82,129 2067,91,51 2079,91,60 4047,71,10 4065,71,19 4072,73,-68 4090,71,-17 4093,71,-18 4103,71,12 4116,71,13 4125,71,2 4130,71,14 4136,71,8	cannot stay there: a block entity beside it updates it when loaded
-wheat	growth=1	name=air	4047,71,13 4106,71,-16	cannot stay there: a block entity beside it updates it when loaded
+waxed_oxidized_copper_door	cardinal_direction=north,door_hinge_bit=0,open_bit=0,upper_block_bit=1	name=air	4121,72,1	cannot stay there: a block entity beside it updates it when loaded
+wheat	growth=0	name=air	1970,90,93 1972,90,91 2056,78,152 2056,82,129 2067,91,51 2079,91,60 4065,71,19 4072,73,-68 4090,71,-17 4093,71,-18 4103,71,12 4116,71,13 4125,71,2 4130,71,14 4136,71,8 4075,73,-43 4122,71,33	cannot stay there: a block entity beside it updates it when loaded
+wheat	growth=1	name=air	4047,71,13 4106,71,-16 4075,73,-45 4076,71,-12	cannot stay there: a block entity beside it updates it when loaded
 white_stained_glass_pane	connection_east=1,connection_north=0,connection_south=0,connection_west=1	connection_north=1	4022,71,-13 4022,72,-13 4024,71,-13 4024,72,-13	connection or shape the game redraws when loaded
 white_stained_glass_pane	connection_east=1,connection_north=0,connection_south=0,connection_west=1	connection_south=1	4049,72,27 4049,73,27 4050,72,27 4050,73,27	connection or shape the game redraws when loaded
-wildflowers	cardinal_direction=south,growth=0	name=air	4118,71,13	cannot stay there: a block entity beside it updates it when loaded
+wildflowers	cardinal_direction=south,growth=0	name=air	4118,71,13 4130,71,-26	cannot stay there: a block entity beside it updates it when loaded
 frog_spawn	-	name=air	4210,71,200 4213,71,198	cannot stay there: a block entity beside it updates it when loaded
 light_gray_stained_glass_pane	connection_east=1,connection_north=0,connection_south=0,connection_west=1	connection_west=0	4210,75,208	connection or shape the game redraws when loaded
 pale_oak_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=0	corner=none	4217,80,208	connection or shape the game redraws when loaded
@@ -349,3 +348,24 @@ pale_oak_stairs	corner=inner_right,upside_down_bit=1,weirdo_direction=0	corner=n
 pale_oak_stairs	corner=inner_right,upside_down_bit=1,weirdo_direction=1	corner=none	4230,83,208 4234,83,208 4242,83,208	connection or shape the game redraws when loaded
 waxed_oxidized_copper_door	cardinal_direction=south,door_hinge_bit=1,open_bit=0,upper_block_bit=0	name=air	4209,71,201	cannot stay there: a block entity beside it updates it when loaded
 waxed_oxidized_copper_door	cardinal_direction=south,door_hinge_bit=1,open_bit=0,upper_block_bit=1	name=air	4209,72,201	cannot stay there: a block entity beside it updates it when loaded
+bamboo_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=0	corner=none	4083,73,-40	connection or shape the game redraws when loaded
+diorite_wall	wall_connection_type_east=none,wall_connection_type_north=tall,wall_connection_type_south=tall,wall_connection_type_west=none,wall_post_bit=0	wall_connection_type_east=short,wall_post_bit=1	4045,72,-2	connection or shape the game redraws when loaded
+iron_bars	connection_east=1,connection_north=1,connection_south=1,connection_west=1	connection_east=0	4124,72,-26	connection or shape the game redraws when loaded
+large_fern	upper_block_bit=0	name=air	4046,71,26	cannot stay there: a block entity beside it updates it when loaded
+large_fern	upper_block_bit=1	name=air	4046,72,26	cannot stay there: a block entity beside it updates it when loaded
+mangrove_pressure_plate	redstone_signal=0	name=air	4046,72,-1 4046,72,0 4046,72,1 4046,72,2 4046,72,3 4046,72,4 4046,72,5 4046,72,6 4046,72,7 4046,72,8 4046,72,9 4046,72,10 4046,72,22 4046,72,23	cannot stay there: a block entity beside it updates it when loaded
+mangrove_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=1	corner=none	4128,72,-19	connection or shape the game redraws when loaded
+mangrove_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=2	corner=none	4126,72,-19	connection or shape the game redraws when loaded
+pale_moss_carpet	pale_moss_carpet_side_east=none,pale_moss_carpet_side_north=tall,pale_moss_carpet_side_south=none,pale_moss_carpet_side_west=tall,upper_block_bit=0	pale_moss_carpet_side_north=short,pale_moss_carpet_side_west=short	4068,71,13	connection or shape the game redraws when loaded
+pale_moss_carpet	pale_moss_carpet_side_east=short,pale_moss_carpet_side_north=none,pale_moss_carpet_side_south=none,pale_moss_carpet_side_west=none,upper_block_bit=1	name=air	4097,74,-38	cannot stay there: a block entity beside it updates it when loaded
+pink_petals	cardinal_direction=east,growth=0	name=air	4148,71,24 4149,71,25	cannot stay there: a block entity beside it updates it when loaded
+pink_petals	cardinal_direction=north,growth=0	name=air	4123,71,27	cannot stay there: a block entity beside it updates it when loaded
+waxed_exposed_copper_bars	connection_east=1,connection_north=1,connection_south=1,connection_west=1	connection_east=0,connection_west=0	4122,71,27	connection or shape the game redraws when loaded
+waxed_oxidized_copper_door	cardinal_direction=north,door_hinge_bit=1,open_bit=0,upper_block_bit=1	name=air	4121,72,-1	cannot stay there: a block entity beside it updates it when loaded
+waxed_weathered_cut_copper_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=0	corner=none	4050,74,-30	connection or shape the game redraws when loaded
+waxed_weathered_cut_copper_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=3	corner=none	4052,74,-30	connection or shape the game redraws when loaded
+wildflowers	cardinal_direction=east,growth=2	name=air	4149,71,26	cannot stay there: a block entity beside it updates it when loaded
+wildflowers	cardinal_direction=north,growth=3	name=air	4123,71,34	cannot stay there: a block entity beside it updates it when loaded
+bamboo_pressure_plate	-	name=yellow_carpet	4074,76,-49	plate that would move or light blocks when walked on: carpet
+cherry_pressure_plate	-	name=pink_carpet	4090,73,16 4090,73,17 4091,73,16	plate that would move or light blocks when walked on: carpet
+light_gray_carpet	-	name=iron_trapdoor,direction=2,open_bit=0,upside_down_bit=0	4037,73,-24 4037,73,-20	carpet over air that the game would drop: a closed trapdoor needs no support
