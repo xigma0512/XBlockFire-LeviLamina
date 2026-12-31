@@ -11,6 +11,7 @@
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/ui/hud/components/KillFeed.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
+#include "xbf/game/ui/hud/components/TopBar.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/world/MapRegister.h"
 
@@ -215,6 +216,35 @@ Feed::Line newest(fake::Actor const& player) {
 }
 
 } // namespace
+
+// The two cells of a marker (Minimap.h): after the map letter, per marker the kind and six bits for each axis.
+std::pair<int, int> cellsOf(fake::Actor const& player, int marker) {
+    size_t at = 7 + 33 + 1 + marker * (1 + 2 * Minimap::CELL_BITS) + 1;
+    if (player.title.size() < at + 2 * Minimap::CELL_BITS) return {-1, -1};
+    auto cell = [&] {
+        int value = 0;
+        for (int bit = 0; bit < Minimap::CELL_BITS; ++bit) value = 2 * value + (player.title[at++] == 'H' ? 1 : 0);
+        return value;
+    };
+    int x = cell();
+    return {x, cell()};
+}
+
+TEST("minimap: the cells of the viewer and a teammate, x from the west and z from the north") {
+    Game game;
+    GameRoomFactory::createRoom(GameModeEnum::BombPlant, 5); // Cache: the two corners of its square differ a lot
+    auto& ann = game.attacker("Ann");
+    auto& bob = game.attacker("Bob");
+    game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    ann.pos = {4050.5f, 80, 20.5f};
+    bob.pos = {4130.5f, 80, -40.5f};
+    fake::ticks(2 * TopBar::REFRESH);
+    // the square of Cache begins at (4026, -81.5) and is 139 blocks long, in 64 cells
+    CHECK((cellsOf(ann, 0) == std::pair{11, 46}));  // 24.5 and 102 blocks into it
+    CHECK((cellsOf(ann, 1) == std::pair{48, 18}));  // 104.5 and 41
+}
 
 TEST("top bar: no notification has a letter that the resource pack takes out") {
     for (std::string key : NOTICES) {

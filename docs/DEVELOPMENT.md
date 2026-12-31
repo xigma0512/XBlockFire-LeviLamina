@@ -165,7 +165,7 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
     python tools/rp/gen_rp.py
     ```
 
-3. 把腳本印出的 `MinimapArea` 填進 `GameMaps.cpp`。
+3. 把腳本印出的 `MinimapArea`（顯示的正方形：西北角與邊長）填進 `GameMaps.cpp`，走得到的範圍變了就一起改 `tests/test_maps.cpp`。
 
 ## 從 Java 地圖匯入
 

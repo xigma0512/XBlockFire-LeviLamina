@@ -29,10 +29,12 @@ struct GameMapPositions {
     GameMapDmSpawns dm_spawns;
 };
 
-// The part of the world drawn by textures/ui/xbf_minimap/map_<id>.png: MINIMAP_SIZE x MINIMAP_SIZE cells of
-// `blocksPerCell` blocks from the north-west corner. Printed by tools/rp/gen_minimap.py; left out = no minimap.
+// The square of the world drawn by textures/ui/xbf_minimap/map_<id>.png: its north-west corner and side length in
+// blocks. It is cut into Minimap::SIZE x Minimap::SIZE cells, so a cell is not a whole number of blocks. The margin
+// of the picture is not part of it. Printed by tools/rp/gen_minimap.py; left out = no minimap.
 struct MinimapArea {
-    int originX = 0, originZ = 0, blocksPerCell = 0;
+    double originX = 0, originZ = 0;
+    int    size = 0;
 };
 
 struct GameMapType {
