@@ -16,7 +16,7 @@ under every column of the bomb sites. It writes <work>/import-report.json and <w
 --hide-words: one word per line (player names); a sign that holds one is blanked. The words stay out of the repository;
 an empty file says that there are none.
 In all maps of the world, also those not imported here, import turns the signs marked "remove" in map_signs.tsv into
-air; those marked "keep" are only checked.
+air and empties the text of those marked "blank", which stay as plates; those marked "keep" are only checked.
 
 Always: a copy of the original db -> import -> place_models.py. The db as it was stays beside the result as <db>.old,
 and import refuses to run while that exists, so that later edits are never thrown away unnoticed.
@@ -632,13 +632,13 @@ def plan_map(world, m, extra, changes, words, signs):
 # ---- the signs with writing ----
 
 def read_signs():
-    """{world cell: ("remove" or "keep", where)}"""
+    """{world cell: ("remove", "blank" or "keep", where)}"""
     out = {}
     for line in SIGNS.read_text("utf8").splitlines():
         if line and not line.startswith("#"):
             cell, word, where = line.split("\t")
             at = tuple(map(int, cell.split(",")))
-            if word not in ("remove", "keep"):
+            if word not in ("remove", "blank", "keep"):
                 sys.exit(f"{SIGNS.name}: {at}: unknown word {word!r}")
             if at in out:
                 sys.exit(f"{SIGNS.name}: {at} is listed twice")
@@ -652,10 +652,20 @@ def has_writing(tag):
     return any(re.sub("§.", "", text.decode(errors="replace")).strip() for _, text in texts)
 
 
-def remove_signs(world, delete, batch, listed):
-    """Turn the signs marked "remove" into air in the records as they will be, adding to `delete` and `batch`.
+def blank_sign(tag):
+    """Empty the text of a sign's block entity; everything else of it stays."""
+    for holder in [tag] + [tag[side][1] for side in ("FrontText", "BackText") if side in tag]:
+        for key in ("Text", "FilteredText"):
+            if key in holder:
+                holder[key][1] = b""
 
-    Returns the number removed per "where". No other record is touched, so that nothing gets a block update.
+
+def strip_signs(world, delete, batch, listed):
+    """Turn the signs marked "remove" into air and empty those marked "blank" in the records as they will be, adding
+    to `delete` and `batch`.
+
+    Returns the numbers removed and blanked per "where". No other record is touched, so that nothing gets a block
+    update.
     """
     def record(key):
         return batch[key] if key in batch else None if key in delete else world.get(key)
@@ -680,7 +690,7 @@ def remove_signs(world, delete, batch, listed):
             palette.append(tag)
         cells[i] = palette.index(tag)
 
-    subs, entities, dirty, emptied, count = {}, {}, {}, set(), Counter()
+    subs, entities, dirty, touched, removed, blanked = {}, {}, {}, set(), Counter(), Counter()
     for (x, y, z), (word, where) in listed.items():
         at = f"{SIGNS.name}: {(x, y, z)} ({where}, {word})"
         key, layers, i = place_of(x, y, z)
@@ -693,6 +703,11 @@ def remove_signs(world, delete, batch, listed):
         if len(found) != 1 or not has_writing(found[0]):
             sys.exit(f"{at} is a sign without writing")
         if word == "keep":
+            continue
+        touched.add(record_key)
+        if word == "blank":
+            blank_sign(found[0])
+            blanked[where] += 1
             continue
         _, above, j = place_of(x, y + 1, z)
         if FALLS.match(name_at(above, j)):
@@ -709,22 +724,21 @@ def remove_signs(world, delete, batch, listed):
             put(layers[0], i, air)
             dirty.setdefault(key, set()).add(0)
         entities[record_key].remove(found[0])
-        emptied.add(record_key)
-        count[where] += 1
+        removed[where] += 1
 
     for key, numbers in dirty.items():
         for layer in (subs[key][n] for n in numbers):
             used = sorted(set(layer[0]))
             layer[0], layer[1] = [used.index(n) for n in layer[0]], [layer[1][n] for n in used]
         batch[key] = write_subchunk(key[-1], subs[key])
-    for key in emptied:
+    for key in touched:
         if entities[key]:
             batch[key] = write_compounds(entities[key])
         else:
             batch.pop(key, None)
             if key in world:
                 delete.add(key)
-    return count
+    return removed, blanked
 
 
 def plan(world, args, java_world):
@@ -765,7 +779,8 @@ def plan(world, args, java_world):
     missed = [why for name, *_, why in changes if why not in hit and name.pattern != "barrier"]
     assert not missed, f"lines of the change list that changed nothing: {missed}"
     report = {m.name: m.report for m in maps}
-    report["signs_removed"] = dict(remove_signs(world, delete, batch, listed))
+    removed, blanked = strip_signs(world, delete, batch, listed)
+    report |= {"signs_removed": dict(removed), "signs_blanked": dict(blanked)}
     return delete, batch, report, signs
 
 
