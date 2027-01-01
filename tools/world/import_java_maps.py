@@ -15,6 +15,8 @@ that hang on nothing. From --layout, the design shared with the Java version, it
 under every column of the bomb sites. It writes <work>/import-report.json and <work>/removed-signs.txt.
 --hide-words: one word per line (player names); a sign that holds one is blanked. The words stay out of the repository;
 an empty file says that there are none.
+In all maps of the world, also those not imported here, import turns the signs marked "remove" in map_signs.tsv into
+air; those marked "keep" are only checked.
 
 Always: a copy of the original db -> import -> place_models.py. The db as it was stays beside the result as <db>.old,
 and import refuses to run while that exists, so that later edits are never thrown away unnoticed.
@@ -43,6 +45,7 @@ ACTOR_WORLD = 0x7F000000  # high half of the actor keys written here; the game c
 
 MARGIN = 12  # chunks of empty ground stored around each map
 CHANGES = Path(__file__).with_name("java_maps_changes.tsv")
+SIGNS = Path(__file__).with_name("map_signs.tsv")
 CONTAINERS = {"Chest", "Barrel", "ShulkerBox", "Hopper", "BlastFurnace", "Furnace", "Smoker", "Dispenser", "Dropper",
               "BrewingStand", "Crafter"}
 ABSOLUTE_LISTS = {"AttachedBlocks", "BreakBlocks"}  # piston positions: not expected in these maps
@@ -626,11 +629,110 @@ def plan_map(world, m, extra, changes, words, signs):
     return delete - set(batch), batch
 
 
+# ---- the signs with writing ----
+
+def read_signs():
+    """{world cell: ("remove" or "keep", where)}"""
+    out = {}
+    for line in SIGNS.read_text("utf8").splitlines():
+        if line and not line.startswith("#"):
+            cell, word, where = line.split("\t")
+            at = tuple(map(int, cell.split(",")))
+            if word not in ("remove", "keep"):
+                sys.exit(f"{SIGNS.name}: {at}: unknown word {word!r}")
+            if at in out:
+                sys.exit(f"{SIGNS.name}: {at} is listed twice")
+            out[at] = word, where
+    return out
+
+
+def has_writing(tag):
+    texts = [tag[side][1]["Text"] for side in ("FrontText", "BackText") if side in tag]
+    texts += [tag["Text"]] if "Text" in tag else []  # signs saved by old versions
+    return any(re.sub("§.", "", text.decode(errors="replace")).strip() for _, text in texts)
+
+
+def remove_signs(world, delete, batch, listed):
+    """Turn the signs marked "remove" into air in the records as they will be, adding to `delete` and `batch`.
+
+    Returns the number removed per "where". No other record is touched, so that nothing gets a block update.
+    """
+    def record(key):
+        return batch[key] if key in batch else None if key in delete else world.get(key)
+
+    def place_of(x, y, z):
+        """(sub-chunk key, its layers, cell index)"""
+        key = chunk_key(x >> 4, z >> 4, SUBCHUNK, bytes([y >> 4 & 255]))
+        if key not in subs:
+            data = record(key)
+            subs[key] = read_subchunk(data) if data else []
+        return key, subs[key], (x & 15) << 8 | (z & 15) << 4 | y & 15
+
+    def block_at(layers, i, n=0):
+        return layers[n][1][layers[n][0][i]] if n < len(layers) else None
+
+    def name_at(layers, i):
+        return block_name(block_at(layers, i)) if layers else "air"
+
+    def put(layer, i, tag):
+        cells, palette = layer
+        if tag not in palette:
+            palette.append(tag)
+        cells[i] = palette.index(tag)
+
+    subs, entities, dirty, emptied, count = {}, {}, {}, set(), Counter()
+    for (x, y, z), (word, where) in listed.items():
+        at = f"{SIGNS.name}: {(x, y, z)} ({where}, {word})"
+        key, layers, i = place_of(x, y, z)
+        if not name_at(layers, i).endswith("_sign"):
+            sys.exit(f"{at} holds {name_at(layers, i)}, not a sign")
+        record_key = chunk_key(x >> 4, z >> 4, BLOCK_ENTITIES)
+        if record_key not in entities:
+            entities[record_key] = read_compounds(record(record_key) or b"")
+        found = [t for t in entities[record_key] if (t["x"][1], t["y"][1], t["z"][1]) == (x, y, z)]
+        if len(found) != 1 or not has_writing(found[0]):
+            sys.exit(f"{at} is a sign without writing")
+        if word == "keep":
+            continue
+        _, above, j = place_of(x, y + 1, z)
+        if FALLS.match(name_at(above, j)):
+            sys.exit(f"{at} holds up {name_at(above, j)}, which would fall")
+
+        sign, water = block_at(layers, i), block_at(layers, i, 1)
+        air = next((t for t in layers[0][1] if block_name(t) == "air"),
+                   {"name": [8, b"minecraft:air"], "states": [10, {}], "version": sign["version"]})
+        if water and block_name(water) in ("water", "flowing_water"):
+            put(layers[0], i, water)
+            put(layers[1], i, air)
+            dirty.setdefault(key, set()).update((0, 1))
+        else:
+            put(layers[0], i, air)
+            dirty.setdefault(key, set()).add(0)
+        entities[record_key].remove(found[0])
+        emptied.add(record_key)
+        count[where] += 1
+
+    for key, numbers in dirty.items():
+        for layer in (subs[key][n] for n in numbers):
+            used = sorted(set(layer[0]))
+            layer[0], layer[1] = [used.index(n) for n in layer[0]], [layer[1][n] for n in used]
+        batch[key] = write_subchunk(key[-1], subs[key])
+    for key in emptied:
+        if entities[key]:
+            batch[key] = write_compounds(entities[key])
+        else:
+            batch.pop(key, None)
+            if key in world:
+                delete.add(key)
+    return count
+
+
 def plan(world, args, java_world):
-    """(records to delete, records to put, report, blanked signs) for both maps; nothing is written."""
+    """(records to delete, records to put, report, blanked signs) for the whole import; nothing is written."""
     work = Path(args.work)
     words = Path(args.hide_words).read_text("utf8").split()
     changes, signs, delete, batch = read_changes(), [], set(), {}
+    listed = read_signs()
     maps = [Map(name, work) for name in MAPS]
     layout = json.loads(Path(args.layout).read_text("utf8"))
     dictionary = dictionary_entries(world[DICTIONARY])
@@ -662,7 +764,9 @@ def plan(world, args, java_world):
     hit = sum((Counter(m.report["changes"]) for m in maps), Counter())
     missed = [why for name, *_, why in changes if why not in hit and name.pattern != "barrier"]
     assert not missed, f"lines of the change list that changed nothing: {missed}"
-    return delete, batch, {m.name: m.report for m in maps}, signs
+    report = {m.name: m.report for m in maps}
+    report["signs_removed"] = dict(remove_signs(world, delete, batch, listed))
+    return delete, batch, report, signs
 
 
 def cmd_import(args):
@@ -674,7 +778,7 @@ def cmd_import(args):
 
     if old.exists():
         sys.exit(f"{old} exists: an earlier import left the db as it was before there. Start from a copy of the original "
-                 "db, or move that folder away if you do mean to import over this one.")
+                 "db: one that was imported before has no signs left to remove.")
     shutil.rmtree(new, ignore_errors=True)
     shutil.copytree(target, new)
     db = open_db(new)
