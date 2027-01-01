@@ -2,6 +2,7 @@
 
 #include "GameTest.h"
 
+#include "xbf/api/HeldBlocks.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
 #include "xbf/game/world/MapRegister.h"
@@ -196,4 +197,76 @@ TEST("map rotation: without a match.json of its own every map is played in turn"
         CHECK(runUntil("bombplant.idle", 15 * 20));
         CHECK_EQ(map(), next);
     }
+}
+
+namespace {
+
+std::vector<std::tuple<int, int, int>> sorted(std::vector<BlockPos> const& cells) {
+    std::vector<std::tuple<int, int, int>> result;
+    for (auto const& at : cells) result.emplace_back(at.x, at.y, at.z);
+    std::ranges::sort(result);
+    return result;
+}
+
+std::vector<std::tuple<int, int, int>> const kInfernoLadders{
+    {1977, 93, 35},
+    {1977, 94, 35},
+    {2044, 90, 66},
+    {2044, 91, 66},
+};
+
+} // namespace
+
+TEST("held ladders: four of Inferno, none of another map") {
+    Game game;
+    for (auto const& [id, map] : MapRegister::availableMaps()) {
+        CHECK((sorted(map.heldLadders) == (id == 3 ? kInfernoLadders : std::vector<std::tuple<int, int, int>>{})));
+    }
+}
+
+TEST("held ladders: the cells of all maps are handed to the api and held while disabled too") {
+    Game game;
+    CHECK((sorted(fake::world().heldBlocks) == kInfernoLadders));
+    fake::disable();
+    fake::ticks(20); // the level ticks on without the plugin
+    CHECK((sorted(fake::world().heldBlocks) == kInfernoLadders));
+    fake::enable();
+    CHECK((sorted(fake::world().heldBlocks) == kInfernoLadders));
+
+    // a second copy of a map far away, and a map whose settings are shifted
+    auto maps = MapRegister::availableMaps();
+    auto copy = maps.at(3);
+    for (auto& at : copy.heldLadders) at.x += 8192;
+    maps.emplace(13, copy);
+    auto both = kInfernoLadders;
+    for (auto const& [x, y, z] : kInfernoLadders) both.emplace_back(x + 8192, y, z);
+    std::ranges::sort(both);
+    CHECK((sorted(MapRegister::heldLadders(maps)) == both));
+
+    maps.erase(3);
+    for (auto& at : maps.at(13).heldLadders) at.z += 16;
+    std::vector<std::tuple<int, int, int>> shifted;
+    for (auto const& [x, y, z] : kInfernoLadders) shifted.emplace_back(x + 8192, y, z + 16);
+    CHECK((sorted(MapRegister::heldLadders(maps)) == shifted));
+}
+
+TEST("held blocks: only a ladder of the overworld at a held cell ignores its neighbours") {
+    std::vector<BlockPos> const cells{{1977, 93, 35}, {2044, 90, 66}};
+    int                         looked = 0; // how often the block was read
+    auto                        ignored = [&](int dimension, BlockPos const& pos, bool isLadder) {
+        return HeldBlocks::ignoresUpdate(cells, pos, [&] { return dimension; }, [&] {
+            ++looked;
+            return isLadder;
+        });
+    };
+    CHECK(ignored(0, {1977, 93, 35}, true));
+    CHECK(ignored(0, {2044, 90, 66}, true));
+    CHECK(!ignored(0, {1977, 93, 35}, false));
+    CHECK(!ignored(1, {1977, 93, 35}, true));
+    CHECK(!ignored(2, {2044, 90, 66}, true));
+    looked = 0;
+    for (BlockPos const& pos : {BlockPos{1977, 94, 35}, BlockPos{1976, 93, 35}, BlockPos{1977, 93, 36}, BlockPos{0, 0, 0}})
+        CHECK(!ignored(0, pos, true));
+    CHECK_EQ(looked, 0); // elsewhere the world is not read
+    CHECK(!HeldBlocks::ignoresUpdate({}, BlockPos{1977, 93, 35}, [] { return 0; }, [] { return true; }));
 }

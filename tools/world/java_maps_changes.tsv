@@ -163,7 +163,6 @@ iron_bars	connection_east=1,connection_north=1,connection_south=1,connection_wes
 iron_bars	connection_east=1,connection_north=1,connection_south=1,connection_west=1	connection_south=0,connection_west=0	4101,77,4	connection or shape the game redraws when loaded
 jungle_stairs	corner=inner_left,upside_down_bit=0,weirdo_direction=0	corner=outer_left	2021,94,86	connection or shape the game redraws when loaded
 jungle_stairs	corner=inner_left,upside_down_bit=1,weirdo_direction=0	corner=none	2018,94,86	connection or shape the game redraws when loaded
-ladder	facing_direction=5	name=air	1977,93,35 1977,94,35 2044,90,66 2044,91,66	cannot stay there: a block entity beside it updates it when loaded
 lantern	hanging=1	name=air	1988,90,37 1988,93,64 1995,91,51	cannot stay there: a block entity beside it updates it when loaded
 leaf_litter	cardinal_direction=east,growth=0	name=air	4064,73,-37	cannot stay there: a block entity beside it updates it when loaded
 leaf_litter	cardinal_direction=east,growth=2	name=air	2081,91,55 4065,73,-37	cannot stay there: a block entity beside it updates it when loaded
