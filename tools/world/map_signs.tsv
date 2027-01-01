@@ -1,8 +1,9 @@
 # The signs with writing in the game world, all maps and the lobby. Read by import_java_maps.py, which turns the cells
-# marked "remove" into air, and by check_java_maps.py, which accepts writing in the cells marked "keep" and nowhere else.
+# marked "remove" into air and takes the writing off those marked "blank", and by check_java_maps.py, which accepts
+# writing in the cells marked "keep" and nowhere else. "blank" are the plates of a shop front that would have gaps.
 # "keep" are the signatures of the author of the maps, which stay.
 # Signs without writing are decoration and not listed. Do not write down what a sign says: some hold names.
-# x,y,z (world)	remove or keep	where
+# x,y,z (world)	remove, blank or keep	where
 -53,82,97	remove	lobby and Melon Map
 -2,82,0	remove	lobby and Melon Map
 7,81,8	remove	lobby and Melon Map
@@ -52,14 +53,14 @@
 1997,88,36	remove	Inferno CS2
 1997,88,37	remove	Inferno CS2
 1998,90,58	remove	Inferno CS2
-1998,91,28	remove	Inferno CS2
+1998,91,28	blank	Inferno CS2
 1998,92,24	remove	Inferno CS2
 1998,96,83	remove	Inferno CS2
-1999,91,28	remove	Inferno CS2
+1999,91,28	blank	Inferno CS2
 2000,91,65	remove	Inferno CS2
 2000,92,67	remove	Inferno CS2
 2000,95,51	remove	Inferno CS2
-2001,91,28	remove	Inferno CS2
+2001,91,28	blank	Inferno CS2
 2002,92,83	remove	Inferno CS2
 2003,92,80	remove	Inferno CS2
 2004,90,83	remove	Inferno CS2

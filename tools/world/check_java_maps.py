@@ -20,17 +20,21 @@ What is expected of the two map ranges:
             display touches, and now one of the FULL blocks; the WALLS as written here; no layout barrier is left
             invisible. Which of the FULL blocks a cell gets is not checked, only that the db holds the listed one
   data      block entities, one in a cell and with none but the KEYS of their type, sign texts (spaces at the ends of
-            lines aside), books of chiseled bookshelves, skull rotation, framed items and their rotation, flower pot
-            plants, banner colours and patterns, paintings, biomes; no container contents. The halves of a double chest
-            name each other and one of them leads, no other chest names one. The BLANK signs hold a nickname in Java
-            and must be empty, no other may be; --signs, the importer's list, must name just these
+            lines aside), colour, glow and wax of signs, books of chiseled bookshelves, skull rotation, framed items and
+            their rotation, flower pot plants, banner colours and patterns, paintings, biomes; no container contents.
+            The halves of a double chest name each other and one of them leads, no other chest names one. The BLANK
+            signs hold a nickname in Java and must be empty, no other may be; --signs, the importer's list, must name
+            just these
   records   every chunk of a map and its margin is finalized and has only known records; everything outside is
-            byte-identical, but for the chunks that lose a sign: there every other cell, in both layers, and every other
-            block entity, in the old order, has the same bytes; block names are in the SDK, palettes as in the world
+            byte-identical, but for the chunks where a sign is removed or blanked: there every other cell, in both
+            layers, and every other block entity, in the old order, has the same bytes; block names are in the SDK,
+            palettes as in the world. In the whole result a sub-chunk names its own height, and a block entity is in its
+            own chunk
 And of the signs of the whole world, by map_signs.tsv:
-  list      each cell once, as "remove" or "keep", and with a sign with writing in the source: the Java map, or the
-            original db outside the two maps. Colour codes and white space are no writing
+  list      each cell once, as "remove", "blank" or "keep", and with a sign with writing in the source: the Java map, or
+            the original db outside the two maps. Colour codes and white space are no writing
   remove    neither block nor block entity is left
+  blank     the sign is there without writing, and all else of it is as in the source
   keep      the sign is there and says the same as in the source
   others    no sign with writing anywhere that is not a "keep" cell
 """
@@ -102,6 +106,9 @@ PARTNER = {"north": (1, 0), "east": (0, 1), "south": (-1, 0), "west": (0, -1)}  
 CONTAINERS = ("Chest", "Barrel", "ShulkerBox", "Hopper", "BlastFurnace")  # nothing may be in their Items
 POTTED = {"azalea_bush": "azalea", "flowering_azalea_bush": "flowering_azalea"}  # where the plant's name differs
 DYES = ("white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black").split()
+SIGN_COLOURS = dict(zip(DYES, (  # Java dye -> RGB of the writing on a Bedrock sign
+    0xF0F0F0, 0xF9801D, 0xC74EBD, 0x3AB3DA, 0xFED83D, 0x80C71F, 0xF38BAA, 0x474F52,
+    0x9D9D97, 0x169C9C, 0x8932B8, 0x3C44AA, 0x835432, 0x5E7C16, 0xB02E26, 0x000000)))
 PATTERNS = dict(p.split(":") for p in (  # Java banner pattern : Bedrock code
     "base:b stripe_bottom:bs stripe_top:ts stripe_left:ls stripe_right:rs stripe_center:cs stripe_middle:ms "
     "stripe_downright:drs stripe_downleft:dls small_stripes:ss cross:cr straight_cross:sc diagonal_left:ld "
@@ -255,7 +262,7 @@ def read_changes():
 def change(state, at, changes):
     name, props = split(state)
     for pattern, where, new, cells in changes:
-        if re.fullmatch(pattern, name) and (cells is None or at in cells) and where.items() <= props.items():
+        if (cells is None or at in cells) and re.fullmatch(pattern, name) and where.items() <= props.items():
             new = dict(new)
             if "name" in new:
                 name, props = new.pop("name"), {}
@@ -277,7 +284,7 @@ def lines_of(text):
 
 
 def read_signs(differ):
-    """{cell: "remove" or "keep"} of map_signs.tsv."""
+    """{cell: "remove", "blank" or "keep"} of map_signs.tsv."""
     out = {}
     for line in (HERE / "map_signs.tsv").read_text("utf8").splitlines():
         if line and not line.startswith("#"):
@@ -285,7 +292,7 @@ def read_signs(differ):
             at = tuple(map(int, cell.split(",")))
             if at in out:
                 differ("sign listed twice", at, word)
-            if word not in ("remove", "keep"):
+            if word not in ("remove", "blank", "keep"):
                 differ("sign listed with an unknown word", at, word)
             out[at] = word
     return out
@@ -299,6 +306,16 @@ def writing(tag):
     return {side: text for side, text in texts.items() if text.strip()}
 
 
+def unwritten(raw):
+    """The bytes of a Bedrock sign with its texts cut out."""
+    out, p = b"", 0
+    for found in re.finditer(rb"\x08(\x04\0|\x0c\0Filtered)Text", raw):
+        if found.start() >= p:
+            out += raw[p:found.end()]
+            p = found.end() + 2 + struct.unpack_from("<H", raw, found.end())[0]
+    return out + raw[p:]
+
+
 def java_writing(tag):
     texts = {side: lines_of("\n".join(map(plain, tag.get(key, {}).get("messages", []))))
              for key, side in (("front_text", "FrontText"), ("back_text", "BackText"))}
@@ -309,10 +326,12 @@ def is_sign(state):
     return split(state)[0].endswith("sign")
 
 
-def compare_entities(chunk, old, new, gone, differ):
-    """The block entities of a chunk outside the maps that loses the signs in the cells `gone`."""
-    old = [(at, raw) for at, _, raw in entities_of(old) if at not in gone]
-    new = [(at, raw) for at, _, raw in entities_of(new)]
+def compare_entities(chunk, old, new, gone, blank, differ):
+    """The block entities of a chunk outside the maps that loses the signs in the cells `gone`, and those in the cells
+    `blank` their writing."""
+    old, new = ([(at, unwritten(raw) if at in blank else raw) for at, _, raw in entities_of(data)]
+                for data in (old, new))
+    old = [(at, raw) for at, raw in old if at not in gone]
     was, now = defaultdict(list), defaultdict(list)
     for entities, cells in ((old, was), (new, now)):
         for at, raw in entities:
@@ -326,7 +345,7 @@ def compare_entities(chunk, old, new, gone, differ):
 
 
 def compare_cells(key, old, new, gone, differ):
-    """The blocks of a sub-chunk outside the maps, both layers, in a chunk that loses the signs in the cells `gone`."""
+    """The blocks of a sub-chunk outside the maps, both layers; the signs in the cells `gone` are removed."""
     (cx, cz, _, rest), cells = chunk_of(key), []
     base = struct.unpack("<b", rest)[0] * 16
     if old[0] != new[0] or old[0] == 9 and old[2] != new[2]:
@@ -400,7 +419,7 @@ def displayed(java, shift):
     return cells
 
 
-def check_map(name, java, result, table, changes, design, models, gone, differ):
+def check_map(name, java, result, table, changes, design, models, gone, blank, differ):
     """Compare one map; report every difference to differ(kind, place, text). Returns numbers."""
     shift = MAPS[name][1]
     source = {(x + shift, y, z): s for x, y, z, s in java_cells(java)}
@@ -510,9 +529,19 @@ def check_map(name, java, result, table, changes, design, models, gone, differ):
             differ("block entity missing", at, f"{bedrock}, found {here.get('id')}")
             continue
         if "sign" in kind:
+            if here.get("IsWaxed") != int(t.get("is_waxed", 0)):
+                differ("sign wax", at, f"Java {int(t.get('is_waxed', 0))} got {here.get('IsWaxed')}")
             for jside, bside in (("front_text", "FrontText"), ("back_text", "BackText")):
                 a = "\n".join(plain(m) for m in t.get(jside, {}).get("messages", []))
                 b = here.get(bside, {}).get("Text", "")
+                look, got = t.get(jside, {}), here.get(bside, {})
+                want = look.get("color", "black"), int(look.get("has_glowing_text", 0))
+                if got.get("SignTextColor") != SIGN_COLOURS[want[0]] - (1 << 24):  # opaque, as a signed number
+                    differ("sign colour", at, f"{bside}: Java {want[0]} got {got.get('SignTextColor')}")
+                if got.get("IgnoreLighting") != want[1]:
+                    differ("sign glow", at, f"{bside}: Java {want[1]} got {got.get('IgnoreLighting')}")
+                if at in blank:
+                    continue  # main() looks for writing
                 if at in BLANK[name]:
                     signs["blank"] += 1
                     if b.strip():
@@ -648,7 +677,7 @@ def main():
         found.append((kind, str(place), text))
 
     listed = read_signs(differ)
-    gone = {at for at, word in listed.items() if word == "remove"}
+    gone, blank = ({at for at, word in listed.items() if word == wanted} for wanted in ("remove", "blank"))
     for at in listed.keys() & set().union(*BLANK.values()):
         differ("blanked sign in the list", at, listed[at])
     if args.signs:
@@ -667,7 +696,7 @@ def main():
         result = Bedrock(after, lambda cx, cz: inside(cx, cz, [box], MARGIN))
         palette.update(result.palette)
         summary[name], entities, source = check_map(name, java, result, table, changes, layout[name],
-                                                    models[name] if args.models else None, gone, differ)
+                                                    models[name] if args.models else None, gone, blank, differ)
         for (x, y, z), t in java.entities.items():
             if is_sign(source.get((x + shift, y, z), "air")) and (texts := java_writing(t)):
                 source_signs[x + shift, y, z] = texts
@@ -715,22 +744,19 @@ def main():
             if key.startswith(b"digp") and len(key) == 12 and inside(*struct.unpack_from("<ii", key, 4), ranges, 0):
                 actors.add(key)
                 actors.update(b"actorprefix" + value[i:i + 8] for i in range(0, len(value), 8))
-    other, loses = Counter(), defaultdict(set)
-    for at in gone:
-        if not inside(at[0] >> 4, at[2] >> 4, ranges, 0):
-            loses[at[0] >> 4, at[2] >> 4].add(at)
+    other, edited = Counter(), {(x >> 4, z >> 4) for x, _, z in gone | blank}
     for key in sorted(before.keys() | after.keys()):
         chunk = chunk_of(key)
         if key in actors or key == DICTIONARY or (chunk and inside(chunk[0], chunk[1], ranges, 0)):
             continue
         if before.get(key) == after.get(key):
             other["identical"] += 1
-        elif chunk and chunk[:2] in loses and chunk[2] == 0x31:
-            compare_entities(chunk[:2], before.get(key, b""), after.get(key, b""), loses[chunk[:2]], differ)
-            other["compared by content: a sign is gone"] += 1
-        elif chunk and chunk[:2] in loses and chunk[2] == 0x2F and key in before and key in after:
-            compare_cells(key, before[key], after[key], loses[chunk[:2]], differ)
-            other["compared by content: a sign is gone"] += 1
+        elif chunk and chunk[:2] in edited and chunk[2] == 0x31:
+            compare_entities(chunk[:2], before.get(key, b""), after.get(key, b""), gone, blank, differ)
+            other["compared by content: a sign is gone or blank"] += 1
+        elif chunk and chunk[:2] in edited and chunk[2] == 0x2F and key in before and key in after:
+            compare_cells(key, before[key], after[key], gone, differ)
+            other["compared by content: a sign is gone or blank"] += 1
         elif key not in before and chunk and inside(chunk[0], chunk[1], ranges, MARGIN):
             other["new records of empty chunks in the margin"] += 1
         else:
@@ -774,7 +800,7 @@ def main():
     for at, t in world.entities.items():
         if not inside(at[0] >> 4, at[2] >> 4, ranges, 0) and is_sign(world.cells.get(at, ("air",))[0]) and writing(t):
             source_signs[at] = writing(t)
-    signs = Counter(removed=0, kept=0, blank=0)
+    signs = Counter({"removed": 0, "blanked": 0, "kept": 0, "nicknames blanked": 0})
     for at, word in listed.items():
         here, t = now.cells.get(at, ("air", "air"))[0], now.entities.get(at)
         if at not in source_signs:
@@ -784,19 +810,32 @@ def main():
                 differ("sign not removed", at, "block and block entity" if is_sign(here) and t else
                        "block" if is_sign(here) else "block entity")
             signs["removed"] += not is_sign(here) and not t
+        elif word == "blank":
+            if not is_sign(here) or not t:
+                differ("sign to be blank", at, "block entity lost" if is_sign(here) else "lost")
+            elif writing(t):
+                differ("sign to be blank", at, "writing on " + " and ".join(writing(t)))
+            else:
+                signs["blanked"] += 1
         elif word == "keep":
             same = is_sign(here) and t and writing(t) == source_signs[at]
             if not same:
                 differ("kept sign", at, "its writing is not that of the source" if is_sign(here) and t else "lost")
             signs["kept"] += bool(same)
     for key, value in after.items():
-        if (chunk := chunk_of(key)) and chunk[2] == 0x31:
+        chunk = chunk_of(key)
+        if chunk and chunk[2] == 0x2F and value[0] == 9 and value[2:3] != chunk[3]:
+            differ("sub-chunk names another height", chunk[:2], f"section {struct.unpack('<b', chunk[3])[0]}")
+        elif chunk and chunk[2] == 0x31:
             for at, t, _ in entities_of(value):
+                if (at[0] >> 4, at[2] >> 4) != chunk[:2]:
+                    differ("block entity in the record of another chunk", at, str(chunk[:2]))
                 if writing(t) and listed.get(at) != "keep":
-                    differ("sign with writing", at, "listed to be removed" if at in gone else "not in the list")
+                    differ("sign with writing", at, "listed to be removed" if at in gone else
+                           "listed to be blank" if at in blank else "not in the list")
     for at in set().union(*BLANK.values()):
         here, t = now.cells.get(at, ("air",))[0], now.entities.get(at)
-        signs["blank"] += bool(is_sign(here) and t and not writing(t))
+        signs["nicknames blanked"] += bool(is_sign(here) and t and not writing(t))
     summary["signs"] = dict(signs)
     palette.update({k: t for k, t in now.palette.items() if k not in world.palette})
 
