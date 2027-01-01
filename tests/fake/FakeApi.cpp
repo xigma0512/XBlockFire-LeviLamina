@@ -419,6 +419,9 @@ Vec3 defaultSpawnLocation() { return world().spawn; }
 void setImmediateRespawn(bool on) { world().immediateRespawn = on; }
 void setGameRule(std::string const& rule, std::string const& value) { world().gameRules[rule] = value; }
 
+// ---- HeldBlocks.h ----
+void HeldBlocks::hold(std::vector<BlockPos> cells) { world().heldBlocks = std::move(cells); }
+
 // ---- Actors.h ----
 std::string typeIdOf(Actor const& actor) { return of(actor).type; }
 Player*     asPlayer(Actor* actor) { return actor && isPlayer(of(*actor)) ? static_cast<Player*>(actor) : nullptr; }
