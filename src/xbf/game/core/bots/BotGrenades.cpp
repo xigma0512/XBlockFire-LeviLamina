@@ -1,4 +1,3 @@
-#include "xbf/game/core/Room.h"
 #include "xbf/game/core/bots/BotGrenades.h"
 
 #include "xbf/api/Actors.h"
@@ -40,6 +39,7 @@ constexpr double FLASH_BLINDS = 20; // blocks: a teammate who looks there
 constexpr double FLASH_COSINE = -0.2;
 
 struct Throw {
+    RoomId        room;
     TeamEnum      team;
     std::string   productId;
     Vec3          at;
@@ -65,7 +65,7 @@ bool carries(Player& bot, std::string const& productId) {
 }
 
 bool isSafe(Player& bot, std::string const& productId, Kind const& kind, Vec3 const& target) {
-    for (auto* other : gameroom().players({.team = MemberManager::getPlayerTeam(bot), .is_alive = true})) {
+    for (auto* other : MemberManager::getPlayers(MemberManager::roomOf(bot), {.team = MemberManager::getPlayerTeam(bot), .is_alive = true})) {
         if (other == &bot || !MemberManager::isFighting(*other)) continue;
         double distance = math::distance(location(*other), target);
         if (distance < kind.teammates) return false;
@@ -77,10 +77,10 @@ bool isSafe(Player& bot, std::string const& productId, Kind const& kind, Vec3 co
     return true;
 }
 
-bool isTaken(TeamEnum team, std::string const& productId, Vec3 const& target) {
+bool isTaken(RoomId room, TeamEnum team, std::string const& productId, Vec3 const& target) {
     return std::ranges::any_of(gThrows, [&](Throw const& other) {
         bool smoke = productId == "smoke_grenade", otherSmoke = other.productId == "smoke_grenade";
-        return other.team == team && smoke == otherSmoke && math::distance(other.at, target) < SAME_PLACE;
+        return other.room == room && other.team == team && smoke == otherSmoke && math::distance(other.at, target) < SAME_PLACE;
     });
 }
 } // namespace
@@ -97,7 +97,7 @@ std::optional<Plan> choose(Player& bot, std::vector<Place> const& places) {
         for (auto const& productId : kinds) {
             auto const& kind = KINDS.at(productId);
             if (!carries(bot, productId) || distance < kind.nearest) continue;
-            if (isTaken(team, productId, place.at) || !isSafe(bot, productId, kind, place.at)) continue;
+            if (isTaken(MemberManager::roomOf(bot), team, productId, place.at) || !isSafe(bot, productId, kind, place.at)) continue;
             return Plan{productId, place.at, kind.within};
         }
     }
@@ -110,16 +110,18 @@ void thrown(Player& bot, Plan const& plan) {
     constexpr int APPEARS = 4; // ticks until it is in the air
     auto const&   kind    = KINDS.at(plan.productId);
     std::uint64_t blast   = plan.productId == "fragmentation" ? now() + APPEARS + GrenadeSystem::triggerOf(plan.productId).fuse : 0;
-    gThrows.push_back({MemberManager::getPlayerTeam(bot), plan.productId, plan.target, now() + kind.lasts, blast});
+    gThrows.push_back({MemberManager::roomOf(bot), MemberManager::getPlayerTeam(bot), plan.productId, plan.target, now() + kind.lasts, blast});
 }
 
 bool isBlastNear(Player& bot) {
     return std::ranges::any_of(gThrows, [&](Throw const& one) {
-        return now() < one.blast && one.team == MemberManager::getPlayerTeam(bot)
+        return now() < one.blast && one.room == MemberManager::roomOf(bot) && one.team == MemberManager::getPlayerTeam(bot)
             && math::distance(location(bot), one.at) < KINDS.at(one.productId).teammates;
     });
 }
 
-void clear() { gThrows.clear(); }
+void clear(RoomId room) {
+    std::erase_if(gThrows, [room](Throw const& one) { return one.room == room; });
+}
 
 } // namespace xbf::game::BotGrenades

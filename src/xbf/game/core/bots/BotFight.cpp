@@ -119,7 +119,7 @@ bool canSee(Player& bot, Player& enemy) {
     if (distance > HEARS && math::dot(math::normalize(way), viewDirection(bot)) < VIEW_COSINE) return false;
     Vec3 chest = math::add(location(enemy), math::v3(0, 1, 0));
     int  dim   = dimensionOf(bot);
-    if (distance > SEES_IN_SMOKE && AreaEffectSystem::isSmokeBetween(dim, eye, head, gameroom().id())) return false;
+    if (distance > SEES_IN_SMOKE && AreaEffectSystem::isSmokeBetween(dim, eye, head, MemberManager::roomOf(bot))) return false;
     return !isLineBlocked(dim, eye, head) || !isLineBlocked(dim, eye, chest);
 }
 } // namespace
@@ -129,7 +129,7 @@ Player* BotFight::findEnemy(Player& bot) const {
     double  bestDistance = 0;
     auto    team         = MemberManager::getPlayerTeam(bot);
     if (isBlinded(bot)) return nullptr;
-    for (auto* other : gameroom().players({.is_alive = true})) {
+    for (auto* other : MemberManager::getPlayers(MemberManager::roomOf(bot), {.is_alive = true})) {
         if (!MemberManager::isFighting(*other) || MemberManager::getPlayerTeam(*other) == team) continue;
         if (dimensionOf(*other) != dimensionOf(bot) || InvincibilitySystem::isInvincible(*other)) continue;
         double distance = math::distance(location(bot), location(*other));

@@ -27,7 +27,7 @@ Products shuffled(ShopCategoryId category) {
 bool isSpecial(ShopProduct const& gun) { return gun.role == GunRole::Far || gun.productId == "sg200" || gun.productId == "m249"; }
 
 bool teamHasSpecial(Player& bot, ShopProduct const& gun) {
-    for (auto* other : gameroom().players({.team = MemberManager::getPlayerTeam(bot)})) {
+    for (auto* other : MemberManager::getPlayers(MemberManager::roomOf(bot), {.team = MemberManager::getPlayerTeam(bot)})) {
         auto const& primary = LoadoutManager::getLoadout(*other).primary;
         auto const* theirs  = other != &bot && primary ? ShopCatalogLookup::getProduct(*primary) : nullptr;
         if (theirs && isSpecial(*theirs) && theirs->role == gun.role) return true;
