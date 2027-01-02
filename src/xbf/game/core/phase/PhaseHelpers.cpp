@@ -113,8 +113,8 @@ void giveDefusers(Room& room) {
 void clearBattlefield(Room& room) {
     DroppedWeapons::clearAll(room.id());
     HealthPacks::clearAll(room.id()); // of a death that was counted after the fight phase
-    GrenadeSystem::clearAll();
-    AreaEffectSystem::clearAll();
+    GrenadeSystem::clearAll(room.id());
+    AreaEffectSystem::clearAll(room.id());
 }
 
 void disarm(Player& player) {
@@ -155,7 +155,7 @@ void returnToLobby(Player& player) {
 void returnPlayersToLobby(Room& room) {
     clearBattlefield(room);
     for (auto* player : room.players()) returnToLobby(*player);
-    ActorManager::clear(); // nobody holds a gun of the match any more
+    ActorManager::clear(room.id()); // nobody holds a gun of the match any more
 }
 
 } // namespace xbf::game::PhaseHelpers

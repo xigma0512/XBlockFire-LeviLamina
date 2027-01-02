@@ -23,7 +23,7 @@ void explode(ExplosionSystemOptions const& options) {
     for (int i = 0; i < options.particleCount; ++i)
         spawnParticle(options.dimension, "minecraft:huge_explosion_emitter", options.location);
 
-    for (auto* player : MemberManager::getPlayers(kFirstRoom, {.is_alive = true})) {
+    for (auto* player : MemberManager::getPlayers(options.room, {.is_alive = true})) {
         double damage = calculateExplosionDamage({
             .distance  = math::distance(options.location, location(*player)),
             .radius    = options.radius,

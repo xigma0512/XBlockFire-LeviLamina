@@ -12,6 +12,7 @@
 #include "xbf/game/combat/weapon/systems/grenade/handlers/IncendiaryGrenade.h"
 #include "xbf/game/combat/weapon/systems/grenade/handlers/SmokeGrenade.h"
 #include "xbf/game/media/Sound.h"
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
 
@@ -38,7 +39,7 @@ std::unordered_map<PlayerId, std::unordered_map<std::string, Release>> gReleased
 
 constexpr int RELEASE_WINDOW = 10; // ticks: a grenade appears 3 to 4 after the button is released
 
-std::uint64_t gClearedUntil = 0; // see clearAll()
+std::unordered_map<RoomId, std::uint64_t> gClearedUntil; // see clearAll()
 
 using When = GrenadeFlight::Trigger::When;
 constexpr GrenadeConfig kFlashbang{"xblockfire.throwing_flash", "xblockfire.flash_explode", "xblockfire.flash_bounce", {When::Fuse, 28}, 20};
@@ -126,14 +127,17 @@ void init() {
         auto    typeId  = typeIdOf(grenade);
         auto    handler = createHandler(typeId, id);
         if (!handler) return;
-        if (scheduler().currentTick() < gClearedUntil) {
+        auto   thrown = findThrower(grenade, typeId);
+        RoomId room   = thrown ? MemberManager::roomOf(*thrown) : kFirstRoom;
+        if (scheduler().currentTick() < gClearedUntil[room]) {
             scheduler().run([id] {
                 if (auto* entity = findActor(id); entity && isValid(entity)) removeEntity(*entity);
             });
             return;
         }
         Sound::playAt(handler->config().throwSound, dimensionOf(grenade), location(grenade), 3.0f);
-        handler->ownerId  = findThrower(grenade, typeId);
+        handler->ownerId  = thrown;
+        handler->room     = room;
         handler->overhand = isOverhand(grenade);
         gGrenades[id]     = handler;
         auto const& thrower  = handler->ownerId;
@@ -161,7 +165,7 @@ void shutdown() {
     gGrenades.clear();
     gLastJump.clear();
     gReleased.clear();
-    gClearedUntil = 0;
+    gClearedUntil.clear();
 }
 
 std::shared_ptr<GrenadeHandler> getHandler(ActorId entityId) {
@@ -176,11 +180,12 @@ GrenadeFlight::Trigger triggerOf(std::string const& productId) {
 
 void removeHandler(ActorId entityId) { gGrenades.erase(entityId); }
 
-void clearAll() {
+void clearAll(RoomId room) {
     // Those that were let go but have not appeared yet would come out where the players are by then.
-    gClearedUntil = scheduler().currentTick() + RELEASE_WINDOW;
+    gClearedUntil[room] = scheduler().currentTick() + RELEASE_WINDOW;
     std::vector<ActorId> ids;
-    for (auto const& [id, _] : gGrenades) ids.push_back(id);
+    for (auto const& [id, handler] : gGrenades)
+        if (handler->room == room) ids.push_back(id);
     for (auto id : ids) {
         if (auto* entity = findActor(id); entity && isValid(entity)) removeEntity(*entity);
         removeHandler(id);

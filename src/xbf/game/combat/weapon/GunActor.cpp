@@ -11,9 +11,10 @@
 
 namespace xbf::game {
 
-GunActor::GunActor(GunConfigType const& config)
+GunActor::GunActor(GunConfigType const& config, RoomId room)
 : config(config),
   uuid(randomUUID()),
+  room(room),
   item(makeItem(config.itemTypeId)),
   ammo(config.magazine.ammo),
   storageAmmo(config.magazine.ammo * config.magazine.count) {
@@ -47,8 +48,8 @@ double GunActor::countShot() {
     return now;
 }
 
-std::shared_ptr<GunActor> createGunActor(std::string const& id) {
-    auto actor = std::make_shared<GunActor>(gunConfig(id));
+std::shared_ptr<GunActor> createGunActor(std::string const& id, RoomId room) {
+    auto actor = std::make_shared<GunActor>(gunConfig(id), room);
     ActorManager::setActor(actor);
     return actor;
 }

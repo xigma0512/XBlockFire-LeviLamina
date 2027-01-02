@@ -2,6 +2,7 @@
 
 #include "xbf/api/Server.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeFlight.h"
+#include "xbf/game/util/RoomId.h"
 
 #include "mc/deps/core/math/Vec3.h"
 
@@ -24,6 +25,8 @@ public:
 
     // Player who threw the grenade (credited with kills); empty: nobody is. Set by GrenadeSystem when the grenade spawns.
     std::optional<PlayerId> ownerId;
+    // That of the thrower: it hurts its players only.
+    RoomId room = kFirstRoom;
 
     bool overhand = true;
     int  bounces  = 0;

@@ -19,7 +19,7 @@ std::shared_ptr<GrenadeHandler> getHandler(ActorId entityId);
 void                            removeHandler(ActorId entityId);
 // When one thrown overhand goes off, by shop product id.
 GrenadeFlight::Trigger          triggerOf(std::string const& productId);
-void                            clearAll(); // removes the grenades in flight
+void                            clearAll(RoomId room); // removes its grenades in flight
 
 } // namespace GrenadeSystem
 

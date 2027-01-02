@@ -123,7 +123,7 @@ void init() {
         },
         // Whom a viewer may see is also seen in and behind smoke, as if behind a wall.
         [](Player& viewer, Vec3 const& from, Vec3 const& to) {
-            return AreaEffectSystem::isSmokeBetween(dimensionOf(viewer), from, to);
+            return AreaEffectSystem::isSmokeBetween(dimensionOf(viewer), from, to, MemberManager::roomOf(viewer));
         }
     );
 }

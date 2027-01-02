@@ -1,6 +1,7 @@
 #pragma once
 
 #include "xbf/api/Server.h"
+#include "xbf/game/util/RoomId.h"
 
 #include "mc/deps/core/math/Vec3.h"
 
@@ -19,6 +20,7 @@ struct ExplosionSystemOptions {
     std::string             weapon;       // id for the kill feed (see PlayerDiedEvent)
     int                     particleCount   = 1;
     bool                    obstacleBlocked = false;
+    RoomId                  room = kFirstRoom; // whose players it hurts
 };
 
 namespace ExplosionSystem {

@@ -42,7 +42,7 @@ bool holdsGun(Player& player, GunActor const& gun) {
 bool isReloading(Player& player) { return gunRuntimeState().isReloading(idOf(player)); }
 
 // During a match only its living players; in the lobby everybody who was given a gun to test.
-bool mayShoot(Player& player) { return combatRules().inLobby() || MemberManager::isFighting(player); }
+bool mayShoot(Player& player) { return combatRules().inLobby(MemberManager::roomOf(player)) || MemberManager::isFighting(player); }
 
 // A gun that fires on by itself goes on firing. The slot change event comes with the next level tick: until then isRaised()
 // is what stops the old gun.

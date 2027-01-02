@@ -82,7 +82,7 @@ void resetPlayerInventory(Room& room) {
         if (!prop::isAlive(*player).value_or(false)) {
             PlayerInventory::clear(*player);
             if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) continue;
-            HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn());
+            HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn(room.id()));
         } else {
             PlayerInventory::clearOutsideHotbar(*player);
         }

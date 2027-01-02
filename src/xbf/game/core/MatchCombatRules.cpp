@@ -8,7 +8,10 @@ namespace xbf::game {
 
 namespace {
 // Deathmatch, and outside a match (debug weapons).
-bool infiniteSpareAmmo() { return gameroom().gameMode() == GameModeEnum::Deathmatch || gameroom().phases().inLobby(); }
+bool infiniteSpareAmmo(RoomId id) {
+    auto& room = Rooms::get(id);
+    return room.gameMode() == GameModeEnum::Deathmatch || room.phases().inLobby();
+}
 
 void countDamage(Player& attacker, Player& victim, double damage) {
     Rooms::of(victim).stats().addDamage(attacker, victim, damage);
@@ -22,7 +25,7 @@ std::optional<int> homeSlot(std::string const& gunId) {
 
 CombatRules matchCombatRules() {
     return CombatRules{
-        .inLobby           = [] { return gameroom().phases().inLobby(); },
+        .inLobby           = [](RoomId room) { return Rooms::get(room).phases().inLobby(); },
         .infiniteSpareAmmo = infiniteSpareAmmo,
         .applyArmor        = LoadoutManager::applyArmorReduction,
         .countDamage       = countDamage,

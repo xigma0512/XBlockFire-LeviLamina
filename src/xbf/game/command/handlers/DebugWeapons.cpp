@@ -1,3 +1,4 @@
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/command/handlers/DebugWeapons.h"
 
 #include "xbf/api/Actors.h"
@@ -106,7 +107,7 @@ CommandResult give(std::vector<Player*> const& players, std::string const& produ
         auto  hotbar = HotbarManager::getPlayerHotbar(*player);
         auto& slot   = hotbar.items[product->slot];
         emptySlot(slot);
-        slot = LoadoutManager::createProductItem(*product);
+        slot = LoadoutManager::createProductItem(*product, MemberManager::roomOf(*player));
         setAmount(slot, product->category == ShopCategoryId::Throwable ? GRENADES : product->maxAmount);
         auto actor = ActorManager::getActor(slot);
         HotbarManager::sendHotbar(*player, hotbar);

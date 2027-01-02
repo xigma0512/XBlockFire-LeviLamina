@@ -63,10 +63,8 @@ void shutdown() {
 
 std::vector<Room*> const& all() { return pointers; }
 
-Room& of(PlayerId player) {
-    auto id = MemberManager::roomOf(player);
-    return id >= 0 && id < (RoomId)rooms.size() ? *rooms[id] : gameroom();
-}
+Room& get(RoomId id) { return id >= 0 && id < (RoomId)rooms.size() ? *rooms[id] : gameroom(); }
+Room& of(PlayerId player) { return get(MemberManager::roomOf(player)); }
 Room& of(Player const& player) { return of(idOf(player)); }
 } // namespace Rooms
 

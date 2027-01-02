@@ -23,7 +23,7 @@ std::string ammoOf(Player& player) {
     auto const* item = getPlayerHandItem(player);
     auto        gun  = item ? ActorManager::getActor(*item) : nullptr;
     if (!gun) return {};
-    return std::to_string(gun->ammo) + "/" + (combatRules().infiniteSpareAmmo() ? "∞" : std::to_string(gun->storageAmmo));
+    return std::to_string(gun->ammo) + "/" + (combatRules().infiniteSpareAmmo(gun->room) ? "∞" : std::to_string(gun->storageAmmo));
 }
 
 void update() {

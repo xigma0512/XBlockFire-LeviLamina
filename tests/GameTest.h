@@ -5,6 +5,7 @@
 
 #include "xbf/api/Math.h"
 #include "xbf/api/SimulatedPlayers.h"
+#include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
 #include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
@@ -151,6 +152,12 @@ inline bool isFirstRound(int a, int d) { return isFirstRound(BombPlantConfig::ru
 namespace xbf::game::EquipmentPointManager {
 inline int getPointLimit(int a, int d) { return getPointLimit(BombPlantConfig::rules(), a, d); }
 } // namespace xbf::game::EquipmentPointManager
+
+namespace xbf::game::AreaEffectSystem {
+inline void createSmoke(int dimension, Vec3 const& origin, int duration) { createSmoke(dimension, origin, duration, kFirstRoom); }
+inline bool isSmokeBetween(int dimension, Vec3 const& a, Vec3 const& b) { return isSmokeBetween(dimension, a, b, kFirstRoom); }
+inline auto burningPlaces(int dimension) { return burningPlaces(dimension, kFirstRoom); }
+} // namespace xbf::game::AreaEffectSystem
 
 namespace xbf::game::MatchStats {
 inline Record get(std::string const& playerName) { return gameroom().stats().get(playerName); }

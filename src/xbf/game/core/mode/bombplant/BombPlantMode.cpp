@@ -26,7 +26,7 @@ void initializePlayers(Room& room) {
     for (auto* player : room.players()) {
         LoadoutManager::initialize(*player);
         if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) PlayerInventory::clear(*player);
-        else HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn());
+        else HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn(room.id()));
     }
 
     PhaseHelpers::giveDefusers(room);

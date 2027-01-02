@@ -1,6 +1,7 @@
 #pragma once
 
 #include "xbf/game/combat/weapon/config/gun/GunConfigType.h"
+#include "xbf/game/util/RoomId.h"
 
 #include "mc/world/item/ItemStack.h"
 
@@ -13,10 +14,11 @@ namespace xbf::game {
 // One gun of a player, or on the ground. Its item carries the `item:uuid` tag, by which ActorManager finds it again.
 class GunActor {
 public:
-    explicit GunActor(GunConfigType const& config);
+    GunActor(GunConfigType const& config, RoomId room);
 
     GunConfigType const& config;
     const std::string    uuid;
+    RoomId const         room; // ended with its match (ActorManager::clear)
     ItemStack            item;
 
     int ammo;
@@ -44,6 +46,6 @@ private:
 };
 
 // A new, fully loaded gun, registered with ActorManager. Ids: ShopCatalog.cpp.
-std::shared_ptr<GunActor> createGunActor(std::string const& id);
+std::shared_ptr<GunActor> createGunActor(std::string const& id, RoomId room);
 
 } // namespace xbf::game

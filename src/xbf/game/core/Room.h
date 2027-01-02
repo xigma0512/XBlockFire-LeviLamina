@@ -71,6 +71,7 @@ void createFirst();
 void shutdown();
 
 [[nodiscard]] std::vector<Room*> const& all();
+[[nodiscard]] Room& get(RoomId id);
 // The room of this player.
 [[nodiscard]] Room& of(PlayerId player);
 [[nodiscard]] Room& of(Player const& player);

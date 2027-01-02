@@ -274,7 +274,7 @@ TEST("recoil: the fan opens with every shot, up to a limit, and closes quickly a
     for (auto const& [gun, most] : {std::pair{"ak47", 3.5}, std::pair{"ump45", 2.5}}) {
         duel.ready(gun);
         CHECK(near(gunConfig(gun).sprayFan->most, most, 1e-9));
-        GunActor other(gunConfig(gun)); // without the waiting between the shots
+        GunActor other(gunConfig(gun), kFirstRoom); // without the waiting between the shots
         for (int shot = 0; shot < 15; ++shot) {
             double counted = other.countShot();
             CHECK(near(counted, std::min((double)shot / gunConfig(gun).sprayFan->shots, 1.0), 1e-9));

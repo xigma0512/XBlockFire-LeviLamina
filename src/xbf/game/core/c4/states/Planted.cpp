@@ -105,6 +105,7 @@ void C4PlantedState::on_running() {
         options.weapon        = "c4";
         options.particleCount = 6;
         options.obstacleBlocked = false;
+        options.room          = room().id();
         ExplosionSystem::explode(options);
 
         // Not when the match is already over: its result stays on the screen.

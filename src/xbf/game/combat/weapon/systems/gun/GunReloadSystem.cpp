@@ -34,14 +34,14 @@ void setReloadState(Player& player, char const* state) { prop::setNative(player,
 bool canReload(Player& player, GunActor const& actor) {
     if (!GunRaiseSystem::isRaised(player)) return false;
     if (gunRuntimeState().isReloading(idOf(player))) return false;
-    return actor.ammo < actor.config.magazine.ammo && (combatRules().infiniteSpareAmmo() || actor.storageAmmo > 0);
+    return actor.ammo < actor.config.magazine.ammo && (combatRules().infiniteSpareAmmo(actor.room) || actor.storageAmmo > 0);
 }
 
 void finishReload(PlayerId id, GunActor& actor) {
     if (!gunRuntimeState().completeReload(id)) return;
 
     int needed = actor.config.magazine.ammo - actor.ammo;
-    if (!combatRules().infiniteSpareAmmo()) {
+    if (!combatRules().infiniteSpareAmmo(actor.room)) {
         needed = std::min(needed, actor.storageAmmo);
         actor.storageAmmo -= needed;
     }

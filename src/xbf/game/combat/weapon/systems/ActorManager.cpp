@@ -17,6 +17,10 @@ void setActor(std::shared_ptr<GunActor> actor) {
 
 void removeActor(std::string const& uuid) { gGuns.erase(uuid); }
 
+void clear(RoomId room) {
+    std::erase_if(gGuns, [room](auto const& entry) { return entry.second->room == room; });
+}
+
 void clear() { gGuns.clear(); }
 
 std::shared_ptr<GunActor> getActor(ItemStack const& item) {

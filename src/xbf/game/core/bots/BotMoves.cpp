@@ -1,3 +1,4 @@
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/core/bots/BotMoves.h"
 
 #include "xbf/api/Actors.h"
@@ -103,7 +104,7 @@ bool BotMoves::stepAside(Player& bot, BotFight::Footing const& footing, NavGraph
         if (steps.empty()) continue;
         Vec3 eyes = math::add(graph.nodes()[steps.back()].pos, math::v3(0, EYES, 0));
         int  dim  = dimensionOf(bot); // it does not run away from the fight
-        if (isLineBlocked(dim, eyes, footing.enemyEyes) || AreaEffectSystem::isSmokeBetween(dim, eyes, footing.enemyEyes)) continue;
+        if (isLineBlocked(dim, eyes, footing.enemyEyes) || AreaEffectSystem::isSmokeBetween(dim, eyes, footing.enemyEyes, MemberManager::roomOf(bot))) continue;
         mSteps.start(bot, std::move(steps));
         return true;
     }

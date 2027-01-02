@@ -1,6 +1,7 @@
 #pragma once
 
 #include "xbf/api/Server.h"
+#include "xbf/game/util/RoomId.h"
 
 #include "mc/deps/core/math/Vec3.h"
 
@@ -19,16 +20,18 @@ struct FireAreaOptions {
     double                  damagePerTick  = 0;
     std::optional<PlayerId> sourcePlayer;
     std::string             weapon; // id for the kill feed (see PlayerDiedEvent)
+    RoomId                  room = kFirstRoom; // whose players it hurts
 };
 
 namespace AreaEffectSystem {
 void createFireArea(FireAreaOptions const& options);
-void createSmoke(int dimension, Vec3 const& origin, int duration); // ticks
+void createSmoke(int dimension, Vec3 const& origin, int duration, RoomId room); // ticks
 // Nobody can see from a to b.
-[[nodiscard]] bool isSmokeBetween(int dimension, Vec3 const& a, Vec3 const& b);
+[[nodiscard]] bool isSmokeBetween(int dimension, Vec3 const& a, Vec3 const& b, RoomId room);
 // The ground that is on fire: the middle of each burning block column.
-[[nodiscard]] std::vector<Vec3> burningPlaces(int dimension);
-void clearAll();
+[[nodiscard]] std::vector<Vec3> burningPlaces(int dimension, RoomId room);
+void clearAll(RoomId room);
+void clearAll(); // of all rooms
 } // namespace AreaEffectSystem
 
 } // namespace xbf::game

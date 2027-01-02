@@ -30,7 +30,7 @@ void StoppedPhase::on_exit() {
 
     PhaseHelpers::clearBattlefield(room());
     for (auto* player : room().players()) PhaseHelpers::disarm(*player);
-    ActorManager::clear(); // nobody holds a gun of the old match any more
+    ActorManager::clear(room().id()); // nobody holds a gun of the old match any more
     room().activeMode().prepareMatch(room());
 }
 

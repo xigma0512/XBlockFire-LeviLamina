@@ -208,7 +208,7 @@ void findFires() {
     constexpr int INTERVAL = 5;
     if (now() % INTERVAL != 0) return;
     gFires.clear();
-    for (auto const& place : AreaEffectSystem::burningPlaces(0))
+    for (auto const& place : AreaEffectSystem::burningPlaces(0, gameroom().id()))
         if (auto node = gMap->nearest(place)) {
             gFires.push_back(*node);
             for (auto const& edge : gMap->nodes()[*node].edges) gFires.push_back(edge.to); // it hurts a little beside it too

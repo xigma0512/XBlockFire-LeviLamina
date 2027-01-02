@@ -26,6 +26,7 @@ bool IncendiaryGrenadeHandler::onLanded(Vec3 const& at) {
         .damagePerTick  = 5,
         .sourcePlayer   = ownerId, // credits the thrower in the kill feed
         .weapon         = "incendiary_grenade",
+        .room           = room,
     });
 
     GrenadeHandler::execute();
