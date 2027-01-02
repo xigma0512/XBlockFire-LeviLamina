@@ -2,14 +2,13 @@
 
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/LoadoutManager.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 
 namespace xbf::game {
 
 namespace {
 // Deathmatch, and outside a match (debug weapons).
-bool infiniteSpareAmmo() { return gameroom().gameMode() == GameModeEnum::Deathmatch || PhaseManager::inLobby(); }
+bool infiniteSpareAmmo() { return gameroom().gameMode() == GameModeEnum::Deathmatch || gameroom().phases().inLobby(); }
 
 std::optional<int> homeSlot(std::string const& gunId) {
     auto const* product = ShopCatalogLookup::getProduct(gunId);
@@ -19,7 +18,7 @@ std::optional<int> homeSlot(std::string const& gunId) {
 
 CombatRules matchCombatRules() {
     return CombatRules{
-        .inLobby           = PhaseManager::inLobby,
+        .inLobby           = [] { return gameroom().phases().inLobby(); },
         .infiniteSpareAmmo = infiniteSpareAmmo,
         .applyArmor        = LoadoutManager::applyArmorReduction,
         .homeSlot          = homeSlot,

@@ -226,7 +226,7 @@ void writeC4(char const* type, Player& player) {
 } // namespace
 
 void init() {
-    gSubs.add(gameEvents::roundStarted(), onRoundStarted);
+    gSubs.add(gameEvents::roundStarted(), [](RoomId) { onRoundStarted(); });
     gSubs.add(gameEvents::deathCounted(), onDeath);
     gSubs.add(gameEvents::c4Planted(), [](Player& player) { writeC4("plant", player); });
     gSubs.add(gameEvents::c4Defused(), [](Player& player) { writeC4("defuse", player); });
@@ -234,7 +234,7 @@ void init() {
     gSubs.add(gameEvents::matchFinished(), [](MatchFinishedEvent const& ev) {
         close("finished", ev.winner, ev.attackerScore, ev.defenderScore);
     });
-    gSubs.add(gameEvents::matchStopped(), [] { closeEarly("stopped"); });
+    gSubs.add(gameEvents::matchStopped(), [](RoomId) { closeEarly("stopped"); });
 }
 
 void shutdown() {

@@ -1,4 +1,5 @@
 #include "mc/world/actor/player/Player.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/Action.h"
 
 #include "xbf/game/core/mode/bombplant/LateShop.h"
@@ -21,14 +22,14 @@ void voiceBroadcast(int currentTick) {
 } // namespace
 
 void ActionPhase::on_entry() {
-    gameEvents::roundStarted().emit();
-    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::Phase, L::translate("round.start"), 3 * 20});
+    gameEvents::roundStarted().emit(room().id());
+    gameEvents::matchNotice().emit({room().id(), MatchNoticeEvent::Kind::Phase, L::translate("round.start"), 3 * 20});
 }
 
 void ActionPhase::on_running() {
     mCurrentTick--;
     voiceBroadcast(mCurrentTick);
-    gameEvents::phaseTicked().emit();
+    gameEvents::phaseTicked().emit(room().id());
     transitions();
 }
 
@@ -39,14 +40,14 @@ void ActionPhase::transitions() {
     std::optional<RoundDecidedEvent> result;
 
     // Later conditions override earlier ones (time-up has the highest priority).
-    if (MemberManager::getPlayers({.team = TeamEnum::Attacker, .is_alive = true}).empty()) result = {TeamEnum::Defender, Eliminated};
-    if (MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true}).empty()) result = {TeamEnum::Attacker, Eliminated};
+    if (MemberManager::getPlayers({.team = TeamEnum::Attacker, .is_alive = true}).empty()) result = {room().id(), TeamEnum::Defender, Eliminated};
+    if (MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true}).empty()) result = {room().id(), TeamEnum::Attacker, Eliminated};
     // A whole team has left: the match is over.
-    if (MemberManager::getPlayers({.team = TeamEnum::Attacker}).empty()) result = {TeamEnum::Defender, TeamLeft, true};
-    if (MemberManager::getPlayers({.team = TeamEnum::Defender}).empty()) result = {TeamEnum::Attacker, TeamLeft, true};
-    if (mCurrentTick <= 0) result = {TeamEnum::Defender, TimeUp};
+    if (MemberManager::getPlayers({.team = TeamEnum::Attacker}).empty()) result = {room().id(), TeamEnum::Defender, TeamLeft, true};
+    if (MemberManager::getPlayers({.team = TeamEnum::Defender}).empty()) result = {room().id(), TeamEnum::Attacker, TeamLeft, true};
+    if (mCurrentTick <= 0) result = {room().id(), TeamEnum::Defender, TimeUp};
 
-    if (result) endRound(*result);
+    if (result) endRound(room(), *result);
 }
 
 } // namespace xbf::game

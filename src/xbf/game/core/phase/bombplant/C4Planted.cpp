@@ -1,4 +1,5 @@
 #include "mc/world/actor/player/Player.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/C4Planted.h"
 
 #include "xbf/game/core/phase/bombplant/RoundEnd.h"
@@ -11,12 +12,12 @@ namespace xbf::game {
 
 void C4PlantedPhase::on_entry() {
     std::string text = cat(FC::Red, L::translate("c4.planted.title"));
-    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::News, text, 6 * 20});
+    gameEvents::matchNotice().emit({room().id(), MatchNoticeEvent::Kind::News, text, 6 * 20});
 }
 
 void C4PlantedPhase::on_running() {
     mCurrentTick--;
-    gameEvents::phaseTicked().emit();
+    gameEvents::phaseTicked().emit(room().id());
 
     checkGameover();
 }
@@ -27,9 +28,9 @@ void C4PlantedPhase::checkGameover() {
     bool defendersKilled = MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true}).empty();
     bool timeUp          = mCurrentTick <= 0;
 
-    if (timeUp) endRound({TeamEnum::Attacker, RoundEndReason::Exploded});
-    else if (noDefenders) endRound({TeamEnum::Attacker, RoundEndReason::TeamLeft, true});
-    else if (defendersKilled) endRound({TeamEnum::Attacker, RoundEndReason::Eliminated});
+    if (timeUp) endRound(room(), {room().id(), TeamEnum::Attacker, RoundEndReason::Exploded});
+    else if (noDefenders) endRound(room(), {room().id(), TeamEnum::Attacker, RoundEndReason::TeamLeft, true});
+    else if (defendersKilled) endRound(room(), {room().id(), TeamEnum::Attacker, RoundEndReason::Eliminated});
 }
 
 } // namespace xbf::game

@@ -4,7 +4,6 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/Room.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
@@ -98,13 +97,13 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     MatchStats::onDeath(*deadPlayer, counts ? attacker : nullptr, ev.headshot);
     Vec3 place = ev.place.value_or(location(*deadPlayer));
     gameEvents::deathCounted().emit({*deadPlayer, attacker, ev.headshot, ev.weapon, place});
-    if (counts || (enemyKill && !PhaseManager::matchRunning())) {
+    if (counts || (enemyKill && !gameroom().phases().matchRunning())) {
         playKillSounds(*deadPlayer, *attacker, ev.headshot);
         gameEvents::killConfirmed().emit({*attacker, *deadPlayer, place});
     }
 
     // In the lobby, or on the way there after a match, nothing would bring a spectator without a menu back.
-    if (PhaseManager::matchRunning()) gameroom().activeMode().onPlayerDeath(*deadPlayer, attacker, place);
+    if (gameroom().phases().matchRunning()) gameroom().activeMode().onPlayerDeath(*deadPlayer, attacker, place);
 }
 
 void countPending(bool all) {

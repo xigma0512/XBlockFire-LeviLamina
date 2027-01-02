@@ -4,7 +4,6 @@
 #include "xbf/api/Sidebar.h"
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/player/MemberManager.h"
@@ -35,7 +34,7 @@ std::int64_t                         gNextRow = 0;
 
 // The scores already count the round that has just ended, unless a team has left: that ends the match without a point.
 int roundNumber() {
-    auto phase    = PhaseManager::getPhase().phaseId();
+    auto phase    = gameroom().phases().getPhase().phaseId();
     int  attacker = (int)variableNumber("attacker_score", 0), defender = (int)variableNumber("defender_score", 0);
     bool counted  = phase == BombPlantPhaseEnum::RoundEnd
                 || (phase == BombPlantPhaseEnum::Gameover && MatchRules::winner(attacker, defender));
@@ -50,13 +49,13 @@ std::string row(char const* key, std::string const& value) {
     return cat(FC::Gray, name, FC::White, value);
 }
 
-bool hasRounds() { return !PhaseManager::inLobby() && gameroom().gameMode() == GameModeEnum::BombPlant; }
+bool hasRounds() { return !gameroom().phases().inLobby() && gameroom().gameMode() == GameModeEnum::BombPlant; }
 
 std::string modeName() { return L::translate(cat("mode.", toString(gameroom().gameMode()))); }
 
 std::string title() {
     if (hasRounds()) return roundText();
-    return cat(FC::White, PhaseManager::inLobby() ? L::translate("hud.pause.lobby") : modeName());
+    return cat(FC::White, gameroom().phases().inLobby() ? L::translate("hud.pause.lobby") : modeName());
 }
 
 std::string pingText(Client const& client) {
@@ -100,7 +99,7 @@ void update() {
     // No clock and no score: both are in the match bar. The players are on the pause screen (PauseTable.h).
     auto                     heading = title();
     std::vector<std::string> common{row("hud.sidebar.map", MapRegister::getMap(gameroom().gameMapId()).shortName)};
-    if (PhaseManager::inLobby() || hasRounds()) common.push_back(row("hud.sidebar.mode", modeName())); // or it is the heading
+    if (gameroom().phases().inLobby() || hasRounds()) common.push_back(row("hud.sidebar.mode", modeName())); // or it is the heading
     if (!hasRounds()) common.push_back(row("hud.sidebar.players", std::to_string(MemberManager::getPlayers().size())));
     for (auto* player : MemberManager::getPlayers()) {
         if (BotManager::isBot(*player)) continue;
@@ -112,7 +111,7 @@ void update() {
         texts.push_back(row("hud.sidebar.ping", pingText(client)));
         for (auto& line : DebugInfo::format()) texts.push_back(std::move(line));
         // The heading begins with the color of the own team, of which the pack draws a line at the top (scoreboards.json).
-        auto edge = PhaseManager::inLobby() ? FC::Gray : teamColor(MemberManager::getPlayerTeam(*player));
+        auto edge = gameroom().phases().inLobby() ? FC::Gray : teamColor(MemberManager::getPlayerTeam(*player));
         show(*player, client, cat(edge, heading), texts);
     }
 }

@@ -7,7 +7,6 @@
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/bots/BotBrain.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/Stopped.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Variable.h"
@@ -22,7 +21,15 @@ namespace GameRoomFactory {
 inline void createRoom(xbf::game::GameModeEnum mode, int gameMapId) { xbf::game::gameroom().change(mode, gameMapId); }
 } // namespace GameRoomFactory
 
-inline std::string phase() { return std::string(xbf::game::PhaseManager::getPhase().phaseId()); }
+namespace PhaseManager {
+inline void updatePhase(std::unique_ptr<xbf::game::IPhaseHandler> next) { xbf::game::gameroom().phases().updatePhase(std::move(next)); }
+inline xbf::game::IPhaseHandler& getPhase() { return xbf::game::gameroom().phases().getPhase(); }
+inline bool isPhaseTransitioning() { return xbf::game::gameroom().phases().isPhaseTransitioning(); }
+inline bool inLobby() { return xbf::game::gameroom().phases().inLobby(); }
+inline bool matchRunning() { return xbf::game::gameroom().phases().matchRunning(); }
+} // namespace PhaseManager
+
+inline std::string phase() { return std::string(PhaseManager::getPhase().phaseId()); }
 
 // Runs the server until this phase, e.g. "bombplant.action". False, with a message: not within `ticks`.
 inline bool runUntil(std::string const& id, int ticks) {

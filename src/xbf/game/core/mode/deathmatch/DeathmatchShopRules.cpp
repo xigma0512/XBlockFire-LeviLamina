@@ -1,6 +1,6 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchShopRules.h"
 
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/deathmatch/Action.h"
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
 #include "xbf/game/util/Property.h"
@@ -10,7 +10,7 @@
 namespace xbf::game::DeathmatchShopRules {
 
 char const* closedReason(Player& player) {
-    auto& phase  = PhaseManager::getPhase();
+    auto& phase  = gameroom().phases().getPhase();
     bool  action = phase.phaseId() == DeathmatchPhaseEnum::Action;
     // The player fights, but the shop time of this life is over (the shop item stays in the hotbar).
     if (action && !static_cast<DeathmatchActionPhase&>(phase).isShopOpen(idOf(player))) return "deathmatch.shop_closed";

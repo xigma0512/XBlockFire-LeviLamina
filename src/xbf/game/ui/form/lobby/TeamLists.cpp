@@ -1,7 +1,7 @@
 #include "xbf/game/ui/form/lobby/TeamLists.h"
 
 #include "xbf/api/Actors.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -17,7 +17,7 @@ Names collect() {
         auto& list = team == TeamEnum::Attacker ? names.attackers
                    : team == TeamEnum::Defender ? names.defenders
                    // in the lobby those who did not choose are listed as spectators
-                   : PhaseManager::inLobby() && !MemberManager::chosenTeam(*player) ? names.undecided
+                   : gameroom().phases().inLobby() && !MemberManager::chosenTeam(*player) ? names.undecided
                                                                                     : names.spectators;
         list.push_back(nameOf(*player));
     }

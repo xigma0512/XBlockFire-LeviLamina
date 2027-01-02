@@ -25,7 +25,6 @@
 #include "xbf/game/core/mode/bombplant/BombPlantMode.h"
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchMode.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/BlockLock.h"
@@ -55,7 +54,7 @@ void init() {
     // ---- base services ----
     Hud::init();
     Performance::init([] {
-        Hitch::Scene scene{PhaseManager::matchRunning(), std::string(PhaseManager::getPhase().phaseId())};
+        Hitch::Scene scene{gameroom().phases().matchRunning(), std::string(gameroom().phases().getPhase().phaseId())};
         for (auto* player : allPlayers()) ++(isSimulated(*player) ? scene.bots : scene.players);
         return scene;
     });
@@ -70,14 +69,14 @@ void init() {
 
     // ---- core ----
     // Must run before the first Rooms use
-    // (first PhaseManager tick).
+    // (first PhaseRunner tick).
     registerBombPlantMode();
     registerDeathmatchMode();
     Rooms::createFirst();
     LoadoutManager::init();
     C4Manager::init();
     LateShop::init();
-    PhaseManager::init();
+    for (auto* room : Rooms::all()) room->phases().init();
     MatchRecorder::init();
 
     // ---- player ----
@@ -146,7 +145,7 @@ void shutdown() {
     PlayerDeathHandler::shutdown();
     BodyPlacement::shutdown();
     for (auto* player : allPlayers()) setInputPermission(*player, "lateral_movement", true); // off in the freeze time
-    PhaseManager::shutdown();
+    for (auto* room : Rooms::all()) room->phases().shutdown();
     LateShop::shutdown();
     C4Manager::shutdown();
     LoadoutManager::shutdown();

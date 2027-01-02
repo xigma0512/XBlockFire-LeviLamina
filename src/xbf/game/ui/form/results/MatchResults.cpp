@@ -2,7 +2,7 @@
 
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/SimulatedPlayers.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/results/ResultsTable.h"
@@ -52,7 +52,7 @@ std::string outcomeFor(Player& viewer, MatchFinishedEvent const& match) {
 }
 
 // The page may arrive late (retries): not on top of the next match.
-bool matchIsOver() { return PhaseManager::inLobby() || PhaseManager::getPhase().phaseId().ends_with(".gameover"); }
+bool matchIsOver() { return gameroom().phases().inLobby() || gameroom().phases().getPhase().phaseId().ends_with(".gameover"); }
 
 void send(PlayerId id, std::shared_ptr<Page const> const& page, std::string const& outcome, int retries) {
     auto* player = findPlayer(id);

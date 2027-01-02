@@ -3,7 +3,6 @@
 #include "xbf/game/command/handlers/Rooms.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/Room.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/ui/form/lobby/MenuPages.h"
 #include "xbf/game/ui/form/lobby/TeamLists.h"
 #include "xbf/game/util/Lang.h"
@@ -25,7 +24,7 @@ void open(Player& player) {
     auto cards = MenuPages::teamCards(MenuPages::shownTeam(player), counts, [](Player& p, std::string const& team) {
         RoomCommand::selectTeam(&p, team);
         // To show the new choice; not over the picture of a match that runs or is about to begin.
-        if (PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning()) open(p);
+        if (gameroom().phases().inLobby() && !gameroom().phases().isPhaseTransitioning()) open(p);
     });
     MenuPages::show(player, L::translate("menu.title"), info, cards, TeamLists::buttons(TeamLists::collect(), nameOf(player)));
 }

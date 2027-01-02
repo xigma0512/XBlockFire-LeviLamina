@@ -23,6 +23,6 @@ private:
 };
 
 // Announces the winner and switches to the round-end phase, or to the end of the match.
-void endRound(RoundDecidedEvent const& result);
+void endRound(Room& room, RoundDecidedEvent const& result);
 
 } // namespace xbf::game

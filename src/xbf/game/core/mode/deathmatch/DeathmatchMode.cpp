@@ -10,7 +10,7 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchLoadout.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchShopRules.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/deathmatch/Action.h"
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
 #include "xbf/game/core/phase/deathmatch/Idle.h"
@@ -51,7 +51,7 @@ void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 co
         }
     }
 
-    auto& phase = PhaseManager::getPhase();
+    auto& phase = gameroom().phases().getPhase();
     if (phase.phaseId() == DeathmatchPhaseEnum::Action) {
         static_cast<DeathmatchActionPhase&>(phase).queueRespawn(deadPlayer);
     }

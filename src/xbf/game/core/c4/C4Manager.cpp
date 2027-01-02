@@ -8,7 +8,7 @@
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/c4/states/Idle.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/settings/Ids.h"
@@ -65,7 +65,7 @@ bool carriesC4(Player& player) { return slotOfC4(player).has_value(); }
 
 // Q drops only what is not locked in its slot, so the C4 can be moved, too. It goes back like the guns (GunSlotGuard).
 void keepInSlot() {
-    if (!PhaseManager::matchRunning()) return;
+    if (!gameroom().phases().matchRunning()) return;
     for (auto* player : allPlayers()) {
         if (!hasLivingBody(*player)) continue;
         auto slot = slotOfC4(*player);
@@ -82,9 +82,9 @@ void dropFromLeaver(Player& player) {
     if (!carriesC4(player)) return;
     clearItemType(player, ItemIds::C4); // it is saved with the player
     // Next tick: not at all when the server is stopping.
-    scheduler().run([where = location(player), phase = std::string(PhaseManager::getPhase().phaseId())] {
-        if (!gHandler || !PhaseManager::matchRunning()) return; // nor when the match has just been cleared away
-        auto now = PhaseManager::getPhase().phaseId();
+    scheduler().run([where = location(player), phase = std::string(gameroom().phases().getPhase().phaseId())] {
+        if (!gHandler || !gameroom().phases().matchRunning()) return; // nor when the match has just been cleared away
+        auto now = gameroom().phases().getPhase().phaseId();
         if (now != phase && now == BombPlantPhaseEnum::PreRoundStart) return; // the new round has handed out its own
         auto state = gHandler->stateTag();
         if (state == C4StateEnum::Idle || state == C4StateEnum::Planting)

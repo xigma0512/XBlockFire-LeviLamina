@@ -3,6 +3,7 @@
 #include "xbf/api/Server.h"
 #include "xbf/api/Signal.h"
 #include "xbf/game/player/TeamEnum.h"
+#include "xbf/game/util/RoomId.h"
 
 #include "mc/deps/core/math/Vec3.h"
 
@@ -58,12 +59,14 @@ enum class RoundEndReason {
 char const* toString(RoundEndReason reason);
 
 struct RoundDecidedEvent {
+    RoomId         room;
     TeamEnum       winner; // Attacker | Defender
     RoundEndReason reason    = RoundEndReason::Unknown;
     bool           matchOver = false;
 };
 
 struct MatchFinishedEvent {
+    RoomId                  room;
     std::optional<TeamEnum> winner; // nullopt = draw
     int                     attackerScore = 0;
     int                     defenderScore = 0;
@@ -76,6 +79,7 @@ struct MatchNoticeEvent {
         Phase, // what is going on now: one at a time, gone when the round is decided
         News,  // something has happened
     };
+    RoomId             room;
     Kind               kind;
     std::string const& text;
     int                ticks;
@@ -108,9 +112,9 @@ Signal<DeathCountedEvent const&>& deathCounted();
 Signal<KillConfirmedEvent const&>& killConfirmed();
 
 // Every tick of a phase, after its countdown and before it decides whether it is over: time to refresh the screen.
-Signal<>& phaseTicked();
+Signal<RoomId>& phaseTicked();
 // The fight begins: every round of bomb plant, and once in a deathmatch.
-Signal<>& roundStarted();
+Signal<RoomId>& roundStarted();
 // Before the round is decided.
 Signal<Player&>& c4Planted();
 Signal<Player&>& c4Defused();
@@ -119,9 +123,9 @@ Signal<RoundDecidedEvent const&>& roundDecided();
 // The game over phase begins.
 Signal<MatchFinishedEvent const&>& matchFinished();
 // An admin ended the match early.
-Signal<>& matchStopped();
+Signal<RoomId>& matchStopped();
 // The last phase of a match is over, the lobby follows.
-Signal<>& returningToLobby();
+Signal<RoomId>& returningToLobby();
 
 Signal<MatchNoticeEvent const&>& matchNotice();
 

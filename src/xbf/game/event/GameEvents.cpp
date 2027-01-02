@@ -38,13 +38,13 @@ Signal<KillConfirmedEvent const&>& killConfirmed() {
     return s;
 }
 
-Signal<>& phaseTicked() {
-    static Signal<> s;
+Signal<RoomId>& phaseTicked() {
+    static Signal<RoomId> s;
     return s;
 }
 
-Signal<>& roundStarted() {
-    static Signal<> s;
+Signal<RoomId>& roundStarted() {
+    static Signal<RoomId> s;
     return s;
 }
 
@@ -68,13 +68,13 @@ Signal<MatchFinishedEvent const&>& matchFinished() {
     return s;
 }
 
-Signal<>& matchStopped() {
-    static Signal<> s;
+Signal<RoomId>& matchStopped() {
+    static Signal<RoomId> s;
     return s;
 }
 
-Signal<>& returningToLobby() {
-    static Signal<> s;
+Signal<RoomId>& returningToLobby() {
+    static Signal<RoomId> s;
     return s;
 }
 

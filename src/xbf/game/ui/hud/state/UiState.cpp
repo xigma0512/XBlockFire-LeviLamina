@@ -1,7 +1,7 @@
 #include "xbf/game/ui/hud/state/UiState.h"
 
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
 #include "xbf/game/player/MemberManager.h"
@@ -54,7 +54,7 @@ std::optional<std::string> getRoundEndMessage(Player const& player) {
     auto it = roundEndMessages.find(idOf(player));
     if (it == roundEndMessages.end()) return std::nullopt;
 
-    std::string const phase = std::string(PhaseManager::getPhase().phaseId());
+    std::string const phase = std::string(gameroom().phases().getPhase().phaseId());
     bool isPersistentPhase = phase == BombPlantPhaseEnum::RoundEnd || phase == BombPlantPhaseEnum::Gameover
                           || phase == DeathmatchPhaseEnum::Gameover;
 

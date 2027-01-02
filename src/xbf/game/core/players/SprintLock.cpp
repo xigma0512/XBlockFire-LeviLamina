@@ -2,7 +2,7 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 
 namespace xbf::game::SprintLock {
 
@@ -19,7 +19,7 @@ void hold(float hunger) {
 } // namespace
 
 void init() {
-    task = scheduler().runInterval([] { hold(PhaseManager::inLobby() ? LOBBY_HUNGER : MATCH_HUNGER); }, CHECK_INTERVAL);
+    task = scheduler().runInterval([] { hold(gameroom().phases().inLobby() ? LOBBY_HUNGER : MATCH_HUNGER); }, CHECK_INTERVAL);
 }
 
 void shutdown() {

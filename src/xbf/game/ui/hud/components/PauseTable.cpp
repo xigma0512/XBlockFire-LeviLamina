@@ -3,7 +3,6 @@
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/Room.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
@@ -107,7 +106,7 @@ void addTeam(std::vector<std::string>& out, char kind, TeamEnum team, Player& vi
     for (auto* player : MemberManager::getPlayers({.team = team})) {
         entries.push_back({player, cleanName(*player), MatchStats::get(nameOf(*player))});
     }
-    bool lobby = PhaseManager::inLobby(); // the numbers there are those of the last match
+    bool lobby = gameroom().phases().inLobby(); // the numbers there are those of the last match
     std::ranges::stable_sort(entries, [&](Entry const& a, Entry const& b) {
         if (!lobby && a.stats.kills != b.stats.kills) return a.stats.kills > b.stats.kills;
         return localeCompare(a.name, b.name) < 0;
@@ -133,7 +132,7 @@ std::vector<std::string> rows(Player& viewer) {
     auto own   = MemberManager::getPlayerTeam(viewer);
     auto left  = own == TeamEnum::Defender ? TeamEnum::Defender : TeamEnum::Attacker; // who watches has the attackers there
     auto right = left == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
-    bool lobby = PhaseManager::inLobby();
+    bool lobby = gameroom().phases().inLobby();
 
     std::vector<std::string> out;
     auto score = [](TeamEnum team) {

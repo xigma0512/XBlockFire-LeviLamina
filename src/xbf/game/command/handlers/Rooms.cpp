@@ -2,7 +2,6 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/game/core/Room.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/Stopped.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/event/GameEvents.h"
@@ -29,7 +28,7 @@ namespace xbf::game::RoomCommand {
 CommandResult settingGamemode(std::string const& gamemode) {
     auto mode = parseGameMode(gamemode);
     if (!mode) return CommandResult::fail(L::translate("command.unknown_mode"));
-    if (!PhaseManager::inLobby() || PhaseManager::isPhaseTransitioning())
+    if (!gameroom().phases().inLobby() || gameroom().phases().isPhaseTransitioning())
         return CommandResult::fail(L::translate("command.mode_in_match"));
 
     gameroom().change(*mode, gameroom().gameMapId());
@@ -40,7 +39,7 @@ CommandResult settingGamemode(std::string const& gamemode) {
 
 CommandResult settingMap(int mapId) {
     if (!MapRegister::hasMap(mapId)) return CommandResult::fail(L::translate("command.unknown_map"));
-    if (!PhaseManager::inLobby() || PhaseManager::isPhaseTransitioning())
+    if (!gameroom().phases().inLobby() || gameroom().phases().isPhaseTransitioning())
         return CommandResult::fail(L::translate("command.map_in_match"));
 
     auto const& map = MapRegister::getMap(mapId);
@@ -50,23 +49,23 @@ CommandResult settingMap(int mapId) {
 }
 
 CommandResult forcestart() {
-    if (PhaseManager::isPhaseTransitioning()) return CommandResult::fail(L::translate("command.transitioning"));
-    if (!PhaseManager::inLobby()) {
-        PhaseManager::updatePhase(std::make_unique<StoppedPhase>(true));
+    if (gameroom().phases().isPhaseTransitioning()) return CommandResult::fail(L::translate("command.transitioning"));
+    if (!gameroom().phases().inLobby()) {
+        gameroom().phases().updatePhase(std::make_unique<StoppedPhase>(true));
         Chat::announce(cat(FC::LightPurple, L::translate("command.force_restarted")));
         return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_restart"))};
     }
 
-    PhaseManager::updatePhase(gameroom().activeMode().createForceStartPhase());
+    gameroom().phases().updatePhase(gameroom().activeMode().createForceStartPhase());
     Chat::announce(cat(FC::LightPurple, L::translate("command.force_started")));
     return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_start"))};
 }
 
 CommandResult forcestop() {
-    if (PhaseManager::isPhaseTransitioning()) return CommandResult::fail(L::translate("command.transitioning"));
-    if (PhaseManager::inLobby()) return CommandResult::fail(L::translate("command.no_match"));
+    if (gameroom().phases().isPhaseTransitioning()) return CommandResult::fail(L::translate("command.transitioning"));
+    if (gameroom().phases().inLobby()) return CommandResult::fail(L::translate("command.no_match"));
 
-    PhaseManager::updatePhase(std::make_unique<StoppedPhase>());
+    gameroom().phases().updatePhase(std::make_unique<StoppedPhase>());
     Chat::announce(cat(FC::LightPurple, L::translate("command.force_stopped")));
     return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_stop"))};
 }

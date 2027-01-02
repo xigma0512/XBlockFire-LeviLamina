@@ -9,7 +9,7 @@
 #include "xbf/game/core/c4/HoldToUse.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/c4/states/Planted.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
@@ -52,7 +52,7 @@ constexpr double MAX_DRIFT = 2.5;
 bool isOverBombSite(Player& player) { return isBombSite(dimensionOf(player), location(player)); }
 
 bool C4PlantingState::isPhaseForPlanting() {
-    auto phaseId = PhaseManager::getPhase().phaseId();
+    auto phaseId = gameroom().phases().getPhase().phaseId();
     return phaseId == BombPlantPhaseEnum::Action || phaseId == BombPlantPhaseEnum::RoundEnd;
 }
 
@@ -81,7 +81,7 @@ void C4PlantingState::on_exit() {
 
 void C4PlantingState::complete(Player& source) {
     // Not when the round has just been decided.
-    if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Action && !PhaseManager::isPhaseTransitioning()) {
+    if (gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::Action && !gameroom().phases().isPhaseTransitioning()) {
         MatchStats::addPlant(source);
         gameEvents::c4Planted().emit(source);
     }

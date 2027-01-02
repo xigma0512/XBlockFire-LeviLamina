@@ -1,7 +1,7 @@
 #include "xbf/game/ui/hud/views/DeathmatchActionView.h"
 
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/components/TopBar.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
@@ -13,7 +13,7 @@ namespace xbf::game::DeathmatchActionView {
 
 namespace {
 void updateTitle() {
-    auto& phase      = PhaseManager::getPhase();
+    auto& phase      = gameroom().phases().getPhase();
     int   totalTicks = phase.currentTick();
     bool  lastSecs   = totalTicks < 15 * 20;
 

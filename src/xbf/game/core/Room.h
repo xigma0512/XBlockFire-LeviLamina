@@ -3,6 +3,7 @@
 #include "xbf/api/Server.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/IGameMode.h"
+#include "xbf/game/core/phase/PhaseRunner.h"
 #include "xbf/game/util/RoomId.h"
 
 #include <memory>
@@ -22,6 +23,8 @@ public:
     [[nodiscard]] int          gameMapId() const { return mGameMapId; }
     [[nodiscard]] IGameMode&   activeMode() const { return *mActiveMode; }
 
+    [[nodiscard]] PhaseRunner& phases() { return mPhases; }
+
     // Another mode or map. Removes what lies on the ground first.
     void change(GameModeEnum gameMode, int gameMapId);
 
@@ -30,6 +33,7 @@ private:
     GameModeEnum               mGameMode;
     int                        mGameMapId;
     std::shared_ptr<IGameMode> mActiveMode;
+    PhaseRunner                mPhases{*this};
 };
 
 // All rooms there are. There is one so far.

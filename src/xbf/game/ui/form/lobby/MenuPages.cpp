@@ -1,7 +1,7 @@
 #include "xbf/game/ui/form/lobby/MenuPages.h"
 
 #include "xbf/game/command/handlers/Rooms.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/common/CardText.h"
 #include "xbf/game/ui/form/lobby/TeamLists.h"
@@ -57,7 +57,7 @@ char const* teamIcon(TeamEnum team) {
 std::string teamName(TeamEnum team) { return L::translate(std::string("team.") + toString(team)); }
 
 std::optional<TeamEnum> shownTeam(Player& player) {
-    if (PhaseManager::inLobby()) return MemberManager::chosenTeam(player);
+    if (gameroom().phases().inLobby()) return MemberManager::chosenTeam(player);
     if (!MemberManager::includePlayer(player)) return std::nullopt;
     return MemberManager::getPlayerTeam(player);
 }

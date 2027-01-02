@@ -10,7 +10,7 @@
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/LoadoutManager.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Lifetime.h"
@@ -92,7 +92,7 @@ void init() {
 void shutdown() { gSubs.clear(); }
 
 // While a transition runs the old (idle) phase is still current, but the match is already handing out its hotbars.
-bool allowed() { return PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); }
+bool allowed() { return gameroom().phases().inLobby() && !gameroom().phases().isPhaseTransitioning(); }
 
 CommandResult give(std::vector<Player*> const& players, std::string const& productId) {
     if (!allowed()) return CommandResult::fail(L::translate("debug.in_match"));

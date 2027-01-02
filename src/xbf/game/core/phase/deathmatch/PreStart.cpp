@@ -8,7 +8,6 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
 #include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Action.h"
 #include "xbf/game/core/players/BodyPlacement.h"
 #include "xbf/game/core/players/PlayerDeathHandler.h"
@@ -37,7 +36,7 @@ void DeathmatchPreStartPhase::on_entry() {
         xbf::setInputPermission(*player, "lateral_movement", false);
         prop::setAlive(*player, true);
         prop::setNative(*player, prop::kCanUseItem, false);
-        gameroom().activeMode().applyLoadout(*player);
+        room().activeMode().applyLoadout(*player);
     }
 
     PhaseHelpers::announceMap();
@@ -54,18 +53,18 @@ void DeathmatchPreStartPhase::begin() {
 
 void DeathmatchPreStartPhase::on_running() {
     if (auto text = MapLoading::waitingText()) {
-        gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::News, *text, 10});
-        gameEvents::phaseTicked().emit();
+        gameEvents::matchNotice().emit({room().id(), MatchNoticeEvent::Kind::News, *text, 10});
+        gameEvents::phaseTicked().emit(room().id());
         return;
     }
     if (!mBegun) begin();
     PhaseHelpers::playFreezeCountdown(mCurrentTick);
     mCurrentTick--;
-    gameEvents::phaseTicked().emit();
+    gameEvents::phaseTicked().emit(room().id());
 
     if (mCurrentTick <= 0) {
         PhaseHelpers::playActionStartSound();
-        PhaseManager::updatePhase(std::make_unique<DeathmatchActionPhase>());
+        room().phases().updatePhase(std::make_unique<DeathmatchActionPhase>());
     }
 }
 

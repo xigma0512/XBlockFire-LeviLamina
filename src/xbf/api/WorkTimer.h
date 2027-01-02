@@ -23,7 +23,7 @@ struct Summary {
 void           reset();
 Summary const& sinceReset();
 
-// "phase/PhaseManager.cpp:58": there is more than one Action.cpp
+// "phase/PhaseRunner.cpp:58": there is more than one Action.cpp
 std::string name(Place const& place);
 
 // Times its own lifetime.

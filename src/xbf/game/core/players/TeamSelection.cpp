@@ -5,7 +5,6 @@
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/player/MemberManager.h"
@@ -19,7 +18,7 @@ namespace {
 std::string teamName(TeamEnum team) { return L::translate(cat("team.", toString(team))); }
 
 bool inOvertime() {
-    return gameroom().gameMode() == GameModeEnum::BombPlant && PhaseManager::matchRunning()
+    return gameroom().gameMode() == GameModeEnum::BombPlant && gameroom().phases().matchRunning()
         && MatchRules::isOvertime((int)variableNumber("attacker_score", 0), (int)variableNumber("defender_score", 0));
 }
 
@@ -54,8 +53,8 @@ TeamChange apply(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
     if (team) MemberManager::chooseTeam(player, *team);
     else MemberManager::clearChosenTeam(player);
 
-    bool inLobby = PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); // not once the teams are drawn
-    bool over    = PhaseManager::getPhase().phaseId().ends_with(".gameover");
+    bool inLobby = gameroom().phases().inLobby() && !gameroom().phases().isPhaseTransitioning(); // not once the teams are drawn
+    bool over    = gameroom().phases().getPhase().phaseId().ends_with(".gameover");
     bool watches = MemberManager::getPlayerTeam(player) == TeamEnum::Spectator;
     bool canJoin = team && (byAdmin ? !over || *team == TeamEnum::Spectator : !over && watches);
     if (!inLobby && !canJoin) {

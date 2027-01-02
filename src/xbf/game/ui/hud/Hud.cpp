@@ -1,6 +1,6 @@
 #include "xbf/game/ui/hud/Hud.h"
 
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/ui/form/results/MatchResults.h"
@@ -24,8 +24,8 @@ namespace xbf::game::Hud {
 namespace {
 Subs gSubs;
 
-void updateView() {
-    auto phase = PhaseManager::getPhase().phaseId();
+void updateView(RoomId) {
+    auto phase = gameroom().phases().getPhase().phaseId();
     if (phase.ends_with(".idle")) WaitingView::update();
     else if (phase.starts_with("deathmatch.")) DeathmatchActionView::update();
     else ActionView::update();
@@ -48,7 +48,7 @@ void finishMatch(MatchFinishedEvent const& ev) {
 }
 
 // Nothing of the match stays on the screen.
-void clearMatch() {
+void clearMatch(RoomId) {
     HudDriver::clearTitle(TopBar::CATEGORY);
     Sidebar::clear();
 }
@@ -61,13 +61,13 @@ void init() {
     HitMarker::init();
     C4Progress::init();
     gSubs.add(gameEvents::phaseTicked(), updateView);
-    gSubs.add(gameEvents::phaseTicked(), PauseTable::update);
+    gSubs.add(gameEvents::phaseTicked(), [](RoomId) { PauseTable::update(); });
     gSubs.add(gameEvents::matchNotice(), showNotice);
     gSubs.add(gameEvents::roundDecided(), [](RoundDecidedEvent const& ev) {
         UiStateManager::setRoundEndMessage(ev.winner, ev.matchOver);
     });
     gSubs.add(gameEvents::matchFinished(), finishMatch);
-    gSubs.add(gameEvents::matchStopped(), UiStateManager::clearState);
+    gSubs.add(gameEvents::matchStopped(), [](RoomId) { UiStateManager::clearState(); });
     gSubs.add(gameEvents::returningToLobby(), clearMatch);
     gSubs.add(gameEvents::deathCounted(), KillFeed::pushDeath);
     gSubs.add(gameEvents::playerHint(), [](PlayerHintEvent const& ev) {

@@ -11,7 +11,6 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
 #include "xbf/game/core/players/BodyPlacement.h"
 #include "xbf/game/core/players/TeammateView.h"
@@ -47,13 +46,13 @@ void DeathmatchActionPhase::on_entry() {
             openShop(xbf::idOf(*player));
         }
     }
-    gameEvents::roundStarted().emit();
+    gameEvents::roundStarted().emit(room().id());
 }
 
 void DeathmatchActionPhase::on_running() {
     if (!DeathmatchState::isSuddenDeath()) mCurrentTick--;
     respawnNewMembers();
-    gameEvents::phaseTicked().emit();
+    gameEvents::phaseTicked().emit(room().id());
     transitions();
 }
 
@@ -135,8 +134,8 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     Player* player = xbf::findPlayer(playerId);
     if (!player) return;
     if (!xbf::isValid(player)) return;
-    if (gameroom().gameMode() != GameModeEnum::Deathmatch) return;
-    if (&PhaseManager::getPhase() != this) return;
+    if (room().gameMode() != GameModeEnum::Deathmatch) return;
+    if (&room().phases().getPhase() != this) return;
     if (!MemberManager::includePlayer(*player)) return;
     if (prop::isAlive(*player).value_or(false)) return;
 
@@ -154,7 +153,7 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
 
     MatchStats::startLife(*player);
 
-    gameroom().activeMode().applyLoadout(*player);
+    room().activeMode().applyLoadout(*player);
 
     openShop(playerId);
 }
@@ -186,7 +185,7 @@ void DeathmatchActionPhase::finish(TeamEnum winner) {
     // Everybody can go on shooting, but the result stands from now on.
     DeathmatchState::setWinner(winner);
     MatchStats::freeze();
-    PhaseManager::updatePhase(std::make_unique<DeathmatchGameOverPhase>());
+    room().phases().updatePhase(std::make_unique<DeathmatchGameOverPhase>());
 }
 
 } // namespace xbf::game

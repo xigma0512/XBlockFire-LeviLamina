@@ -9,7 +9,7 @@
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/c4/HoldToUse.h"
 #include "xbf/game/core/c4/states/Idle.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/phase/bombplant/C4Planted.h"
 #include "xbf/game/core/phase/bombplant/RoundEnd.h"
@@ -66,8 +66,8 @@ void C4PlantedState::on_entry() {
     if (entity) mEntity = actorIdOf(*entity);
     else xbf::logger().error("C4: failed to spawn {}", EntityIds::PlantedC4);
 
-    if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Action) {
-        PhaseManager::updatePhase(std::make_unique<C4PlantedPhase>());
+    if (gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::Action) {
+        gameroom().phases().updatePhase(std::make_unique<C4PlantedPhase>());
     }
 }
 
@@ -107,8 +107,8 @@ void C4PlantedState::on_running() {
         ExplosionSystem::explode(options);
 
         // Not when the match is already over: its result stays on the screen.
-        if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::C4Planted)
-            gameEvents::roundDecided().emit({TeamEnum::Attacker, RoundEndReason::Exploded});
+        if (gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::C4Planted)
+            gameEvents::roundDecided().emit({gameroom().id(), TeamEnum::Attacker, RoundEndReason::Exploded});
         C4Manager::updateState(std::make_unique<C4IdleState>());
     }
 }
@@ -169,10 +169,10 @@ bool C4PlantedState::updateDefusing() {
 
 void C4PlantedState::completeDefusing(Player& player) {
     // Not when the round has just been decided: then the C4 is only removed.
-    if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::C4Planted && !PhaseManager::isPhaseTransitioning()) {
+    if (gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::C4Planted && !gameroom().phases().isPhaseTransitioning()) {
         MatchStats::addDefuse(player);
         gameEvents::c4Defused().emit(player);
-        endRound({TeamEnum::Defender, RoundEndReason::Defused});
+        endRound(gameroom(), {gameroom().id(), TeamEnum::Defender, RoundEndReason::Defused});
     }
     C4Manager::updateState(std::make_unique<C4IdleState>());
     Sound::playTo(C4_DEFUSED_SOUND_ID, MemberManager::getPlayers());

@@ -22,6 +22,10 @@ public:
     [[nodiscard]] std::string_view phaseId() const override { return DeathmatchPhaseEnum::Action; }
     [[nodiscard]] int              currentTick() const override { return mCurrentTick; }
 
+    void attach(Room& room) override {
+        IPhaseHandler::attach(room);
+        mCurrentTick = DeathmatchConfig::matchTime();
+    }
     void on_entry() override;
     void on_running() override;
     void on_exit() override;
@@ -50,7 +54,7 @@ private:
     void transitions();
     void finish(TeamEnum winner);
 
-    int mCurrentTick = DeathmatchConfig::matchTime();
+    int mCurrentTick = 0;
 
     std::map<PlayerId, RespawnTask> mRespawnTasks;
     // The end of the shop time of everyone who can use the shop.

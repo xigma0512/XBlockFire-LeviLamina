@@ -4,7 +4,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/core/c4/C4Manager.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/player/MemberManager.h"
@@ -60,8 +60,8 @@ Shown build(Player& worker, bool defusing, C4Work const& work, std::uint64_t ref
 
 // The C4 can still be planted when the round is decided, but then it is nobody else's business.
 bool matters() {
-    auto phase = PhaseManager::getPhase().phaseId();
-    return !PhaseManager::isPhaseTransitioning() && (phase == BombPlantPhaseEnum::Action || phase == BombPlantPhaseEnum::C4Planted);
+    auto phase = gameroom().phases().getPhase().phaseId();
+    return !gameroom().phases().isPhaseTransitioning() && (phase == BombPlantPhaseEnum::Action || phase == BombPlantPhaseEnum::C4Planted);
 }
 
 // Who is at it now; nullptr: nobody.

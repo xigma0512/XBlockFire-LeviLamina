@@ -19,7 +19,6 @@
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchShopRules.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
 #include "xbf/game/core/players/BotManager.h"
@@ -536,7 +535,7 @@ bool throwsGrenade(Player& player, Bot& bot) {
     if (!bot.throwing.isBusy()) {
         auto work = C4Manager::getHandler().work();
         if (now() < bot.nextThrow || (work && work->player == idOf(player))) return false;
-        if (hasJob(player) && PhaseManager::getPhase().currentTick() < HURRIES) return false;
+        if (hasJob(player) && gameroom().phases().getPhase().currentTick() < HURRIES) return false;
         if (std::ranges::any_of(gBots, [](auto const& entry) { return entry.second.throwing.isBusy(); })) return false;
         bot.nextThrow = now() + between(8, 16);
         auto plan     = BotGrenades::choose(player, placesToThrow(player, bot));
@@ -737,7 +736,7 @@ void lookAround(Player& player, Bot& bot) {
 
 // Behind something, to reload or because it is badly hurt. `seen`: an enemy is in sight. False: it does not hide.
 bool hides(Player& player, Bot& bot, bool seen, BotMoves::MayGo const& mayGo) {
-    bool urgent = C4Manager::getHandler().work() || (hasJob(player) && PhaseManager::getPhase().currentTick() < HURRIES);
+    bool urgent = C4Manager::getHandler().work() || (hasJob(player) && gameroom().phases().getPhase().currentTick() < HURRIES);
     if (bot.moves.isHiding()) {
         bool isThere = bot.moves.goOnHiding(player, *gMap);
         if (!urgent && (!isThere || (!seen && (bot.fight.isEmpty(player) || now() < bot.hidesTo)))) return true;
@@ -867,11 +866,11 @@ void decide() {
 
 void update() {
     if (!gActive) return;
-    if (!PhaseManager::matchRunning() || BotManager::list().empty()) {
+    if (!gameroom().phases().matchRunning() || BotManager::list().empty()) {
         if (gMap) forgetMap();
         return;
     }
-    std::string phase{PhaseManager::getPhase().phaseId()};
+    std::string phase{gameroom().phases().getPhase().phaseId()};
     if (phase == BombPlantPhaseEnum::RoundEnd && gDecided) gPhase = phase; // they are fighting already
     if (phase != gPhase) {
         bool goesOn = phase == BombPlantPhaseEnum::C4Planted || phase == DeathmatchPhaseEnum::Action; // with what they have bought
@@ -906,7 +905,7 @@ void update() {
             continue;
         }
         buy(*player, bot);
-        if (fighting && (gDecided || !PhaseManager::isPhaseTransitioning()) && !gMap->nodes().empty()) play(*player, bot);
+        if (fighting && (gDecided || !gameroom().phases().isPhaseTransitioning()) && !gMap->nodes().empty()) play(*player, bot);
     }
 }
 } // namespace

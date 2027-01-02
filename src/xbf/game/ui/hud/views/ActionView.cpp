@@ -1,6 +1,6 @@
 #include "xbf/game/ui/hud/views/ActionView.h"
 
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
@@ -18,7 +18,7 @@ namespace xbf::game::ActionView {
 
 namespace {
 void updateTitle() {
-    auto& phase      = PhaseManager::getPhase();
+    auto& phase      = gameroom().phases().getPhase();
     int   totalTicks = phase.currentTick();
     bool  action     = phase.phaseId() == BombPlantPhaseEnum::Action;
     bool  lastSecs   = action && totalTicks < 15 * 20;
@@ -61,7 +61,7 @@ void updateTitle() {
 }
 
 void updateSubtitle() {
-    if (PhaseManager::getPhase().phaseId() != BombPlantPhaseEnum::Buying) return;
+    if (gameroom().phases().getPhase().phaseId() != BombPlantPhaseEnum::Buying) return;
     auto players = MemberManager::getPlayers({.is_alive = true});
     std::erase_if(players, [](Player* player) { return TeammateView::isActive(*player); }); // their box is the watching bar
     HudDriver::pushSubtitle(players, cat(HudDriver::NOTICE_WAIT, FC::White, L::translate("hud.buying.subtitle")), 2);

@@ -9,7 +9,7 @@
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/Action.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"
@@ -60,19 +60,19 @@ void BuyingPhase::begin() {
     if (MatchRules::isOvertime((int)variableNumber("attacker_score", 0), (int)variableNumber("defender_score", 0))) {
         text = cat(FC::LightPurple, L::translate("round.overtime"), FC::Gray, " · ", text);
     }
-    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::Phase, text, mCurrentTick});
+    gameEvents::matchNotice().emit({room().id(), MatchNoticeEvent::Kind::Phase, text, mCurrentTick});
 }
 
 void BuyingPhase::on_running() {
     if (auto text = MapLoading::waitingText()) {
-        gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::Phase, *text, 10});
-        gameEvents::phaseTicked().emit();
+        gameEvents::matchNotice().emit({room().id(), MatchNoticeEvent::Kind::Phase, *text, 10});
+        gameEvents::phaseTicked().emit(room().id());
         return;
     }
     if (!mBegun) begin();
     PhaseHelpers::playFreezeCountdown(mCurrentTick);
     mCurrentTick--;
-    gameEvents::phaseTicked().emit();
+    gameEvents::phaseTicked().emit(room().id());
     transitions();
 }
 
@@ -83,7 +83,7 @@ void BuyingPhase::on_exit() {
 void BuyingPhase::transitions() {
     if (mCurrentTick > 0) return;
     PhaseHelpers::playActionStartSound();
-    PhaseManager::updatePhase(std::make_unique<ActionPhase>());
+    room().phases().updatePhase(std::make_unique<ActionPhase>());
 }
 
 } // namespace xbf::game

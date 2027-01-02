@@ -351,7 +351,7 @@ TEST("who is told about the return to the lobby is told also when the old phase 
     Faulty::Calls faulty, idle;
     Game          game;
     int           told = 0;
-    auto          sub  = gameEvents::returningToLobby().subscribe([&] { ++told; });
+    auto          sub  = gameEvents::returningToLobby().subscribe([&](RoomId) { ++told; });
     PhaseManager::updatePhase(std::make_unique<Faulty>(faulty, false, true));
     CHECK_EQ(ticksWithFaults(6), 0);
     PhaseManager::updatePhase(std::make_unique<Faulty>(idle, false, false, "test.idle"));

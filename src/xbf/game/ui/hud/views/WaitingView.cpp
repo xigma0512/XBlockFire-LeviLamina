@@ -1,6 +1,6 @@
 #include "xbf/game/ui/hud/views/WaitingView.h"
 
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/components/Sidebar.h"
@@ -20,7 +20,7 @@ void updateSubtitle() {
     std::string text;
     switch (check.state) {
     case Ready: {
-        auto seconds = (long long)std::floor(PhaseManager::getPhase().currentTick() / 20.0 + 0.5);
+        auto seconds = (long long)std::floor(gameroom().phases().getPhase().currentTick() / 20.0 + 0.5);
         text         = L::translate("hud.start_in", std::to_string(seconds));
         break;
     }

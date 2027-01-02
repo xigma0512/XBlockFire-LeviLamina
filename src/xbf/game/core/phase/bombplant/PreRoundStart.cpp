@@ -13,7 +13,6 @@
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/Buying.h"
 #include "xbf/game/core/players/BodyPlacement.h"
 #include "xbf/game/core/players/PlayerDeathHandler.h"
@@ -53,8 +52,8 @@ void initializePlayers() {
     }
 }
 
-void teleportPlayers() {
-    auto const& gameMap = MapRegister::getMap(gameroom().gameMapId());
+void teleportPlayers(Room const& room) {
+    auto const& gameMap = MapRegister::getMap(room.gameMapId());
 
     std::array<int, 3> nextSpawnIndex = {0, 0, 0}; // Attacker, Defender, Spectator
 
@@ -122,7 +121,7 @@ void PreRoundStartPhase::on_entry() {
     resetC4ToIdle();
     // After the sides were switched: an admin names the team of the new round. Not "alive" = starts with a new inventory.
     for (auto* player : MemberManager::applyPendingTeams()) prop::setAlive(*player, false);
-    teleportPlayers();
+    teleportPlayers(room());
     resetPlayerInventory();
     initializePlayers();
 
@@ -136,6 +135,6 @@ void PreRoundStartPhase::on_entry() {
 
 void PreRoundStartPhase::on_running() { transitions(); }
 
-void PreRoundStartPhase::transitions() { PhaseManager::updatePhase(std::make_unique<BuyingPhase>()); }
+void PreRoundStartPhase::transitions() { room().phases().updatePhase(std::make_unique<BuyingPhase>()); }
 
 } // namespace xbf::game

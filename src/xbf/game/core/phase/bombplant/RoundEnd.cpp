@@ -5,7 +5,7 @@
 
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/Gameover.h"
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
 #include "xbf/game/media/Sound.h"
@@ -22,7 +22,7 @@ namespace xbf::game {
 namespace {
 constexpr const char* SWITCH_SIDE_SOUND_ID = "beacon.activate";
 
-void switchSide() {
+void switchSide(Room& room) {
     MemberManager::switchSides();
     for (auto* player : MemberManager::getPlayers()) {
         // not alive: PreRoundStart then gives the starting equipment of the new side
@@ -41,7 +41,7 @@ void switchSide() {
         MemberManager::getPlayers(),
         SoundOptions{.volume = 1.0f, .pitch = 0.8f}
     );
-    gameEvents::matchNotice().emit({MatchNoticeEvent::Kind::News, cat(FC::Gold, L::translate("game.switch_side.title")), BombPlantConfig::newsTime()});
+    gameEvents::matchNotice().emit({room.id(), MatchNoticeEvent::Kind::News, cat(FC::Gold, L::translate("game.switch_side.title")), BombPlantConfig::newsTime()});
 }
 
 void processWinner() {
@@ -58,14 +58,14 @@ std::optional<TeamEnum> matchWinner() {
 }
 } // namespace
 
-void endRound(RoundDecidedEvent const& result) {
+void endRound(Room& room, RoundDecidedEvent const& result) {
     gameEvents::roundDecided().emit(result);
     setVariable("round_winner", toString(result.winner));
     if (result.matchOver) {
         setVariable("winner", toString(result.winner));
-        PhaseManager::updatePhase(std::make_unique<GameOverPhase>());
+        room.phases().updatePhase(std::make_unique<GameOverPhase>());
     } else {
-        PhaseManager::updatePhase(std::make_unique<RoundEndPhase>());
+        room.phases().updatePhase(std::make_unique<RoundEndPhase>());
     }
 }
 
@@ -77,14 +77,14 @@ void RoundEndPhase::on_entry() {
 
 void RoundEndPhase::on_running() {
     mCurrentTick--;
-    gameEvents::phaseTicked().emit();
+    gameEvents::phaseTicked().emit(room().id());
     transitions();
 }
 
 void RoundEndPhase::transitions() {
     if (auto winner = matchWinner()) {
         setVariable("winner", toString(*winner));
-        PhaseManager::updatePhase(std::make_unique<GameOverPhase>());
+        room().phases().updatePhase(std::make_unique<GameOverPhase>());
         return;
     }
 
@@ -92,10 +92,10 @@ void RoundEndPhase::transitions() {
         int attackerScore = (int)variableNumber("attacker_score", 0);
         int defenderScore = (int)variableNumber("defender_score", 0);
         if (MatchRules::switchesSides(attackerScore, defenderScore)) {
-            switchSide();
+            switchSide(room());
         }
 
-        PhaseManager::updatePhase(std::make_unique<PreRoundStartPhase>());
+        room().phases().updatePhase(std::make_unique<PreRoundStartPhase>());
     }
 }
 

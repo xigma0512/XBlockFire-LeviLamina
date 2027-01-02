@@ -3,7 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/deathmatch/Action.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/event/GameEvents.h"
@@ -72,7 +72,7 @@ std::string whiteOf(Player& mate) {
 
 // "" when the player does not come back by themself.
 std::string countdownOf(Player& player) {
-    auto& phase = PhaseManager::getPhase();
+    auto& phase = gameroom().phases().getPhase();
     if (phase.phaseId() != DeathmatchPhaseEnum::Action) return {};
     auto ticks = static_cast<DeathmatchActionPhase&>(phase).ticksUntilRespawn(idOf(player));
     return ticks ? L::translate("deathmatch.respawn_in", std::max(1, (*ticks + 19) / 20)) : std::string();

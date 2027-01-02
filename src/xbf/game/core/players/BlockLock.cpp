@@ -4,7 +4,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Server.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/util/Lifetime.h"
 
 namespace xbf::game::BlockLock {
@@ -13,7 +13,7 @@ namespace {
 Subs gSubs;
 
 // While a transition runs the old (idle) phase is still current, but the match is already handing out its equipment.
-bool locked() { return !PhaseManager::inLobby() || PhaseManager::isPhaseTransitioning(); }
+bool locked() { return !gameroom().phases().inLobby() || gameroom().phases().isPhaseTransitioning(); }
 } // namespace
 
 void init() {

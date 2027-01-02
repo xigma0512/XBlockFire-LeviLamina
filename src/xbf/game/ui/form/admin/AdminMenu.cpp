@@ -9,7 +9,6 @@
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/bots/BotBrain.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
@@ -51,7 +50,7 @@ bool mayUse(Player& player) {
     return false;
 }
 
-bool        inMatch() { return !PhaseManager::inLobby(); }
+bool        inMatch() { return !gameroom().phases().inLobby(); }
 std::string label(char const* field) { return L::translate(cat("setting.", field)); }
 
 // Runs a handler of the commands, then opens a page again (`then` may be empty: the menu stays closed). Failures are
