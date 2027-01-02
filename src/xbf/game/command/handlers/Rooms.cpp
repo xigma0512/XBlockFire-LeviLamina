@@ -1,7 +1,10 @@
 #include "xbf/game/command/handlers/Rooms.h"
 
 #include "xbf/api/Actors.h"
+#include "xbf/api/Output.h"
 #include "xbf/game/core/Room.h"
+#include "xbf/game/core/RoomControl.h"
+#include "xbf/game/core/players/PlayerEntry.h"
 #include "xbf/game/core/phase/Stopped.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/event/GameEvents.h"
@@ -33,7 +36,7 @@ CommandResult settingGamemode(Room& room, std::string const& gamemode) {
 
     room.change(*mode, room.gameMapId());
     auto name = L::translate(cat("mode.", toString(*mode)));
-    Chat::announce(cat(FC::Yellow, L::translate("command.mode_changed", name)));
+    Chat::announce(cat(FC::Yellow, L::translate("command.mode_changed", name)), room.present());
     return CommandResult::ok(L::translate("command.mode_set", name));
 }
 
@@ -44,7 +47,7 @@ CommandResult settingMap(Room& room, int mapId) {
 
     auto const& map = MapRegister::getMap(mapId);
     room.change(room.gameMode(), mapId);
-    Chat::announce(cat(FC::Yellow, L::translate("command.map_changed", map.name)));
+    Chat::announce(cat(FC::Yellow, L::translate("command.map_changed", map.name)), room.present());
     return CommandResult::ok(L::translate("command.map_set", map.name));
 }
 
@@ -52,12 +55,12 @@ CommandResult forcestart(Room& room) {
     if (room.phases().isPhaseTransitioning()) return CommandResult::fail(L::translate("command.transitioning"));
     if (!room.phases().inLobby()) {
         room.phases().updatePhase(std::make_unique<StoppedPhase>(true));
-        Chat::announce(cat(FC::LightPurple, L::translate("command.force_restarted")));
+        Chat::announce(cat(FC::LightPurple, L::translate("command.force_restarted")), room.present());
         return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_restart"))};
     }
 
     room.phases().updatePhase(room.activeMode().createForceStartPhase());
-    Chat::announce(cat(FC::LightPurple, L::translate("command.force_started")));
+    Chat::announce(cat(FC::LightPurple, L::translate("command.force_started")), room.present());
     return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_start"))};
 }
 
@@ -66,13 +69,63 @@ CommandResult forcestop(Room& room) {
     if (room.phases().inLobby()) return CommandResult::fail(L::translate("command.no_match"));
 
     room.phases().updatePhase(std::make_unique<StoppedPhase>());
-    Chat::announce(cat(FC::LightPurple, L::translate("command.force_stopped")));
+    Chat::announce(cat(FC::LightPurple, L::translate("command.force_stopped")), room.present());
     return CommandResult{cat(FC::Gray, ">> ", FC::LightPurple, L::translate("command.force_stop"))};
 }
 
 namespace {
 std::string teamName(TeamEnum team) { return L::translate(cat("team.", toString(team))); }
+std::string modeTitle(GameModeEnum mode) { return L::translate(cat("mode.", toString(mode))); }
+
+Room* roomNumbered(int number) { return Rooms::find(number - 1); }
 } // namespace
+
+CommandResult listRooms() {
+    auto        rooms = Rooms::all();
+    std::string text  = L::translate("command.room_list", rooms.size(), kMaxRooms);
+    for (auto* room : rooms) {
+        text += "\n" + cat(FC::White, L::translate(
+            "command.room_line",
+            room->id() + 1,
+            modeTitle(room->gameMode()),
+            MapRegister::getMap(room->gameMapId()).name,
+            room->players().size(),
+            L::translate(room->phases().matchRunning() ? "command.room_playing" : "command.room_waiting")
+        ));
+    }
+    return CommandResult::ok(text);
+}
+
+CommandResult addRoom(std::string const& gamemode, int mapId) {
+    auto mode = parseGameMode(gamemode);
+    if (!mode) return CommandResult::fail(L::translate("command.unknown_mode"));
+    if (!MapRegister::hasMap(mapId)) return CommandResult::fail(L::translate("command.unknown_map"));
+    auto* room = RoomControl::open(*mode, mapId);
+    if (!room) return CommandResult::fail(L::translate("command.room_full", kMaxRooms));
+    return CommandResult::ok(L::translate("command.room_added", room->id() + 1, modeTitle(*mode), MapRegister::getMap(mapId).name));
+}
+
+CommandResult joinRoom(std::vector<Player*> const& players, int number) {
+    auto* room = roomNumbered(number);
+    if (!room) return CommandResult::fail(L::translate("command.unknown_room", number));
+    if (players.empty()) return CommandResult::fail(L::translate("command.no_player"));
+
+    std::string names;
+    for (auto* player : players) {
+        PlayerEntry::move(*player, *room);
+        sendMessage(*player, cat(FC::Yellow, L::translate("command.room_moved", number)));
+        names += (names.empty() ? "" : ", ") + nameOf(*player);
+    }
+    return CommandResult::ok(L::translate("command.room_joined", names, number));
+}
+
+CommandResult removeRoom(int number) {
+    auto* room = roomNumbered(number);
+    if (!room) return CommandResult::fail(L::translate("command.unknown_room", number));
+    if (room->id() == kFirstRoom) return CommandResult::fail(L::translate("command.room_first"));
+    RoomControl::close(*room);
+    return CommandResult::ok(L::translate("command.room_removed", number));
+}
 
 std::optional<CommandResult> selectTeam(Player* executor, std::string const& team) {
     if (!executor) return CommandResult::fail(L::translate("command.players_only"));
@@ -131,6 +184,17 @@ struct SettingGamemodeParam {
 struct SettingGamemapParam {
     int map_id;
 };
+struct RoomAddParam {
+    GameModeParam mode;
+    int           map_id;
+};
+struct RoomJoinParam {
+    int                     room;
+    CommandSelector<Player> player;
+};
+struct RoomRemoveParam {
+    int room;
+};
 struct SelectTeamParam {
     TeamParam team;
 };
@@ -187,6 +251,57 @@ void registerCommands() {
             [](CommandOrigin const& origin, CommandOutput& output, SettingGamemapParam const& p) {
                 report(output, settingMap(roomOf(origin), p.map_id));
             }
+        );
+    }
+    {
+        auto& cmd = registrar.getOrCreateCommand(
+            "xblockfire:room.list",
+            "[管理員] 列出房間",
+            CommandPermissionLevel::GameDirectors,
+            CommandFlagValue::None
+        );
+        cmd.overload().execute([](CommandOrigin const&, CommandOutput& output) { report(output, listRooms()); });
+    }
+    {
+        auto& cmd = registrar.getOrCreateCommand(
+            "xblockfire:room.add",
+            "[管理員] 新增房間",
+            CommandPermissionLevel::GameDirectors,
+            CommandFlagValue::None
+        );
+        cmd.overload<RoomAddParam>().required("mode").required("map_id").execute(
+            [](CommandOrigin const&, CommandOutput& output, RoomAddParam const& p) {
+                std::string mode = p.mode == GameModeParam::Bombplant ? "BombPlant" : "Deathmatch";
+                report(output, addRoom(mode, p.map_id));
+            }
+        );
+    }
+    {
+        auto& cmd = registrar.getOrCreateCommand(
+            "xblockfire:room.join",
+            "[管理員] 換到另一間房",
+            CommandPermissionLevel::GameDirectors,
+            CommandFlagValue::None
+        );
+        // Without a name: whoever typed it.
+        cmd.overload<RoomJoinParam>().required("room").optional("player").execute(
+            [](CommandOrigin const& origin, CommandOutput& output, RoomJoinParam const& p) {
+                std::vector<Player*> players;
+                for (auto* pl : p.player.results(origin)) players.push_back(pl);
+                if (auto* self = asPlayer(origin.getEntity()); self && players.empty()) players.push_back(self);
+                report(output, joinRoom(players, p.room));
+            }
+        );
+    }
+    {
+        auto& cmd = registrar.getOrCreateCommand(
+            "xblockfire:room.remove",
+            "[管理員] 移除房間",
+            CommandPermissionLevel::GameDirectors,
+            CommandFlagValue::None
+        );
+        cmd.overload<RoomRemoveParam>().required("room").execute(
+            [](CommandOrigin const&, CommandOutput& output, RoomRemoveParam const& p) { report(output, removeRoom(p.room)); }
         );
     }
     {

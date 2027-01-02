@@ -1,14 +1,18 @@
 #include "xbf/game/core/players/PlayerEntry.h"
 
 #include "xbf/api/Events.h"
+#include "xbf/api/Forms.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/SimulatedPlayers.h"
+#include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
+#include "xbf/game/core/players/PlayerDeathHandler.h"
 #include "xbf/game/core/players/TeammateView.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/LobbyInventory.h"
@@ -27,23 +31,26 @@ constexpr const char* MEMBER_LEAVE_SOUND_ID = "random.pop2";
 
 Subs gSubs;
 
-void joinRoom(Player& player) {
-    MemberManager::add(player, kFirstRoom); // the only one so far
-    auto& room = Rooms::of(player);
-
-    auto text = cat(FC::Green, L::translate("member.join", nameOf(player)));
-    Chat::announce(text, room.players());
+void announceJoin(Room& room, std::string const& playerName) {
+    Chat::announce(cat(FC::Green, L::translate("member.join", playerName)), room.players());
     Sound::playTo(MEMBER_JOIN_SOUND_ID, room.players(), SoundOptions{.volume = 0.8f, .pitch = 1.4f});
+}
+
+void announceLeave(Room& room, std::string const& playerName) {
+    Chat::announce(cat(FC::Red, L::translate("member.leave", playerName)), room.players());
+    Sound::playTo(MEMBER_LEAVE_SOUND_ID, room.players(), SoundOptions{.volume = 0.8f, .pitch = 0.8f});
+}
+
+void joinRoom(Player& player) {
+    MemberManager::add(player, kFirstRoom);
+    announceJoin(Rooms::of(player), nameOf(player));
 }
 
 // The leaver is already gone (one tick after playerLeave).
 void leaveRoom(PlayerId id, std::string const& playerName) {
     auto& room = Rooms::of(id);
     MemberManager::remove(id);
-
-    auto text = cat(FC::Red, L::translate("member.leave", playerName));
-    Chat::announce(text, room.players());
-    Sound::playTo(MEMBER_LEAVE_SOUND_ID, room.players(), SoundOptions{.volume = 0.8f, .pitch = 0.8f});
+    announceLeave(room, playerName);
 }
 
 // Who has just joined waits for it.
@@ -68,14 +75,9 @@ std::string joinHint(Player& player) {
     );
 }
 
-void enter(Player& player) {
-    // Drawn into a team while still loading, and already placed on the map with everything. (Whoever comes back after
-    // leaving is not in the room before joinRoom.)
-    bool placed = MemberManager::isFighting(player);
-    joinRoom(player);
-    bool running = Rooms::of(player).phases().matchRunning();
-    if (placed && running) return;
-    if (running) {
+// Puts somebody who is new in the room where they belong.
+void arrive(Player& player) {
+    if (Rooms::of(player).phases().matchRunning()) {
         // With a team the next round, or the deathmatch's respawn, brings the player into the fight.
         PhaseHelpers::disarm(player);
         setupLobbyPlayer(player);
@@ -89,7 +91,35 @@ void enter(Player& player) {
         PhaseHelpers::returnToLobby(player); // may have left in the middle of a match
     }
 }
+
+void enter(Player& player) {
+    // Drawn into a team while still loading, and already placed on the map with everything. (Whoever comes back after
+    // leaving is not in the room before joinRoom.)
+    bool placed = MemberManager::isFighting(player);
+    joinRoom(player);
+    if (placed && Rooms::of(player).phases().matchRunning()) return;
+    arrive(player);
+}
 } // namespace
+
+void move(Player& player, Room& room) {
+    Room& from = Rooms::of(player);
+    if (&from == &room) return;
+
+    PlayerDeathHandler::countNow(player); // a death still counts where it happened
+    from.c4().dropFrom(player);
+    gameEvents::leavingRoom().emit(player);
+    closeAllForms(player);
+    PhaseHelpers::disarm(player);
+    LoadoutManager::initialize(player);
+
+    MemberManager::move(player, room.id());
+    announceLeave(from, nameOf(player));
+    announceJoin(room, nameOf(player));
+
+    if (room.phases().matchRunning()) arrive(player);
+    else PhaseHelpers::returnToLobby(player); // also a bot: it may stand on the map of the other room
+}
 
 void init() {
     gSubs.add(events::worldLoad(), [] {

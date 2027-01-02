@@ -131,6 +131,8 @@ Signal<MatchNoticeEvent const&>& matchNotice();
 
 Signal<PlayerHintEvent const&>& playerHint();
 Signal<ItemWaitEvent const&>&   itemWait();
+// The player is about to go to another room: what is kept about the player for this one ends.
+Signal<Player&>& leavingRoom();
 // A shot that is heard far away: not one of a silenced gun.
 Signal<Player&>& loudShot();
 // The player looks through the custom scope of a gun, or no longer.

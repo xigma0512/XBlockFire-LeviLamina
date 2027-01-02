@@ -55,7 +55,7 @@ void PhaseRunner::leave(std::shared_ptr<IPhaseHandler> const& next) {
     RoomId const id      = mRoom.id();
 
     // In this order when the block is left: destroyed from the last to the first.
-    AtExit schedule{[this, &next] { scheduler().runTimeout([this, next] { enter(next); }, 5); }};
+    AtExit schedule{[this, &next] { scheduler().runTimeout([this, next, run = mRun] { if (run == mRun) enter(next); }, 5); }};
     AtExit stop{[this, &left, toLobby, id] {
         if (left) return;
         stopRunner();
@@ -82,6 +82,7 @@ void PhaseRunner::shutdown() {
     mTask = kNoTask;
     mPhase.reset();
     mTransitioning = false;
+    ++mRun;
 }
 
 void PhaseRunner::updatePhase(std::unique_ptr<IPhaseHandler> newPhase) {
@@ -92,7 +93,7 @@ void PhaseRunner::updatePhase(std::unique_ptr<IPhaseHandler> newPhase) {
 
     std::shared_ptr<IPhaseHandler> next = std::move(newPhase);
     next->attach(mRoom);
-    scheduler().run([this, next] { leave(next); });
+    scheduler().run([this, next, run = mRun] { if (run == mRun) leave(next); });
 }
 
 IPhaseHandler& PhaseRunner::getPhase() {

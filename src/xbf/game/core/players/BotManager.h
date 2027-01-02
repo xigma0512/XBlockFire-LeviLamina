@@ -2,6 +2,7 @@
 
 #include "xbf/api/Server.h"
 #include "xbf/game/player/TeamEnum.h"
+#include "xbf/game/util/RoomId.h"
 
 #include "mc/deps/core/math/Vec3.h"
 
@@ -18,8 +19,8 @@ namespace xbf::game::BotManager {
 void init();
 void shutdown();
 
-// Spawns one bot at `pos` (default: the world spawn) and puts it in `team`. Returns the bot's name.
-std::optional<std::string> add(TeamEnum team, std::optional<Vec3> const& pos = std::nullopt);
+// Spawns one bot at `pos` (default: the world spawn) and puts it in `team` of `room`. Returns the bot's name.
+std::optional<std::string> add(TeamEnum team, std::optional<Vec3> const& pos = std::nullopt, RoomId room = kFirstRoom);
 
 // Removes the bot named `name`. Returns false if no such bot exists.
 bool remove(std::string const& name);

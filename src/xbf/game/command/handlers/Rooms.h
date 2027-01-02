@@ -18,6 +18,12 @@ CommandResult settingMap(Room& room, int mapId);
 CommandResult forcestart(Room& room);
 CommandResult forcestop(Room& room);
 
+// Rooms are numbered from 1 for people (id + 1).
+CommandResult listRooms();
+CommandResult addRoom(std::string const& gamemode, int mapId);
+CommandResult joinRoom(std::vector<Player*> const& players, int number);
+CommandResult removeRoom(int number);
+
 // Team name for "no choice": the player is put into a team when the match starts.
 inline constexpr char const* AUTO_TEAM = "Auto";
 // `executor` may be null (non-player origin).

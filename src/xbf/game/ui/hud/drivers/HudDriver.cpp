@@ -205,6 +205,19 @@ void clearTitle(Targets const& target, std::string const& category) {
     }
 }
 
+void clearMessages(Player& player) {
+    auto id = idOf(player);
+    titleQueue.erase(id);
+    subtitleQueue.erase(id);
+    actionbarQueue.erase(id);
+    scopedPlayers.erase(id);
+    overlays.erase(id);
+    leads.erase(id);
+    Minimap::forget(id);
+    PauseTable::forget(id);
+    UiStateManager::forget(id);
+}
+
 void pushActionbar(Targets const& target, std::string const& text, int duration) {
     for (auto* p : target.resolve()) {
         actionbarQueue[idOf(*p)].clear(); // Last one wins logic

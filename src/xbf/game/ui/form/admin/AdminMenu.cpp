@@ -329,7 +329,7 @@ void addBotCard(Page& page, Place place, TeamEnum team) {
     page.cards.push_back(
         {.place     = place,
          .name      = L::translate("admin.bots.add"),
-         .onClick   = action([team](Player& p) { return BotCommand::addBots(team, 1, location(p)); }, openTeams),
+         .onClick   = action([team](Player& p) { return BotCommand::addBots(Rooms::of(p), team, 1, location(p)); }, openTeams),
          .state     = CardState::Add,
          .nameColor = FC::Gray}
     );

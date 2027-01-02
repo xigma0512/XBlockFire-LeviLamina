@@ -37,6 +37,11 @@ void DeathmatchActionPhase::on_entry() {
         closeShop(xbf::idOf(player));
     });
 
+    mRoomLeaveSub = gameEvents::leavingRoom().subscribe([this](Player& player) {
+        cancelRespawn(xbf::idOf(player));
+        closeShop(xbf::idOf(player));
+    });
+
     for (auto* player : room().players()) {
         if (prop::isAlive(*player).value_or(false)) {
             xbf::setInputPermission(*player, "lateral_movement", true);
@@ -63,6 +68,10 @@ void DeathmatchActionPhase::cleanup() {
     if (mPlayerLeaveSub) {
         events::playerLeave().unsubscribe(mPlayerLeaveSub);
         mPlayerLeaveSub = 0;
+    }
+    if (mRoomLeaveSub) {
+        gameEvents::leavingRoom().unsubscribe(mRoomLeaveSub);
+        mRoomLeaveSub = 0;
     }
 
     for (auto const& [id, task] : mRespawnTasks) scheduler().clearRun(task.id);

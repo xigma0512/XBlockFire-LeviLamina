@@ -945,6 +945,14 @@ void init() {
     gSubs.add(events::playerLeave(), [](Player& player) {
         for (auto& [room, brain] : gBrains) brain.mBots.erase(idOf(player));
     });
+    gSubs.add(gameEvents::leavingRoom(), [](Player& player) {
+        for (auto& [room, brain] : gBrains) {
+            if (auto it = brain.mBots.find(idOf(player)); it != brain.mBots.end()) {
+                brain.letGo(it->first, it->second);
+                brain.mBots.erase(it);
+            }
+        }
+    });
 }
 
 void shutdown() {

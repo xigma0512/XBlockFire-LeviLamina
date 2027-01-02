@@ -6,5 +6,6 @@ namespace xbf::game {
 using RoomId = int;
 
 inline constexpr RoomId kFirstRoom = 0; // there from the start; who is in no other room is here
+inline constexpr int    kMaxRooms  = 5; // ids 0 .. kMaxRooms - 1
 
 } // namespace xbf::game

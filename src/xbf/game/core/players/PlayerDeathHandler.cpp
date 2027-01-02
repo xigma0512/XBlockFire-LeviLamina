@@ -148,6 +148,17 @@ void shutdown() {
     lastDamageByPlayer.clear();
 }
 
+void countNow(Player& player) {
+    PlayerId id = idOf(player);
+    if (auto it = pendingDeaths.find(id); it != pendingDeaths.end()) {
+        PlayerDiedEvent due{.deadPlayer = id, .attacker = it->second.attacker, .place = it->second.place};
+        pendingDeaths.erase(it);
+        gameEvents::playerDied().emit(due);
+    }
+    deathPlayers.erase(id);
+    lastDamageByPlayer.erase(id);
+}
+
 void finishRound(RoomId room) {
     countPending(room);
     std::erase_if(deathPlayers, [room](PlayerId id) { return MemberManager::roomOf(id) == room; });
