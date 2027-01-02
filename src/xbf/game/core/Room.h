@@ -18,6 +18,11 @@
 
 namespace xbf::game {
 
+class Room;
+namespace Rooms {
+Room* open(GameModeEnum gameMode, int gameMapId);
+}
+
 // A match of its own: mode, map and everything that goes with them. It stays the same object when either changes.
 class Room {
 public:
@@ -59,6 +64,10 @@ public:
     // Closed (core/RoomControl.h): nobody is in it and nothing of it runs, until it is opened again.
     [[nodiscard]] bool isOpen() const { return mOpen; }
 
+    // Opened by itself (core/RoomKeeper.h), and closed by itself when nobody needs it.
+    [[nodiscard]] bool openedByItself() const { return mByItself; }
+    void               setOpenedByItself() { mByItself = true; }
+
 private:
     RoomId                     mId;
     GameModeEnum               mGameMode;
@@ -70,9 +79,11 @@ private:
     MatchSettings::Config      mRules = MatchSettings::get();
     Variables                  mVariables;
     StatsBook                  mStats{mVariables};
-    bool                       mOpen = true;
+    bool                       mOpen     = true;
+    bool                       mByItself = false;
 
     friend void setOpen(Room& room, bool open);
+    friend Room* Rooms::open(GameModeEnum gameMode, int gameMapId);
 };
 
 // All rooms. The first one is there from the start, up to kMaxRooms with those that are opened later.
@@ -82,7 +93,7 @@ void createFirst();
 // Drops them (shutdown).
 void shutdown();
 
-// The open ones, by id.
+// The open ones, by id. Without the small lobby.
 [[nodiscard]] std::vector<Room*> const& all();
 // Null: no open room with this id.
 [[nodiscard]] Room* find(RoomId id);
@@ -90,7 +101,8 @@ void shutdown();
 // open. The object of a closed room is used again and never destroyed before shutdown(): tasks may still hold it.
 Room* open(GameModeEnum gameMode, int gameMapId);
 void  close(Room& room);
-// An id without an open room gives the first one, which is made if need be (bomb plant on map 0, without createFirst()).
+// kLobbyRoom gives the small lobby: a room without a match. Every other id without an open room gives the first one, which
+// is made if need be (bomb plant on map 0, without createFirst()).
 [[nodiscard]] Room& get(RoomId id);
 // The room of this player.
 [[nodiscard]] Room& of(PlayerId player);

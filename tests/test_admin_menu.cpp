@@ -151,7 +151,7 @@ TEST("admin menu: the clock and the command open it, for admins only") {
     fake::select(ann, clock);
     fake::click(ann);
     fake::ticks(2);
-    CHECK((names(ann, 'N') == std::vector<std::string>{"對局", "隊伍", "測試"}));
+    CHECK((names(ann, 'N') == std::vector<std::string>{"房間", "對局", "隊伍", "測試"}));
 
     ann.form = nullptr;
     gameEvents::adminMenuRequested().emit(ann);
@@ -177,7 +177,7 @@ TEST("admin menu: the first page in the lobby, and nothing but what was agreed o
     CHECK_EQ(cards(ann, 'M')["團隊死鬥"], 'N');
     CHECK_EQ(heading(ann, 'L'), "規則");
     CHECK_EQ(heading(ann, 'Q'), "(none)");
-    CHECK_EQ(ann.form->buttons.size(), 3u + 1 + 2 + 5 + 5 + 2 + 5); // tabs, start, mode, map, rotation, rules, headings
+    CHECK_EQ(ann.form->buttons.size(), 4u + 1 + 2 + 5 + 5 + 2 + 5); // tabs, start, mode, map, rotation, rules, headings
 }
 
 TEST("admin menu: mode and map, then the rules of that mode") {
@@ -574,10 +574,10 @@ TEST("admin menu: no weapons to try in a match, nor from a page that was open wh
         // The tab of the older page leads to the first one, which says why.
         CHECK(clickOn(ann, first, 'N', "測試"));
         CHECK(ann.form->content.contains("比賽進行中"));
-        CHECK((names(ann, 'N') == std::vector<std::string>{"對局", "隊伍"}));
+        CHECK((names(ann, 'N') == std::vector<std::string>{"房間", "對局", "隊伍"}));
         CHECK_EQ(cards(ann, 'N')["對局"], 'O');
         openTeams(ann);
-        CHECK((names(ann, 'N') == std::vector<std::string>{"對局", "隊伍"}));
+        CHECK((names(ann, 'N') == std::vector<std::string>{"房間", "對局", "隊伍"}));
     };
     game.start();
     refused(); // on the way into the match

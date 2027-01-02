@@ -17,6 +17,7 @@
 #include "xbf/game/ui/form/admin/SettingsForm.h"
 #include "xbf/game/ui/form/lobby/MenuPages.h"
 #include "xbf/game/ui/form/lobby/TeamLists.h"
+#include "xbf/game/ui/form/rooms/RoomText.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/world/MapRegister.h"
@@ -65,11 +66,14 @@ Click action(Action run, Click then, bool tellSuccess = false) {
     };
 }
 
+void openRooms(Player& player);
 void openMatch(Player& player, std::string const& result);
 void openTeams(Player& player);
 void openWeapons(Player& player);
 
-enum class Tab { Match, Teams, Weapons };
+enum class Tab { Rooms, Match, Teams, Weapons };
+
+bool inSmallLobby(Player& player) { return Rooms::of(player).id() == kLobbyRoom; }
 
 // Every page of this menu is shown by this one.
 void show(Player& player, Tab tab, Page page) {
@@ -79,11 +83,17 @@ void show(Player& player, Tab tab, Page page) {
         return Card{.place = Place::Tab, .name = L::translate(name), .onClick = std::move(open), .state = state};
     };
     std::vector<Card> tabs{
+        tabCard(Tab::Rooms, "admin.rooms", openRooms),
         tabCard(Tab::Match, "admin.match", [](Player& p) { openMatch(p, ""); }),
         tabCard(Tab::Teams, "admin.teams", openTeams)
     };
     if (DebugWeaponCommand::allowed(player)) tabs.push_back(tabCard(Tab::Weapons, "admin.weapons", openWeapons));
     page.cards.insert(page.cards.begin(), tabs.begin(), tabs.end());
+    // The other tabs are about the room the admin is in.
+    if (tab != Tab::Rooms && page.result.empty()) {
+        page.result = inSmallLobby(player) ? L::translate("admin.in_lobby")
+                                           : L::translate("admin.editing", Rooms::of(player).id() + 1);
+    }
     AdminPage::show(player, page);
 }
 
@@ -260,6 +270,7 @@ void addNextMatch(Page& page, Room& room) {
 void openMatch(Player& player, std::string const& result) {
     Page  page{.result = result};
     Room& room = Rooms::of(player);
+    if (room.id() == kLobbyRoom) return show(player, Tab::Match, std::move(page));
     if (inMatch(room)) addRunningMatch(page, room);
     else addNextMatch(page, room);
     addRules(page, room);
@@ -337,6 +348,8 @@ void addBotCard(Page& page, Place place, TeamEnum team) {
 
 void openTeams(Player& player) {
     Room& room   = Rooms::of(player);
+    if (room.id() == kLobbyRoom) return show(player, Tab::Teams, Page{});
+    bool filled  = MatchSettings::get().rooms.autoBots; // none can be added by hand
     auto names  = TeamLists::collect(room);
     bool active = BotBrain::isActive();
     Page page{.lists = true};
@@ -353,7 +366,7 @@ void openTeams(Player& player) {
         teamColor(TeamEnum::Attacker),
         names.attackers
     );
-    addBotCard(page, Place::List1, TeamEnum::Attacker);
+    if (!filled) addBotCard(page, Place::List1, TeamEnum::Attacker);
     addTeam(
         page,
         Place::List2,
@@ -361,7 +374,7 @@ void openTeams(Player& player) {
         teamColor(TeamEnum::Defender),
         names.defenders
     );
-    addBotCard(page, Place::List2, TeamEnum::Defender);
+    if (!filled) addBotCard(page, Place::List2, TeamEnum::Defender);
     if (!inMatch(room)) addTeam(page, Place::List3, L::translate("team.auto"), FC::White, names.undecided);
     addTeam(
         page,
@@ -376,6 +389,7 @@ void openTeams(Player& player) {
 // ---- weapons to try ----
 // The menu stays closed after a choice: the weapon is what the player wants to look at now.
 void openWeapons(Player& player) {
+    if (inSmallLobby(player)) return show(player, Tab::Weapons, Page{});
     if (!DebugWeaponCommand::allowed(player)) { // since the page with this tab was opened
         openMatch(player, cat(FC::Red, L::translate("debug.in_match")));
         return;
@@ -407,8 +421,163 @@ void openWeapons(Player& player) {
     show(player, Tab::Weapons, std::move(page));
 }
 
+// ---- rooms ----
+std::string roomMode(GameModeEnum mode) { return L::translate(cat("mode.", toString(mode))); }
+
+void openAddRoom(Player& player) {
+    Page page;
+    page.headings = {{Place::Column1, L::translate("admin.room.new")}, {Place::Column2, ""}, {Place::Column3, ""}};
+    constexpr Place COLUMNS[] = {Place::Column1, Place::Column2};
+    for (std::size_t column = 0; auto mode : kAllGameModes) {
+        auto place = COLUMNS[column++ % std::size(COLUMNS)];
+        for (auto const& [id, map] : MapRegister::availableMaps()) {
+            page.cards.push_back(
+                {.place   = place,
+                 .name    = map.shortName,
+                 .onClick = action([mode, id = id](Player&) { return RoomCommand::addRoom(toString(mode), id); }, openRooms, true),
+                 .detail  = roomMode(mode),
+                 .state   = CardState::Add}
+            );
+        }
+    }
+    page.cards.push_back({.place = Place::Column3, .name = L::translate("admin.room.back"), .onClick = openRooms});
+    show(player, Tab::Rooms, std::move(page));
+}
+
+void openRoom(Player& player, int number);
+
+void askToClose(Player& player, int number) {
+    Page page;
+    page.headings = {{Place::Left, L::translate("admin.room.close.ask")}, {Place::Right, ""}};
+    page.cards.push_back(
+        {.place   = Place::Left,
+         .name    = L::translate("admin.room.close"),
+         .onClick = action([number](Player&) { return RoomCommand::removeRoom(number); }, openRooms, true),
+         .state   = CardState::Danger}
+    );
+    page.cards.push_back(
+        {.place = Place::Right, .name = L::translate("admin.cancel"), .onClick = [number](Player& p) { openRoom(p, number); }}
+    );
+    show(player, Tab::Rooms, std::move(page));
+}
+
+void openRoom(Player& player, int number) {
+    auto* room = Rooms::find(number - 1);
+    if (!room) return openRooms(player); // closed since the page was shown
+    auto reopen = [number](Player& p) { openRoom(p, number); };
+    auto onRoom = [number](CommandResult (*run)(Room&)) {
+        return [number, run](Player&) {
+            auto* room = Rooms::find(number - 1);
+            return room ? run(*room) : CommandResult::fail(L::translate("command.unknown_room", number));
+        };
+    };
+
+    Page page{.result = RoomText::people(*room)};
+    page.headings = {{Place::Left, cat(FC::White, RoomText::name(*room))}, {Place::Right, ""}};
+    bool here = Rooms::of(player).id() == room->id();
+    page.cards.push_back(
+        {.place   = Place::Left,
+         .name    = L::translate("admin.room.enter"),
+         .onClick = action([number](Player& p) { return RoomCommand::joinRoom({&p}, number); }, reopen),
+         .state   = here ? CardState::Owned : CardState::Available}
+    );
+    if (inMatch(*room)) {
+        page.cards.push_back(
+            {.place   = Place::Right,
+             .name    = L::translate("command.force_stop"),
+             .onClick = action(onRoom(RoomCommand::forcestop), reopen),
+             .state   = CardState::Danger}
+        );
+    } else {
+        page.cards.push_back(
+            {.place = Place::Right, .name = L::translate("command.force_start"),
+             .onClick = action(onRoom(RoomCommand::forcestart), reopen), .state = CardState::Start}
+        );
+        for (auto mode : kAllGameModes) {
+            if (mode == room->gameMode()) continue;
+            page.cards.push_back(
+                {.place   = Place::Left,
+                 .name    = L::translate("admin.room.to_mode", roomMode(mode)),
+                 .onClick = action(
+                     [number, mode](Player&) {
+                         auto* room = Rooms::find(number - 1);
+                         return room ? RoomCommand::settingGamemode(*room, toString(mode))
+                                     : CommandResult::fail(L::translate("command.unknown_room", number));
+                     },
+                     reopen
+                 )}
+            );
+        }
+    }
+    if (room->id() != kFirstRoom) {
+        page.cards.push_back(
+            {.place   = Place::Right,
+             .name    = L::translate("admin.room.close"),
+             .onClick = [number](Player& p) {
+                 auto* room = Rooms::find(number - 1);
+                 if (room && MemberManager::people(room->id()).total() > 0) return askToClose(p, number);
+                 if (mayUse(p)) {
+                     auto result = RoomCommand::removeRoom(number);
+                     sendMessage(p, result.success ? result.message : cat(FC::Red, result.message));
+                     openRooms(p);
+                 }
+             },
+             .state = CardState::Danger}
+        );
+    }
+    page.cards.push_back({.place = Place::Left, .name = L::translate("admin.room.back"), .onClick = openRooms});
+    show(player, Tab::Rooms, std::move(page));
+}
+
+void addSwitch(Page& page, Place place, char const* name, bool on, bool MatchSettings::RoomRules::* field) {
+    page.cards.push_back(
+        {.place   = place,
+         .name    = L::translate(name),
+         .onClick = [on, field](Player& p) {
+             auto result = AdminSettings::change(p, [=](Config& config) { config.rooms.*field = !on; });
+             if (!result.ok) sendMessage(p, cat(FC::Red, result.text));
+             openRooms(p);
+         },
+         .detail = L::translate(on ? "admin.on" : "admin.off"),
+         .state  = on ? CardState::Owned : CardState::Available}
+    );
+}
+
+void openRooms(Player& player) {
+    Page page;
+    auto const here = Rooms::of(player).id();
+    for (int slot = 0; slot < kMaxRooms; ++slot) {
+        auto place  = slot % 2 == 0 ? Place::Left : Place::Right;
+        int  number = slot + 1;
+        if (auto* room = Rooms::find(slot)) {
+            page.cards.push_back(
+                {.place   = place,
+                 .name    = RoomText::name(*room),
+                 .onClick = [number](Player& p) { openRoom(p, number); },
+                 .detail  = RoomText::people(*room),
+                 .state   = slot == here ? CardState::Owned : CardState::Available}
+            );
+        } else {
+            page.cards.push_back(
+                {.place   = place,
+                 .name    = L::translate("admin.room.closed", number),
+                 .onClick = openAddRoom,
+                 .detail  = L::translate("admin.room.add"),
+                 .state   = CardState::Add}
+            );
+        }
+    }
+    auto const& rules = MatchSettings::get().rooms;
+    addSwitch(page, Place::Right, "admin.auto_rooms", rules.autoRooms, &MatchSettings::RoomRules::autoRooms);
+    addSwitch(page, Place::Left, "admin.auto_bots", rules.autoBots, &MatchSettings::RoomRules::autoBots);
+    show(player, Tab::Rooms, std::move(page));
+}
+
 } // namespace
 
-void open(Player& player) { openMatch(player, ""); }
+void open(Player& player) {
+    if (inSmallLobby(player)) openRooms(player);
+    else openMatch(player, "");
+}
 
 } // namespace xbf::game::AdminMenu

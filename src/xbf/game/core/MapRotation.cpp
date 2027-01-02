@@ -1,6 +1,7 @@
 #include "xbf/game/core/MapRotation.h"
 
 #include "xbf/api/Server.h"
+#include "xbf/game/core/MapVote.h"
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/settings/MatchSettings.h"
@@ -11,13 +12,19 @@
 
 namespace xbf::game::MapRotation {
 
-void advance(Room& room) {
+namespace {
+// The one after this in the list, from a map that is not in it the first one.
+int following(int now) {
     auto const& maps = MatchSettings::get().mapRotation;
-    if (maps.empty()) return;
+    if (maps.empty()) return now;
+    auto it = std::ranges::find(maps, now);
+    return it == maps.end() || it + 1 == maps.end() ? maps.front() : *(it + 1);
+}
+} // namespace
 
-    int  now  = room.gameMapId();
-    auto it   = std::ranges::find(maps, now);
-    int  next = it == maps.end() || it + 1 == maps.end() ? maps.front() : *(it + 1);
+void advance(Room& room) {
+    int now  = room.gameMapId();
+    int next = MapVote::takeResult(room.id()).value_or(following(now));
     if (next == now) return;
 
     room.change(room.gameMode(), next);

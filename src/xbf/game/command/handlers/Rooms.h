@@ -23,6 +23,10 @@ CommandResult listRooms();
 CommandResult addRoom(std::string const& gamemode, int mapId);
 CommandResult joinRoom(std::vector<Player*> const& players, int number);
 CommandResult removeRoom(int number);
+// Of a player who wants to play (core/Matchmaking.h).
+CommandResult quickJoin(Player& player);
+CommandResult enterRoom(Player& player, int number, bool spectate);
+CommandResult leaveRoom(Player& player);
 
 // Team name for "no choice": the player is put into a team when the match starts.
 inline constexpr char const* AUTO_TEAM = "Auto";

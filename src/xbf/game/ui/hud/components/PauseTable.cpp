@@ -196,6 +196,10 @@ void update(Room& room) {
 
 void forget(PlayerId id) { gShown.erase(id); }
 
+void leave(Player& player) {
+    if (gShown.erase(idOf(player))) setPlayerList(player, {});
+}
+
 void shutdown() {
     for (auto const& [id, shown] : gShown) {
         if (auto* player = findPlayer(id)) setPlayerList(*player, {});

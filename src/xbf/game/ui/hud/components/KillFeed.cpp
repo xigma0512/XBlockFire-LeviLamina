@@ -195,6 +195,8 @@ void pushDeath(DeathCountedEvent const& ev) {
     else if (!ev.weapon.empty()) pushUncreditedDeath(ev.dead, ev.weapon);
 }
 
+void leave(Player& player) { setBossBarText(player, ""); }
+
 void shutdown() {
     for (auto& [room, feed] : feeds) {
         if (feed.lines.empty()) continue;

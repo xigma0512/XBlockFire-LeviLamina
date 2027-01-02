@@ -3,6 +3,7 @@
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/ui/hud/components/Sidebar.h"
 #include "xbf/game/ui/hud/drivers/HudDriver.h"
 #include "xbf/game/util/FormatCode.h"
@@ -13,6 +14,11 @@
 namespace xbf::game::WaitingView {
 
 namespace {
+std::string clockText(long long seconds) {
+    auto rest = std::to_string(seconds % 60);
+    return std::to_string(seconds / 60) + ":" + std::string(2 - rest.size(), '0') + rest;
+}
+
 void updateSubtitle(Room& room) {
     using enum MemberManager::StartCheck::State;
     auto        check  = MemberManager::checkStart(room.id());
@@ -21,7 +27,8 @@ void updateSubtitle(Room& room) {
     switch (check.state) {
     case Ready: {
         auto seconds = (long long)std::floor(room.phases().getPhase().currentTick() / 20.0 + 0.5);
-        text         = L::translate("hud.start_in", std::to_string(seconds));
+        if (check.full) text = L::translate("hud.start_in", std::to_string(seconds));
+        else text = L::translate("hud.start_waiting", check.players, MatchSettings::get().autoStartPlayers, clockText(seconds));
         break;
     }
     case Off: text = L::translate("hud.waiting_admin"); break;

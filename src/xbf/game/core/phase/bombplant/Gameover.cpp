@@ -2,6 +2,7 @@
 
 #include "mc/world/actor/player/Player.h"
 #include "xbf/game/core/MapRotation.h"
+#include "xbf/game/core/MapVote.h"
 #include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/Room.h"
@@ -30,6 +31,7 @@ void GameOverPhase::on_entry() {
         .defenderScore = defenderScore,
         .bombPlant     = true,
     });
+    mCurrentTick = std::max(mCurrentTick, MapVote::ticksNeeded(room().id()));
 }
 
 void GameOverPhase::on_running() {

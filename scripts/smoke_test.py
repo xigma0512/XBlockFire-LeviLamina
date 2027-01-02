@@ -35,6 +35,8 @@ NOT_COPIED = shutil.ignore_patterns("*.bak", "logs", "worlds", "scratchpad", "*.
 OLD_MATCH_JSON = {
     "version": 1,
     "bombPlant": {"winningScore": 13, "switchSidesAfter": 4, "overtimeLead": 3, "overtimeMaxScore": 40},
+    # 沒有真人，機器人由下面的指令加；小大廳與自動建房照預設開著
+    "rooms": {"autoBots": False},
 }
 RULES = {"winningScore": 13, "switchSidesAfter": 12, "overtimeLead": 2, "overtimeMaxScore": 18}
 

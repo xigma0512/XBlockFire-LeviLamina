@@ -52,6 +52,15 @@ std::vector<Correction> correct(Config& config) {
     limit("deathmatch.matchSeconds", deathmatch.matchSeconds, DeathmatchRules::MATCH);
     limit("deathmatch.respawnSeconds", deathmatch.respawnSeconds, DeathmatchRules::RESPAWN);
     limit("deathmatch.healthPackSeconds", deathmatch.healthPackSeconds, DeathmatchRules::HEALTH_PACK);
+
+    auto& rooms = config.rooms;
+    limit("rooms.teamSize", rooms.teamSize, RoomRules::TEAM_SIZE);
+    limit("rooms.maxPlayers", rooms.maxPlayers, RoomRules::MAX_PLAYERS);
+    limit("rooms.minPlayers", rooms.minPlayers, RoomRules::MIN_PLAYERS);
+    limit("rooms.waitSeconds", rooms.waitSeconds, RoomRules::WAIT);
+    limit("rooms.voteSeconds", rooms.voteSeconds, RoomRules::VOTE);
+    limit("rooms.rejoinSeconds", rooms.rejoinSeconds, RoomRules::REJOIN);
+    limit("rooms.teamBalance", rooms.teamBalance, RoomRules::BALANCE);
     return corrections;
 }
 
@@ -62,6 +71,10 @@ void load() {
         "Match: starts {} with {} players, map rotation [{}], player push {}", gConfig.autoStart ? "by itself" : "only by an admin, not",
         gConfig.autoStartPlayers, fmt::join(gConfig.mapRotation, ", "), gConfig.playerPush
     );
+    auto const& rooms = gConfig.rooms;
+    xbf::logger().info("Rooms: small lobby {}, opened by themselves {}, filled with bots {}", rooms.lobby, rooms.autoRooms, rooms.autoBots);
+    if (rooms.autoRooms)
+        xbf::logger().info("Rooms 2 to 5 need their own copies of the maps in the world (tools/world/copy_rooms.py)");
 }
 
 Config const& get() { return gConfig; }

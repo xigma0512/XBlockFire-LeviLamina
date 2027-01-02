@@ -76,13 +76,9 @@ void init() {
         if (message.empty()) return;
 
         auto team = MemberManager::getPlayerTeam(ev.player);
-        auto line = L::translate(
-            "chat.format",
-            teamColor(team),
-            L::translate(cat("team.", toString(team))),
-            nameOf(ev.player),
-            message
-        );
+        auto line = MemberManager::roomOf(ev.player) == kLobbyRoom
+                      ? L::translate("chat.lobby", nameOf(ev.player), message)
+                      : L::translate("chat.format", teamColor(team), L::translate(cat("team.", toString(team))), nameOf(ev.player), message);
         for (auto* player : MemberManager::getPlayers(MemberManager::roomOf(ev.player))) sendMessage(*player, line);
     });
 }

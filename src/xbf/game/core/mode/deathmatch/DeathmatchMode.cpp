@@ -11,6 +11,7 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchShopRules.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/Room.h"
+#include "xbf/game/core/RoomKeeper.h"
 #include "xbf/game/core/phase/deathmatch/Action.h"
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
 #include "xbf/game/core/phase/deathmatch/Idle.h"
@@ -30,6 +31,7 @@ std::unique_ptr<IPhaseHandler> DeathmatchMode::createForceStartPhase() {
 void DeathmatchMode::prepareMatch(Room& room) {
     room.beginMatch();
     MemberManager::assignTeams(room.id());
+    RoomKeeper::fillWithBots(room);
     auto players = room.players();
     for (auto* player : players) LoadoutManager::initialize(*player);
     DeathmatchState::reset(room, players);

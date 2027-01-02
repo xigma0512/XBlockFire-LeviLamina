@@ -115,7 +115,7 @@ TEST("teams: everybody keeps the choice, the others make the teams even") {
     auto& dee = fake::join("Dee");
     choose(ann, Attacker);
     choose(bob, Attacker);
-    choose(cid, Attacker);
+    adminMoves(cid, Attacker); // three against nobody: a player could not choose that
     choose(dee, Spectator);
     BotManager::add(Attacker);
 
@@ -184,9 +184,6 @@ TEST("teams: a reconnect does not change the side, the change of sides in the me
     dee = &fake::join("Dee");
     CHECK(watches(*dee));
     CHECK(wasTold(*dee, "你已回到防守方，下一回合上場"));
-    choose(*dee, Attacker); // to see where the others are
-    CHECK(wasTold(*dee, "下一場比賽生效"));
-    CHECK(teamOf(*dee) == Defender);
     playRound(Attacker);
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(fights(*dee, Defender));
@@ -208,7 +205,7 @@ TEST("teams: a reconnect does not change the side, the change of sides in the me
 
     game.stop(false);
     CHECK(runUntil("bombplant.idle", 20));
-    CHECK(teamOf(*dee) == Attacker); // the choice from above
+    CHECK(teamOf(*dee) == Defender); // the own choice again
     CHECK(teamOf(again) == Attacker);
     CHECK_EQ(fake::logged("E "), 0);
 }

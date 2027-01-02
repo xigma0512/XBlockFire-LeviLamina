@@ -3,6 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
+#include "xbf/api/Scheduler.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/FormatCode.h"
@@ -11,6 +12,7 @@
 
 #include "mc/world/actor/player/Player.h"
 
+#include <algorithm>
 #include <set>
 #include <unordered_map>
 #include <vector>
@@ -23,6 +25,7 @@ namespace {
 struct Member {
     std::string             identity;                   // see identityOf()
     RoomId                  room = kFirstRoom;
+    std::uint64_t           reservedUntil = 0;          // of who is away: the place is kept and counts until this tick
     TeamEnum                team = TeamEnum::Spectator; // now
     std::optional<TeamEnum> chosen;                     // outlives the match
     std::optional<TeamEnum> pending;                    // where an admin moves the player with the next life
@@ -31,7 +34,9 @@ struct Member {
 };
 
 std::unordered_map<PlayerId, Member>    members; // online
-std::vector<Member>                     absent;  // played in a running match and left it: one per person and room, newest last
+// Who left and may come back: one per person and room, newest last. With reservedUntil: disconnected, the place is kept.
+// Without: went to another room out of a running match they played in, whose team they get back there.
+std::vector<Member>                     absent;
 std::set<RoomId>                        teamsDrawn; // the rooms where a match is on
 
 // Of the person, not of the connection. Empty for test bots: a new one of the same name is not the old one.
@@ -54,7 +59,31 @@ void switchSide(Member& member) {
     else if (member.team == TeamEnum::Defender) member.team = TeamEnum::Attacker;
 }
 
-void shufflePlayers(std::vector<Player*>& players) {
+bool lobbyOn() { return MatchSettings::get().rooms.lobby; }
+
+// Also registers a player who is not known yet: one who is still connecting.
+Member& entry(PlayerId id) {
+    auto [it, isNew] = members.try_emplace(id);
+    if (isNew) it->second.room = defaultRoom();
+    return it->second;
+}
+
+// Forgets the places that have not been kept long enough.
+void purge() {
+    auto now = scheduler().currentTick();
+    std::erase_if(absent, [now](Member const& member) { return member.reservedUntil != 0 && member.reservedUntil <= now; });
+}
+
+// The person is here (again): no other place is kept any more.
+void release(std::string const& identity) {
+    if (identity.empty()) return;
+    std::erase_if(absent, [&](Member const& member) { return member.identity == identity && !member.played; });
+    for (auto& member : absent)
+        if (member.identity == identity) member.reservedUntil = 0;
+}
+
+template <class T>
+void shuffle(std::vector<T>& players) {
     for (size_t i = players.size(); i > 1; --i) {
         size_t j = (size_t)(math::random() * (double)i);
         if (j >= i) j = i - 1;
@@ -62,9 +91,18 @@ void shufflePlayers(std::vector<Player*>& players) {
     }
 }
 
-// Nothing is left of the last match of the room but the choices.
+// Nothing is left of the last match of the room but the choices, and the places that are kept for the disconnected.
 void forgetMatch(RoomId room) {
-    std::erase_if(absent, [room](Member const& member) { return member.room == room; });
+    purge();
+    std::erase_if(absent, [room](Member const& member) {
+        return member.room == room && (member.reservedUntil == 0 || !lobbyOn());
+    });
+    for (auto& member : absent) {
+        if (member.room != room) continue;
+        member.pending.reset();
+        member.played = false;
+        member.team   = member.chosen.value_or(TeamEnum::Spectator);
+    }
     for (auto& [id, member] : members) {
         if (member.room != room) continue;
         member.pending.reset();
@@ -73,9 +111,10 @@ void forgetMatch(RoomId room) {
 }
 
 // The newest record of the person, of this room only if one is given.
-std::optional<Member> takeAbsent(std::string const& identity, std::optional<RoomId> room = std::nullopt) {
+std::optional<Member> takeAbsent(std::string const& identity, std::optional<RoomId> room, bool reservedOnly = false) {
+    purge();
     for (auto it = absent.rbegin(); it != absent.rend(); ++it) {
-        if (it->identity != identity || (room && it->room != *room)) continue;
+        if (it->identity != identity || (room && it->room != *room) || (reservedOnly && !it->reservedUntil)) continue;
         Member member = std::move(*it);
         absent.erase(std::next(it).base());
         return member;
@@ -83,32 +122,48 @@ std::optional<Member> takeAbsent(std::string const& identity, std::optional<Room
     return std::nullopt;
 }
 
-// Of who leaves a running match that they played in: for coming back.
-void keepAbsent(Member const& member) {
-    if (!teamsDrawn.contains(member.room) || !member.played || member.identity.empty()) return;
+// Of who leaves: for coming back. `disconnected`: the place is kept for a while. Without that (the player goes to
+// another room) only the team of a running match is remembered.
+void keepAbsent(Member member, bool disconnected) {
+    if (member.identity.empty() || member.room == kLobbyRoom) return;
+    bool played = teamsDrawn.contains(member.room) && member.played;
+    if (disconnected) {
+        auto ticks = (std::uint64_t)MatchSettings::get().rooms.rejoinSeconds * 20;
+        bool waiting = lobbyOn() && !teamsDrawn.contains(member.room) && member.chosen != TeamEnum::Spectator;
+        if (ticks == 0 || (!played && !waiting)) return;
+        member.reservedUntil = scheduler().currentTick() + ticks;
+    } else {
+        if (!played) return;
+        member.reservedUntil = 0;
+    }
     takeAbsent(member.identity, member.room);
-    absent.push_back(member);
+    absent.push_back(std::move(member));
 }
 } // namespace
 
+RoomId defaultRoom() { return lobbyOn() ? kLobbyRoom : kFirstRoom; }
+
 void add(Player const& player, RoomId room) {
     auto  identity  = identityOf(player);
-    auto  left      = identity.empty() ? std::nullopt : takeAbsent(identity);
-    auto& member    = members[idOf(player)];
+    // Without the small lobby everybody arrives in a room anyway, and also the team of a room left behind comes along.
+    auto  left      = identity.empty() ? std::nullopt : takeAbsent(identity, std::nullopt, lobbyOn());
+    auto& member    = entry(idOf(player));
     // What was decided while the player was still loading (drawn into a team, moved by an admin) stays, also over the
     // record from before leaving.
     bool decided = member.chosen || (teamsDrawn.contains(member.room) && member.played);
     if (!decided) {
-        if (!left) member = Member{.room = room};
-        else member = std::move(*left);
+        if (left) member = std::move(*left);
+        else member = Member{.room = member.room == defaultRoom() ? room : member.room};
     } else if (left) member.played = true;
-    member.identity = std::move(identity);
-    member.joined   = true;
+    release(identity);
+    member.identity      = std::move(identity);
+    member.reservedUntil = 0;
+    member.joined        = true;
 }
 
 void remove(PlayerId id) {
     auto member = members.extract(id);
-    if (!member.empty()) keepAbsent(member.mapped());
+    if (!member.empty()) keepAbsent(std::move(member.mapped()), true);
 }
 
 void move(Player const& player, RoomId room) {
@@ -116,7 +171,7 @@ void move(Player const& player, RoomId room) {
     if (it == members.end()) return add(player, room);
     Member& member = it->second;
     if (member.room == room) return;
-    keepAbsent(member);
+    keepAbsent(member, false);
     auto chosen = member.chosen;
     auto back   = member.identity.empty() ? std::nullopt : takeAbsent(member.identity, room);
     if (back) member = std::move(*back);
@@ -124,6 +179,13 @@ void move(Player const& player, RoomId room) {
     member.chosen = chosen;
     if (!teamsDrawn.contains(room)) member.team = chosen.value_or(TeamEnum::Spectator);
     member.played = member.played && teamsDrawn.contains(room);
+    release(member.identity);
+    member.reservedUntil = 0;
+}
+
+void forgetRoom(RoomId room) {
+    std::erase_if(absent, [room](Member const& member) { return member.room == room; });
+    teamsDrawn.erase(room);
 }
 
 void clear() {
@@ -134,7 +196,7 @@ void clear() {
 
 RoomId roomOf(PlayerId player) {
     auto it = members.find(player);
-    return it == members.end() ? kFirstRoom : it->second.room;
+    return it == members.end() ? defaultRoom() : it->second.room;
 }
 
 RoomId roomOf(Player const& player) { return roomOf(idOf(player)); }
@@ -173,19 +235,19 @@ std::vector<Player*> getPlayers(RoomId room, PlayerOptions const& options) {
 }
 
 void setPlayerTeam(Player const& player, TeamEnum team) {
-    auto& member = members[idOf(player)];
+    auto& member = entry(idOf(player));
     member.team  = team;
     member.pending.reset();
     if (teamsDrawn.contains(member.room) && team != TeamEnum::Spectator) member.played = true;
 }
 
-TeamEnum getPlayerTeam(Player const& player) { return members[idOf(player)].team; }
+TeamEnum getPlayerTeam(Player const& player) { return entry(idOf(player)).team; }
 
-void setPendingTeam(Player const& player, TeamEnum team) { members[idOf(player)].pending = team; }
+void setPendingTeam(Player const& player, TeamEnum team) { entry(idOf(player)).pending = team; }
 
-bool applyPendingTeam(Player const& player) { return applyPending(members[idOf(player)]); }
+bool applyPendingTeam(Player const& player) { return applyPending(entry(idOf(player))); }
 
-std::optional<TeamEnum> pendingTeam(Player const& player) { return members[idOf(player)].pending; }
+std::optional<TeamEnum> pendingTeam(Player const& player) { return entry(idOf(player)).pending; }
 
 std::vector<Player*> applyPendingTeams(RoomId room) {
     for (auto& member : absent)
@@ -205,9 +267,9 @@ void switchSides(RoomId room) {
         if (member.room == room) switchSide(member);
 }
 
-void chooseTeam(Player const& player, TeamEnum team) { members[idOf(player)].chosen = team; }
+void chooseTeam(Player const& player, TeamEnum team) { entry(idOf(player)).chosen = team; }
 
-void clearChosenTeam(Player const& player) { members[idOf(player)].chosen.reset(); }
+void clearChosenTeam(Player const& player) { entry(idOf(player)).chosen.reset(); }
 
 std::optional<TeamEnum> chosenTeam(Player const& player) {
     auto it = members.find(idOf(player));
@@ -220,6 +282,18 @@ void assignTeams(RoomId room) {
 
     int                  attackers = 0, defenders = 0;
     std::vector<Player*> undecided;
+    std::vector<Member*> away; // whose place is kept, without a choice
+    for (auto& member : absent) {
+        if (member.room != room) continue;
+        if (!member.chosen) {
+            away.push_back(&member);
+            continue;
+        }
+        member.team   = *member.chosen;
+        member.played = member.team != TeamEnum::Spectator;
+        if (member.team == TeamEnum::Attacker) ++attackers;
+        if (member.team == TeamEnum::Defender) ++defenders;
+    }
     for (auto* player : getPlayers(room)) {
         auto team = chosenTeam(*player);
         if (!team) {
@@ -231,12 +305,19 @@ void assignTeams(RoomId room) {
         if (*team == TeamEnum::Defender) ++defenders;
     }
 
-    shufflePlayers(undecided);
+    shuffle(undecided);
     for (auto* player : undecided) {
         bool attacker = attackers <= defenders;
         ++(attacker ? attackers : defenders);
         setPlayerTeam(*player, attacker ? TeamEnum::Attacker : TeamEnum::Defender);
         sendMessage(*player, cat(FC::Gold, L::translate(attacker ? "game.assigned.attacker" : "game.assigned.defender")));
+    }
+    shuffle(away);
+    for (auto* member : away) {
+        bool attacker = attackers <= defenders;
+        ++(attacker ? attackers : defenders);
+        member->team   = attacker ? TeamEnum::Attacker : TeamEnum::Defender;
+        member->played = true;
     }
 }
 
@@ -246,9 +327,27 @@ void restoreChosenTeams(RoomId room) {
     for (auto* player : getPlayers(room)) setPlayerTeam(*player, chosenTeam(*player).value_or(TeamEnum::Spectator));
 }
 
+Headcount people(RoomId room, std::optional<PlayerId> except) {
+    Headcount count;
+    bool      drawn = teamsDrawn.contains(room);
+    auto      add   = [&](Member const& member) {
+        auto side = drawn ? std::optional{member.pending.value_or(member.team)} : member.chosen;
+        if (!side) ++count.undecided;
+        else if (*side == TeamEnum::Attacker) ++count.attackers;
+        else if (*side == TeamEnum::Defender) ++count.defenders;
+    };
+    for (auto* player : getPlayers(room))
+        if (!isSimulated(*player) && (!except || idOf(*player) != *except)) add(entry(idOf(*player)));
+    purge();
+    for (auto const& member : absent)
+        if (member.room == room && member.reservedUntil) add(member);
+    return count;
+}
+
 StartCheck checkStart(RoomId room) {
-    int  attackers = 0, defenders = 0, undecided = 0;
-    bool human = false;
+    auto const& settings = MatchSettings::get();
+    int         attackers = 0, defenders = 0, undecided = 0;
+    bool        human = false;
     for (auto* player : getPlayers(room)) {
         auto team = chosenTeam(*player);
         if (!team) ++undecided;
@@ -257,13 +356,21 @@ StartCheck checkStart(RoomId room) {
         if (team != TeamEnum::Spectator && !isSimulated(*player)) human = true;
     }
     int emptyTeams = (attackers == 0) + (defenders == 0);
+    // With bots that fill the teams only people count, and both teams need not have one.
+    bool filled  = settings.rooms.autoBots;
+    int  players = filled ? people(room).total() : attackers + defenders + undecided;
 
     using enum StartCheck::State;
-    StartCheck check{.state = Ready, .players = attackers + defenders + undecided, .needed = MatchSettings::get().autoStartPlayers};
-    if (!MatchSettings::get().autoStart) check.state = Off;
+    StartCheck check{
+        .state   = Ready,
+        .players = players,
+        .needed  = std::min(settings.rooms.minPlayers, settings.autoStartPlayers),
+        .full    = players >= settings.autoStartPlayers,
+    };
+    if (!settings.autoStart) check.state = Off;
     else if (check.players < check.needed) check.state = NeedPlayers;
     else if (!human) check.state = NeedHuman;
-    else if (undecided < emptyTeams) check.state = NeedBothTeams;
+    else if (!filled && undecided < emptyTeams) check.state = NeedBothTeams;
     return check;
 }
 

@@ -32,5 +32,7 @@ int removeAll();
 std::vector<std::string> list();
 
 bool isBot(Player const& player);
+// Also of one that is just leaving.
+bool isBotName(std::string const& name);
 
 } // namespace xbf::game::BotManager

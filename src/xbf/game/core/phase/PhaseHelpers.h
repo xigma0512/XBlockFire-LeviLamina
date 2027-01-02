@@ -21,16 +21,26 @@ inline std::optional<TeamEnum> variableTeam(Variables const& variables, std::str
     return std::nullopt;
 }
 
-// Of a mode's waiting phase: runs while the match may start by itself, else starts over. Its length is that of
-// match.json; when an admin changes that, it starts over, too.
+// Of a mode's waiting phase: runs while the match may start by itself, else starts over. There are two: the long one
+// (rooms.waitSeconds) from rooms.minPlayers on, the short one (autoStartSeconds) once autoStartPlayers are there, with the
+// long one halted meanwhile. Whichever ends starts the match. Where autoStartPlayers is not above minPlayers there is only
+// the short one. A length that an admin changes starts that one over.
 class WaitingCountdown {
 public:
-    void              tick(Room& room);
-    [[nodiscard]] int left() const { return mLeft; } // from the first tick() on
+    void               tick(Room& room);
+    [[nodiscard]] int  left() const { return mShortRuns ? mShort.left : mLong.left; } // from the first tick() on
+    [[nodiscard]] bool isShort() const { return mShortRuns; }
 
 private:
-    int mFullTime = 0;
-    int mLeft     = 0;
+    struct Countdown {
+        int full = 0, left = 0;
+        void set(int seconds) {
+            if (seconds * 20 != full) left = full = seconds * 20;
+        }
+    };
+    Countdown mLong, mShort;
+    bool      mCounting  = false;
+    bool      mShortRuns = false;
 };
 
 // The match starts: name, author and description of the map in the chat.

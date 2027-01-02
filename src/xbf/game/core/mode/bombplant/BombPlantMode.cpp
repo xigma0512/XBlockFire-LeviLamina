@@ -10,6 +10,7 @@
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/Room.h"
+#include "xbf/game/core/RoomKeeper.h"
 #include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
@@ -53,6 +54,7 @@ std::unique_ptr<IPhaseHandler> BombPlantMode::createForceStartPhase() { return s
 void BombPlantMode::prepareMatch(Room& room) {
     room.beginMatch();
     MemberManager::assignTeams(room.id());
+    RoomKeeper::fillWithBots(room);
     initializePlayers(room);
     initializeVariable(room);
 }

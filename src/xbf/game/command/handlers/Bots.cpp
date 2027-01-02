@@ -4,6 +4,7 @@
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/core/Room.h"
@@ -24,6 +25,8 @@ constexpr int MAX_BOTS_PER_COMMAND = 16;
 } // namespace
 
 CommandResult addBots(Room& room, TeamEnum team, int count, std::optional<Vec3> const& pos) {
+    if (room.id() == kLobbyRoom) return CommandResult::fail(L::translate("command.in_lobby"));
+    if (MatchSettings::get().rooms.autoBots) return CommandResult::fail(L::translate("bot.auto_on"));
     if (count < 1) count = 1;
     if (count > MAX_BOTS_PER_COMMAND) return CommandResult::fail(L::translate("bot.too_many", MAX_BOTS_PER_COMMAND));
 

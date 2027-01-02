@@ -117,4 +117,19 @@ Signal<Player&>& adminMenuRequested() {
     return signal;
 }
 
+Signal<Player&>& roomListRequested() {
+    static Signal<Player&> signal;
+    return signal;
+}
+
+Signal<RoomId>& mapVoteOpened() {
+    static Signal<RoomId> signal;
+    return signal;
+}
+
+Signal<RoomId>& mapVoteClosed() {
+    static Signal<RoomId> signal;
+    return signal;
+}
+
 } // namespace xbf::game::gameEvents

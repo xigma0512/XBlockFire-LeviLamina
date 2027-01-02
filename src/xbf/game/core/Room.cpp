@@ -20,6 +20,12 @@ struct SavedRoom {
 namespace {
 std::vector<std::unique_ptr<Room>> rooms; // by id, also the closed ones
 std::vector<Room*>                 pointers; // the open ones
+std::unique_ptr<Room>              lobby;    // its phases never start
+
+Room& smallLobby() {
+    if (!lobby) lobby = std::make_unique<Room>(kLobbyRoom, GameModeEnum::BombPlant, 0);
+    return *lobby;
+}
 
 Room& create(GameModeEnum mode, int gameMapId) {
     auto& room = *rooms.emplace_back(std::make_unique<Room>((RoomId)rooms.size(), mode, gameMapId));
@@ -75,6 +81,7 @@ void shutdown() {
     DroppedWeapons::clearAll();
     pointers.clear();
     rooms.clear();
+    lobby.reset();
 }
 
 std::vector<Room*> const& all() { return pointers; }
@@ -87,6 +94,7 @@ Room* open(GameModeEnum gameMode, int gameMapId) {
     for (auto& room : rooms) {
         if (room->isOpen()) continue;
         setOpen(*room, true);
+        room->mByItself = false;
         room->change(gameMode, gameMapId);
         room->variables().reset();
         room->stats().reset();
@@ -105,6 +113,7 @@ void close(Room& room) {
 }
 
 Room& get(RoomId id) {
+    if (id == kLobbyRoom) return smallLobby();
     if (rooms.empty()) create(GameModeEnum::BombPlant, 0);
     auto* room = find(id);
     return room ? *room : *rooms.front();

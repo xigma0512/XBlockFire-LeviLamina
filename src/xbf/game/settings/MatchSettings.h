@@ -40,6 +40,29 @@ struct DeathmatchRules {
     static constexpr Range HEALTH_PACK{5, 60};
 };
 
+// Several rooms, the small lobby and what runs the rooms by itself.
+struct RoomRules {
+    // Who comes onto the server is in no room, but in the small lobby, and chooses one. false = everybody in room 1.
+    bool lobby = true;
+    // For each mode one room that can be joined is kept open (needs the map copies of tools/world/copy_rooms.py).
+    bool autoRooms = true;
+    // In a running match test bots fill both teams up to teamSize; only people count for the start.
+    bool autoBots    = true;
+    int  teamSize    = 5;
+    int  maxPlayers  = 10; // people who play in one room; spectators do not count
+    int  minPlayers  = 6;  // the long countdown runs from this many on
+    int  waitSeconds = 180;
+    int  voteSeconds = 15; // for the next map, after a match; 0 = the rotation
+    int  rejoinSeconds = 120; // how long the place of who disconnects is kept; 0 = not at all
+    bool adminOnlyXray = true; // only admins see through walls while spectating
+    // A team chosen during a match counts from the player's next life; false = only from the next match.
+    bool midMatchSwitch = true;
+    int  teamBalance    = 2; // people a team may have more than the other, by the players' own choice; 0 = no limit
+
+    static constexpr Range TEAM_SIZE{1, 10}, MAX_PLAYERS{2, 20}, MIN_PLAYERS{1, 20}, WAIT{10, 900}, VOTE{0, 60},
+        REJOIN{0, 900}, BALANCE{0, 20};
+};
+
 // config/match.json
 struct Config {
     int version = 1;
@@ -54,6 +77,7 @@ struct Config {
     float           playerPush = 0.1f;
     BombPlantRules  bombPlant;
     DeathmatchRules deathmatch;
+    RoomRules       rooms;
 
     static constexpr Range AUTO_START_PLAYERS{2, 20}, AUTO_START_SECONDS{5, 120};
 };

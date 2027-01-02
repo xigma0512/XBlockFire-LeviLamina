@@ -2,6 +2,7 @@
 
 #include "mc/world/actor/player/Player.h"
 #include "xbf/game/core/MapRotation.h"
+#include "xbf/game/core/MapVote.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/Room.h"
@@ -24,6 +25,7 @@ void DeathmatchGameOverPhase::on_entry() {
         .attackerScore = scores.attacker,
         .defenderScore = scores.defender,
     });
+    mCurrentTick = std::max(mCurrentTick, MapVote::ticksNeeded(room().id()));
 }
 
 void DeathmatchGameOverPhase::on_running() {

@@ -4,6 +4,7 @@
 #include "xbf/game/player/TeamEnum.h"
 #include "xbf/game/util/FormatCode.h"
 
+#include <array>
 #include <cstddef>
 #include <functional>
 #include <optional>
@@ -20,6 +21,9 @@ namespace xbf::game::MenuPages {
 // ---- icons (vanilla textures + the pack's own item textures) ----
 inline constexpr char const* ICON_ATTACKER = "textures/items/c4";
 inline constexpr char const* ICON_AUTO     = "textures/items/compass_item";
+inline constexpr char const* ICON_LEAVE    = "textures/items/door_wood";
+// The order of the cards of teamCards(); "auto" follows.
+inline constexpr std::array<TeamEnum, 3> kAllTeams = {TeamEnum::Attacker, TeamEnum::Defender, TeamEnum::Spectator};
 
 struct Card {
     std::string                  name;
@@ -28,6 +32,7 @@ struct Card {
     std::function<void(Player&)> onClick;
     bool                         current   = false;
     char const*                  nameColor = FC::White;
+    bool                         locked    = false; // cannot be chosen now; `detail` says why
 };
 
 // `texts`: more buttons, which the resource pack draws as something that cannot be clicked.
