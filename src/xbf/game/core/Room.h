@@ -43,6 +43,9 @@ public:
         return MemberManager::getPlayers(mId, options);
     }
 
+    // Everybody who sees and hears the room: its players, in the first room also those who have not joined yet.
+    [[nodiscard]] std::vector<Player*> present() const;
+
     // Of the running match: scores, kills, deaths.
     [[nodiscard]] Variables& variables() { return mVariables; }
     [[nodiscard]] StatsBook& stats() { return mStats; }

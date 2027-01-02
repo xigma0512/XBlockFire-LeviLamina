@@ -34,6 +34,12 @@ Room::Room(RoomId id, GameModeEnum gameMode, int gameMapId)
   mGameMapId(gameMapId),
   mActiveMode(GameModeRegistry::getMode(gameMode)) {}
 
+std::vector<Player*> Room::present() const {
+    auto players = allPlayers();
+    std::erase_if(players, [this](Player* player) { return MemberManager::roomOf(*player) != mId; });
+    return players;
+}
+
 void Room::change(GameModeEnum gameMode, int gameMapId) {
     DroppedWeapons::clearAll(mId);
     bool newMap = mGameMapId != gameMapId;

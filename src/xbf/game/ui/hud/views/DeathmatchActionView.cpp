@@ -12,15 +12,15 @@
 namespace xbf::game::DeathmatchActionView {
 
 namespace {
-void updateTitle() {
-    auto& phase      = gameroom().phases().getPhase();
+void updateTitle(Room& room) {
+    auto& phase      = room.phases().getPhase();
     int   totalTicks = phase.currentTick();
     bool  lastSecs   = totalTicks < 15 * 20;
 
-    std::string time   = TopBar::clock(totalTicks, lastSecs);
-    auto        scores = DeathmatchState::getScores(gameroom().variables());
+    std::string time   = TopBar::clock(totalTicks, lastSecs, room.id());
+    auto        scores = DeathmatchState::getScores(room.variables());
 
-    for (auto* player : gameroom().players()) {
+    for (auto* player : room.players()) {
         bool attacker = MemberManager::getPlayerTeam(*player) == TeamEnum::Attacker;
 
         TopBar::Data bar;
@@ -41,9 +41,9 @@ void updateTitle() {
 }
 } // namespace
 
-void update() {
-    updateTitle();
-    Sidebar::update();
+void update(Room& room) {
+    updateTitle(room);
+    Sidebar::update(room);
 }
 
 } // namespace xbf::game::DeathmatchActionView

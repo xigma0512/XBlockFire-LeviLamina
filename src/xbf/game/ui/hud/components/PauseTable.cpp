@@ -17,6 +17,7 @@
 #include <array>
 #include <cctype>
 #include <format>
+#include <map>
 #include <optional>
 #include <unordered_map>
 
@@ -32,7 +33,7 @@ constexpr std::array NAME_WIDTHS{73, 97, 121};
 
 std::unordered_map<PlayerId, std::vector<ListRow>> gShown;
 std::unordered_map<PlayerId, std::optional<int>>   gPings;
-std::uint64_t                                      gUpdateAt = 0, gPingAt = 0;
+std::map<RoomId, std::uint64_t>                    gUpdateAt, gPingAt; // next time
 std::int64_t                                       gNextRow = 0;
 
 // Approximation of String.prototype.localeCompare for names: case-insensitive first, lowercase before uppercase.
@@ -95,17 +96,17 @@ std::string gridRow(
     );
 }
 
-void addTeam(std::vector<std::string>& out, char kind, TeamEnum team, Player& viewer) {
+void addTeam(Room& room, std::vector<std::string>& out, char kind, TeamEnum team, Player& viewer) {
     struct Entry {
         Player*            player;
         std::string        name;
         MatchStats::Record stats;
     };
     std::vector<Entry> entries;
-    for (auto* player : gameroom().players({.team = team})) {
-        entries.push_back({player, cleanName(*player), gameroom().stats().get(nameOf(*player))});
+    for (auto* player : room.players({.team = team})) {
+        entries.push_back({player, cleanName(*player), room.stats().get(nameOf(*player))});
     }
-    bool lobby = gameroom().phases().inLobby(); // the numbers there are those of the last match
+    bool lobby = room.phases().inLobby(); // the numbers there are those of the last match
     std::ranges::stable_sort(entries, [&](Entry const& a, Entry const& b) {
         if (!lobby && a.stats.kills != b.stats.kills) return a.stats.kills > b.stats.kills;
         return localeCompare(a.name, b.name) < 0;
@@ -128,21 +129,22 @@ void addWatching(std::vector<std::string>& out, std::string const& label, std::v
 } // namespace
 
 std::vector<std::string> rows(Player& viewer) {
+    Room& room  = Rooms::of(viewer);
     auto own   = MemberManager::getPlayerTeam(viewer);
     auto left  = own == TeamEnum::Defender ? TeamEnum::Defender : TeamEnum::Attacker; // who watches has the attackers there
     auto right = left == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
-    bool lobby = gameroom().phases().inLobby();
+    bool lobby = room.phases().inLobby();
 
     std::vector<std::string> out;
-    auto score = [](TeamEnum team) {
+    auto score = [&room](TeamEnum team) {
         auto name = team == TeamEnum::Attacker ? "attacker_score" : "defender_score";
-        return cat(teamColor(team), std::to_string((int)gameroom().variables().number(name, 0)));
+        return cat(teamColor(team), std::to_string((int)room.variables().number(name, 0)));
     };
     out.push_back(cat("S", lobby ? L::translate("hud.pause.lobby") : cat(score(left), FC::White, " : ", score(right))));
 
     // Like W in addWatching(): the pack takes out "M§7", for an M alone may come again in the name of the map.
-    auto info = cat("M", FC::Gray, MapRegister::getMap(gameroom().gameMapId()).shortName, " · ", L::translate(cat("mode.", toString(gameroom().gameMode()))));
-    if (auto round = Sidebar::roundText(); !round.empty()) info += cat(" · ", round);
+    auto info = cat("M", FC::Gray, MapRegister::getMap(room.gameMapId()).shortName, " · ", L::translate(cat("mode.", toString(room.gameMode()))));
+    if (auto round = Sidebar::roundText(room); !round.empty()) info += cat(" · ", round);
     out.push_back(std::move(info));
 
     auto heading = [&](char kind, TeamEnum team) {
@@ -152,11 +154,11 @@ std::vector<std::string> rows(Player& viewer) {
     };
     heading('H', left);
     heading('I', right);
-    addTeam(out, 'L', left, viewer);
-    addTeam(out, 'R', right, viewer);
+    addTeam(room, out, 'L', left, viewer);
+    addTeam(room, out, 'R', right, viewer);
 
     std::vector<Player*> undecided, watching;
-    for (auto* player : gameroom().players({.team = TeamEnum::Spectator})) {
+    for (auto* player : room.players({.team = TeamEnum::Spectator})) {
         (lobby && !MemberManager::chosenTeam(*player) ? undecided : watching).push_back(player);
     }
     addWatching(out, L::translate("team.auto"), undecided);
@@ -164,19 +166,19 @@ std::vector<std::string> rows(Player& viewer) {
     return out;
 }
 
-void update() {
+void update(Room& room) {
     auto now = scheduler().currentTick();
-    if (now < gUpdateAt) return;
-    gUpdateAt = now + UPDATE_INTERVAL;
-    if (now >= gPingAt) {
-        gPingAt = now + PING_INTERVAL;
-        gPings.clear();
+    if (now < gUpdateAt[room.id()]) return;
+    gUpdateAt[room.id()] = now + UPDATE_INTERVAL;
+    if (now >= gPingAt[room.id()]) {
+        gPingAt[room.id()] = now + PING_INTERVAL;
+        std::erase_if(gPings, [&room](auto const& entry) { return MemberManager::roomOf(entry.first) == room.id(); });
     }
-    for (auto* player : gameroom().players()) { // all of them, or who has just come
+    for (auto* player : room.players()) { // all of them, or who has just come
         if (!gPings.contains(idOf(*player))) gPings[idOf(*player)] = xbf::pingOf(*player);
     }
 
-    for (auto* player : gameroom().players()) {
+    for (auto* player : room.players()) {
         if (BotManager::isBot(*player)) continue;
         auto  texts = rows(*player);
         auto& shown = gShown[idOf(*player)];
@@ -200,7 +202,8 @@ void shutdown() {
     }
     gShown.clear();
     gPings.clear();
-    gUpdateAt = gPingAt = 0; // gNextRow goes on: the clients may still know the old ones
+    gUpdateAt.clear();
+    gPingAt.clear(); // gNextRow goes on: the clients may still know the old ones
 }
 
 } // namespace xbf::game::PauseTable

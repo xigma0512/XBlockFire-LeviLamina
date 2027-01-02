@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <format>
+#include <map>
 
 namespace xbf::game::TopBar {
 
@@ -38,7 +39,7 @@ struct Shown {
     std::uint64_t refresh = ~0ull; // never yet
     int           ticks   = 0;     // left at that time
 };
-Shown gShown;
+std::map<RoomId, Shown> gShown;
 } // namespace
 
 std::string format(Data const& d) {
@@ -65,11 +66,12 @@ std::string format(Data const& d) {
     return out;
 }
 
-std::string clock(int ticks, bool precise) {
+std::string clock(int ticks, bool precise, RoomId room) {
     if (precise) {
+        auto& shown  = gShown[room];
         auto refresh = scheduler().currentTick() / REFRESH;
-        if (refresh != gShown.refresh || ticks <= 0) gShown = {refresh, ticks}; // the end stays on the screen for a moment
-        ticks = gShown.ticks;
+        if (refresh != shown.refresh || ticks <= 0) shown = {refresh, ticks}; // the end stays on the screen for a moment
+        ticks = shown.ticks;
     }
     return formatTime(ticks, precise);
 }

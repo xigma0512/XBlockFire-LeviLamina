@@ -19,13 +19,17 @@
 //   KIND OWN(Y N) SIZE(a-d) COLOR(3) KILLS(3) COLOR(3) DEATHS(3) COLOR(3) ASSISTS(3) COLOR(3) PING(4) NAME
 //
 // Every number needs its color code: the client takes a text of digits and spaces alone for a number and draws nothing.
+namespace xbf::game {
+class Room;
+}
+
 namespace xbf::game::PauseTable {
 
 // The rows for this player.
 std::vector<std::string> rows(Player& viewer);
 
 // Once per phase tick: sends what has changed.
-void update();
+void update(Room& room);
 void forget(PlayerId id);
 void shutdown();
 

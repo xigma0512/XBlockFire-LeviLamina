@@ -24,33 +24,34 @@ namespace xbf::game::Hud {
 namespace {
 Subs gSubs;
 
-void updateView(RoomId) {
-    auto phase = gameroom().phases().getPhase().phaseId();
-    if (phase.ends_with(".idle")) WaitingView::update();
-    else if (phase.starts_with("deathmatch.")) DeathmatchActionView::update();
-    else ActionView::update();
+void updateView(RoomId id) {
+    auto& room  = Rooms::get(id);
+    auto  phase = room.phases().getPhase().phaseId();
+    if (phase.ends_with(".idle")) WaitingView::update(room);
+    else if (phase.starts_with("deathmatch.")) DeathmatchActionView::update(room);
+    else ActionView::update(room);
 }
 
 void showNotice(MatchNoticeEvent const& ev) {
     switch (ev.kind) {
     case MatchNoticeEvent::Kind::Phase:
-        UiStateManager::setPhaseMessage(ev.text, ev.ticks);
+        UiStateManager::setPhaseMessage(ev.room, ev.text, ev.ticks);
         break;
     case MatchNoticeEvent::Kind::News:
-        UiStateManager::setNotifyMessage(ev.text, ev.ticks);
+        UiStateManager::setNotifyMessage(Rooms::get(ev.room), ev.text, ev.ticks);
         break;
     }
 }
 
 void finishMatch(MatchFinishedEvent const& ev) {
-    if (ev.winner) UiStateManager::setRoundEndMessage(*ev.winner, true);
+    if (ev.winner) UiStateManager::setRoundEndMessage(Rooms::get(ev.room), *ev.winner, true);
     MatchResults::show(ev);
 }
 
 // Nothing of the match stays on the screen.
-void clearMatch(RoomId) {
-    HudDriver::clearTitle(TopBar::CATEGORY);
-    Sidebar::clear();
+void clearMatch(RoomId id) {
+    HudDriver::clearTitle(Rooms::get(id).present(), TopBar::CATEGORY);
+    Sidebar::clear(id);
 }
 } // namespace
 
@@ -61,13 +62,13 @@ void init() {
     HitMarker::init();
     C4Progress::init();
     gSubs.add(gameEvents::phaseTicked(), updateView);
-    gSubs.add(gameEvents::phaseTicked(), [](RoomId) { PauseTable::update(); });
+    gSubs.add(gameEvents::phaseTicked(), [](RoomId room) { PauseTable::update(Rooms::get(room)); });
     gSubs.add(gameEvents::matchNotice(), showNotice);
     gSubs.add(gameEvents::roundDecided(), [](RoundDecidedEvent const& ev) {
-        UiStateManager::setRoundEndMessage(ev.winner, ev.matchOver);
+        UiStateManager::setRoundEndMessage(Rooms::get(ev.room), ev.winner, ev.matchOver);
     });
     gSubs.add(gameEvents::matchFinished(), finishMatch);
-    gSubs.add(gameEvents::matchStopped(), [](RoomId) { UiStateManager::clearState(); });
+    gSubs.add(gameEvents::matchStopped(), [](RoomId room) { UiStateManager::clearState(room); });
     gSubs.add(gameEvents::returningToLobby(), clearMatch);
     gSubs.add(gameEvents::deathCounted(), KillFeed::pushDeath);
     gSubs.add(gameEvents::playerHint(), [](PlayerHintEvent const& ev) {

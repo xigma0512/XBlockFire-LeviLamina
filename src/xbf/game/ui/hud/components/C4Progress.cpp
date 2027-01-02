@@ -15,6 +15,7 @@
 #include "xbf/game/util/Lifetime.h"
 
 #include <algorithm>
+#include <map>
 #include <optional>
 #include <string>
 
@@ -30,7 +31,7 @@ struct Shown {
     std::uint64_t refresh;
     std::string   own, teammate; // for whoever does it, and for the others
 };
-std::optional<Shown> gShown;
+std::map<RoomId, Shown> gShown; // one per room where somebody is at it
 Subs                 gSubs;
 
 std::string shortened(std::string name) {
@@ -59,9 +60,9 @@ Shown build(Player& worker, bool defusing, C4Work const& work, std::uint64_t ref
 }
 
 // The C4 can still be planted when the round is decided, but then it is nobody else's business.
-bool matters() {
-    auto phase = gameroom().phases().getPhase().phaseId();
-    return !gameroom().phases().isPhaseTransitioning() && (phase == BombPlantPhaseEnum::Action || phase == BombPlantPhaseEnum::C4Planted);
+bool matters(Room& room) {
+    auto phase = room.phases().getPhase().phaseId();
+    return !room.phases().isPhaseTransitioning() && (phase == BombPlantPhaseEnum::Action || phase == BombPlantPhaseEnum::C4Planted);
 }
 
 // Who is at it now; nullptr: nobody.
@@ -76,33 +77,39 @@ bool maySee(Player const& viewer, Player const& worker) {
     return MemberManager::isWatching(viewer) || MemberManager::getPlayerTeam(viewer) == MemberManager::getPlayerTeam(worker);
 }
 
-void update() {
-    auto&       c4     = gameroom().c4().getHandler();
+void update(Room& room) {
+    auto&       c4     = room.c4().getHandler();
     auto const  work   = c4.work();
     auto*       worker = workerOf(work);
+    auto        shown  = gShown.find(room.id());
     if (worker) {
         bool defusing = c4.stateTag() == C4StateEnum::Planted;
         auto refresh  = scheduler().currentTick() / TopBar::REFRESH;
-        if (!gShown || gShown->worker != work->player || gShown->defusing != defusing || gShown->refresh != refresh)
-            gShown = build(*worker, defusing, *work, refresh);
-    } else if (!gShown) {
+        if (shown == gShown.end() || shown->second.worker != work->player || shown->second.defusing != defusing
+            || shown->second.refresh != refresh)
+            shown = gShown.insert_or_assign(room.id(), build(*worker, defusing, *work, refresh)).first;
+    } else if (shown == gShown.end()) {
         return;
     }
-    bool forOthers = worker && matters();
-    for (auto* player : allPlayers()) {
+    bool forOthers = worker && matters(room);
+    for (auto* player : room.present()) {
         if (BotManager::isBot(*player)) continue;
-        if (player == worker) HudDriver::setLead(*player, gShown->own);
-        else HudDriver::setLead(*player, forOthers && maySee(*player, *worker) ? gShown->teammate : std::string());
+        if (player == worker) HudDriver::setLead(*player, shown->second.own);
+        else HudDriver::setLead(*player, forOthers && maySee(*player, *worker) ? shown->second.teammate : std::string());
     }
-    if (!worker) gShown.reset();
+    if (!worker) gShown.erase(shown);
 }
 } // namespace
 
-void init() { gSubs.add(events::tick(), update); } // not phaseTicked(): there is none for some ticks when the phase changes
+void init() {
+    gSubs.add(events::tick(), [] {
+        for (auto* room : Rooms::all()) update(*room);
+    });
+} // not phaseTicked(): there is none for some ticks when the phase changes
 
 void shutdown() {
     gSubs.clear();
-    gShown.reset();
+    gShown.clear();
 }
 
 } // namespace xbf::game::C4Progress

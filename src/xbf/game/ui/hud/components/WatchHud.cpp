@@ -72,7 +72,7 @@ std::string whiteOf(Player& mate) {
 
 // "" when the player does not come back by themself.
 std::string countdownOf(Player& player) {
-    auto& phase = gameroom().phases().getPhase();
+    auto& phase = Rooms::of(player).phases().getPhase();
     if (phase.phaseId() != DeathmatchPhaseEnum::Action) return {};
     auto ticks = static_cast<DeathmatchActionPhase&>(phase).ticksUntilRespawn(idOf(player));
     return ticks ? L::translate("deathmatch.respawn_in", std::max(1, (*ticks + 19) / 20)) : std::string();
@@ -93,7 +93,8 @@ std::string barOf(Player& player) {
 }
 
 void show() {
-    for (auto* player : gameroom().players()) {
+    for (auto* player : allPlayers()) {
+        if (!MemberManager::includePlayer(*player)) continue;
         if (!TeammateView::isActive(*player)) continue;
         std::string text;
         if (auto age = TeammateView::deathAge(*player)) {

@@ -198,8 +198,11 @@ void pushSubtitle(Targets const& target, std::string const& text, int duration, 
 
 void sendTitles(Player& player) { updateTitleSubtitle(player); }
 
-void clearTitle(std::string const& category) {
-    for (auto& [id, queue] : titleQueue) std::erase_if(queue, [&](HudMessage const& m) { return m.category == category; });
+void clearTitle(Targets const& target, std::string const& category) {
+    for (auto* player : target.resolve()) {
+        auto it = titleQueue.find(idOf(*player));
+        if (it != titleQueue.end()) std::erase_if(it->second, [&](HudMessage const& m) { return m.category == category; });
+    }
 }
 
 void pushActionbar(Targets const& target, std::string const& text, int duration) {

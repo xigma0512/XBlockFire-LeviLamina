@@ -14,6 +14,7 @@
 #include "xbf/game/world/MapRegister.h"
 
 #include <algorithm>
+#include <map>
 #include <unordered_map>
 
 namespace xbf::game::Sidebar {
@@ -28,15 +29,15 @@ struct Client {
     std::optional<int>   ping;
 };
 std::unordered_map<PlayerId, Client> gClients;
-std::uint64_t                        gUpdateAt = 0, gPingAt = 0;
+std::map<RoomId, std::uint64_t>      gUpdateAt, gPingAt; // next time
 std::int64_t                         gNextRow = 0;
 
 // The scores already count the round that has just ended, unless a team has left: that ends the match without a point.
-int roundNumber() {
-    auto phase    = gameroom().phases().getPhase().phaseId();
-    int  attacker = (int)gameroom().variables().number("attacker_score", 0), defender = (int)gameroom().variables().number("defender_score", 0);
+int roundNumber(Room& room) {
+    auto phase    = room.phases().getPhase().phaseId();
+    int  attacker = (int)room.variables().number("attacker_score", 0), defender = (int)room.variables().number("defender_score", 0);
     bool counted  = phase == BombPlantPhaseEnum::RoundEnd
-                || (phase == BombPlantPhaseEnum::Gameover && MatchRules::winner(gameroom().rules().bombPlant, attacker, defender));
+                || (phase == BombPlantPhaseEnum::Gameover && MatchRules::winner(room.rules().bombPlant, attacker, defender));
     return attacker + defender + (counted ? 0 : 1);
 }
 
@@ -48,13 +49,13 @@ std::string row(char const* key, std::string const& value) {
     return cat(FC::Gray, name, FC::White, value);
 }
 
-bool hasRounds() { return !gameroom().phases().inLobby() && gameroom().gameMode() == GameModeEnum::BombPlant; }
+bool hasRounds(Room& room) { return !room.phases().inLobby() && room.gameMode() == GameModeEnum::BombPlant; }
 
-std::string modeName() { return L::translate(cat("mode.", toString(gameroom().gameMode()))); }
+std::string modeName(Room& room) { return L::translate(cat("mode.", toString(room.gameMode()))); }
 
-std::string title() {
-    if (hasRounds()) return roundText();
-    return cat(FC::White, gameroom().phases().inLobby() ? L::translate("hud.pause.lobby") : modeName());
+std::string title(Room& room) {
+    if (hasRounds(room)) return roundText(room);
+    return cat(FC::White, room.phases().inLobby() ? L::translate("hud.pause.lobby") : modeName(room));
 }
 
 std::string pingText(Client const& client) {
@@ -78,29 +79,29 @@ void show(Player& player, Client& client, std::string const& title, std::vector<
 }
 } // namespace
 
-std::string roundText() {
-    if (!hasRounds()) return "";
-    int  round    = roundNumber();
-    int  overtime = MatchRules::overtimeRound(gameroom().rules().bombPlant, round);
+std::string roundText(Room& room) {
+    if (!hasRounds(room)) return "";
+    int  round    = roundNumber(room);
+    int  overtime = MatchRules::overtimeRound(room.rules().bombPlant, round);
     auto text     = cat(FC::White, L::translate("hud.sidebar.round", overtime > 0 ? overtime : round));
     return overtime > 0 ? cat(text, " ", FC::LightPurple, L::translate("round.overtime")) : text;
 }
 
 void init() { removeSavedSidebar(); }
 
-void update() {
+void update(Room& room) {
     auto now = scheduler().currentTick();
-    if (now < gUpdateAt) return;
-    gUpdateAt     = now + UPDATE_INTERVAL;
-    bool measured = now >= gPingAt;
-    if (measured) gPingAt = now + PING_INTERVAL;
+    if (now < gUpdateAt[room.id()]) return;
+    gUpdateAt[room.id()] = now + UPDATE_INTERVAL;
+    bool measured        = now >= gPingAt[room.id()];
+    if (measured) gPingAt[room.id()] = now + PING_INTERVAL;
 
     // No clock and no score: both are in the match bar. The players are on the pause screen (PauseTable.h).
-    auto                     heading = title();
-    std::vector<std::string> common{row("hud.sidebar.map", MapRegister::getMap(gameroom().gameMapId()).shortName)};
-    if (gameroom().phases().inLobby() || hasRounds()) common.push_back(row("hud.sidebar.mode", modeName())); // or it is the heading
-    if (!hasRounds()) common.push_back(row("hud.sidebar.players", std::to_string(gameroom().players().size())));
-    for (auto* player : gameroom().players()) {
+    auto                     heading = title(room);
+    std::vector<std::string> common{row("hud.sidebar.map", MapRegister::getMap(room.gameMapId()).shortName)};
+    if (room.phases().inLobby() || hasRounds(room)) common.push_back(row("hud.sidebar.mode", modeName(room))); // or it is the heading
+    if (!hasRounds(room)) common.push_back(row("hud.sidebar.players", std::to_string(room.players().size())));
+    for (auto* player : room.players()) {
         if (BotManager::isBot(*player)) continue;
         auto [entry, isNew] = gClients.try_emplace(idOf(*player));
         auto& client        = entry->second;
@@ -110,26 +111,31 @@ void update() {
         texts.push_back(row("hud.sidebar.ping", pingText(client)));
         for (auto& line : DebugInfo::format()) texts.push_back(std::move(line));
         // The heading begins with the color of the own team, of which the pack draws a line at the top (scoreboards.json).
-        auto edge = gameroom().phases().inLobby() ? FC::Gray : teamColor(MemberManager::getPlayerTeam(*player));
+        auto edge = room.phases().inLobby() ? FC::Gray : teamColor(MemberManager::getPlayerTeam(*player));
         show(*player, client, cat(edge, heading), texts);
     }
 }
 
-void clear() {
+void clear(RoomId room) {
     for (auto& [id, client] : gClients) {
+        if (MemberManager::roomOf(id) != room) continue;
         auto* player = findPlayer(id);
         if (player && !client.shown.empty()) setSidebar(*player, "", client.shown, {});
         client.shown.clear();
     }
-    gUpdateAt = 0;
+    gUpdateAt.erase(room);
 }
 
 void forget(PlayerId id) { gClients.erase(id); }
 
 void shutdown() {
-    clear();
+    for (auto& [id, client] : gClients) {
+        auto* player = findPlayer(id);
+        if (player && !client.shown.empty()) setSidebar(*player, "", client.shown, {});
+    }
     gClients.clear();
-    gPingAt = 0; // gNextRow goes on: the clients may still know the old ones
+    gUpdateAt.clear();
+    gPingAt.clear(); // gNextRow goes on: the clients may still know the old ones
 }
 
 } // namespace xbf::game::Sidebar

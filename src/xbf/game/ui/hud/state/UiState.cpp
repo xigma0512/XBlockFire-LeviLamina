@@ -8,6 +8,8 @@
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 
+#include <map>
+#include <optional>
 #include <unordered_map>
 
 namespace xbf::game::UiStateManager {
@@ -20,16 +22,16 @@ struct UiMessage {
 
 std::unordered_map<PlayerId, UiMessage> roundEndMessages;
 std::unordered_map<PlayerId, UiMessage> notifyMessages;
-std::optional<UiMessage>                phaseMessage;
+std::map<RoomId, UiMessage>             phaseMessages;
 
 int64_t now() { return (int64_t)scheduler().currentTick(); }
 } // namespace
 
-void setRoundEndMessage(TeamEnum winner, bool isGameOver) {
+void setRoundEndMessage(Room& room, TeamEnum winner, bool isGameOver) {
     int64_t expireTick = now() + 6 * 20;
-    phaseMessage.reset();
+    phaseMessages.erase(room.id());
 
-    for (auto* player : gameroom().players()) {
+    for (auto* player : room.players()) {
         auto        playerTeam = MemberManager::getPlayerTeam(*player);
         bool        isPlaying  = playerTeam == TeamEnum::Attacker || playerTeam == TeamEnum::Defender;
         bool        isWinner   = playerTeam == winner;
@@ -54,7 +56,7 @@ std::optional<std::string> getRoundEndMessage(Player const& player) {
     auto it = roundEndMessages.find(idOf(player));
     if (it == roundEndMessages.end()) return std::nullopt;
 
-    std::string const phase = std::string(gameroom().phases().getPhase().phaseId());
+    std::string const phase = std::string(Rooms::of(player).phases().getPhase().phaseId());
     bool isPersistentPhase = phase == BombPlantPhaseEnum::RoundEnd || phase == BombPlantPhaseEnum::Gameover
                           || phase == DeathmatchPhaseEnum::Gameover;
 
@@ -64,9 +66,9 @@ std::optional<std::string> getRoundEndMessage(Player const& player) {
     return std::nullopt;
 }
 
-void setNotifyMessage(std::string const& text, int duration) {
+void setNotifyMessage(Room& room, std::string const& text, int duration) {
     int64_t expireTick = now() + duration;
-    for (auto* player : gameroom().players()) notifyMessages[idOf(*player)] = UiMessage{text, expireTick};
+    for (auto* player : room.players()) notifyMessages[idOf(*player)] = UiMessage{text, expireTick};
 }
 
 std::optional<std::string> getNotifyMessage(Player const& player) {
@@ -79,11 +81,14 @@ std::optional<std::string> getNotifyMessage(Player const& player) {
     return std::nullopt;
 }
 
-void setPhaseMessage(std::string const& text, int duration) { phaseMessage = UiMessage{text, now() + duration}; }
+void setPhaseMessage(RoomId room, std::string const& text, int duration) { phaseMessages[room] = UiMessage{text, now() + duration}; }
 
-std::optional<std::string> getPhaseMessage() {
-    if (phaseMessage && now() > phaseMessage->expireTick) phaseMessage.reset();
-    return phaseMessage ? std::optional(phaseMessage->text) : std::nullopt;
+std::optional<std::string> getPhaseMessage(RoomId room) {
+    auto it = phaseMessages.find(room);
+    if (it == phaseMessages.end()) return std::nullopt;
+    if (now() <= it->second.expireTick) return it->second.text;
+    phaseMessages.erase(it);
+    return std::nullopt;
 }
 
 void forget(PlayerId player) {
@@ -91,8 +96,15 @@ void forget(PlayerId player) {
     notifyMessages.erase(player);
 }
 
+void clearState(RoomId room) {
+    phaseMessages.erase(room);
+    auto isOfRoom = [room](auto const& entry) { return MemberManager::roomOf(entry.first) == room; };
+    std::erase_if(roundEndMessages, isOfRoom);
+    std::erase_if(notifyMessages, isOfRoom);
+}
+
 void clearState() {
-    phaseMessage.reset();
+    phaseMessages.clear();
     roundEndMessages.clear();
     notifyMessages.clear();
 }
