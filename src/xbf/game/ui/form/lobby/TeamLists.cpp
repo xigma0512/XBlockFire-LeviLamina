@@ -10,14 +10,14 @@
 
 namespace xbf::game::TeamLists {
 
-Names collect() {
+Names collect(Room& room) {
     Names names;
-    for (auto* player : gameroom().players()) {
+    for (auto* player : room.players()) {
         auto  team = MemberManager::getPlayerTeam(*player);
         auto& list = team == TeamEnum::Attacker ? names.attackers
                    : team == TeamEnum::Defender ? names.defenders
                    // in the lobby those who did not choose are listed as spectators
-                   : gameroom().phases().inLobby() && !MemberManager::chosenTeam(*player) ? names.undecided
+                   : room.phases().inLobby() && !MemberManager::chosenTeam(*player) ? names.undecided
                                                                                     : names.spectators;
         list.push_back(nameOf(*player));
     }

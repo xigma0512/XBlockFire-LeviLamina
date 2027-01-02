@@ -54,7 +54,7 @@ void init() {
                 if (!bot || !respawnSimulated(*bot)) return;
                 // In a match the game keeps the dead bot a spectator until the next round, exactly like a
                 // player; outside a match nothing resets the mode (the lobby world is creative): make it killable again.
-                if (gameroom().phases().inLobby()) setGameMode(*bot, GameMode::Adventure);
+                if (Rooms::of(*bot).phases().inLobby()) setGameMode(*bot, GameMode::Adventure);
                 logger().info("Bot {} respawned", nameOf(*bot));
             },
             RESPAWN_DELAY_TICKS
@@ -84,7 +84,7 @@ std::optional<std::string> add(TeamEnum team, std::optional<Vec3> const& pos) {
     events::playerJoin().emit(player);
     TeamSelection::apply(player, team, true);
     // The lobby world is creative (invulnerable); bots must be killable. Match phases set modes themselves.
-    if (!gameroom().phases().matchRunning()) setGameMode(player, GameMode::Adventure);
+    if (!Rooms::of(player).phases().matchRunning()) setGameMode(player, GameMode::Adventure);
     return name;
 }
 

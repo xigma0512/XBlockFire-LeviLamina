@@ -20,7 +20,7 @@ Subs gSubs;
 
 // Next tick: the item is still being used now.
 void openShop(Player& player) {
-    auto& mode   = gameroom().activeMode();
+    auto& mode   = Rooms::of(player).activeMode();
     auto  modeId = mode.modeId();
     auto* closed = mode.shopClosedReason(player);
     scheduler().run([id = idOf(player), modeId, closed] {

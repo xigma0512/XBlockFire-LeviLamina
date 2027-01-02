@@ -10,7 +10,7 @@
 namespace xbf::game::DeathmatchShopRules {
 
 char const* closedReason(Player& player) {
-    auto& phase  = gameroom().phases().getPhase();
+    auto& phase  = Rooms::of(player).phases().getPhase();
     bool  action = phase.phaseId() == DeathmatchPhaseEnum::Action;
     // The player fights, but the shop time of this life is over (the shop item stays in the hotbar).
     if (action && !static_cast<DeathmatchActionPhase&>(phase).isShopOpen(idOf(player))) return "deathmatch.shop_closed";

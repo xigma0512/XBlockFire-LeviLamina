@@ -57,13 +57,13 @@ char const* teamIcon(TeamEnum team) {
 std::string teamName(TeamEnum team) { return L::translate(std::string("team.") + toString(team)); }
 
 std::optional<TeamEnum> shownTeam(Player& player) {
-    if (gameroom().phases().inLobby()) return MemberManager::chosenTeam(player);
+    if (Rooms::of(player).phases().inLobby()) return MemberManager::chosenTeam(player);
     if (!MemberManager::includePlayer(player)) return std::nullopt;
     return MemberManager::getPlayerTeam(player);
 }
 
-TeamCounts countTeams() {
-    auto names = TeamLists::collect();
+TeamCounts countTeams(Room& room) {
+    auto names = TeamLists::collect(room);
     return {names.attackers.size(), names.defenders.size(), names.spectators.size(), names.undecided.size()};
 }
 

@@ -11,18 +11,18 @@
 
 namespace xbf::game::MapRotation {
 
-void advance() {
+void advance(Room& room) {
     auto const& maps = MatchSettings::get().mapRotation;
     if (maps.empty()) return;
 
-    int  now  = gameroom().gameMapId();
+    int  now  = room.gameMapId();
     auto it   = std::ranges::find(maps, now);
     int  next = it == maps.end() || it + 1 == maps.end() ? maps.front() : *(it + 1);
     if (next == now) return;
 
-    gameroom().change(gameroom().gameMode(), next);
+    room.change(room.gameMode(), next);
     xbf::logger().info("Map rotation: {} -> {}", now, next);
-    PhaseHelpers::announceNextMap(gameroom());
+    PhaseHelpers::announceNextMap(room);
 }
 
 } // namespace xbf::game::MapRotation

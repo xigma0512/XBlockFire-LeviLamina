@@ -45,7 +45,7 @@ void addThrowables(Player& bot, int count, int limit) {
 } // namespace
 
 void buyForRound(Player& bot) {
-    int limit = BombPlantShopRules::pointLimit();
+    int limit = BombPlantShopRules::pointLimit(Rooms::of(bot));
     for (auto const* gun : shuffled(ShopCategoryId::Primary)) {
         if (LoadoutManager::getLoadout(bot).primary) break;
         if (!isSpecial(*gun) || !teamHasSpecial(bot, *gun)) BombPlantShopRules::toggle(bot, *gun, false, limit);

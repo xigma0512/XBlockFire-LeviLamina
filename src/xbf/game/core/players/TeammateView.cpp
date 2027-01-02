@@ -329,7 +329,7 @@ void updateAll() {
         auto& view   = it->second;
         ++it; // stop() erases
         if (!viewer) continue; // playerLeave follows
-        bool dead = gameroom().phases().matchRunning() && !prop::isAlive(*viewer).value_or(false);
+        bool dead = Rooms::of(*viewer).phases().matchRunning() && !prop::isAlive(*viewer).value_or(false);
         if (dead && MemberManager::getPlayerTeam(*viewer) != TeamEnum::Spectator) {
             update(*viewer, view);
             continue;

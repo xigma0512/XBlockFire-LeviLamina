@@ -144,7 +144,7 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     if (team != TeamEnum::Attacker && team != TeamEnum::Defender) return;
 
     TeammateView::stop(*player);
-    BodyPlacement::put(*player, DeathmatchSpawn::randomSpawn(team).toVec3());
+    BodyPlacement::put(*player, DeathmatchSpawn::randomSpawn(room().gameMapId(), team).toVec3());
     xbf::setGameMode(*player, xbf::GameMode::Adventure);
     xbf::setInputPermission(*player, "lateral_movement", true);
     prop::setAlive(*player, true);

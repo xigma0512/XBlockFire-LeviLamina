@@ -7,13 +7,17 @@
 #include <string>
 
 // Players choose a team, or an admin does it for them: the commands, the lobby menu and the test bots.
+namespace xbf::game {
+class Room;
+}
+
 namespace xbf::game::TeamSelection {
 
 // When a choice of team counts.
 enum class TeamChange { Now, NextLife, Stays, NextMatch };
 
 // Part of the lang keys "command.moved.<key>" and "command.admin_team.<key>".
-std::string changeKey(TeamChange change);
+std::string changeKey(Room& room, TeamChange change);
 
 // `team` nullopt: no choice, the player is put into a team when the match starts. Tells the player, and everybody when
 // it counts at once.

@@ -68,7 +68,8 @@ struct Moment {
     bool        operator==(Moment const&) const = default;
 };
 Moment momentOf(Player& player) {
-    return {std::string(gameroom().phases().getPhase().phaseId()) + (gameroom().phases().isPhaseTransitioning() ? "+" : ""), MemberManager::isFighting(player)};
+    auto& phases = Rooms::of(player).phases();
+    return {std::string(phases.getPhase().phaseId()) + (phases.isPhaseTransitioning() ? "+" : ""), MemberManager::isFighting(player)};
 }
 
 void submit(Player& player, Page const& page, Config const& shown, Values const& values) {

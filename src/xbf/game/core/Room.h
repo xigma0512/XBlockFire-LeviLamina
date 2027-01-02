@@ -74,13 +74,11 @@ void createFirst();
 void shutdown();
 
 [[nodiscard]] std::vector<Room*> const& all();
+// An id without a room gives the first one, which is made if need be (bomb plant on map 0, without createFirst()).
 [[nodiscard]] Room& get(RoomId id);
 // The room of this player.
 [[nodiscard]] Room& of(PlayerId player);
 [[nodiscard]] Room& of(Player const& player);
 } // namespace Rooms
-
-// The first room; without Rooms::createFirst() bomb plant on map 0.
-Room& gameroom();
 
 } // namespace xbf::game

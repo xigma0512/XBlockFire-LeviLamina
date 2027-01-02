@@ -12,14 +12,14 @@ namespace xbf::game::BombPlantShopRules {
 
 bool canBuy(Player& player) {
     return MemberManager::isFighting(player)
-        && (gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::Buying || LateShop::isOpen(player));
+        && (Rooms::of(player).phases().getPhase().phaseId() == BombPlantPhaseEnum::Buying || LateShop::isOpen(player));
 }
 
-int pointLimit() {
+int pointLimit(Room& room) {
     return EquipmentPointManager::getPointLimit(
-        gameroom().rules().bombPlant,
-        (int)gameroom().variables().number("attacker_score", 0),
-        (int)gameroom().variables().number("defender_score", 0)
+        room.rules().bombPlant,
+        (int)room.variables().number("attacker_score", 0),
+        (int)room.variables().number("defender_score", 0)
     );
 }
 

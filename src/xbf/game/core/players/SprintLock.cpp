@@ -13,13 +13,13 @@ constexpr int   CHECK_INTERVAL = 10; // jumping, respawning and joining change t
 
 TaskId task = kNoTask;
 
-void hold(float hunger) {
-    for (auto* player : allPlayers()) setFood(*player, hunger, 0.0f);
+void hold() {
+    for (auto* player : allPlayers()) setFood(*player, Rooms::of(*player).phases().inLobby() ? LOBBY_HUNGER : MATCH_HUNGER, 0.0f);
 }
 } // namespace
 
 void init() {
-    task = scheduler().runInterval([] { hold(gameroom().phases().inLobby() ? LOBBY_HUNGER : MATCH_HUNGER); }, CHECK_INTERVAL);
+    task = scheduler().runInterval(hold, CHECK_INTERVAL);
 }
 
 void shutdown() {

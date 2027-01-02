@@ -34,7 +34,7 @@ void DeathmatchGameOverPhase::on_running() {
 
 void DeathmatchGameOverPhase::on_exit() {
     PhaseHelpers::returnPlayersToLobby(room());
-    MapRotation::advance();
+    MapRotation::advance(room());
 }
 
 } // namespace xbf::game

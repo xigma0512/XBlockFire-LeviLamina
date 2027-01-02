@@ -47,20 +47,21 @@ void leaveRoom(PlayerId id, std::string const& playerName) {
 }
 
 // Who has just joined waits for it.
-TeamEnum sideOfNextRound(TeamEnum team) {
-    if (gameroom().gameMode() != GameModeEnum::BombPlant || team == TeamEnum::Spectator) return team;
-    int  played = (int)(gameroom().variables().number("attacker_score", 0) + gameroom().variables().number("defender_score", 0));
-    bool ended  = gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::RoundEnd;
-    if (!MatchRules::switchesSidesAfter(gameroom().rules().bombPlant, ended ? played : played + 1)) return team;
+TeamEnum sideOfNextRound(Room& room, TeamEnum team) {
+    if (room.gameMode() != GameModeEnum::BombPlant || team == TeamEnum::Spectator) return team;
+    int  played = (int)(room.variables().number("attacker_score", 0) + room.variables().number("defender_score", 0));
+    bool ended  = room.phases().getPhase().phaseId() == BombPlantPhaseEnum::RoundEnd;
+    if (!MatchRules::switchesSidesAfter(room.rules().bombPlant, ended ? played : played + 1)) return team;
     return team == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
 }
 
 // What somebody who has just joined a running match is told.
 std::string joinHint(Player& player) {
-    if (gameroom().phases().getPhase().phaseId().ends_with(".gameover")) return L::translate("member.watching");
-    auto team = MemberManager::pendingTeam(player).value_or(sideOfNextRound(MemberManager::getPlayerTeam(player)));
+    Room& room = Rooms::of(player);
+    if (room.phases().getPhase().phaseId().ends_with(".gameover")) return L::translate("member.watching");
+    auto team = MemberManager::pendingTeam(player).value_or(sideOfNextRound(room, MemberManager::getPlayerTeam(player)));
     if (team == TeamEnum::Spectator) return L::translate("member.spectating");
-    bool rounds = gameroom().gameMode() == GameModeEnum::BombPlant;
+    bool rounds = room.gameMode() == GameModeEnum::BombPlant;
     return L::translate(
         rounds ? "member.back.next_round" : "member.back.respawn",
         L::translate(cat("team.", toString(team)))
@@ -72,8 +73,9 @@ void enter(Player& player) {
     // leaving is not in the room before joinRoom.)
     bool placed = MemberManager::isFighting(player);
     joinRoom(player);
-    if (placed && gameroom().phases().matchRunning()) return;
-    if (gameroom().phases().matchRunning()) {
+    bool running = Rooms::of(player).phases().matchRunning();
+    if (placed && running) return;
+    if (running) {
         // With a team the next round, or the deathmatch's respawn, brings the player into the fight.
         PhaseHelpers::disarm(player);
         setupLobbyPlayer(player);

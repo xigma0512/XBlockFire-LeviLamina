@@ -13,19 +13,22 @@ namespace {
 Subs gSubs;
 
 // While a transition runs the old (idle) phase is still current, but the match is already handing out its equipment.
-bool locked() { return !gameroom().phases().inLobby() || gameroom().phases().isPhaseTransitioning(); }
+bool locked(Player const& player) {
+    auto& phases = Rooms::of(player).phases();
+    return !phases.inLobby() || phases.isPhaseTransitioning();
+}
 } // namespace
 
 void init() {
     // Not by taking the abilities away: without "doors and switches" nothing can be dropped either, and the drop
     // key reloads and throws the C4.
     gSubs.add(events::blockUse(), [](events::BlockUse& ev) {
-        if (locked()) ev.cancel = true;
+        if (locked(ev.player)) ev.cancel = true;
     });
     gSubs.add(events::tick(), [] {
-        if (!locked()) return;
         // What is still open from before the start, and what is not a block (a cart with a chest, ...).
-        for (auto* player : allPlayers()) closeContainer(*player);
+        for (auto* player : allPlayers())
+            if (locked(*player)) closeContainer(*player);
     });
     gSubs.add(events::playerJoin(), restoreBlockUse);
 }

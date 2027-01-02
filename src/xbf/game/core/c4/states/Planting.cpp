@@ -39,9 +39,9 @@ void playPlantingSound(Player& source) {
 }
 
 // It lasts almost as long as the planting: nobody may go on hearing it after an interruption.
-void stopPlantingSound(Player* source) {
+void stopPlantingSound(Room& room, Player* source) {
     if (source) Sound::stopOwn(PLANTING_SELF_SOUND_ID, *source);
-    for (auto* listener : allPlayers()) stopSound(*listener, PLANTING_BROADCAST_SOUND_ID);
+    for (auto* listener : room.present()) stopSound(*listener, PLANTING_BROADCAST_SOUND_ID);
 }
 
 // How far the player may come from the start: with a high ping they stop late.
@@ -76,7 +76,7 @@ void C4PlantingState::on_running() {
 
 void C4PlantingState::on_exit() {
     HoldToUse::stop(mSource);
-    stopPlantingSound(findPlayer(mSource)); // here: a death or a new round ends the state from outside
+    stopPlantingSound(room(), findPlayer(mSource)); // here: a death or a new round ends the state from outside
 }
 
 void C4PlantingState::complete(Player& source) {

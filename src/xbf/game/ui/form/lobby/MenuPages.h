@@ -11,6 +11,10 @@
 #include <vector>
 
 // The page of the lobby menu: cards (CardText.h) next to the lists of TeamLists.h. The admin menu uses the teams of it.
+namespace xbf::game {
+class Room;
+}
+
 namespace xbf::game::MenuPages {
 
 // ---- icons (vanilla textures + the pack's own item textures) ----
@@ -49,7 +53,7 @@ struct TeamCounts {
         return team == TeamEnum::Attacker ? attackers : team == TeamEnum::Defender ? defenders : spectators;
     }
 };
-TeamCounts countTeams();
+TeamCounts countTeams(Room& room);
 
 // The three teams and "auto". `choose` gets the name that RoomCommand's team handlers take.
 std::vector<Card> teamCards(

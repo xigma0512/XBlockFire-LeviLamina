@@ -69,11 +69,12 @@ void shutdown() {
 
 std::vector<Room*> const& all() { return pointers; }
 
-Room& get(RoomId id) { return id >= 0 && id < (RoomId)rooms.size() ? *rooms[id] : gameroom(); }
+Room& get(RoomId id) {
+    if (rooms.empty()) create(GameModeEnum::BombPlant, 0);
+    return id >= 0 && id < (RoomId)rooms.size() ? *rooms[id] : *rooms.front();
+}
 Room& of(PlayerId player) { return get(MemberManager::roomOf(player)); }
 Room& of(Player const& player) { return of(idOf(player)); }
 } // namespace Rooms
-
-Room& gameroom() { return rooms.empty() ? create(GameModeEnum::BombPlant, 0) : *rooms.front(); }
 
 } // namespace xbf::game

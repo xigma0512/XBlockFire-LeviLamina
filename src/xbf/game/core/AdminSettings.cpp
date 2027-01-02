@@ -9,7 +9,11 @@
 
 namespace xbf::game::AdminSettings {
 
-bool countsNow() { return gameroom().phases().inLobby() && !gameroom().phases().isPhaseTransitioning(); }
+bool countsNow() {
+    return std::ranges::all_of(Rooms::all(), [](Room* room) {
+        return room->phases().inLobby() && !room->phases().isPhaseTransitioning();
+    });
+}
 
 Result change(Player& admin, std::function<void(MatchSettings::Config&)> const& edit) {
     if (!isOperator(admin)) return {false, L::translate("menu.no_permission")};

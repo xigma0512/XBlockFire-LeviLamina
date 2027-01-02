@@ -7,7 +7,7 @@ namespace xbf::game {
 
 namespace DeathmatchSpawn {
 // team must be Attacker or Defender. Uses map.positions.dm_spawns[team], falling back to spawns[team].
-Position randomSpawn(TeamEnum team);
+Position randomSpawn(int gameMapId, TeamEnum team);
 } // namespace DeathmatchSpawn
 
 } // namespace xbf::game

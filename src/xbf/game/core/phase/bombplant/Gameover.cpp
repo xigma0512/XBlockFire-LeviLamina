@@ -41,7 +41,7 @@ void GameOverPhase::on_running() {
 void GameOverPhase::on_exit() {
     room().c4().reset();
     PhaseHelpers::returnPlayersToLobby(room());
-    MapRotation::advance();
+    MapRotation::advance(room());
 }
 
 void GameOverPhase::transitions() {

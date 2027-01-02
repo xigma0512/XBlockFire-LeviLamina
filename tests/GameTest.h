@@ -7,6 +7,7 @@
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
+#include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/Room.h"
@@ -14,9 +15,21 @@
 #include "xbf/game/core/phase/Stopped.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/MatchStats.h"
+#include "xbf/game/ui/form/lobby/TeamLists.h"
 
 #include <string>
 #include <utility>
+
+// The tests play in the first room; these keep the calls without one short.
+namespace xbf::game {
+inline Room& gameroom() { return Rooms::get(kFirstRoom); }
+namespace BombPlantShopRules {
+inline int pointLimit() { return pointLimit(gameroom()); }
+} // namespace BombPlantShopRules
+namespace TeamLists {
+inline Names collect() { return collect(gameroom()); }
+} // namespace TeamLists
+} // namespace xbf::game
 
 namespace check {
 

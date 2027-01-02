@@ -46,6 +46,8 @@
 #include "xbf/game/world/MapRegister.h"
 #include "xbf/game/world/WorldSetup.h"
 
+#include <algorithm>
+
 namespace xbf::game {
 
 // Order: combat -> core -> player -> world -> command -> ui.
@@ -53,7 +55,11 @@ void init() {
     // ---- base services ----
     Hud::init();
     Performance::init([] {
-        Hitch::Scene scene{gameroom().phases().matchRunning(), std::string(gameroom().phases().getPhase().phaseId())};
+        // Of the first room that has a match, if any has one.
+        auto const& rooms   = Rooms::all();
+        auto        running = std::ranges::find_if(rooms, [](Room* room) { return room->phases().matchRunning(); });
+        Room&       room    = running != rooms.end() ? **running : Rooms::get(kFirstRoom);
+        Hitch::Scene scene{room.phases().matchRunning(), std::string(room.phases().getPhase().phaseId())};
         for (auto* player : allPlayers()) ++(isSimulated(*player) ? scene.bots : scene.players);
         return scene;
     });
