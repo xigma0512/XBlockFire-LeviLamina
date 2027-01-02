@@ -379,6 +379,16 @@ Bedrock 不會把 R 鍵等任意按鍵傳給伺服器，所以改用丟棄鍵 Q�
   - 羽毛等玩家放開右鍵後才移除，避免更新物品欄時打斷連射。
 - 戰鬥開始時會取消已經按住的投擲物（`PhaseHelpers::letGoOfThrowable()`），再按一次才會拉保險。所以在購買階段按著投擲物，不會在開打的瞬間關掉商店。
 
+## 房間
+
+- 一場比賽的所有狀態都在 `core/Room.h` 的 `Room` 裡（階段、C4、分數、戰績、規則、地圖）。最多 5 間（`kMaxRooms`），第 1 間一直存在，其他由 `core/RoomControl.cpp` 開關。關掉的房間物件保留著下次再用：排好的工作可能還拿著它。
+- 換房間走 `PlayerEntry::move()`：C4 掉在原地，各模組收到 `gameEvents::leavingRoom()` 丟掉這名玩家的狀態。離開進行中的比賽再回來，仍是原來的隊伍。
+- 所有房間在同一個世界（主世界），每間有自己的一份地圖，往 z 方向每間隔 2048 格（見 DEVELOPMENT.md「各房間的地圖複本」）。程式裡用 `Room::map()` 取得這間房的座標，不要直接用 `MapRegister::getMap(mapId)` 的。
+- 距離之外，邏輯上也一律隔開：
+  - 看得到、聽得到的東西只送給同一間房：訊息用 `Room::present()`，位置上的音效與粒子用 `player/RoomAudience.h`。`Chat::announce()` 與 `Sound::playTo()` 沒有「全部玩家」可用。
+  - 子彈、刀、推擠、名牌、透視、觀看隊友只對同一間房（`MemberManager::sameRoom()`）。
+- 大廳是共用的，不同房間在等待中的玩家看得到彼此的身體。
+
 ## 安裝與拆除 C4
 
 狀態（未安裝、安裝中、已安裝、掉落）由 `C4Machine` 管理（每個房間一個），每個狀態是 `core/c4/states/` 的一個類別。
