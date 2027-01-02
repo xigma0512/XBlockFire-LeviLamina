@@ -21,7 +21,7 @@
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/MatchCombatRules.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/mode/bombplant/BombPlantMode.h"
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchMode.h"
@@ -73,7 +73,7 @@ void init() {
     registerDeathmatchMode();
     Rooms::createFirst();
     LoadoutManager::init();
-    C4Manager::init();
+    for (auto* room : Rooms::all()) room->c4().init();
     LateShop::init();
     for (auto* room : Rooms::all()) room->phases().init();
     MatchRecorder::init();
@@ -116,7 +116,7 @@ void init() {
         [](Player& p) { return prop::isAlive(p).value_or(false); },
         // Attackers and spectators see the planted / dropped C4 through walls.
         [](Player& viewer) {
-            auto* c4   = C4Manager::entity();
+            auto* c4   = Rooms::of(viewer).c4().entity();
             bool  sees = c4 && MemberManager::includePlayer(viewer) && dimensionOf(*c4) == dimensionOf(viewer)
                      && (MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker || MemberManager::isWatching(viewer));
             return sees ? std::vector<Actor*>{c4} : std::vector<Actor*>{};
@@ -146,7 +146,7 @@ void shutdown() {
     for (auto* player : allPlayers()) setInputPermission(*player, "lateral_movement", true); // off in the freeze time
     for (auto* room : Rooms::all()) room->phases().shutdown();
     LateShop::shutdown();
-    C4Manager::shutdown();
+    for (auto* room : Rooms::all()) room->c4().shutdown();
     LoadoutManager::shutdown();
     Rooms::shutdown();
     GameModeRegistry::clear();

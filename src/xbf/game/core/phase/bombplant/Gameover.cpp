@@ -2,7 +2,7 @@
 
 #include "mc/world/actor/player/Player.h"
 #include "xbf/game/core/MapRotation.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/Idle.h"
@@ -39,7 +39,7 @@ void GameOverPhase::on_running() {
 }
 
 void GameOverPhase::on_exit() {
-    resetC4ToIdle();
+    room().c4().reset();
     PhaseHelpers::returnPlayersToLobby(room());
     MapRotation::advance();
 }

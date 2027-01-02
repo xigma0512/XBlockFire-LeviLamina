@@ -6,7 +6,7 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/combat/explosion/ExplosionSystem.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/c4/HoldToUse.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/Room.h"
@@ -57,6 +57,7 @@ bool canDefuse(Actor* c4Entity, Player& player, double range) {
 void C4PlantedState::on_entry() {
     // Only the message: the use itself is never cancelled (HoldToUse.h).
     mItemUseSub = events::itemUse().subscribe([this](events::ItemUse& ev) {
+        if (&Rooms::of(ev.player) != &room()) return;
         if (typeOf(ev.item) != ItemIds::Defuser || prop::isShownItem(ev.item) || canDefuse(c4(), ev.player, DEFUSE_RANGE)) return;
         char const* reason = isLivingDefender(ev.player) ? "c4.defuse.no_range" : "c4.defuse.not_defender";
         gameEvents::playerHint().emit({ev.player, cat(FC::Red, L::translate(reason)), 40});
@@ -66,8 +67,8 @@ void C4PlantedState::on_entry() {
     if (entity) mEntity = actorIdOf(*entity);
     else xbf::logger().error("C4: failed to spawn {}", EntityIds::PlantedC4);
 
-    if (gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::Action) {
-        gameroom().phases().updatePhase(std::make_unique<C4PlantedPhase>());
+    if (room().phases().getPhase().phaseId() == BombPlantPhaseEnum::Action) {
+        room().phases().updatePhase(std::make_unique<C4PlantedPhase>());
     }
 }
 
@@ -107,9 +108,9 @@ void C4PlantedState::on_running() {
         ExplosionSystem::explode(options);
 
         // Not when the match is already over: its result stays on the screen.
-        if (gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::C4Planted)
-            gameEvents::roundDecided().emit({gameroom().id(), TeamEnum::Attacker, RoundEndReason::Exploded});
-        C4Manager::updateState(std::make_unique<C4IdleState>());
+        if (room().phases().getPhase().phaseId() == BombPlantPhaseEnum::C4Planted)
+            gameEvents::roundDecided().emit({room().id(), TeamEnum::Attacker, RoundEndReason::Exploded});
+        room().c4().updateState(std::make_unique<C4IdleState>());
     }
 }
 
@@ -138,7 +139,7 @@ Actor* C4PlantedState::c4() const {
 }
 
 bool C4PlantedState::updateDefusing() {
-    for (auto* player : gameroom().players({.team = TeamEnum::Defender})) {
+    for (auto* player : room().players({.team = TeamEnum::Defender})) {
         PlayerId id = idOf(*player);
         if (mDefuser == id || !HoldToUse::isHolding(*player, ItemIds::Defuser)) continue;
         if (!canDefuse(c4(), *player, DEFUSE_RANGE)) continue;
@@ -169,13 +170,13 @@ bool C4PlantedState::updateDefusing() {
 
 void C4PlantedState::completeDefusing(Player& player) {
     // Not when the round has just been decided: then the C4 is only removed.
-    if (gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::C4Planted && !gameroom().phases().isPhaseTransitioning()) {
-        gameroom().stats().addDefuse(player);
+    if (room().phases().getPhase().phaseId() == BombPlantPhaseEnum::C4Planted && !room().phases().isPhaseTransitioning()) {
+        room().stats().addDefuse(player);
         gameEvents::c4Defused().emit(player);
-        endRound(gameroom(), {gameroom().id(), TeamEnum::Defender, RoundEndReason::Defused});
+        endRound(room(), {room().id(), TeamEnum::Defender, RoundEndReason::Defused});
     }
-    C4Manager::updateState(std::make_unique<C4IdleState>());
-    Sound::playTo(C4_DEFUSED_SOUND_ID, gameroom().players());
+    room().c4().updateState(std::make_unique<C4IdleState>());
+    Sound::playTo(C4_DEFUSED_SOUND_ID, room().players());
 }
 
 } // namespace xbf::game

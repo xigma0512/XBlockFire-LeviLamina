@@ -16,7 +16,7 @@
 #include "xbf/game/core/bots/BotThrow.h"
 #include "xbf/game/core/bots/BotWalk.h"
 #include "xbf/game/core/bots/NavGraph.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchShopRules.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
@@ -516,9 +516,9 @@ std::vector<BotGrenades::Place> placesToThrow(Player& player, Bot& bot) {
     std::vector<BotGrenades::Place> places;
     auto                            team     = MemberManager::getPlayerTeam(player);
     bool                            attacker = team == TeamEnum::Attacker;
-    auto*                           c4       = isPhase(BombPlantPhaseEnum::C4Planted) ? C4Manager::entity() : nullptr;
+    auto*                           c4       = isPhase(BombPlantPhaseEnum::C4Planted) ? gameroom().c4().entity() : nullptr;
     if (c4) {
-        bool isDefused = C4Manager::getHandler().work().has_value();
+        bool isDefused = gameroom().c4().getHandler().work().has_value();
         if (attacker && isDefused) places.push_back({Why::Defuser, location(*c4)});
         if (!attacker && !isDefused && idOf(player) == gRunner) places.push_back({Why::Cover, location(*c4)});
     }
@@ -533,7 +533,7 @@ std::vector<BotGrenades::Place> placesToThrow(Player& player, Bot& bot) {
 // True: it stands there and throws. One bot at a time finds out how, that costs some rays.
 bool throwsGrenade(Player& player, Bot& bot) {
     if (!bot.throwing.isBusy()) {
-        auto work = C4Manager::getHandler().work();
+        auto work = gameroom().c4().getHandler().work();
         if (now() < bot.nextThrow || (work && work->player == idOf(player))) return false;
         if (hasJob(player) && gameroom().phases().getPhase().currentTick() < HURRIES) return false;
         if (std::ranges::any_of(gBots, [](auto const& entry) { return entry.second.throwing.isBusy(); })) return false;
@@ -565,9 +565,9 @@ bool isPersonAt(Actor& c4) {
 
 // The nearest bot that has nothing more urgent to do. The others cover it, and all of them cover a person.
 void findRunner() {
-    auto* c4 = C4Manager::entity();
+    auto* c4 = gameroom().c4().entity();
     if (!c4) return gRunner.reset();
-    if (auto work = C4Manager::getHandler().work()) {
+    if (auto work = gameroom().c4().getHandler().work()) {
         if (gBots.contains(work->player)) {
             gRunner = work->player;
         } else {
@@ -617,7 +617,7 @@ std::vector<Player*> enemiesOf(Player& player) {
 
 // Somebody defuses, perhaps behind smoke: everybody hears it, and the attackers know where the C4 lies.
 void listenToC4() {
-    if (!isPhase(BombPlantPhaseEnum::C4Planted) || !C4Manager::getHandler().work()) return;
+    if (!isPhase(BombPlantPhaseEnum::C4Planted) || !gameroom().c4().getHandler().work()) return;
     if (now() > gDefusedLast + LET_GO) gDefusedSince = now(); // who lets go for a moment does not surprise them again
     gDefusedLast = now();
 }
@@ -625,7 +625,7 @@ void listenToC4() {
 // True: it shoots at the C4 or goes there.
 bool stopsDefuser(Player& player, Bot& bot) {
     constexpr int GOES_ON = 5; // ticks after the noise has ended
-    auto* c4 = isPhase(BombPlantPhaseEnum::C4Planted) ? C4Manager::entity() : nullptr;
+    auto* c4 = isPhase(BombPlantPhaseEnum::C4Planted) ? gameroom().c4().entity() : nullptr;
     if (!c4 || gDefusedLast == 0 || now() > gDefusedLast + GOES_ON || MemberManager::getPlayerTeam(player) != TeamEnum::Attacker) return false;
     if (bot.fight.isAlarmed()) return false; // looks who has hit it first
     Vec3 place = location(*c4);
@@ -670,11 +670,11 @@ void playDecided(Player& player, Bot& bot) {
 bool playBombPlant(Player& player, Bot& bot) {
     bool  attacker = MemberManager::getPlayerTeam(player) == TeamEnum::Attacker;
     bool  planted  = isPhase(BombPlantPhaseEnum::C4Planted);
-    auto* c4       = C4Manager::entity();
+    auto* c4       = gameroom().c4().entity();
 
     if (c4 && attacker != planted && idOf(player) == gRunner) { // to be picked up or defused
         Vec3 place   = location(*c4);
-        auto work    = C4Manager::getHandler().work();
+        auto work    = gameroom().c4().getHandler().work();
         bool defuses = work && work->player == idOf(player);
         if (math::distance(location(player), place) > (defuses ? STILL_AT_C4 : planted ? AT_C4 : PICK_UP)) {
             auto node = gMap->nearest(place);
@@ -725,7 +725,7 @@ void lookAround(Player& player, Bot& bot) {
     if (now() < bot.looksAt) return;
     bot.looksAt = now() + between(30, 80);
     // Around the planted C4 it looks away from it, to where somebody may come from.
-    auto* c4   = isPhase(BombPlantPhaseEnum::C4Planted) ? C4Manager::entity() : nullptr;
+    auto* c4   = isPhase(BombPlantPhaseEnum::C4Planted) ? gameroom().c4().entity() : nullptr;
     int   node = placeNear(location(player), 12, [&](Vec3 const& place) {
         return !c4 || math::distance(place, location(*c4)) > math::distance(location(player), location(*c4)) + 3;
     });
@@ -736,7 +736,7 @@ void lookAround(Player& player, Bot& bot) {
 
 // Behind something, to reload or because it is badly hurt. `seen`: an enemy is in sight. False: it does not hide.
 bool hides(Player& player, Bot& bot, bool seen, BotMoves::MayGo const& mayGo) {
-    bool urgent = C4Manager::getHandler().work() || (hasJob(player) && gameroom().phases().getPhase().currentTick() < HURRIES);
+    bool urgent = gameroom().c4().getHandler().work() || (hasJob(player) && gameroom().phases().getPhase().currentTick() < HURRIES);
     if (bot.moves.isHiding()) {
         bool isThere = bot.moves.goOnHiding(player, *gMap);
         if (!urgent && (!isThere || (!seen && (bot.fight.isEmpty(player) || now() < bot.hidesTo)))) return true;
@@ -763,7 +763,7 @@ bool hides(Player& player, Bot& bot, bool seen, BotMoves::MayGo const& mayGo) {
 // With an enemy in sight: what its feet do.
 void moveInFight(Player& player, Bot& bot, BotMoves::MayGo const& mayGo) {
     if (hides(player, bot, true, mayGo)) return;
-    auto work = C4Manager::getHandler().work();
+    auto work = gameroom().c4().getHandler().work();
     auto place = bot.fight.tooFar(player);
     if (!place && work && work->player == bot.fight.enemy()) { // does not shoot back, and there is no time
         bot.moves.stop(player);
@@ -787,7 +787,7 @@ void moveInFight(Player& player, Bot& bot, BotMoves::MayGo const& mayGo) {
 }
 
 void play(Player& player, Bot& bot) {
-    auto work     = C4Manager::getHandler().work();
+    auto work     = gameroom().c4().getHandler().work();
     bool finishes = !gDecided && work && work->player == idOf(player) && work->ticksLeft <= FINISHES;
     if (bot.throwing.isLettingGo()) {
         throwsGrenade(player, bot);

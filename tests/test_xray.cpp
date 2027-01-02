@@ -4,7 +4,7 @@
 
 #include "xbf/api/Events.h"
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/settings/Ids.h"

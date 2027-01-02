@@ -3,6 +3,7 @@
 #include "xbf/api/Server.h"
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/IGameMode.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/phase/PhaseRunner.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
@@ -27,6 +28,7 @@ public:
     [[nodiscard]] IGameMode&   activeMode() const { return *mActiveMode; }
 
     [[nodiscard]] PhaseRunner& phases() { return mPhases; }
+    [[nodiscard]] C4Machine&   c4() { return mC4; }
 
     // Its online players (MemberManager). Pointers are valid for the current tick only.
     [[nodiscard]] std::vector<Player*> players(PlayerOptions const& options = {}) const {
@@ -46,6 +48,7 @@ private:
     int                        mGameMapId;
     std::shared_ptr<IGameMode> mActiveMode;
     PhaseRunner                mPhases{*this};
+    C4Machine                  mC4{*this};
     Variables                  mVariables;
     StatsBook                  mStats{mVariables};
 };

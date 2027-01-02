@@ -8,7 +8,7 @@
 #include "xbf/game/combat/weapon/systems/InspectSystem.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
 #include "xbf/game/core/Hotbar.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/drops/DropScatter.h"
 #include "xbf/game/core/drops/TouchPickup.h"
@@ -68,18 +68,18 @@ void C4DroppedState::on_entry() {
     } else xbf::logger().error("C4: failed to spawn {}", EntityIds::DroppedC4);
 
     mAttackSub = events::playerAttack().subscribe([this](Player& player, Actor& hit) {
-        if (!mEntity || actorIdOf(hit) != *mEntity) return;
+        if (!mEntity || actorIdOf(hit) != *mEntity || &Rooms::of(player) != &room()) return;
         pickUpByClick(player);
     });
 
     std::string text = cat(FC::MaterialCopper, L::translate("c4.dropped"));
-    Chat::announce(text, gameroom().players(PlayerOptions{.team = TeamEnum::Attacker}));
+    Chat::announce(text, room().players(PlayerOptions{.team = TeamEnum::Attacker}));
 }
 
 void C4DroppedState::on_running() {
     Actor* entity = mEntity ? findActor(*mEntity) : nullptr;
     if (!entity || !isValid(entity)) {
-        C4Manager::updateState(std::make_unique<C4IdleState>());
+        room().c4().updateState(std::make_unique<C4IdleState>());
         return;
     }
     pickUpByTouch(*entity);
@@ -119,7 +119,7 @@ void C4DroppedState::pickUpByTouch(Actor& c4) {
 Player* C4DroppedState::touching(Actor& c4) const {
     Player*    nearest = nullptr;
     double     least   = 0;
-    for (auto* player : gameroom().players({.team = TeamEnum::Attacker})) {
+    for (auto* player : room().players({.team = TeamEnum::Attacker})) {
         if (idOf(*player) == mThrower || !TouchPickup::isAble(*player) || !TouchPickup::touches(*player, c4)) continue;
         double distance = math::distance(location(*player), location(c4));
         if (nearest && distance >= least) continue;
@@ -133,9 +133,9 @@ void C4DroppedState::pickedUp(Player& player) {
     if (selectedSlot(player) == C4_SLOT) ItemRaise::itemChanged(player);
 
     std::string text = cat(FC::Blue, L::translate("c4.pickup.broadcast", nameOf(player)));
-    Chat::announce(text, gameroom().players(PlayerOptions{.team = TeamEnum::Attacker}));
+    Chat::announce(text, room().players(PlayerOptions{.team = TeamEnum::Attacker}));
 
-    C4Manager::updateState(std::make_unique<C4IdleState>());
+    room().c4().updateState(std::make_unique<C4IdleState>());
 }
 
 } // namespace xbf::game

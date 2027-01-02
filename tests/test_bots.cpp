@@ -16,7 +16,7 @@
 #include "xbf/game/core/bots/BotGrenades.h"
 #include "xbf/game/core/bots/BotWalk.h"
 #include "xbf/game/core/bots/NavGraph.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"

@@ -3,7 +3,7 @@
 #include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/players/BotManager.h"
@@ -77,7 +77,7 @@ bool maySee(Player const& viewer, Player const& worker) {
 }
 
 void update() {
-    auto&       c4     = C4Manager::getHandler();
+    auto&       c4     = gameroom().c4().getHandler();
     auto const  work   = c4.work();
     auto*       worker = workerOf(work);
     if (worker) {

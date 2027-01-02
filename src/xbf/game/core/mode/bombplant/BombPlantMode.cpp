@@ -10,7 +10,7 @@
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/Room.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/bombplant/Idle.h"
@@ -57,9 +57,9 @@ void BombPlantMode::prepareMatch(Room& room) {
     initializeVariable(room);
 }
 
-void BombPlantMode::onPlayerDeath(Room& /*room*/, Player& deadPlayer, Player* /*attacker*/, Vec3 const& place) {
+void BombPlantMode::onPlayerDeath(Room& room, Player& deadPlayer, Player* /*attacker*/, Vec3 const& place) {
     auto spots = DropScatter::findSpots(place, 2);
-    C4Manager::dropFrom(deadPlayer, place, spots[0]); // before the inventory is cleared
+    room.c4().dropFrom(deadPlayer, place, spots[0]); // before the inventory is cleared
     DroppedWeapons::dropOnDeath(deadPlayer, place, spots[1], spots[0]);
     PlayerInventory::clear(deadPlayer);
     TeammateView::die(deadPlayer, place);

@@ -10,7 +10,7 @@
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/bombplant/Buying.h"
@@ -118,7 +118,7 @@ void PreRoundStartPhase::on_entry() {
     room().stats().startRound();
     for (auto* player : room().players()) TeammateView::stop(*player); // before they get their equipment
     PhaseHelpers::clearBattlefield(room());
-    resetC4ToIdle();
+    room().c4().reset();
     // After the sides were switched: an admin names the team of the new round. Not "alive" = starts with a new inventory.
     for (auto* player : MemberManager::applyPendingTeams(room().id())) prop::setAlive(*player, false);
     teleportPlayers(room());

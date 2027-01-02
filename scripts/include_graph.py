@@ -20,7 +20,7 @@ def unit(path):
 
 
 def folder(name):
-    """xbf/game/core/c4/C4Manager -> core；game/ 以外的 -> api、xray 等。"""
+    """xbf/game/core/c4/C4Machine -> core；game/ 以外的 -> api、xray 等。"""
     parts = name.split("/")
     if len(parts) > 3 and parts[1] == "game":
         return parts[2]

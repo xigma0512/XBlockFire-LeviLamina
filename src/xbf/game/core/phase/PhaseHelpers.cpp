@@ -11,7 +11,7 @@
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/game/core/drops/HealthPacks.h"
 #include "xbf/game/core/players/BodyPlacement.h"
@@ -134,7 +134,7 @@ void spectate(Player& player) {
 }
 
 void withdraw(Player& player) {
-    C4Manager::dropFrom(player);
+    Rooms::of(player).c4().dropFrom(player);
     disarm(player);
     LoadoutManager::initialize(player);
     xbf::closeAllForms(player);

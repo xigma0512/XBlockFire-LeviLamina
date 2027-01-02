@@ -14,6 +14,8 @@ struct C4Work {
     int      ticksTotal;
 };
 
+class Room;
+
 class IC4StateHandler {
 public:
     virtual ~IC4StateHandler() = default;
@@ -24,9 +26,18 @@ public:
 
     [[nodiscard]] virtual std::optional<C4Work> work() const { return std::nullopt; }
 
+    // The room whose C4 it is; before on_entry().
+    void attach(Room& room) { mRoom = &room; }
+
     virtual void on_entry()   = 0;
     virtual void on_running() = 0; // every tick while the state is active
     virtual void on_exit()    = 0;
+
+protected:
+    [[nodiscard]] Room& room() const { return *mRoom; }
+
+private:
+    Room* mRoom = nullptr;
 };
 
 } // namespace xbf::game

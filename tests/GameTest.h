@@ -29,6 +29,12 @@ inline bool inLobby() { return xbf::game::gameroom().phases().inLobby(); }
 inline bool matchRunning() { return xbf::game::gameroom().phases().matchRunning(); }
 } // namespace PhaseManager
 
+namespace C4Manager {
+inline xbf::game::IC4StateHandler& getHandler() { return xbf::game::gameroom().c4().getHandler(); }
+inline Actor*                      entity() { return xbf::game::gameroom().c4().entity(); }
+inline void                        dropFrom(Player& player) { xbf::game::gameroom().c4().dropFrom(player); }
+} // namespace C4Manager
+
 inline void setVariable(std::string const& name, int value) { xbf::game::gameroom().variables().set(name, value); }
 inline double variableNumber(std::string const& name, double fallback = 0.0) { return xbf::game::gameroom().variables().number(name, fallback); }
 

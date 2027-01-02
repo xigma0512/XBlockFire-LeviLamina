@@ -5,7 +5,7 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/core/c4/BombSite.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/c4/HoldToUse.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/c4/states/Planted.h"
@@ -51,8 +51,8 @@ constexpr double MAX_DRIFT = 2.5;
 
 bool isOverBombSite(Player& player) { return isBombSite(dimensionOf(player), location(player)); }
 
-bool C4PlantingState::isPhaseForPlanting() {
-    auto phaseId = gameroom().phases().getPhase().phaseId();
+bool C4PlantingState::isPhaseForPlanting(Room& room) {
+    auto phaseId = room.phases().getPhase().phaseId();
     return phaseId == BombPlantPhaseEnum::Action || phaseId == BombPlantPhaseEnum::RoundEnd;
 }
 
@@ -66,9 +66,9 @@ void C4PlantingState::on_entry() {
 
 void C4PlantingState::on_running() {
     auto* source = findPlayer(mSource);
-    if (!source || !MemberManager::isFighting(*source) || !HoldToUse::isHolding(*source, ItemIds::C4) || !isPhaseForPlanting()
+    if (!source || !MemberManager::isFighting(*source) || !HoldToUse::isHolding(*source, ItemIds::C4) || !isPhaseForPlanting(room())
         || xbf::math::distance(location(*source), mStart) > MAX_DRIFT) {
-        C4Manager::updateState(std::make_unique<C4IdleState>());
+        room().c4().updateState(std::make_unique<C4IdleState>());
         return;
     }
     if (--mTicksLeft <= 0) complete(*source);
@@ -81,13 +81,13 @@ void C4PlantingState::on_exit() {
 
 void C4PlantingState::complete(Player& source) {
     // Not when the round has just been decided.
-    if (gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::Action && !gameroom().phases().isPhaseTransitioning()) {
-        gameroom().stats().addPlant(source);
+    if (room().phases().getPhase().phaseId() == BombPlantPhaseEnum::Action && !room().phases().isPhaseTransitioning()) {
+        room().stats().addPlant(source);
         gameEvents::c4Planted().emit(source);
     }
     clearItemType(source, ItemIds::C4);
-    Sound::playTo(C4_PLANTED_SOUND_ID, gameroom().players());
-    C4Manager::updateState(
+    Sound::playTo(C4_PLANTED_SOUND_ID, room().players());
+    room().c4().updateState(
         std::make_unique<C4PlantedState>(dimensionOf(source), isOverBombSite(source) ? location(source) : mStart)
     );
 }

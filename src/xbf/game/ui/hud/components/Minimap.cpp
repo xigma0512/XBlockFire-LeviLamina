@@ -4,7 +4,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/core/Room.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/components/TopBar.h"
@@ -79,7 +79,7 @@ std::string build(Player& viewer) {
 
     std::string c4 = UNUSED;
     if (team == TeamEnum::Attacker) {
-        if (auto* entity = C4Manager::entity(); entity && dimensionOf(*entity) == dim) c4 = marker('G', location(*entity), area);
+        if (auto* entity = gameroom().c4().entity(); entity && dimensionOf(*entity) == dim) c4 = marker('G', location(*entity), area);
     }
     return out + c4;
 }

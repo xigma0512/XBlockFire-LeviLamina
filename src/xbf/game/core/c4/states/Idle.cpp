@@ -6,7 +6,7 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Math.h"
 #include "xbf/game/combat/weapon/systems/ItemRaise.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/c4/HoldToUse.h"
 #include "xbf/game/core/c4/states/Dropped.h"
 #include "xbf/game/core/c4/states/Planting.h"
@@ -21,6 +21,8 @@
 #include "mc/world/actor/Actor.h"
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/ItemStack.h"
+
+#include <algorithm>
 
 namespace xbf::game {
 
@@ -37,45 +39,45 @@ char const* refusal(Player& player) {
 void C4IdleState::on_entry() {
     // Overworld only: every dropped_c4 / planted_c4 entity (BP family "c4").
     for (auto const* type : {EntityIds::DroppedC4, EntityIds::PlantedC4}) {
-        for (auto* c4 : actorsOfType(0, type)) removeEntity(*c4);
+        for (auto* c4 : actorsOfType(0, type)) {
+            auto id = actorIdOf(*c4);
+            if (std::ranges::none_of(Rooms::all(), [&](Room* other) { return other->c4().owns(id); })) removeEntity(*c4);
+        }
     }
 
     // Only the message: the use itself is never cancelled (HoldToUse.h).
-    mItemUseSub = events::itemUse().subscribe([](events::ItemUse& ev) {
+    mItemUseSub = events::itemUse().subscribe([this](events::ItemUse& ev) {
         if (typeOf(ev.item) != ItemIds::C4 || prop::isShownItem(ev.item) || !MemberManager::includePlayer(ev.player)) return;
+        if (&Rooms::of(ev.player) != &room()) return;
         if (auto const* reason = refusal(ev.player))
             gameEvents::playerHint().emit({ev.player, cat(FC::Red, L::translate(reason)), 40});
     });
 
-    mActorSpawnSub = events::actorSpawn().subscribe([](Actor& entity) {
+    mActorSpawnSub = events::actorSpawn().subscribe([this](Actor& entity) {
         if (!isValid(&entity)) return;
 
         auto const* item = droppedItemOf(entity);
         if (!item || typeOf(*item) != ItemIds::C4) return;
 
-        Vec3    loc     = location(entity);
-        Player* thrower = nullptr; // the nearest: it has just left their hand
-        for (auto* player : gameroom().players({.team = TeamEnum::Attacker})) {
-            if (!MemberManager::isFighting(*player) || dimensionOf(*player) != dimensionOf(entity)) continue;
-            if (!thrower || xbf::math::distance(headLocation(*player), loc) < xbf::math::distance(headLocation(*thrower), loc))
-                thrower = player;
-        }
-        if (!thrower || xbf::math::distance(headLocation(*thrower), loc) > 2) {
+        auto* thrower = c4ThrowerOf(entity);
+        if (!thrower) {
+            Vec3 loc = location(entity);
             removeEntity(entity);
             xbf::logger().error("C4 item at {{{}, {}, {}}}, but nobody who could have thrown it", loc.x, loc.y, loc.z);
             return;
         }
+        if (&Rooms::of(*thrower) != &room()) return; // the other room's own
 
-        C4Manager::updateState(C4DroppedState::thrownBy(*thrower));
+        room().c4().updateState(C4DroppedState::thrownBy(*thrower));
         if (isValid(&entity)) removeEntity(entity);
     });
 }
 
 void C4IdleState::on_running() {
-    if (!C4PlantingState::isPhaseForPlanting()) return;
-    for (auto* player : gameroom().players({.team = TeamEnum::Attacker})) {
+    if (!C4PlantingState::isPhaseForPlanting(room())) return;
+    for (auto* player : room().players({.team = TeamEnum::Attacker})) {
         if (!HoldToUse::isHolding(*player, ItemIds::C4) || !ItemRaise::isRaised(*player) || refusal(*player)) continue;
-        C4Manager::updateState(std::make_unique<C4PlantingState>(idOf(*player)));
+        room().c4().updateState(std::make_unique<C4PlantingState>(idOf(*player)));
         return;
     }
 }
