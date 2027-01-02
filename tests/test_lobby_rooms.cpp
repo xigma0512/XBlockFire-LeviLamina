@@ -360,6 +360,49 @@ TEST("lobby rooms: only an admin sees through walls while watching") {
     CHECK_EQ(fake::xrayMark(eve, cid), 0);
 }
 
+// The small lobby and room 1 share a world: the C4 that the x-ray asks for on behalf of the admin who stands there must
+// not take what is thrown in room 1 for its own.
+TEST("lobby rooms: with an admin in the small lobby, a C4 thrown while buying stays on the ground") {
+    Server server;
+    auto&  boss = fake::join("Boss");
+    boss.op     = true;
+    fake::ticks(25);
+    // The x-ray asks every tick what else this viewer sees: the C4 of the room they are in.
+    auto xrayAsks = [&] { CHECK_EQ(fake::xrayExtras(boss), 0u); fake::ticks(5); };
+    xrayAsks();
+    joinRoom("Ann");
+    joinRoom("Cid");
+    CHECK_EQ(roomOf(boss), kLobbyRoom);
+    CHECK(RoomCommand::forcestart(room(1)).success);
+
+    auto loose = [] { return fake::ofType(EntityIds::DroppedC4).size(); };
+    for (int round = 1; round <= 2; ++round) {
+        CHECK(runUntil("bombplant.buying", 40 * SECOND));
+        fake::ticks(1 * SECOND);
+        fake::Actor* carrier = nullptr;
+        for (auto* player : fake::ofType("minecraft:player"))
+            if (findItem(*player, ItemIds::C4)) carrier = player;
+        CHECK(carrier != nullptr);
+        if (!carrier) return;
+        fake::select(*carrier, *findItem(*carrier, ItemIds::C4));
+        fake::ticks(2);
+        fake::drop(*carrier);
+        fake::ticks(1 * SECOND);
+        CHECK_EQ(loose(), 1u);
+        CHECK(!findItem(*carrier, ItemIds::C4));
+        CHECK_EQ(fake::logged("E "), 0);
+        xrayAsks();
+        CHECK_EQ(loose(), 1u);
+
+        if (round == 2) break;
+        // The next round: now the C4 of room 1 starts to listen after the one of the lobby.
+        CHECK(runUntil("bombplant.action", 40 * SECOND));
+        for (auto* loser : MemberManager::getPlayers(kFirstRoom, {.team = Defender, .is_alive = true}))
+            fake::hurt(fake::of(*loser), nullptr, 1000);
+        CHECK(runUntil("bombplant.roundend", 20));
+    }
+}
+
 // ---- the vote ----
 
 TEST("lobby rooms: after a match, the map is the one that was voted for") {
