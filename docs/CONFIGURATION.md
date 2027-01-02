@@ -47,6 +47,8 @@ XBlockFire 的設定分成兩種：
 | `deathmatch.healthPacks` ◆ | `true` | 擊殺敵人時掉落回血包 |
 | `deathmatch.healthPackSeconds` ◆ | `15` | 回血包幾秒後消失，5–60 |
 
+多房間加機器人補位時，把伺服器 `server.properties` 的 `max-players` 設成 `60`：機器人也算在線上人數裡，5 間房滿員是 50 人。
+
 `bombPlant.` 與 `deathmatch.` 開頭的欄位在檔案裡是巢狀的，例如 `"bombPlant": { "winningScore": 5 }`。超出範圍的值會改成最接近的可用值，並在主控台警告。
 
 選擇觀戰的人不算。倒數的人數門檻是 `rooms.minPlayers` 與 `autoStartPlayers` 中較小的一個；長倒數結束時不滿員也會開始。管理員強制開始不受人數限制，但房裡要有人。
