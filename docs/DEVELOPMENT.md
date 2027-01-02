@@ -176,7 +176,8 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
 1. `import_java_maps.py convert`：用 Chunker 轉檔。
 2. `import_java_maps.py import --layout <layout.json> --hide-words <檔案>`：放進世界（含屏障與包點紅石），並套用 `java_maps_changes.tsv` 的方塊修改。`--hide-words` 每行一個玩家名稱，含有它的告示牌會清空；這個檔案不放進儲存庫，沒有名稱就給空檔案。清空的告示牌列在 `removed-signs.txt`，改之前的 `db` 會留成 `<db>.old`。所有地圖（含大廳）有字的告示牌列在 `map_signs.tsv`，匯入時拿掉（店面的三塊招牌板只清掉字），只留地圖作者的簽名。
 3. `place_models.py place --layout`：Java 的展示實體搬不過來，用完整方塊取代它們的隱形屏障，碰撞不變。
-4. `check_java_maps.py --layout --models --signs <removed-signs.txt>`：和原圖逐格比對，有差異時結束代碼是 1。可用的模型方塊、該清空的告示牌、方塊實體可有的欄位都寫在檢查程式裡，有意更改時要一起改。
+4. `import_java_maps.py edit`：套用 `map_edits.tsv`，也就是直接在基岩版世界裡手動改過的方塊（只影響基岩版）。原本的方塊和清單不符就停下來。
+5. `check_java_maps.py --layout --models --signs <removed-signs.txt>`：和原圖逐格比對，有差異時結束代碼是 1。可用的模型方塊、該清空的告示牌、方塊實體可有的欄位都寫在檢查程式裡，有意更改時要一起改。
 
 `java_maps_changes.tsv` 裡的單格修改，是地圖在伺服器載入後遊戲自己改掉的方塊。換了 Chunker 或 Minecraft 版本，要重新載入地圖、比對前後，再更新這份清單。
 

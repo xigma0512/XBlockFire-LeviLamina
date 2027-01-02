@@ -13,6 +13,7 @@ What is expected of the two map ranges:
             has none or a wrong one; then the changes of java_maps_changes.tsv. Water in the second layer for Java water
             plants and waterlogged blocks. Barriers under falling blocks over air and behind wall signs that
             hang on nothing. Item frames where the cell is free. Command blocks are air. Nothing else.
+            Last, map_edits.tsv: its cells hold the state before by all the rules here, and now the state after.
             A sign that map_signs.tsv removes is air, or water if it was waterlogged, and needs no barrier behind it
   layout    the barriers of --layout and a redstone block under every column of its bomb sites, each in a free cell
             (air, or for a barrier an invisible light block)
@@ -259,6 +260,19 @@ def read_changes():
     return out
 
 
+def read_edits(differ):
+    """{cell: (state before, state after)} of map_edits.tsv."""
+    out = {}
+    for line in (HERE / "map_edits.tsv").read_text("utf8").splitlines():
+        if line and not line.startswith("#"):
+            cell, before, after = line.split("\t")
+            at = tuple(map(int, cell.split(",")))
+            if at in out:
+                differ("edit listed twice", at, after)
+            out[at] = join(*split(before)), join(*split(after))
+    return out
+
+
 def change(state, at, changes):
     name, props = split(state)
     for pattern, where, new, cells in changes:
@@ -419,8 +433,9 @@ def displayed(java, shift):
     return cells
 
 
-def check_map(name, java, result, table, changes, design, models, gone, blank, differ):
-    """Compare one map; report every difference to differ(kind, place, text). Returns numbers."""
+def check_map(name, java, result, table, changes, design, models, gone, blank, edits, differ):
+    """Compare one map; report every difference to differ(kind, place, text). Returns numbers. The edits of the map are
+    taken out of `edits`."""
     shift = MAPS[name][1]
     source = {(x + shift, y, z): s for x, y, z, s in java_cells(java)}
     entities, stack = [], list(java.free)
@@ -508,6 +523,14 @@ def check_map(name, java, result, table, changes, design, models, gone, blank, d
             if split(held)[0] != split(state)[0]:
                 differ("no wall beside the model", at, held)
             expected[at] = state, "air"
+    xs = [at[0] for at in source]
+    for at in [at for at in edits if min(xs) <= at[0] <= max(xs)]:
+        before, after = edits.pop(at)
+        held = expected.get(at, ("air", "air"))
+        if held[0] != before:
+            differ("edited cell held another block", at, f"listed {before}, held {held[0]}")
+        expected[at] = after, held[1]
+        numbers["cells edited by hand"] += 1
     for at in expected.keys() | result.cells.keys():
         want, got = expected.get(at, ("air", "air")), result.cells.get(at, ("air", "air"))
         if want != got:
@@ -568,7 +591,7 @@ def check_map(name, java, result, table, changes, design, models, gone, blank, d
             numbers["books"] += want.count("minecraft:book")
             if want != [g or "minecraft:air" for g in got]:
                 differ("books", at, f"expected {want} got {got}")
-        elif "rotation" in props and base.endswith(("_head", "_skull")):
+        elif "rotation" in props and base.endswith(("_head", "_skull")) and expected[at][0] != "air":
             got = result.entities.get(at, {}).get("Rotation")
             numbers["skull rotations"] += 1
             if got != int(props["rotation"]) * 22.5:
@@ -686,6 +709,7 @@ def main():
             differ("blanked signs are not the agreed ones", at, "only in --signs or only in this check")
     for name in models.keys() - MAPS.keys():
         differ("model cell of an unknown map", name, str(len(models[name])))
+    edits = read_edits(differ)
     summary, palette, ranges, source_signs = {}, {}, [], {}
     for name, (folder, shift) in MAPS.items():
         java = java_world.World(root / "maps" / folder)
@@ -696,7 +720,7 @@ def main():
         result = Bedrock(after, lambda cx, cz: inside(cx, cz, [box], MARGIN))
         palette.update(result.palette)
         summary[name], entities, source = check_map(name, java, result, table, changes, layout[name],
-                                                    models[name] if args.models else None, gone, blank, differ)
+                                                    models[name] if args.models else None, gone, blank, edits, differ)
         for (x, y, z), t in java.entities.items():
             if is_sign(source.get((x + shift, y, z), "air")) and (texts := java_writing(t)):
                 source_signs[x + shift, y, z] = texts
@@ -736,6 +760,9 @@ def main():
                                        for x in range(0, 16, 4) for z in range(0, 16, 4) for y in range(0, 16, 4))
             if wrong:
                 differ("biome", (at[0] * 16, sy * 16, at[1] * 16), f"Java {sorted(set(names))}")
+
+    for at in edits:
+        differ("edit outside the two maps", at, "")
 
     # records outside the maps
     actors = set()

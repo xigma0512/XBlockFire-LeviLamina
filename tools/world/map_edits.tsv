@@ -1,0 +1,30 @@
+# Blocks that the owner of the game changed by hand in the Bedrock world; the Java version keeps its own. The last step:
+# import_java_maps.py edit, after place_models.py. check_java_maps.py reads it as intended differences.
+# cell x,y,z (world)	state before (must be there)	state after; a block entity in a cell that becomes air goes too
+1974,93,35	light_gray_carpet	birch_door[door_hinge_bit=0,cardinal_direction=north,open_bit=0,upper_block_bit=0]
+1974,93,36	birch_door[door_hinge_bit=0,cardinal_direction=north,open_bit=1,upper_block_bit=0]	birch_door[door_hinge_bit=0,cardinal_direction=north,open_bit=0,upper_block_bit=0]
+1974,94,35	air	birch_door[door_hinge_bit=1,cardinal_direction=north,open_bit=0,upper_block_bit=1]
+1976,93,34	birch_door[door_hinge_bit=0,cardinal_direction=south,open_bit=0,upper_block_bit=0]	air
+1976,93,35	scaffolding[stability=0,stability_check=1]	air
+1976,94,34	birch_door[door_hinge_bit=0,cardinal_direction=south,open_bit=0,upper_block_bit=1]	air
+1976,94,35	scaffolding[stability=0,stability_check=1]	air
+1976,95,35	player_head[facing_direction=1]	air
+1977,93,35	ladder[facing_direction=5]	air
+1977,94,35	ladder[facing_direction=5]	air
+1978,93,43	warped_door[door_hinge_bit=1,cardinal_direction=north,open_bit=1,upper_block_bit=0]	warped_door[door_hinge_bit=1,cardinal_direction=north,open_bit=0,upper_block_bit=0]
+1979,94,33	air	barrier
+1979,95,33	air	barrier
+1979,95,34	barrier	air
+1979,96,34	barrier	air
+1984,94,33	air	barrier
+1984,95,33	air	barrier
+1984,95,34	barrier	air
+1984,96,34	barrier	air
+1986,90,56	mangrove_door[door_hinge_bit=0,cardinal_direction=south,open_bit=0,upper_block_bit=0]	mangrove_door[door_hinge_bit=0,cardinal_direction=south,open_bit=1,upper_block_bit=0]
+1986,90,57	mangrove_door[door_hinge_bit=1,cardinal_direction=south,open_bit=0,upper_block_bit=0]	mangrove_door[door_hinge_bit=1,cardinal_direction=south,open_bit=1,upper_block_bit=0]
+1993,95,86	air	barrier
+1993,96,85	barrier	air
+1993,97,85	barrier	air
+1994,95,86	air	barrier
+1994,96,85	barrier	air
+1994,97,85	barrier	air

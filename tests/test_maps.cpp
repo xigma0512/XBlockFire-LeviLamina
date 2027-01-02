@@ -209,15 +209,13 @@ std::vector<std::tuple<int, int, int>> sorted(std::vector<BlockPos> const& cells
 }
 
 std::vector<std::tuple<int, int, int>> const kInfernoLadders{
-    {1977, 93, 35},
-    {1977, 94, 35},
     {2044, 90, 66},
     {2044, 91, 66},
 };
 
 } // namespace
 
-TEST("held ladders: four of Inferno, none of another map") {
+TEST("held ladders: two of Inferno, none of another map") {
     Game game;
     for (auto const& [id, map] : MapRegister::availableMaps()) {
         CHECK((sorted(map.heldLadders) == (id == 3 ? kInfernoLadders : std::vector<std::tuple<int, int, int>>{})));
