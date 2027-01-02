@@ -886,3 +886,26 @@ TEST("c4: who watches the planter hears what the planter hears, until the planti
     kill(planter);
     CHECK(std::ranges::contains(cid.stoppedSounds, "xblockfire.planting.broadcast"));
 }
+
+TEST("c4: one that is thrown in the tick of the new round's reset is gone, the new carrier has the only one") {
+    Game  game;
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    game.start();
+    CHECK(runUntil("bombplant.action", 30 * SECOND));
+    kill(cid);
+    CHECK(runUntil("bombplant.roundend", 5 * SECOND));
+    for (int i = 0; i < 30 * SECOND && !PhaseManager::isPhaseTransitioning(); ++i) fake::ticks();
+    CHECK(PhaseManager::isPhaseTransitioning());
+    fake::ticks(5); // the next one begins the new round
+    CHECK_EQ(phase(), "bombplant.roundend");
+    fake::select(ann, findItem(ann, ItemIds::C4).value_or(3));
+    fake::drop(ann); // at the attacker spawn, where the new round puts her
+    fake::ticks();
+    CHECK_EQ(phase(), "bombplant.preroundstart");
+    fake::ticks(5);
+    CHECK_EQ(c4Count(), 1);
+    CHECK(!isDropped());
+    CHECK_EQ(fake::countItems(ann, ItemIds::C4), 1);
+    CHECK_EQ(fake::logged("E "), 0);
+}

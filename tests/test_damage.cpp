@@ -167,7 +167,7 @@ TEST("deagle: head shots it takes to kill, near, at medium distance and far") {
     }
 }
 
-TEST("bullets and the knife do not hurt teammates, but a teammate stops a bullet") {
+TEST("bullets go past teammates, and the knife does not hurt them") {
     Game  game;
     auto& ann = game.attacker("Ann");
     auto& bob = game.attacker("Bob");
@@ -178,10 +178,23 @@ TEST("bullets and the knife do not hurt teammates, but a teammate stops a bullet
     bob.pos = at(0, 3);
     cid.pos = at(0, 5);
     take(ann, 1);
+    CHECK_EQ(shot(ann, cid, 1.2f), gunConfig("glock17").damage.near.body); // Bob stands in between
+    CHECK_EQ(lost(bob), 0);
+
+    // Nobody behind Bob: the hole is in the wall behind him.
+    cid.pos = at(5);
+    fake::world().walls = {AABB{at(-2, 8), math::add(at(2, 9), Vec3{0, 3, 0})}};
+    auto holes = [] {
+        std::vector<Vec3> found;
+        for (auto const& particle : fake::world().particles)
+            if (particle.id == "xblockfire:bullet_hole_xy") found.push_back(particle.at);
+        return found;
+    };
     CHECK_EQ(shot(ann, bob, 1.2f), 0);
-    CHECK_EQ(lost(cid), 0);
+    CHECK_EQ(holes().size(), 1u);
+    CHECK(!holes().empty() && std::abs(holes()[0].z - at(0, 8).z) < 0.1f);
+    fake::world().walls.clear();
     bob.pos = at(5);
-    CHECK_EQ(shot(ann, cid, 1.2f), gunConfig("glock17").damage.near.body);
 
     take(ann, 2);
     bob.pos = at(0, 1.2f);

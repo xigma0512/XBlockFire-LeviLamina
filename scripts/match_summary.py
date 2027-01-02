@@ -16,7 +16,7 @@ from pathlib import Path
 
 FORMAT = 1
 NEAR, FAR = 7, 20
-MAPS = {0: "Melon Map", 2: "Dust II v0.6.2", 3: "Inferno CS1.6", 4: "Mirage CS2"}
+MAPS = {0: "Melon Map", 2: "Dust II v0.6.2", 3: "Inferno CS2", 4: "Mirage CS2", 5: "Cache CS2"}
 REASONS = {
     "eliminated": "全滅",
     "time": "時間到",

@@ -20,7 +20,7 @@ scripts/deploy.sh <伺服器目錄>                # 省略目錄會部署到預
 
 ## 規則
 
-- 新功能與修正從 `dev/<版本>`（目前是 `dev/1.0.4`）開 `feat/<名稱>`、`fix/<名稱>` 分支，完成後合併回去；`main` 只放正式版，使用者要求發布時才動。
+- 新功能與修正從 `dev/<版本>`（目前是 `dev/1.0.5`）開 `feat/<名稱>`、`fix/<名稱>` 分支，完成後合併回去；`main` 只放正式版，使用者要求發布時才動。
 - commit 格式：`type(scope): 中文描述`。玩家感受得到的改動要寫進 `CHANGELOG.md` 的「未發布」：併入同主題的那一條，只寫大概，寫法見 DEVELOPMENT.md「更新紀錄與 release note」。
 - 遊戲邏輯（`src/xbf/game/`）透過 `src/xbf/api/` 存取遊戲世界；表單與指令可直接用 LeviLamina。
 - `game/` 的引用只能由上往下：ui → command → core → combat → event → player → media → util → settings → api。core、combat、player 不引用 `ui`，要通知畫面就用 `event/GameEvents.h`；改完引用後執行 `python scripts/include_graph.py`。
@@ -31,5 +31,5 @@ scripts/deploy.sh <伺服器目錄>                # 省略目錄會部署到預
 - 資源包有許多檔案由 `tools/rp/*.py` 產生，要改腳本，不要改產出的檔案（對照表在 DEVELOPMENT.md）。
 - 改了 `packs/` 的內容就要提高 `manifest.json` 的版本（header 與 module），否則客戶端會用快取的舊版。
 - 槍、刀的時間同時存在於插件與資源包／行為包，要一起改的地方見 `docs/CONFIGURATION.md`「要一起修改的地方」；新增槍的步驟見 DEVELOPMENT.md。
-- 地上槍枝的順序在 `gen_dropped_gun.py` 與 `DroppedWeapons.cpp` 必須相同。
+- 槍的編號順序在 `gen_dropped_gun.py` 的 `ORDER` 與 `GunConfigs.h` 的 `kGunOrder` 必須相同。
 - HUD 資料藏在標題文字裡，用大寫 G–S 編碼，通知文字不能含有這些字母（格式見 `TopBar.h`）。

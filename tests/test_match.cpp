@@ -2,8 +2,10 @@
 
 #include "GameTest.h"
 
+#include "xbf/game/core/phase/BlankPhaseHandler.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/TeammateView.h"
+#include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/settings/Ids.h"
 
@@ -11,6 +13,7 @@
 #include "xbf/api/Math.h"
 
 #include <algorithm>
+#include <stdexcept>
 
 using namespace xbf;
 using namespace xbf::game;
@@ -256,4 +259,105 @@ TEST("leaving during a match and coming back: the same team, from the next round
     CHECK(runUntil("bombplant.action", 30 * SECOND));
     CHECK(MemberManager::isFighting(again));
     CHECK(MemberManager::isFighting(ann));
+}
+
+namespace {
+// Counts what happens to it; throws in on_entry or on_exit when told to.
+struct Faulty final : IPhaseHandler {
+    struct Calls {
+        int entered = 0, ran = 0, exited = 0;
+    };
+    Calls& calls;
+    bool        entryThrows, exitThrows;
+    char const* id;
+    Faulty(Calls& calls, bool entryThrows, bool exitThrows, char const* id = "test.faulty")
+    : calls(calls), entryThrows(entryThrows), exitThrows(exitThrows), id(id) {}
+
+    [[nodiscard]] std::string_view phaseId() const override { return id; }
+    [[nodiscard]] int              currentTick() const override { return -1; }
+    void on_entry() override {
+        ++calls.entered;
+        PhaseManager::updatePhase(std::make_unique<BlankPhase>()); // ignored: still in the transition
+        if (entryThrows) throw std::runtime_error("on_entry");
+    }
+    void on_running() override { ++calls.ran; }
+    void on_exit() override {
+        ++calls.exited;
+        if (exitThrows) throw std::runtime_error("on_exit");
+    }
+};
+
+// The loader catches what gets out of the tick; here the test does. The number of faults.
+int ticksWithFaults(int count) {
+    int faults = 0;
+    while (count-- > 0) {
+        try {
+            fake::ticks();
+        } catch (std::runtime_error const&) {
+            ++faults;
+        }
+    }
+    return faults;
+}
+} // namespace
+
+TEST("a phase that throws when it begins does not stop the phases") {
+    Faulty::Calls faulty, after;
+    Game          game;
+    PhaseManager::updatePhase(std::make_unique<Faulty>(faulty, true, false));
+    CHECK_EQ(ticksWithFaults(5), 0); // one tick to the end of the old one, five more to the new one
+    CHECK_EQ(faulty.entered, 0);
+    CHECK_EQ(ticksWithFaults(1), 1);
+    CHECK_EQ(faulty.entered, 1);
+    CHECK(!PhaseManager::isPhaseTransitioning());
+    CHECK_EQ(ticksWithFaults(3), 0);
+    CHECK_EQ(faulty.ran, 3);
+
+    PhaseManager::updatePhase(std::make_unique<Faulty>(after, false, false));
+    CHECK_EQ(ticksWithFaults(6), 0);
+    CHECK_EQ(faulty.exited, 1);
+    CHECK_EQ(after.entered, 1);
+    CHECK_EQ(ticksWithFaults(2), 0);
+    CHECK_EQ(after.ran, 2);
+}
+
+TEST("a phase that throws when it ends does not stop the phases") {
+    Faulty::Calls faulty, after, last;
+    Game          game;
+    PhaseManager::updatePhase(std::make_unique<Faulty>(faulty, false, true));
+    CHECK_EQ(ticksWithFaults(6), 0);
+    CHECK_EQ(ticksWithFaults(2), 0);
+    CHECK_EQ(faulty.ran, 2);
+
+    PhaseManager::updatePhase(std::make_unique<Faulty>(after, false, false));
+    CHECK_EQ(ticksWithFaults(1), 1);
+    CHECK_EQ(faulty.exited, 1);
+    CHECK(PhaseManager::isPhaseTransitioning());
+    CHECK_EQ(ticksWithFaults(4), 0);
+    CHECK_EQ(after.entered, 0);
+    CHECK_EQ(ticksWithFaults(1), 0);
+    CHECK_EQ(after.entered, 1);
+    CHECK(!PhaseManager::isPhaseTransitioning());
+    CHECK_EQ(faulty.ran, 2); // not while or after it ends
+    CHECK_EQ(ticksWithFaults(2), 0);
+    CHECK_EQ(after.ran, 2);
+
+    PhaseManager::updatePhase(std::make_unique<Faulty>(last, false, false));
+    CHECK_EQ(ticksWithFaults(6), 0);
+    CHECK_EQ(last.entered, 1);
+}
+
+TEST("who is told about the return to the lobby is told also when the old phase throws") {
+    Faulty::Calls faulty, idle;
+    Game          game;
+    int           told = 0;
+    auto          sub  = gameEvents::returningToLobby().subscribe([&] { ++told; });
+    PhaseManager::updatePhase(std::make_unique<Faulty>(faulty, false, true));
+    CHECK_EQ(ticksWithFaults(6), 0);
+    PhaseManager::updatePhase(std::make_unique<Faulty>(idle, false, false, "test.idle"));
+    CHECK_EQ(ticksWithFaults(1), 1);
+    CHECK_EQ(ticksWithFaults(5), 0);
+    CHECK_EQ(told, 1);
+    CHECK_EQ(idle.entered, 1);
+    gameEvents::returningToLobby().unsubscribe(sub);
 }

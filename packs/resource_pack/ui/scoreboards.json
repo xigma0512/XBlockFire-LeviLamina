@@ -1,6 +1,32 @@
 {
   "namespace": "scoreboard",
 
+  // The signal bars of the ping row, 4, 2 or 1 of four lit, at a fixed place left of the widest usual number ("999 ms").
+  // The row is known by the value's color followed by the ping's (§f§a, §f§e, §f§c; Sidebar.cpp). Pictures, not glyphs: the
+  // smooth font does not read font/glyph_E2.png.
+  "xbf_sidebar_ping_bar": {
+    "type": "image",
+    "texture": "textures/ui/white_background",
+    "keep_ratio": false,
+    "anchor_from": "bottom_left",
+    "anchor_to": "bottom_left",
+    "layer": 3
+  },
+  "xbf_sidebar_ping": {
+    "type": "panel",
+    "size": [ 11, 8 ],
+    "anchor_from": "right_middle",
+    "anchor_to": "right_middle",
+    "offset": [ -40, 0 ],
+    "property_bag": { "#row": "" },
+    "controls": [
+      { "bar_1@scoreboard.xbf_sidebar_ping_bar": { "size": [ 2, 2 ], "offset": [ 0, 0 ], "color": "$bar_1" } },
+      { "bar_2@scoreboard.xbf_sidebar_ping_bar": { "size": [ 2, 4 ], "offset": [ 3, 0 ], "color": "$bar_2" } },
+      { "bar_3@scoreboard.xbf_sidebar_ping_bar": { "size": [ 2, 6 ], "offset": [ 6, 0 ], "color": "$bar_3" } },
+      { "bar_4@scoreboard.xbf_sidebar_ping_bar": { "size": [ 2, 8 ], "offset": [ 9, 0 ], "color": "$bar_4" } }
+    ]
+  },
+
   // A row of the sidebar (Sidebar.cpp): the first 15 bytes are the name, the rest is the value. Fixed sizes: with "default"
   // a text can be cut off at a space. Room for the longest short name of a map (GameMaps.cpp).
   "xbf_sidebar_row": {
@@ -64,11 +90,60 @@
             }
           ]
         }
+      },
+      {
+        "ping_good@scoreboard.xbf_sidebar_ping": {
+          "$bar_1": [ 0.333, 1, 0.333 ],
+          "$bar_2": [ 0.333, 1, 0.333 ],
+          "$bar_3": [ 0.333, 1, 0.333 ],
+          "$bar_4": [ 0.333, 1, 0.333 ],
+          "bindings": [
+            { "binding_name": "#player_name_sidebar", "binding_name_override": "#row", "binding_type": "collection", "binding_collection_name": "scoreboard_players" },
+            { "binding_type": "view", "source_property_name": "(not ((#row - '§f§a') = #row))", "target_property_name": "#visible" }
+          ]
+        }
+      },
+      {
+        "ping_fair@scoreboard.xbf_sidebar_ping": {
+          "$bar_1": [ 1, 1, 0.333 ],
+          "$bar_2": [ 1, 1, 0.333 ],
+          "$bar_3": [ 0.333, 0.333, 0.333 ],
+          "$bar_4": [ 0.333, 0.333, 0.333 ],
+          "bindings": [
+            { "binding_name": "#player_name_sidebar", "binding_name_override": "#row", "binding_type": "collection", "binding_collection_name": "scoreboard_players" },
+            { "binding_type": "view", "source_property_name": "(not ((#row - '§f§e') = #row))", "target_property_name": "#visible" }
+          ]
+        }
+      },
+      {
+        "ping_poor@scoreboard.xbf_sidebar_ping": {
+          "$bar_1": [ 1, 0.333, 0.333 ],
+          "$bar_2": [ 0.333, 0.333, 0.333 ],
+          "$bar_3": [ 0.333, 0.333, 0.333 ],
+          "$bar_4": [ 0.333, 0.333, 0.333 ],
+          "bindings": [
+            { "binding_name": "#player_name_sidebar", "binding_name_override": "#row", "binding_type": "collection", "binding_collection_name": "scoreboard_players" },
+            { "binding_type": "view", "source_property_name": "(not ((#row - '§f§c') = #row))", "target_property_name": "#visible" }
+          ]
+        }
       }
     ]
   },
 
-  // The heading (the title of the objective, up to "加時賽 第 12 回合") and the rows below it. The scores only sort them.
+  // The line at the upper edge of the panel, in the color of the viewer's own team. The title of the objective begins with it
+  // (Sidebar.cpp), § and a digit or letter: three bytes. Each of the three images is visible with one of them.
+  "xbf_sidebar_edge": {
+    "type": "image",
+    "texture": "textures/ui/white_background",
+    "keep_ratio": false,
+    "size": [ "100%", 2 ],
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "layer": 2,
+    "property_bag": { "#title": "" }
+  },
+
+  // The heading (the title of the objective, up to "第 12 回合 加時賽") and the rows below it. The scores only sort them.
   "scoreboard_sidebar": {
     "type": "panel",
     "size": [ 88, "100%c" ],
@@ -88,6 +163,33 @@
                 "alpha": 0.7,
                 "size": [ "100%", 14 ],
                 "controls": [
+                  {
+                    "gold@scoreboard.xbf_sidebar_edge": {
+                      "color": [ 1, 0.667, 0 ],
+                      "bindings": [
+                        { "binding_name": "#objective_sidebar_name", "binding_name_override": "#title", "binding_type": "global" },
+                        { "binding_type": "view", "source_property_name": "(('%.3s' * #title) = '§6')", "target_property_name": "#visible" }
+                      ]
+                    }
+                  },
+                  {
+                    "aqua@scoreboard.xbf_sidebar_edge": {
+                      "color": [ 0.333, 1, 1 ],
+                      "bindings": [
+                        { "binding_name": "#objective_sidebar_name", "binding_name_override": "#title", "binding_type": "global" },
+                        { "binding_type": "view", "source_property_name": "(('%.3s' * #title) = '§b')", "target_property_name": "#visible" }
+                      ]
+                    }
+                  },
+                  {
+                    "gray@scoreboard.xbf_sidebar_edge": {
+                      "color": [ 0.776, 0.776, 0.776 ],
+                      "bindings": [
+                        { "binding_name": "#objective_sidebar_name", "binding_name_override": "#title", "binding_type": "global" },
+                        { "binding_type": "view", "source_property_name": "(('%.3s' * #title) = '§7')", "target_property_name": "#visible" }
+                      ]
+                    }
+                  },
                   {
                     "text": {
                       "type": "label",

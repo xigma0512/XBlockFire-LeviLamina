@@ -56,10 +56,10 @@ TEST("auto-start: ten players without a setting") {
     TeamSelection::apply(last, TeamEnum::Spectator, false);
     fake::ticks(25 * 20);
     CHECK(PhaseManager::inLobby());
-    CHECK(reads(last, "(9/10)"));
+    CHECK(reads(last, "§e9§7 / 10"));
     TeamSelection::apply(last, std::nullopt, false);
     fake::ticks(5);
-    CHECK(reads(last, "秒後開始"));
+    CHECK(reads(last, "即將開始"));
     fake::ticks(25 * 20);
     CHECK(!PhaseManager::inLobby());
 }
@@ -80,19 +80,19 @@ TEST("auto-start: not without players, humans or a second team, and the players 
     CHECK(reads(ann, "需要真人"));
     BotManager::removeAll();
     fake::ticks(5);
-    CHECK(reads(ann, "(0/2)"));
+    CHECK(reads(ann, "§e0§7 / 2"));
 
     auto& bob = fake::join("Bob");
     TeamSelection::apply(ann, TeamEnum::Attacker, false);
     fake::ticks(5);
-    CHECK(reads(ann, "秒後開始"));
+    CHECK(reads(ann, "即將開始"));
     TeamSelection::apply(bob, TeamEnum::Attacker, false);
     fake::ticks(25 * 20);
     CHECK(PhaseManager::inLobby());
     CHECK(reads(ann, "兩隊都需要有人"));
     fake::leave(bob);
     fake::ticks(5);
-    CHECK(reads(ann, "(1/2)"));
+    CHECK(reads(ann, "§e1§7 / 2"));
 
     // a bot is enough for the other team
     BotManager::add(TeamEnum::Defender);
@@ -159,11 +159,14 @@ TEST("the lobby menu is closed when the match starts, and other rounds do not cl
     }
 }
 
-TEST("the world: no death screen, and nobody can sprint in a match") {
+TEST("the world: no death screen, no random ticks, and nobody can sprint in a match") {
     Game  game;
     auto& ann = game.attacker("Ann");
     game.defender("Cid");
     CHECK(fake::world().immediateRespawn);
+    // the maps stay as they were built
+    CHECK_EQ(fake::world().gameRules["randomtickspeed"], "0");
+    CHECK_EQ(fake::world().gameRules["projectilescanbreakblocks"], "false");
     ann.food = 3;
     fake::ticks(1 * SECOND);
     CHECK_EQ(ann.food, 20.0f);
@@ -190,4 +193,24 @@ TEST("the plugin is disabled before the fight has begun: everybody can walk agai
         fake::disable();
         CHECK(ann.permissions["lateral_movement"]);
     }
+}
+
+TEST("no name above anybody's head, in the lobby too; the real one is back at leaving and when the plugin stops") {
+    Game  game;
+    auto& ann = fake::join("Ann");
+    auto& cid = beginToJoin("Cid"); // the client is still loading
+    auto& bot = fake::of(*spawnSimulatedPlayer("Bot1", fake::world().spawn));
+    fake::ticks(1);
+    for (auto* player : {&ann, &cid, &bot}) CHECK_EQ(player->nameTag, std::string());
+    CHECK_EQ(nameOf(ann), std::string("Ann"));
+
+    ann.nameTag = "Ann"; // whatever puts it back
+    fake::ticks(1);
+    CHECK_EQ(ann.nameTag, std::string());
+
+    fake::leave(bot);
+    CHECK_EQ(bot.nameTag, std::string("Bot1"));
+    fake::disable();
+    CHECK_EQ(ann.nameTag, std::string("Ann"));
+    CHECK_EQ(cid.nameTag, std::string("Cid"));
 }

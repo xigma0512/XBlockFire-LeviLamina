@@ -219,7 +219,7 @@ MINIMAP_CELLS = 64
 MINIMAP_SCALE = 1.75  # pixels per cell
 MINIMAP_BITS = 6
 MINIMAP_MARGIN = 2
-MINIMAP_MAPS = (0, 2, 3, 4)  # map ids (GameMaps.cpp)
+MINIMAP_MAPS = (0, 2, 3, 4, 5)  # map ids (GameMaps.cpp)
 MINIMAP_TEAMMATES = 5
 MINIMAP_TEX = "textures/ui/xbf_minimap"
 
@@ -362,6 +362,9 @@ WATCH_BAR, WATCH_KILLER, WATCH_CAUSE, WATCH_KILLER_2, WATCH_CAUSE_2 = (f"§u§{i
 WATCH_DARK = {f"§u§4§{step:x}": round((step + 1) / 16, 3) for step in range(16)}  # the place of the own death turns black
 # the flash that blinds the teammate, in the colour of the real one (FlashGlow.cpp)
 WATCH_WHITE = {f"§u§7§{step // 16:x}§{step % 16:x}": round((step + 1) / 32, 3) for step in range(32)}
+# The notice before and between the rounds, in the same box (WaitingView.cpp, ActionView.cpp): waiting and buying, and the
+# countdown to the start.
+HINT_WAIT, HINT_COUNT = "§u§a§r", "§u§b§r"
 WATCH_BOTTOM = 82  # px: above the action bar, which has up to three lines (InvincibilitySystem.cpp)
 WATCH_YELLOW, WATCH_RED = [1.0, 0.8, 0.2], [0.9, 0.22, 0.2]
 
@@ -417,6 +420,8 @@ WATCH = {"type": "panel", "size": ["100%", "100%"], "offset": [0, 19], "layer": 
       for i, (marker, alpha) in enumerate(WATCH_WHITE.items())],
     {"bar": watch_bar(False)},
     {"bar_behind_c4": watch_bar(True)},
+    {"hint_wait": watch_box(HINT_WAIT, 20, WATCH_YELLOW)},
+    {"hint_count": watch_box(HINT_COUNT, 20, GREEN)},
     {"killer": watch_box(WATCH_KILLER, 34, WATCH_RED, "擊殺者")},
     {"cause": watch_box(WATCH_CAUSE, 34, WATCH_RED, "死因")},
     # two lines, the second one is the countdown to the respawn
@@ -602,7 +607,8 @@ hud = hud.replace(anchor, '''  // XBlockFire top bar: rendered from the "xbfhud:
   // Scope overlay of the SSG 08 (see weapon/systems/gun/ScopeSystem.h).
   "xbf_scope": ''' + hud_control(SCOPE) + ''',
 
-  // Who killed the player, and whom the dead are watching (see ui/hud/components/WatchHud.h).
+  // Who killed the player, and whom the dead are watching (see ui/hud/components/WatchHud.h); and the notices before and
+  // between the rounds.
   "xbf_watch": ''' + hud_control(WATCH) + ''',
 
   // How far a teammate is with planting or defusing (see ui/hud/components/C4Progress.h).
@@ -628,7 +634,43 @@ hud = hud.replace(anchor, '''  "xbf_title_text": {
 assert hud.count('"hud_title_text@hud.hud_title_text"') == 1
 hud = hud.replace('"hud_title_text@hud.hud_title_text"', '"hud_title_text@hud.xbf_title_text"')
 
-# d) kill feed: the boss bar's name, one line per kill, at the top right without the bar
+# d) a dark box behind the Chinese notices above the hotbar, not behind the ammunition and the reload progress. The game
+#    makes the control with a variable for its text, so the plugin puts a hidden marker of format codes in front (HudDriver.h):
+#    1 = behind the whole text, 2 = behind all but its last line, which is the ammunition below the invincibility. A child of
+#    the label, so as big as the text; it fades with it.
+def actionbar_box(marker, **place):
+    return {"type": "image", "texture": "textures/ui/Black", "keep_ratio": False, "layer": -1,
+            "alpha": "@hud.xbf_anim_actionbar_box_alpha_out",
+            "visible": f"(not (($actionbar_text - '{marker}') = $actionbar_text))", **place}
+
+
+HINT_ALL, HINT_ABOVE_LAST = "§t§1§r", "§t§2§r"
+ACTIONBAR_BOXES = [
+    {"xbf_box": actionbar_box(HINT_ALL, size=["100% + 12px", "100% + 5px"], anchor_from="center", anchor_to="center")},
+    # a line of text is 10 px
+    {"xbf_box_above": actionbar_box(HINT_ABOVE_LAST, size=["100% + 12px", "100% - 8px"], anchor_from="top_middle",
+                                    anchor_to="top_middle", offset=[0, -2])},
+]
+old_actionbar = '''          "alpha": "@hud.anim_actionbar_text_alpha_out"
+        }'''
+assert hud.count(old_actionbar) == 1, "actionbar label not found"
+hud = hud.replace(old_actionbar, '''          "alpha": "@hud.anim_actionbar_text_alpha_out",
+          "controls": ''' + json.dumps(ACTIONBAR_BOXES, ensure_ascii=False) + '''
+        }''')
+old_fade = '''  "anim_actionbar_text_background_alpha_out": {'''
+assert hud.count(old_fade) == 1, "actionbar animations not found"
+# the fade of the text, from the alpha of the box; the text's own one destroys the whole control
+hud = hud.replace(old_fade, '''  "xbf_anim_actionbar_box_alpha_out": {
+    "anim_type": "alpha",
+    "easing": "in_expo",
+    "duration": 3,
+    "from": 0.6,
+    "to": 0
+  },
+
+''' + old_fade)
+
+# e) kill feed: the boss bar's name, one line per kill, at the top right without the bar
 #    (the game shows no real boss bar; text from KillFeed.cpp). Not the smooth font: it sets Chinese characters on the
 #    baseline of the Latin ones, so they stick out above the names; in the default font both have the same height.
 old_boss = '''    "size": [ 182, 20 ],
@@ -797,6 +839,11 @@ dump(RP / "materials" / "entity.material", {
             "-states": ["DisableCulling"],
         },
         # white light around a flashed head: blended, hidden by walls like the player
+        # the outline of a gun on the ground where it fades out with the distance (gen_dropped_gun.py)
+        "xbf_outline_fade:entity_alphablend": {
+            "+states": ["InvertCulling", "DisableDepthWrite"],
+            "-states": ["DisableCulling"],
+        },
         "xbf_flash:entity_alphablend": {
             "+states": ["DisableDepthWrite"],
             "-states": ["DisableCulling"],

@@ -40,10 +40,11 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"game.over.loss", "遊戲失敗"},
         {"game.over.spectator", "遊戲結束"},
 
-        {"hud.waiting", "等待更多玩家加入遊戲 (%1/%2)"},
-        {"hud.waiting_admin", "等待管理員開始遊戲"},
-        {"hud.start_in", "遊戲將在 %1 秒後開始。"},
-        {"hud.buying.subtitle", "<手持羽毛右鍵來打開商店>"},
+        // in the box below the crosshair; \uE204 is the feather of font/glyph_E2.png (tools/rp/gen_glyphs.py)
+        {"hud.waiting", "等待玩家  §e%1§7 / %2"},
+        {"hud.waiting_admin", "等待管理員開始"},
+        {"hud.start_in", "即將開始  §a%1§7 秒"},
+        {"hud.buying.subtitle", "手持 \uE204 按§e右鍵§f開啟商店"},
         {"hud.invincible", "無敵時間"},
         {"hud.c4.planting", "安裝中"},
         {"hud.c4.defusing", "拆除中"},
@@ -57,7 +58,7 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"hud.sidebar.map", "地圖"},
         {"hud.sidebar.mode", "模式"},
         {"hud.sidebar.round", "第 %1 回合"},
-        {"hud.sidebar.players", "在線人數"},
+        {"hud.sidebar.players", "人數"},
         {"hud.sidebar.ping", "延遲"},
 
         {"member.join", "%1 加入了房間。"},

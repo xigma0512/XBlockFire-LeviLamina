@@ -21,10 +21,6 @@ constexpr double MEDIUM_DISTANCE       = 20;
 constexpr const char* PLAYER_HURT_SOUND_ID = "game.player.hurt";
 constexpr const char* PLAYER_HIT_SOUND_ID  = "damage.fallsmall";
 
-bool isTeamDamage(Player& attacker, Player& target) {
-    return MemberManager::getPlayerTeam(attacker) == MemberManager::getPlayerTeam(target);
-}
-
 DamageDistanceType getDistance(Vec3 const& from, AABB const& box) {
     double distance = math::distance(from, math::v3((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2));
     if (distance <= NEAR_DISTANCE) return DamageDistanceType::Near;
@@ -42,6 +38,10 @@ BulletHitPartType getHitPart(double hitHeight, AABB const& box) {
     return BulletHitPartType::Head;
 }
 } // namespace
+
+bool isTeamDamage(Player& attacker, Player& target) {
+    return MemberManager::getPlayerTeam(attacker) == MemberManager::getPlayerTeam(target);
+}
 
 void applyBulletDamage(
     Player&         attacker,

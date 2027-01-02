@@ -208,16 +208,17 @@ ADMIN_STATE = {  # background, accent; H: a heading, which cannot be clicked
     "H": None,
 }
 TAB_W, COLUMN_W, LINE_H, SCORE_H = 76, 114, 16, 30
+COLUMN_CARD_H = 22  # of the three columns, which have a card per map; still room for two lines
 CONTENT_X, CONTENT_W = PAD + TAB_W + 6, 3 * COLUMN_W + 2 * COL_GAP
 HALF_W = (CONTENT_W - COL_GAP) // 2
 ADMIN_CARDS = {  # letter: width, height, centered
     "N": (TAB_W, CARD_H, False), "W": (CONTENT_W, CARD_H, True),
-    **{letter: (COLUMN_W, CARD_H, False) for letter in "MGK"},
+    **{letter: (COLUMN_W, COLUMN_CARD_H, False) for letter in "MGK"},
     **{letter: (HALF_W, CARD_H, False) for letter in "LR"},
     **{letter: (COLUMN_W, LINE_H, False) for letter in "IJU"},
 }
 ADMIN_HEADINGS = "MGKLR"
-MENU_H = 216  # with three maps, the first page takes 198
+MENU_H = 234  # with five maps, the first page takes all of it; a sixth map needs a scrolling page
 LISTS_Y = TOP_H + CARD_H + 2 * GAP  # below the one wide card
 LISTS_H = MENU_H - LISTS_Y - PAD
 

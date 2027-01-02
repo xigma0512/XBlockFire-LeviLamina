@@ -1,6 +1,7 @@
 #pragma once
 
 #include "xbf/api/Actors.h"
+#include "xbf/api/HeldBlocks.h"
 #include "xbf/api/HitchLog.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
@@ -61,6 +62,7 @@ struct Actor {
 
     // ---- players only ----
     std::string        name, xuid;
+    std::string        nameTag; // above the head, the name until the plugin changes it
     bool               op = false; // an admin
     bool               simulated = false, sneaking = false, onGround = true;
     bool               deathScreen = false;
@@ -125,8 +127,10 @@ struct World {
     bool                                                loaded = true; // areChunksLoaded()
     double                                              loadedToX = 1e9; // and only west of it
     std::map<std::array<int, 3>, std::string>           blocks; // for blockTypeAt(); no shape
+    std::vector<BlockPos>                               heldBlocks; // HeldBlocks::hold()
     Vec3                                                spawn{0, 86, 0};
     bool                                                immediateRespawn = false; // only noted: a test calls respawn()
+    std::map<std::string, std::string>                  gameRules; // those that were set; only noted
     std::map<std::string, std::function<void(void*)>>   configs; // file name -> changes the config
     std::map<std::string, std::any>                     data;    // file name -> what was saved
     bool                                                diskFull = false; // saveConfigFile() fails

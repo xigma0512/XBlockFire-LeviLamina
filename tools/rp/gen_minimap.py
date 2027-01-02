@@ -1,6 +1,9 @@
 """Draw the minimap pictures (textures/ui/xbf_minimap/) from the world itself: the area a player can walk to from the
 spawns, shaded by height, with the bomb sites (redstone blocks under the floor) in red.
 
+Every picture shows a square of the world as long as the longest side of that area, the shorter side centred (so the
+square can start half way through a block), with the margin of the HUD panel around it.
+
 Usage: python tools/rp/gen_minimap.py <copy of worlds/<name>/db> [resource_pack_dir]
 Needs `pip install amulet-leveldb numpy pillow`. Prints the MinimapArea of every map for src/xbf/game/settings/GameMaps.cpp.
 """
@@ -17,12 +20,14 @@ from bedrock_world import load
 
 # id: spawn blocks (from GameMaps.cpp) the walkable area is searched from
 MAPS = {0: [(130, 86, 28), (178, 86, -16)],
-        2: [(1019, 81, -6), (992, 75, 83)], 3: [(2034, 84, 102), (1988, 88, -5)],
-        4: [(3030, 79, -209), (2978, 75, -303)]}
+        2: [(1019, 81, -6), (992, 75, 83)], 3: [(2007, 86, 0), (2054, 90, 118)],
+        4: [(3030, 79, -209), (2978, 75, -303)], 5: [(4156, 71, 1), (4033, 71, -25)]}
 RADIUS = 128  # blocks around the spawns that are read
 CELLS = 64    # Minimap::SIZE
-MARGIN = 2    # extra cells around the picture (the HUD control shows CELLS + 2 * MARGIN of them)
-SCALE = 8     # texture pixels per cell
+MARGIN = 2    # cells around the square (the HUD control shows CELLS + 2 * MARGIN of them)
+PANEL = CELLS + 2 * MARGIN
+LARGEST = 720  # texture pixels of a picture, at most (a pixel of rounding aside)
+OUTLINE = 3 / 544  # thickness of the outline, as a part of the picture
 DIRECTIONS = 12
 
 PASSABLE = re.compile(r"^(air|light_block.*|.*carpet|.*button|.*banner|.*sign|frame|vine|torch|tripwire_hook|.*fern"
@@ -72,22 +77,45 @@ def walkable(blocks, names, starts):
     return height
 
 
-def draw_map(height, sites, origin, per_cell):
-    size = (CELLS + 2 * MARGIN) * SCALE
-    px = SCALE // per_cell  # texture pixels per block
+def square(columns):
+    """(north-west corner, side length) of the square of the world that is shown: the MinimapArea of the map."""
+    low = [min(c[i] for c in columns) for i in (0, 1)]
+    high = [max(c[i] for c in columns) + 1 for i in (0, 1)]
+    blocks = max(h - l for h, l in zip(high, low))
+    return [(l + h - blocks) / 2 for l, h in zip(low, high)], blocks
+
+
+def layout(columns):
+    """(picture size, pixels per block, pixel of the west and north edge of the area).
+
+    The square lies MARGIN / PANEL of the picture inside every edge and a block is a whole number of pixels, so the
+    edges are off by less than one texture pixel.
+    """
+    origin, blocks = square(columns)
+    px = int(LARGEST * CELLS / PANEL // blocks)
+    if px < 1:
+        raise ValueError(f"a square of {blocks} blocks does not fit a picture of {LARGEST} px")
+    size = round(blocks * px * PANEL / CELLS)
+    low = [min(c[i] for c in columns) for i in (0, 1)]
+    return size, px, [round(size * MARGIN / PANEL + (low[i] - origin[i]) * px) for i in (0, 1)]
+
+
+def draw_map(height, sites):
+    size, px, start = layout(height)
+    west, north = (min(c[i] for c in height) for i in (0, 1))
     inside = np.zeros((size, size), bool)
     rgb = np.zeros((size, size, 3), np.float32)
     levels = sorted(height.values())
     low, high = levels[len(levels) // 50], levels[-1 - len(levels) // 50]
     for (x, z), y in height.items():
-        u, v = (x - origin[0]) * px + MARGIN * SCALE, (z - origin[1]) * px + MARGIN * SCALE
+        u, v = start[0] + (x - west) * px, start[1] + (z - north) * px
         shade = 0.62 + 0.38 * min(1, max(0, (y - low) / max(1, high - low)))
         colour = np.array([222, 84, 70] if (x, z) in sites else [150, 162, 178], np.float32) * shade
         inside[v:v + px, u:u + px] = True
         rgb[v:v + px, u:u + px] = colour
     # light outline just outside the walkable area
     grown = inside.copy()
-    for _ in range(3):
+    for _ in range(round(OUTLINE * size)):
         step = grown.copy()
         step[1:] |= grown[:-1]
         step[:-1] |= grown[1:]
@@ -126,33 +154,33 @@ def draw_dot(colour):
     return image.resize((32, 32), Image.LANCZOS)
 
 
+def read_map(db, spawns):
+    """({(x, z): floor height} of the walkable area, the columns of it that are bomb sites)."""
+    x0, z0 = min(s[0] for s in spawns) - RADIUS, min(s[2] for s in spawns) - RADIUS
+    x1, z1 = max(s[0] for s in spawns) + RADIUS, max(s[2] for s in spawns) + RADIUS
+    blocks, names = load(db, x0, z0, x1, z1)
+    names = [n.removeprefix("minecraft:") for n in names]
+    height = walkable(blocks, names, [(x - x0, y, z - z0) for x, y, z in spawns])
+    redstone = blocks == names.index("redstone_block")
+    sites = {(x + x0, z + z0) for (x, z), y in height.items() if redstone[x, z, :y].any()}
+    return {(x + x0, z + z0): y for (x, z), y in height.items()}, sites
+
+
 def main():
     out = Path(sys.argv[2] if len(sys.argv) > 2 else "packs/resource_pack") / "textures" / "ui" / "xbf_minimap"
     out.mkdir(parents=True, exist_ok=True)
     for map_id, spawns in MAPS.items():
-        x0, z0 = min(s[0] for s in spawns) - RADIUS, min(s[2] for s in spawns) - RADIUS
-        x1, z1 = max(s[0] for s in spawns) + RADIUS, max(s[2] for s in spawns) + RADIUS
-        blocks, names = load(sys.argv[1], x0, z0, x1, z1)
-        names = [n.removeprefix("minecraft:") for n in names]
-        height = walkable(blocks, names, [(x - x0, y, z - z0) for x, y, z in spawns])
-        redstone = blocks == names.index("redstone_block")
-        sites = {(x + x0, z + z0) for (x, z), y in height.items() if redstone[x, z, :y].any()}
-        height = {(x + x0, z + z0): y for (x, z), y in height.items()}
-
-        low = [min(c[i] for c in height) for i in (0, 1)]
-        high = [max(c[i] for c in height) + 1 for i in (0, 1)]
-        per_cell = 1
-        while max(h - l for h, l in zip(high, low)) > CELLS * per_cell:
-            per_cell *= 2
-        assert SCALE % per_cell == 0
-        origin = [(l + h - CELLS * per_cell) // 2 for l, h in zip(low, high)]
-        draw_map(height, sites, origin, per_cell).save(out / f"map_{map_id}.png")
-        print(f"map {map_id}: {len(height)} columns, {len(sites)} site columns, "
-              f"MinimapArea {{{origin[0]}, {origin[1]}, {per_cell}}}")
+        height, sites = read_map(sys.argv[1], spawns)
+        origin, blocks = square(height)
+        draw_map(height, sites).save(out / f"map_{map_id}.png")
+        size, px, _ = layout(height)
+        print(f"map {map_id}: {len(height)} columns, {len(sites)} site columns, picture {size} px, {px} px per block, "
+              f"MinimapArea {{{origin[0]:g}, {origin[1]:g}, {blocks}}}")
     for index in range(DIRECTIONS):
         draw_arrow(index).save(out / f"self_{index}.png")
     draw_dot((86, 230, 107)).save(out / "teammate.png")
     draw_dot((255, 92, 64)).save(out / "c4.png")
 
 
-main()
+if __name__ == "__main__":
+    main()

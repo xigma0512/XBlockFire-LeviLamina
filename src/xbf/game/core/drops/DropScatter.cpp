@@ -28,6 +28,13 @@ constexpr double MIN_APART    = 0.9;
 constexpr double HOP          = 0.25; // upward speed, blocks per tick
 constexpr double SHORTFALL    = 1.25; // measured: friction at the start and the landing stops it about 20% early
 constexpr int    SETTLE_TICKS = 30;
+// The same for the throwables, which are small and fly as item entities.
+constexpr double ITEM_MIN_REACH  = 1.0;
+constexpr double ITEM_MAX_REACH  = 2.6;
+constexpr double ITEM_HALF_WIDTH = 0.2;
+constexpr double ITEM_APART      = 1.1; // two equal ones become one when they are within 0.75 on both axes
+constexpr double ITEM_GRAVITY = 0.04, ITEM_DRAG = 0.98, ITEM_FLOOR = 0.6;
+constexpr double ITEM_LIFT = 0.05; // an item that begins a hair inside the floor is pushed out to any side
 
 // Height of the floor below the point, at most `depth` down.
 std::optional<double> floorBelow(double x, double y, double z, double depth) {
@@ -36,9 +43,9 @@ std::optional<double> floorBelow(double x, double y, double z, double depth) {
     return hit->hitPos.y;
 }
 
-bool isFree(Vec3 const& floor) {
-    Vec3 min = math::add(floor, math::v3(-HALF_WIDTH, 0.05, -HALF_WIDTH));
-    Vec3 max = math::add(floor, math::v3(HALF_WIDTH, HEADROOM, HALF_WIDTH));
+bool isFree(Vec3 const& floor, double halfWidth = HALF_WIDTH) {
+    Vec3 min = math::add(floor, math::v3(-halfWidth, 0.05, -halfWidth));
+    Vec3 max = math::add(floor, math::v3(halfWidth, HEADROOM, halfWidth));
     for (auto const& box : solidBoxes(DIMENSION, min, max)) {
         if (box.min.x < max.x && box.max.x > min.x && box.min.y < max.y && box.max.y > min.y && box.min.z < max.z && box.max.z > min.z)
             return false;
@@ -47,8 +54,8 @@ bool isFree(Vec3 const& floor) {
     return !block.contains("water") && !block.contains("lava");
 }
 
-// Follows the floor from `start` and returns the farthest good place within `reach`.
-std::optional<Vec3> walk(Vec3 const& start, double angle, double reach) {
+// Follows the floor from `start` and returns the farthest good place within `reach`, but not one nearer than `least`.
+std::optional<Vec3> walk(Vec3 const& start, double angle, double reach, double least = MIN_REACH, double halfWidth = HALF_WIDTH) {
     Vec3                dir = math::v3(std::cos(angle), 0, std::sin(angle));
     Vec3                at  = start;
     std::optional<Vec3> best;
@@ -59,7 +66,7 @@ std::optional<Vec3> walk(Vec3 const& start, double angle, double reach) {
         auto floor = floorBelow(next.x, next.y, next.z, KNEE + STEP_DOWN);
         if (!floor || *floor > at.y + 0.1) break;
         at = math::v3(next.x, *floor, next.z);
-        if (d >= MIN_REACH && isFree(at)) best = at;
+        if (d >= least && isFree(at, halfWidth)) best = at;
     }
     return best;
 }
@@ -87,6 +94,22 @@ Vec3 onTopOfStep(Vec3 const& floor) {
 }
 
 double flatDistance(Vec3 const& a, Vec3 const& b) { return std::hypot((double)a.x - b.x, (double)a.z - b.z); }
+
+// The horizontal speed that brings an item entity over `dist` until it lies still on a floor at `floor`. Each tick it falls
+// faster, moves, and is slowed down.
+double itemSpeed(double dist, double y, double floor) {
+    double up = HOP, share = 1, carried = 0;
+    for (int t = 0; t < SETTLE_TICKS; ++t) {
+        up -= ITEM_GRAVITY;
+        y  += up;
+        carried += share;
+        if (up < 0 && y <= floor) break;
+        up    *= ITEM_DRAG;
+        share *= ITEM_DRAG;
+    }
+    double slip = ITEM_FLOOR * ITEM_DRAG;
+    return dist / (carried + share * slip / (1 - slip));
+}
 } // namespace
 
 std::vector<std::optional<Vec3>> findSpots(Vec3 const& feet, int count) {
@@ -107,6 +130,54 @@ std::vector<std::optional<Vec3>> findSpots(Vec3 const& feet, int count) {
             });
             if (apart) spots[i] = spot;
         }
+    }
+    return spots;
+}
+
+std::vector<std::optional<Vec3>> findItemSpots(Vec3 const& feet, int count, std::vector<std::optional<Vec3>> const& others) {
+    constexpr int TRIES = 48, OWN = 8; // after OWN tries in any direction: half of them can be walls
+
+    std::vector<std::optional<Vec3>> spots(count);
+    auto start = floorUnder(feet);
+    if (!start) return spots;
+    auto   taken = others;
+    double first = math::random() * 2 * std::numbers::pi;
+
+    for (int i = 0; i < count; ++i) {
+        double widest = 0; // the distance to the nearest other one
+        for (int n = 0; n < 2 * TRIES && widest < ITEM_APART; ++n) {
+            bool near = n >= TRIES;
+            if (near && spots[i]) break;
+            double angle = first + 2 * std::numbers::pi * ((double)i / count + (math::random() - 0.5) * std::min(1.0, (n + 1.0) / OWN));
+            double reach = ITEM_MIN_REACH + math::random() * (ITEM_MAX_REACH - ITEM_MIN_REACH + STEP); // in whole steps
+            auto   spot  = walk(*start, angle, reach, near ? STEP : ITEM_MIN_REACH, ITEM_HALF_WIDTH);
+            if (!spot) continue;
+            double gap = ITEM_APART; // when there is nothing else
+            bool   any = false;
+            for (auto const& other : taken) {
+                if (!other) continue;
+                double distance = flatDistance(*spot, *other);
+                gap             = any ? std::min(gap, distance) : distance;
+                any             = true;
+            }
+            if (gap <= widest) continue;
+            widest   = gap;
+            spots[i] = spot;
+        }
+        taken.push_back(spots[i]);
+    }
+    double farthest = 0;
+    int    one = 0, two = 1;
+    for (int i = 0; i < count; ++i)
+        for (int j = i + 1; j < count; ++j) {
+            if (!spots[i] || !spots[j] || flatDistance(*spots[i], *spots[j]) <= farthest) continue;
+            farthest = flatDistance(*spots[i], *spots[j]);
+            one      = i;
+            two      = j;
+        }
+    if (farthest > 0) {
+        std::swap(spots[0], spots[one]);
+        std::swap(spots[1], spots[two]);
     }
     return spots;
 }
@@ -143,11 +214,12 @@ void toss(Actor& entity, Vec3 const& spot) {
         up = (up - 0.08) * 0.98;
         share *= 0.91;
     }
-    double speed = dist / carried * SHORTFALL;
+    bool   isItem = droppedItemOf(entity) != nullptr;
+    double speed  = isItem ? itemSpeed(dist, from.y, spot.y) : dist / carried * SHORTFALL;
     setVelocity(entity, math::v3((spot.x - from.x) / dist * speed, HOP, (spot.z - from.z) / dist * speed));
 
     scheduler().runTimeout(
-        [id = actorIdOf(entity), from, spot, dist] {
+        [id = actorIdOf(entity), from, spot, dist, isItem] {
             auto* thrown = findActor(id);
             if (!thrown || !isValid(thrown)) return; // picked up
             Vec3   now   = location(*thrown);
@@ -155,7 +227,7 @@ void toss(Actor& entity, Vec3 const& spot) {
             // Short of the place is fine: findSpots() checked the whole way.
             bool onWay = flatDistance(now, math::lerp(from, spot, along)) <= HALF_WIDTH && now.y >= spot.y - 0.3
                       && floorBelow(now.x, now.y + 0.1, now.z, 0.3); // not caught on an edge
-            if (!onWay) teleport(*thrown, spot);
+            if (!onWay) teleport(*thrown, isItem ? math::add(spot, math::v3(0, ITEM_LIFT, 0)) : spot);
         },
         SETTLE_TICKS
     );

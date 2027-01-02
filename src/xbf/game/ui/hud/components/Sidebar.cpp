@@ -62,6 +62,8 @@ std::string title() {
 std::string pingText(Client const& client) {
     if (!client.ping) return cat(FC::Gray, "--");
     int ping = PingText::rounded(*client.ping);
+    // The pack recognises this row, and draws the signal bars, by the value's color followed by the ping's (scoreboards.json):
+    // no other row may have FC::White directly followed by green, yellow or red.
     return cat(PingText::color(ping), std::to_string(ping), " ms");
 }
 
@@ -83,7 +85,7 @@ std::string roundText() {
     int  round    = roundNumber();
     int  overtime = MatchRules::overtimeRound(round);
     auto text     = cat(FC::White, L::translate("hud.sidebar.round", overtime > 0 ? overtime : round));
-    return overtime > 0 ? cat(FC::LightPurple, L::translate("round.overtime"), " ", text) : text;
+    return overtime > 0 ? cat(text, " ", FC::LightPurple, L::translate("round.overtime")) : text;
 }
 
 void init() { removeSavedSidebar(); }
@@ -109,7 +111,9 @@ void update() {
         auto texts = common;
         texts.push_back(row("hud.sidebar.ping", pingText(client)));
         for (auto& line : DebugInfo::format()) texts.push_back(std::move(line));
-        show(*player, client, heading, texts);
+        // The heading begins with the color of the own team, of which the pack draws a line at the top (scoreboards.json).
+        auto edge = PhaseManager::inLobby() ? FC::Gray : teamColor(MemberManager::getPlayerTeam(*player));
+        show(*player, client, cat(edge, heading), texts);
     }
 }
 

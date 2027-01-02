@@ -75,6 +75,7 @@ src/xbf/game/              遊戲邏輯（Game.cpp：各模組的初始化與關
 packs/behavior_pack/        行為包（原附加包的行為包，已移除腳本模組）
 packs/resource_pack/        資源包
 tools/rp/                   資源包產生工具
+tools/world/                把 Java 地圖搬進遊戲世界的工具
 tests/                      自動化測試（fake/：假的 xbf/api）
 scripts/deploy.sh           部署到本機 BDS
 scripts/check.py            檢查分層、兩邊重複的數值、包的版本與產生的檔案
@@ -106,8 +107,8 @@ ui → command → core → combat → event → player → media → util → s
 2. 行為包 `entities/player.json` 的 `player:predict_gun` 加上槍的 id（只有全自動與霰彈槍這類由客戶端預測第一發的槍需要）。
 3. `DebugWeapons.cpp` 的 `DebugWeaponParam` 與 `kNames` 各加一項，順序要相同。
 4. 行為包 `items/guns/` 加物品；資源包加圖示、`textures/item_texture.json`、`sounds/sound_definitions.json` 的開槍、換彈、掏槍音效。
-5. 模型與動畫：`gen_guns.py`（模型）、`gen_gun_anim.py` 的 `GUNS` 與 `FIRST_PERSON`（第一人稱的大小）、`muzzle_flash.py` 的 `SIZES`（槍口火光的大小，滅音槍不加）、`gen_rp.py` 的 `GUNS`、`gen_sounds.py`，再依序執行。
-6. 地上的槍：`gen_dropped_gun.py` 與 `DroppedWeapons.cpp` 的清單各加在最後，順序必須相同；行為包 `entities/weapons/dropped_gun.json` 的 `gun_index` 上限加 1。
+5. 模型與動畫：`gen_guns.py`（模型）、`gen_gun_anim.py` 的 `GUNS` 與 `FIRST_PERSON`（第一人稱的大小）、`muzzle_flash.py` 的 `SIZES`（槍口火光的大小，滅音槍不加）、`gen_rp.py` 的 `GUNS`、`gen_sounds.py`，以及 `gen_glyphs.py` 的 `WEAPON_ICONS` 與 `KillFeed.cpp` 的 `kFeedIcons`（擊殺訊息的圖示），再依序執行。
+6. 槍的編號：`gen_dropped_gun.py` 的 `ORDER` 與 `GunConfigs.h` 的 `kGunOrder` 各加在最後，順序必須相同（地上的槍與掏槍動畫都依它認槍，加完要執行 `gen_gun_anim.py`）；行為包 `entities/weapons/dropped_gun.json` 的 `gun_index` 上限加 1，`player.json` 的 `player:raise_seq` 上限加 16。`ORDER` 的值是乘以 `LYING` 之前的大小（Glock 不乘）。執行 `gen_dropped_gun.py`（要在 `gen_guns.py` 之後）會一併產生外框與可見範圍。
 7. 提高行為包與資源包的版本，更新[設定說明](CONFIGURATION.md)的價格表與定位表。
 
 ## 資源包產生工具
@@ -123,9 +124,9 @@ ui → command → core → combat → event → player → media → util → s
 | `gen_shop_form.py` | `ui/server_form.json` 中的單頁商店、大廳選單、管理員設定、比賽結算頁面（`xbf_shop_*`） |
 | `gen_pause.py` | `ui/pause_screen.json`（暫停頁面：比分、兩隊的戰績與按鈕） |
 | `gen_grenade_particles.py` | `textures/particles/xbf_smoke.png`（煙霧彈的煙團）、`xbf_flash_burst.png`（閃光彈爆炸的光） |
-| `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示） |
+| `gen_glyphs.py` | `font/glyph_E2.png`（擊殺訊息的圖示與武器圖示、商店提示的羽毛）；武器圖示取自 `textures/items/`，要在 `gen_guns.py`、`gen_item_models.py` 之後執行 |
 | `gen_minimap.py` | `textures/ui/xbf_minimap/`（小地圖與標記的圖片，見下方） |
-| `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換；`gen_guns.py` 的槍除外），以及地上槍枝實體的模型清單 |
+| `gen_dropped_gun.py` | `models/entity/dropped_gun/*.geo.json`（地上的槍，由手持槍械模型轉換；`gen_guns.py` 的槍除外）、全部槍的可見範圍與白色外框（`*_outline.geo.json`、`textures/entity/xbf_gun_outline/`、渲染控制器），以及地上槍枝實體的模型清單與大小 |
 | `gen_health_pack.py` | 死鬥回血包的模型與貼圖（本專案原創，沒有使用外部素材）；旋轉與閃爍在 `xbf_health_pack` 的動畫與渲染控制器，直接修改 |
 | `gen_sounds.py` | 資源包的所有音效 `sounds/{gun,grenade,impact,c4,game}/**/*.ogg`，由免費錄音剪輯與合成；需要 numpy 與 ffmpeg，錄音不在儲存庫中，來源與授權見 `tools/rp/source/README.md` |
 
@@ -164,7 +165,25 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
     python tools/rp/gen_rp.py
     ```
 
-3. 把腳本印出的 `MinimapArea` 填進 `GameMaps.cpp`。
+3. 把腳本印出的 `MinimapArea`（顯示的正方形：西北角與邊長）填進 `GameMaps.cpp`，走得到的範圍變了就一起改 `tests/test_maps.cpp`。
+
+## 從 Java 地圖匯入
+
+`tools/world/` 把 _Codre_ 的 Java 地圖（Inferno CS2、Cache CS2）搬進遊戲世界。原圖、轉檔程式 Chunker 與轉出的世界都不放在儲存庫。需要 `amulet-leveldb` 與 `numpy`，以及 Java 版儲存庫的 `java_world.py`、`bedrock_world.py`（`<root>/java/tools/world`，匯入與檢查都會用到）；完整參數寫在各腳本開頭。
+
+每次都從原本世界 `db` 的複本開始，依序執行：
+
+1. `import_java_maps.py convert`：用 Chunker 轉檔。
+2. `import_java_maps.py import --layout <layout.json> --hide-words <檔案>`：放進世界（含屏障與包點紅石），並套用 `java_maps_changes.tsv` 的方塊修改。`--hide-words` 每行一個玩家名稱，含有它的告示牌會清空；這個檔案不放進儲存庫，沒有名稱就給空檔案。清空的告示牌列在 `removed-signs.txt`，改之前的 `db` 會留成 `<db>.old`。所有地圖（含大廳）有字的告示牌列在 `map_signs.tsv`，匯入時拿掉（店面的三塊招牌板只清掉字），只留地圖作者的簽名。
+3. `place_models.py place --layout`：Java 的展示實體搬不過來，用完整方塊取代它們的隱形屏障，碰撞不變。
+4. `import_java_maps.py edit`：套用 `map_edits.tsv`，也就是直接在基岩版世界裡手動改過的方塊（只影響基岩版）。原本的方塊和清單不符就停下來。
+5. `check_java_maps.py --layout --models --signs <removed-signs.txt>`：和原圖逐格比對，有差異時結束代碼是 1。可用的模型方塊、該清空的告示牌、方塊實體可有的欄位都寫在檢查程式裡，有意更改時要一起改。
+
+`java_maps_changes.tsv` 裡的單格修改，是地圖在伺服器載入後遊戲自己改掉的方塊。換了 Chunker 或 Minecraft 版本，要重新載入地圖、比對前後，再更新這份清單。
+
+伺服器比對抓不到踩了才會動的壓力板：會供電給門、活板門、音符盒等的壓力板也要列進清單換成地毯。
+
+`place_models.py` 的 `WALLS` 列出會和模型方塊相連的牆（目前沒有），狀態是在伺服器上量到的。layout 或模型改了要重新測量，並同時更新 `check_java_maps.py` 的 `WALLS`。
 
 ## 測試
 
@@ -231,6 +250,9 @@ python scripts/check.py      # 約 20 秒，不會改到儲存庫
 
 - 分層、地上槍枝的順序、行為包與資源包的版本（包含「改了內容卻沒有提高版本」）、更新紀錄的長度。
 - 插件與包兩邊都有的舉槍、換彈、射速、按住扳機時的減速與 C4 時間，以及頭頂資訊的標記，見[要一起修改的地方](CONFIGURATION.md#要一起修改的地方)。
+- 擊殺訊息的武器圖示表（`KillFeed.cpp` 與 `gen_glyphs.py`）一致，每把槍與每種投擲物都有圖示。
+- 圖示字元（`glyph_E2.png`）只用在 `font_type` 是 `default` 的文字裡；新的原始碼用到時，要加進 `check.py` 的 `GLYPH_TEXTS`（語言檔的文字是 `GLYPH_LINES`）。
+- 側邊欄延遲列的顏色代碼，插件與 `scoreboards.json` 相同。
 - 包的內容：每個 JSON 都讀得懂，用到的圖示、貼圖、模型、材質、動畫、渲染控制器、粒子與音效都存在，也沒有留下用不到的舊檔案。用到新的原版資源時，要把名稱加進 `check.py` 的 `VANILLA`。
 - `tools/rp/` 產生的檔案是最新的：在暫存目錄重新產生後比對。
 

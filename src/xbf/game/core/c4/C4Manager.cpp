@@ -162,6 +162,11 @@ Actor* entity() {
 
 } // namespace C4Manager
 
-void resetC4ToIdle() { C4Manager::updateState(std::make_unique<C4IdleState>()); }
+void resetC4ToIdle() {
+    // Also one that was thrown in this very tick: the new state would take it, seen at the end of the tick, for a throw.
+    for (auto* entity : actorsOfType(0, "minecraft:item"))
+        if (auto const* item = droppedItemOf(*entity); item && typeOf(*item) == ItemIds::C4) removeEntity(*entity);
+    C4Manager::updateState(std::make_unique<C4IdleState>());
+}
 
 } // namespace xbf::game

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "mc/deps/core/math/Vec3.h"
+#include "mc/world/level/BlockPos.h"
 
 #include <map>
 #include <string>
@@ -29,10 +30,12 @@ struct GameMapPositions {
     GameMapDmSpawns dm_spawns;
 };
 
-// The part of the world drawn by textures/ui/xbf_minimap/map_<id>.png: MINIMAP_SIZE x MINIMAP_SIZE cells of
-// `blocksPerCell` blocks from the north-west corner. Printed by tools/rp/gen_minimap.py; left out = no minimap.
+// The square of the world drawn by textures/ui/xbf_minimap/map_<id>.png: its north-west corner and side length in
+// blocks. It is cut into Minimap::SIZE x Minimap::SIZE cells, so a cell is not a whole number of blocks. The margin
+// of the picture is not part of it. Printed by tools/rp/gen_minimap.py; left out = no minimap.
 struct MinimapArea {
-    int originX = 0, originZ = 0, blocksPerCell = 0;
+    double originX = 0, originZ = 0;
+    int    size = 0;
 };
 
 struct GameMapType {
@@ -43,7 +46,8 @@ struct GameMapType {
     std::string      description;
     GameMapPositions positions;
     MinimapArea      minimap;
-    bool             disabled = false; // taken out for now: as if it were not in the list
+    // Ladders the original map has with nothing behind them to hold them (api/HeldBlocks.h). Left out = none.
+    std::vector<BlockPos> heldLadders;
 };
 
 // The maps that can be played. Key = map id (1 was removed; the others keep their number); list order matters for spawn assignment
