@@ -11,6 +11,7 @@ namespace xbf::game::KillFeed {
 // brighter background for the players it is about (the victim, the killer) and fades it out at the end.
 // Nothing for a death nobody and nothing is to blame for.
 void pushDeath(DeathCountedEvent const& ev);
+void leave(Player& player); // the messages of the room that is left
 void shutdown();
 
 // The name of a weapon of the DeathCountedEvent, for the message to the victim (WatchHud.cpp). The feed shows icons.

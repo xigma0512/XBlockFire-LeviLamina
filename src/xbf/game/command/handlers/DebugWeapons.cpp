@@ -94,8 +94,8 @@ void shutdown() { gSubs.clear(); }
 
 // While a transition runs the old (idle) phase is still current, but the match is already handing out its hotbars.
 bool allowed(Player const& player) {
-    auto& phases = Rooms::of(player).phases();
-    return phases.inLobby() && !phases.isPhaseTransitioning();
+    auto& room = Rooms::of(player);
+    return room.id() != kLobbyRoom && room.phases().inLobby() && !room.phases().isPhaseTransitioning();
 }
 
 CommandResult give(std::vector<Player*> const& players, std::string const& productId) {

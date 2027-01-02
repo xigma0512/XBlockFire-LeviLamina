@@ -23,8 +23,6 @@ constexpr char        COLUMN       = 'E';
 constexpr char const* ICON_SPECTATOR = "textures/items/ender_eye";
 constexpr char const* ICON_DEFENDER  = "textures/items/defuser";
 
-constexpr std::array<TeamEnum, 3> kAllTeams = {TeamEnum::Attacker, TeamEnum::Defender, TeamEnum::Spectator};
-
 } // namespace
 
 void show(
@@ -36,7 +34,7 @@ void show(
 ) {
     ll::form::SimpleForm form{TITLE_MARKER + title, body};
     for (auto const& card : cards) {
-        auto state = card.current ? CardState::Owned : CardState::Available;
+        auto state = card.current ? CardState::Owned : card.locked ? CardState::Unavailable : CardState::Available;
         form.appendButton(cardText(COLUMN, state, card.name, card.detail, card.nameColor, FC::Gray), card.icon, "path");
     }
     for (auto const& text : texts) form.appendButton(text);

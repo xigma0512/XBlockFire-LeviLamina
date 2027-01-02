@@ -21,6 +21,7 @@ std::string roundText(Room& room);
 void update(Room& room);
 void clear(RoomId room); // takes it off the screens of the room; update() shows it again
 void forget(PlayerId id);
+void leave(Player& player); // off this player's screen, who goes to another room
 void shutdown();
 
 } // namespace xbf::game::Sidebar

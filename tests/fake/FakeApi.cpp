@@ -189,6 +189,10 @@ ItemStack const EMPTY;
 // ---- what the tests use ---------------------------------------------------------------------------------------------
 namespace fake {
 
+std::map<std::string, std::function<void(void*)>>& baseConfigs() {
+    static std::map<std::string, std::function<void(void*)>> configs;
+    return configs;
+}
 World& world() {
     static World instance;
     return instance;
@@ -417,6 +421,10 @@ std::string blockTypeAt(int, BlockPos const& pos) {
 }
 Vec3 defaultSpawnLocation() { return world().spawn; }
 void setImmediateRespawn(bool on) { world().immediateRespawn = on; }
+bool runCommand(std::string const& command) {
+    world().commands.push_back(command);
+    return true;
+}
 void setGameRule(std::string const& rule, std::string const& value) { world().gameRules[rule] = value; }
 
 // ---- HeldBlocks.h ----

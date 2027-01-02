@@ -18,6 +18,9 @@
 #include "xbf/game/command/CommandRegistry.h"
 #include "xbf/game/command/handlers/DebugWeapons.h"
 #include "xbf/game/core/GameModeRegistry.h"
+#include "xbf/game/core/MapVote.h"
+#include "xbf/game/core/RoomKeeper.h"
+#include "xbf/game/core/SmallLobby.h"
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/MatchCombatRules.h"
@@ -49,6 +52,13 @@
 #include <algorithm>
 
 namespace xbf::game {
+
+namespace {
+// Who watches a match sees through walls; with rooms.adminOnlyXray only an admin does.
+bool seesAsSpectator(Player& player) {
+    return MemberManager::isWatching(player) && (!MatchSettings::get().rooms.adminOnlyXray || isOperator(player));
+}
+} // namespace
 
 // Order: combat -> core -> player -> world -> command -> ui.
 void init() {
@@ -83,6 +93,9 @@ void init() {
     LateShop::init();
     for (auto* room : Rooms::all()) room->phases().init();
     MatchRecorder::init();
+    MapVote::init();
+    SmallLobby::init();
+    RoomKeeper::init();
 
     // ---- player ----
     PlayerDeathHandler::init();
@@ -116,15 +129,15 @@ void init() {
             switch (MemberManager::getPlayerTeam(p)) {
             case TeamEnum::Attacker: return xray::Team::Attacker;
             case TeamEnum::Defender: return xray::Team::Defender;
-            default: return MemberManager::isWatching(p) ? xray::Team::Spectator : xray::Team::None;
+            default: return seesAsSpectator(p) ? xray::Team::Spectator : xray::Team::None;
             }
         },
         [](Player& p) { return prop::isAlive(p).value_or(false); },
-        // Attackers and spectators see the planted / dropped C4 through walls.
+        // Attackers and the spectators of above see the planted / dropped C4 through walls.
         [](Player& viewer) {
             auto* c4   = Rooms::of(viewer).c4().entity();
             bool  sees = c4 && MemberManager::includePlayer(viewer) && dimensionOf(*c4) == dimensionOf(viewer)
-                     && (MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker || MemberManager::isWatching(viewer));
+                     && (MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker || seesAsSpectator(viewer));
             return sees ? std::vector<Actor*>{c4} : std::vector<Actor*>{};
         },
         // Whom a viewer may see is also seen in and behind smoke, as if behind a wall.
@@ -138,6 +151,7 @@ void init() {
 void shutdown() {
     MatchRecorder::shutdown(); // first: the match as it is now
     BotBrain::shutdown();
+    RoomKeeper::shutdown(); // before the bots leave: it would fill the teams again
     BotManager::shutdown(); // before the rest: bots leave through the normal leave handlers while they still exist
     xray::shutdown();
     WorldSetup::shutdown();
@@ -145,6 +159,8 @@ void shutdown() {
     BlockLock::shutdown();
     SprintLock::shutdown();
     LobbyInventory::shutdown();
+    SmallLobby::shutdown();
+    MapVote::shutdown();
     PlayerEntry::shutdown();
     PlayerChat::shutdown();
     TeammateView::shutdown();

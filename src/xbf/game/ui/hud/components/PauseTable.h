@@ -31,6 +31,7 @@ std::vector<std::string> rows(Player& viewer);
 // Once per phase tick: sends what has changed.
 void update(Room& room);
 void forget(PlayerId id);
+void leave(Player& player); // empties this player's list, who goes to another room
 void shutdown();
 
 } // namespace xbf::game::PauseTable

@@ -15,6 +15,7 @@
 #include "xbf/game/core/phase/Stopped.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/player/MatchStats.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/ui/form/lobby/TeamLists.h"
 
 #include <string>
@@ -69,10 +70,24 @@ inline bool runUntil(std::string const& id, int ticks) {
     return false;
 }
 
+// The tests of the game are about one room that an admin runs: without the small lobby, without rooms and bots that come
+// by themselves, without the vote, and with the countdown of autoStartPlayers alone. test_lobby_rooms.cpp is about those.
+inline void oneRoomOnly(xbf::game::MatchSettings::Config& config) {
+    auto& rooms         = config.rooms;
+    rooms.lobby         = false;
+    rooms.autoRooms     = false;
+    rooms.autoBots      = false;
+    rooms.adminOnlyXray = false;
+    rooms.voteSeconds   = 0;
+    rooms.minPlayers    = xbf::game::MatchSettings::RoomRules::MIN_PLAYERS.max;
+    rooms.rejoinSeconds = xbf::game::MatchSettings::RoomRules::REJOIN.max;
+}
+
 // The plugin on a new server: from game::init() to game::shutdown().
 struct Game {
     Game() {
         fake::reset();
+        fake::setBaseConfig<xbf::game::MatchSettings::Config>("match.json", oneRoomOnly);
         fake::enable();
         xbf::game::BotBrain::setActive(false); // the tests of the bots switch it on
         fake::ticks(10);

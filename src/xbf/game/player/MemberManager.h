@@ -20,15 +20,21 @@ struct PlayerOptions {
 namespace MemberManager {
 
 // Who is in which room and team. Only that: core/players/PlayerEntry adds and removes them and does the rest.
-// Also who is in a room already: keeps the team of the running match. Whoever comes back to a running match they
-// played in comes back into that room.
+// Also who is in a room already: keeps the team of the running match. Whoever comes back after a disconnect comes back
+// into the room and team they had, as long as the place is kept (match.json rooms.rejoinSeconds).
 void add(Player const& player, RoomId room);
+// A disconnect: keeps the place.
 void remove(PlayerId id);
 // Into another room, with the choice of team. Back in a running match they played in: the team of that match.
 void move(Player const& player, RoomId room);
+// A room is closed: no place in it is kept any more.
+void forgetRoom(RoomId room);
 void clear();
 
-// kFirstRoom for who is in none yet.
+// Where whoever comes onto the server goes: the small lobby, or the first room without one.
+RoomId defaultRoom();
+
+// defaultRoom() for who is in none yet.
 RoomId roomOf(PlayerId player);
 RoomId roomOf(Player const& player);
 
@@ -77,12 +83,25 @@ void assignTeams(RoomId room);
 // Back in the lobby: everybody has the chosen team again, the others none (Spectator).
 void restoreChosenTeams(RoomId room);
 
+// The people of a room who play or will play: not those who spectate, and not test bots. With them those who have
+// disconnected and whose place is still kept. By the team of the next life in a running match, by the chosen one else.
+struct Headcount {
+    int attackers = 0, defenders = 0, undecided = 0;
+
+    [[nodiscard]] int total() const { return attackers + defenders + undecided; }
+    [[nodiscard]] int of(TeamEnum team) const {
+        return team == TeamEnum::Attacker ? attackers : team == TeamEnum::Defender ? defenders : 0;
+    }
+};
+Headcount people(RoomId room, std::optional<PlayerId> except = std::nullopt);
+
 struct StartCheck {
     // what is missing, the first of these. Off: only an admin starts a match (match.json)
     enum class State { Off, NeedPlayers, NeedHuman, NeedBothTeams, Ready };
     State state;
-    int   players; // who would play: test bots too, but nobody who chose to spectate
-    int   needed;
+    int   players; // who would play, without those who chose to spectate. Test bots count only without autoBots
+    int   needed;  // for the long countdown
+    bool  full = false; // autoStartPlayers are there: the short countdown
 };
 // Whether the match may start by itself.
 StartCheck checkStart(RoomId room);

@@ -141,6 +141,11 @@ Signal<Player&, bool>& scopeChanged();
 Signal<Player&, bool>& crosshairChanged();
 // An admin wants to open the admin menu.
 Signal<Player&>& adminMenuRequested();
+// A player wants to see the list of rooms.
+Signal<Player&>& roomListRequested();
+// The vote for the next map of a room takes votes from now on, and no longer (core/MapVote.h).
+Signal<RoomId>& mapVoteOpened();
+Signal<RoomId>& mapVoteClosed();
 } // namespace gameEvents
 
 } // namespace xbf::game

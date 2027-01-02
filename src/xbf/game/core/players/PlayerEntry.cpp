@@ -7,6 +7,8 @@
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/Room.h"
+#include "xbf/game/core/SmallLobby.h"
+#include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
@@ -17,6 +19,7 @@
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Lifetime.h"
@@ -31,18 +34,28 @@ constexpr const char* MEMBER_LEAVE_SOUND_ID = "random.pop2";
 
 Subs gSubs;
 
+// Not of the small lobby, and not of the bots that come and go by themselves.
+bool worthTelling(Room& room, std::string const& playerName) {
+    if (room.id() == kLobbyRoom) return false;
+    if (!MatchSettings::get().rooms.autoBots) return true;
+    auto* player = findPlayerByName(playerName);
+    return player ? !BotManager::isBot(*player) : !BotManager::isBotName(playerName);
+}
+
 void announceJoin(Room& room, std::string const& playerName) {
+    if (!worthTelling(room, playerName)) return;
     Chat::announce(cat(FC::Green, L::translate("member.join", playerName)), room.players());
     Sound::playTo(MEMBER_JOIN_SOUND_ID, room.players(), SoundOptions{.volume = 0.8f, .pitch = 1.4f});
 }
 
 void announceLeave(Room& room, std::string const& playerName) {
+    if (!worthTelling(room, playerName)) return;
     Chat::announce(cat(FC::Red, L::translate("member.leave", playerName)), room.players());
     Sound::playTo(MEMBER_LEAVE_SOUND_ID, room.players(), SoundOptions{.volume = 0.8f, .pitch = 0.8f});
 }
 
 void joinRoom(Player& player) {
-    MemberManager::add(player, kFirstRoom);
+    MemberManager::add(player, MemberManager::defaultRoom());
     announceJoin(Rooms::of(player), nameOf(player));
 }
 
@@ -107,7 +120,7 @@ void move(Player& player, Room& room) {
     if (&from == &room) return;
 
     PlayerDeathHandler::countNow(player); // a death still counts where it happened
-    from.c4().dropFrom(player);
+    if (from.id() != kLobbyRoom) from.c4().dropFrom(player);
     gameEvents::leavingRoom().emit(player);
     closeAllForms(player);
     PhaseHelpers::disarm(player);

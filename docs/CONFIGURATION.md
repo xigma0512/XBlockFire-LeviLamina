@@ -18,8 +18,20 @@ XBlockFire 的設定分成兩種：
 | 欄位 | 預設 | 說明 |
 |---|---|---|
 | `autoStart` ◆ | `true` | 人數足夠時自動開始。`false` 時只有管理員能開始 |
-| `autoStartPlayers` | `10` | 大廳裡有幾個人就自動開始倒數。可設定 2–20，不要大於伺服器的 `max-players` |
-| `autoStartSeconds` | `20` | 倒數幾秒，5–120 |
+| `autoStartPlayers` | `10` | 房裡滿幾個人就改用短倒數。可設定 2–20，不要大於伺服器的 `max-players` |
+| `autoStartSeconds` | `20` | 短倒數幾秒，5–120 |
+| `rooms.lobby` | `true` | 進服先到小大廳。`false` 時所有人直接進第 1 間房 |
+| `rooms.autoRooms` ◆ | `true` | 爆破與死鬥各保持一間可以加入的房（需要[地圖複本](DEVELOPMENT.md#各房間的地圖複本)） |
+| `rooms.autoBots` ◆ | `true` | 比賽中用機器人補滿兩隊，開始人數只算真人。`false` 時機器人也算人數，兩隊都要有人 |
+| `rooms.teamSize` | `5` | 機器人把每隊補到幾人，1–10 |
+| `rooms.maxPlayers` | `10` | 一間房最多幾位真人（觀戰不算），2–20 |
+| `rooms.minPlayers` | `6` | 滿幾人開始長倒數，1–20 |
+| `rooms.waitSeconds` | `180` | 長倒數幾秒，10–900 |
+| `rooms.voteSeconds` | `15` | 賽後地圖投票幾秒，0–60；`0` 依 `mapRotation` 輪替 |
+| `rooms.rejoinSeconds` | `120` | 斷線後保留位置幾秒，0–900 |
+| `rooms.adminOnlyXray` | `true` | 只有管理員觀戰時能透視 |
+| `rooms.midMatchSwitch` | `true` | 比賽中換隊在下一次上場時生效。`false` 時下一場才生效（觀戰者仍可中途加入） |
+| `rooms.teamBalance` | `2` | 玩家自己選隊時，一隊最多比另一隊多幾位真人；`0` 不限制，0–20 |
 | `mapRotation` ◆ | `[0, 2, 3, 4, 5]` | 每場比賽結束後依序換到下一張[地圖](#地圖)，填地圖編號。空的 `[]` 表示不換 |
 | `playerPush` | `0.1` | 玩家重疊時互相推開的強度。`0.1` 與 Java 版相同，`0` 關閉，最大 `0.5` |
 | `bombPlant.winningScore` ◆ | `5` | 爆破：先贏幾回合獲勝，2–30。打完 `winningScore` − 1 回合後攻守互換 |
@@ -37,7 +49,9 @@ XBlockFire 的設定分成兩種：
 
 `bombPlant.` 與 `deathmatch.` 開頭的欄位在檔案裡是巢狀的，例如 `"bombPlant": { "winningScore": 5 }`。超出範圍的值會改成最接近的可用值，並在主控台警告。
 
-選擇觀戰的人不算，機器人算，但至少要有一位真人，而且兩隊都要有人。設得很低時，比賽結束後只會在大廳停留倒數的時間就開始下一場。管理員強制開始不受這個設定限制。
+選擇觀戰的人不算。倒數的人數門檻是 `rooms.minPlayers` 與 `autoStartPlayers` 中較小的一個；長倒數結束時不滿員也會開始。管理員強制開始不受人數限制，但房裡要有人。
+
+小大廳的平台在第一次啟動時自動建在世界的空白處，位置記在 `mods/xblockfire/data/lobby.json`（`x`、`y`、`z`、`built`）。平台可以自己改造，不會被重建；要換位置就改座標並把 `built` 設成 `false`。
 
 強制停止或重新開始時不換地圖。管理員選了清單以外的地圖時，下一場回到清單的第一張。伺服器重新啟動後沿用上次的地圖（記在 `mods/xblockfire/data/room.json`）。
 

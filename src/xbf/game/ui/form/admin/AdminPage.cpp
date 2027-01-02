@@ -17,7 +17,7 @@ constexpr char const* TITLE_MARKER_LISTS = "§3§r"; // after it
 
 void show(Player& player, Page const& page) {
     ll::form::SimpleForm form{
-        cat(TITLE_MARKER, page.lists ? TITLE_MARKER_LISTS : "", L::translate("admin.title")),
+        cat(TITLE_MARKER, page.lists ? TITLE_MARKER_LISTS : "", page.title.empty() ? L::translate("admin.title") : page.title),
         page.result
     };
     std::vector<std::function<void(Player&)>> clicks;
@@ -27,7 +27,8 @@ void show(Player& player, Page const& page) {
     }
     for (auto const& [place, text] : page.headings)
         form.appendButton(cat("xt", std::string(1, (char)place), "H:", text));
-    form.sendTo(player, [clicks = std::move(clicks)](Player& p, int selection, ll::form::FormCancelReason) {
+    form.sendTo(player, [clicks = std::move(clicks), busy = page.onBusy](Player& p, int selection, ll::form::FormCancelReason reason) {
+        if (selection < 0 && reason == ModalFormCancelReason::UserBusy && busy) busy(p);
         if (selection >= 0 && (std::size_t)selection < clicks.size() && clicks[(std::size_t)selection])
             clicks[(std::size_t)selection](p);
     });

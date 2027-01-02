@@ -2,7 +2,9 @@
 
 #include "xbf/api/Actors.h"
 #include "xbf/api/Output.h"
+#include "xbf/game/core/Matchmaking.h"
 #include "xbf/game/core/Room.h"
+#include "xbf/game/core/RoomKeeper.h"
 #include "xbf/game/core/RoomControl.h"
 #include "xbf/game/core/players/PlayerEntry.h"
 #include "xbf/game/core/phase/Stopped.h"
@@ -10,6 +12,7 @@
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/player/TeamEnum.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/world/MapRegister.h"
@@ -29,6 +32,7 @@
 namespace xbf::game::RoomCommand {
 
 CommandResult settingGamemode(Room& room, std::string const& gamemode) {
+    if (room.id() == kLobbyRoom) return CommandResult::fail(L::translate("command.in_lobby"));
     auto mode = parseGameMode(gamemode);
     if (!mode) return CommandResult::fail(L::translate("command.unknown_mode"));
     if (!room.phases().inLobby() || room.phases().isPhaseTransitioning())
@@ -41,6 +45,7 @@ CommandResult settingGamemode(Room& room, std::string const& gamemode) {
 }
 
 CommandResult settingMap(Room& room, int mapId) {
+    if (room.id() == kLobbyRoom) return CommandResult::fail(L::translate("command.in_lobby"));
     if (!MapRegister::hasMap(mapId)) return CommandResult::fail(L::translate("command.unknown_map"));
     if (!room.phases().inLobby() || room.phases().isPhaseTransitioning())
         return CommandResult::fail(L::translate("command.map_in_match"));
@@ -52,6 +57,10 @@ CommandResult settingMap(Room& room, int mapId) {
 }
 
 CommandResult forcestart(Room& room) {
+    if (room.id() == kLobbyRoom) return CommandResult::fail(L::translate("command.in_lobby"));
+    // It would end at once (core/RoomKeeper.h).
+    if (MatchSettings::get().rooms.autoBots && RoomKeeper::isEmpty(room))
+        return CommandResult::fail(L::translate("command.room_empty"));
     if (room.phases().isPhaseTransitioning()) return CommandResult::fail(L::translate("command.transitioning"));
     if (!room.phases().inLobby()) {
         room.phases().updatePhase(std::make_unique<StoppedPhase>(true));
@@ -65,6 +74,7 @@ CommandResult forcestart(Room& room) {
 }
 
 CommandResult forcestop(Room& room) {
+    if (room.id() == kLobbyRoom) return CommandResult::fail(L::translate("command.in_lobby"));
     if (room.phases().isPhaseTransitioning()) return CommandResult::fail(L::translate("command.transitioning"));
     if (room.phases().inLobby()) return CommandResult::fail(L::translate("command.no_match"));
 
@@ -117,6 +127,29 @@ CommandResult joinRoom(std::vector<Player*> const& players, int number) {
         names += (names.empty() ? "" : ", ") + nameOf(*player);
     }
     return CommandResult::ok(L::translate("command.room_joined", names, number));
+}
+
+CommandResult quickJoin(Player& player) {
+    auto* room = Matchmaking::bestFor(player);
+    if (!room) return CommandResult::fail(L::translate("command.all_full"));
+    return enterRoom(player, room->id() + 1, false);
+}
+
+CommandResult enterRoom(Player& player, int number, bool spectate) {
+    auto* room = roomNumbered(number);
+    if (!room) return CommandResult::fail(L::translate("command.unknown_room", number));
+    switch (Matchmaking::enter(player, *room, spectate)) {
+    case Matchmaking::Result::Full: return CommandResult::fail(L::translate("command.team_full"));
+    case Matchmaking::Result::AlreadyThere: return CommandResult::fail(L::translate("command.room_here", number));
+    case Matchmaking::Result::Joined: break;
+    }
+    return CommandResult::ok(L::translate("command.room_moved", number));
+}
+
+CommandResult leaveRoom(Player& player) {
+    if (!MatchSettings::get().rooms.lobby) return CommandResult::fail(L::translate("command.no_lobby"));
+    if (!Matchmaking::leave(player)) return CommandResult::fail(L::translate("command.in_lobby_already"));
+    return CommandResult::ok(L::translate("command.left"));
 }
 
 CommandResult removeRoom(int number) {
@@ -332,6 +365,17 @@ void registerCommands() {
             }
         );
     }
+    // For everybody: the items of the small lobby and of the lobby menu do the same.
+    auto forPlayers = [&registrar](char const* name, char const* description, void (*run)(Player&, CommandOutput&)) {
+        auto& cmd = registrar.getOrCreateCommand(name, description, CommandPermissionLevel::Any, CommandFlagValue::None);
+        cmd.overload().execute([run](CommandOrigin const& origin, CommandOutput& output) {
+            if (auto* player = asPlayer(origin.getEntity())) run(*player, output);
+            else report(output, CommandResult::fail(L::translate("command.players_only")));
+        });
+    };
+    forPlayers("xblockfire:join", "快速加入一間房", [](Player& p, CommandOutput& output) { report(output, quickJoin(p)); });
+    forPlayers("xblockfire:rooms", "開啟房間列表", [](Player& p, CommandOutput&) { gameEvents::roomListRequested().emit(p); });
+    forPlayers("xblockfire:leave", "離開房間，回到小大廳", [](Player& p, CommandOutput& output) { report(output, leaveRoom(p)); });
     {
         // In a match the hotbar has no room for the clock.
         auto& cmd = registrar.getOrCreateCommand(

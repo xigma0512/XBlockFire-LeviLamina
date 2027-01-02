@@ -97,10 +97,17 @@ void update(Room& room) {
     if (measured) gPingAt[room.id()] = now + PING_INTERVAL;
 
     // No clock and no score: both are in the match bar. The players are on the pause screen (PauseTable.h).
-    auto                     heading = title(room);
-    std::vector<std::string> common{row("hud.sidebar.map", MapRegister::getMap(room.gameMapId()).shortName)};
-    if (room.phases().inLobby() || hasRounds(room)) common.push_back(row("hud.sidebar.mode", modeName(room))); // or it is the heading
-    if (!hasRounds(room)) common.push_back(row("hud.sidebar.players", std::to_string(room.players().size())));
+    bool const               smallLobby = room.id() == kLobbyRoom;
+    auto                     heading    = smallLobby ? cat(FC::White, L::translate("hud.sidebar.lobby")) : title(room);
+    std::vector<std::string> common;
+    if (smallLobby) {
+        common.push_back(row("hud.sidebar.online", std::to_string(allPlayers().size())));
+        common.push_back(row("hud.sidebar.rooms", std::to_string(Rooms::all().size())));
+    } else {
+        common.push_back(row("hud.sidebar.map", MapRegister::getMap(room.gameMapId()).shortName));
+        if (room.phases().inLobby() || hasRounds(room)) common.push_back(row("hud.sidebar.mode", modeName(room))); // or it is the heading
+        if (!hasRounds(room)) common.push_back(row("hud.sidebar.players", std::to_string(room.players().size())));
+    }
     for (auto* player : room.players()) {
         if (BotManager::isBot(*player)) continue;
         auto [entry, isNew] = gClients.try_emplace(idOf(*player));
@@ -127,6 +134,13 @@ void clear(RoomId room) {
 }
 
 void forget(PlayerId id) { gClients.erase(id); }
+
+void leave(Player& player) {
+    auto it = gClients.find(idOf(player));
+    if (it == gClients.end() || it->second.shown.empty()) return;
+    setSidebar(player, "", it->second.shown, {});
+    it->second.shown.clear();
+}
 
 void shutdown() {
     for (auto& [id, client] : gClients) {

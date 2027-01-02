@@ -47,7 +47,7 @@ LAYOUTS = {  # columns of (group letter, heading)
 TEAM_COLUMN = ("E", "選擇隊伍")
 # The longest text is the author of a map, 作者 xigma0512, with 70 of the 75 px a label has.
 MENU_COL_W = 106
-TEAM_ROWS = 4
+TEAM_ROWS = 5
 HINT = {"full": "點一下購買，再點一次退還", "guns": ""}
 
 SCROLL_W = 8  # the scroll bar and the space around it
@@ -391,7 +391,7 @@ def result_table(index, team):
 
 
 # ---- the lists of the lobby menu ----
-LIST_W, LIST_GAP, LIST_ROWS = 104, 2, 10  # ten players are visible, more can be scrolled to
+LIST_W, LIST_GAP, LIST_ROWS = 104, 2, 11  # eleven players are visible, more can be scrolled to
 LIST_X, LIST_H = PAD + MENU_COL_W + 8, HEAD_H + LIST_ROWS * 16 + 3
 HALF_H = (LIST_H - 3) // 2
 LISTS = {  # TeamLists.cpp: x, y, height, color

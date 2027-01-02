@@ -44,6 +44,8 @@ struct Page {
     std::vector<std::pair<Place, std::string>> headings;
     std::string                                result; // of what was done last, or a note; next to the title
     bool                                       lists = false;
+    std::string                                title;  // empty: that of the admin menu
+    std::function<void(Player&)>               onBusy; // the client had another screen open and did not show the page
 };
 
 void show(Player& player, Page const& page);

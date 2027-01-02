@@ -387,7 +387,9 @@ Bedrock 不會把 R 鍵等任意按鍵傳給伺服器，所以改用丟棄鍵 Q�
 - 距離之外，邏輯上也一律隔開：
   - 看得到、聽得到的東西只送給同一間房：訊息用 `Room::present()`，位置上的音效與粒子用 `player/RoomAudience.h`。`Chat::announce()` 與 `Sound::playTo()` 沒有「全部玩家」可用。
   - 子彈、刀、推擠、名牌、透視、觀看隊友只對同一間房（`MemberManager::sameRoom()`）。
-- 大廳是共用的，不同房間在等待中的玩家看得到彼此的身體。
+- 每間房的等待位置是世界出生點往 z 方向偏移該房的間距（`core/SmallLobby.h` 的 `spawnOf()`），在自己的地圖複本裡，所以等待中的玩家看不到別房的人。
+- 小大廳是一個虛擬的房間（`kLobbyRoom` = −1）：不在 `Rooms::all()` 裡、沒有比賽，隔離規則照樣適用。
+- 不需要管理員的部分：`core/RoomKeeper`（機器人補位、沒人的比賽停止、自動開房與關房）、`core/Matchmaking`（快速加入、離開）、`core/MapVote`（賽後投票）、`MemberManager`（人數與斷線保留）。
 
 ## 安裝與拆除 C4
 

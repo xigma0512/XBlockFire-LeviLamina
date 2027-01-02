@@ -131,6 +131,7 @@ struct World {
     Vec3                                                spawn{0, 86, 0};
     bool                                                immediateRespawn = false; // only noted: a test calls respawn()
     std::map<std::string, std::string>                  gameRules; // those that were set; only noted
+    std::vector<std::string>                            commands;  // runCommand(); only noted
     std::map<std::string, std::function<void(void*)>>   configs; // file name -> changes the config
     std::map<std::string, std::any>                     data;    // file name -> what was saved
     bool                                                diskFull = false; // saveConfigFile() fails
@@ -149,6 +150,14 @@ std::filesystem::path const& dataFolder();
 template <class T>
 void setConfig(char const* file, std::function<void(T&)> change) {
     world().configs[file] = [change = std::move(change)](void* config) { change(*static_cast<T*>(config)); };
+}
+
+// What the configs of all tests start with, before setConfig(). reset() does not forget it.
+std::map<std::string, std::function<void(void*)>>& baseConfigs();
+
+template <class T>
+void setBaseConfig(char const* file, std::function<void(T&)> change) {
+    baseConfigs()[file] = [change = std::move(change)](void* config) { change(*static_cast<T*>(config)); };
 }
 
 // ---- the plugin ----

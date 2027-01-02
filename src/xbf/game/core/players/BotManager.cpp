@@ -8,12 +8,14 @@
 #include "xbf/game/core/players/BodyPlacement.h"
 #include "xbf/game/core/players/PlayerEntry.h"
 #include "xbf/game/core/players/TeamSelection.h"
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Lifetime.h"
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/player/Player.h"
 
 #include <algorithm>
+#include <set>
 #include <utility>
 
 namespace xbf::game::BotManager {
@@ -24,6 +26,7 @@ constexpr int         RESPAWN_DELAY_TICKS = 20;
 constexpr char const* NAME_PREFIX         = "Bot";
 
 std::vector<std::pair<std::string, PlayerId>> gBots; // spawn order
+std::set<std::string>                         gLeft; // names that bots have had
 Subs                                          gSubs;
 
 std::optional<PlayerId> idByName(std::string const& name) {
@@ -71,6 +74,7 @@ void shutdown() {
     removeAll();
     gSubs.clear();
     gBots.clear();
+    gLeft.clear();
 }
 
 std::optional<std::string> add(TeamEnum team, std::optional<Vec3> const& pos, RoomId room) {
@@ -80,11 +84,12 @@ std::optional<std::string> add(TeamEnum team, std::optional<Vec3> const& pos, Ro
 
     Player& player = *bot;
     gBots.emplace_back(name, idOf(player));
+    gLeft.insert(name);
 
     // SimulatedPlayers never send SetLocalPlayerAsInitialized, so LeviLamina's PlayerJoinEvent does not fire:
     // run the same join path a real player goes through (room join, lobby inventory, HUD setup).
     events::playerJoin().emit(player);
-    if (room != kFirstRoom) {
+    if (MemberManager::roomOf(player) != room) {
         PlayerEntry::move(player, Rooms::get(room));
         if (pos && !Rooms::of(player).phases().matchRunning()) BodyPlacement::put(player, *pos);
     }
@@ -119,5 +124,7 @@ bool isBot(Player const& player) {
     PlayerId id = idOf(player);
     return std::ranges::any_of(gBots, [id](auto const& e) { return e.second == id; });
 }
+
+bool isBotName(std::string const& name) { return gLeft.contains(name); }
 
 } // namespace xbf::game::BotManager

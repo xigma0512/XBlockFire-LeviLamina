@@ -12,6 +12,7 @@ namespace xbf {
 template <class T>
 void loadConfigFile(T& config, char const* name) {
     config = T{};
+    if (auto it = fake::baseConfigs().find(name); it != fake::baseConfigs().end()) it->second(&config);
     if (auto it = fake::world().configs.find(name); it != fake::world().configs.end()) it->second(&config);
 }
 

@@ -1,8 +1,14 @@
 #include "xbf/game/ui/hud/Hud.h"
 
+#include "xbf/api/Events.h"
+#include "xbf/api/Items.h"
+#include "xbf/api/Scheduler.h"
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/event/GameEvents.h"
+#include "xbf/game/settings/Ids.h"
+#include "xbf/game/settings/MatchSettings.h"
+#include "xbf/game/util/Lang.h"
 #include "xbf/game/ui/form/results/MatchResults.h"
 #include "xbf/game/ui/hud/components/C4Progress.h"
 #include "xbf/game/ui/hud/components/HitMarker.h"
@@ -22,6 +28,8 @@
 namespace xbf::game::Hud {
 
 namespace {
+constexpr int LOBBY_INTERVAL = 10; // ticks
+
 Subs gSubs;
 
 void updateView(RoomId id) {
@@ -48,6 +56,22 @@ void finishMatch(MatchFinishedEvent const& ev) {
     MatchResults::show(ev);
 }
 
+// The small lobby has no phases that would ask for its screen. The names of the items are hidden (WorldSetup.cpp):
+// what the one in the hand does is written above the hotbar.
+void updateSmallLobby() {
+    if (!MatchSettings::get().rooms.lobby || scheduler().currentTick() % LOBBY_INTERVAL != 0) return;
+    Room& lobby = Rooms::get(kLobbyRoom);
+    Sidebar::update(lobby);
+    for (auto* player : lobby.players()) {
+        auto type = typeOf(getSlot(*player, selectedSlot(*player)));
+        char const* hint = type == ItemIds::QuickJoin ? "hud.item.quick_join"
+                         : type == ItemIds::RoomList  ? "hud.item.rooms"
+                         : type == ItemIds::AdminMenu ? "hud.item.admin"
+                                                      : "hud.item.none";
+        HudDriver::pushActionbar(*player, cat(HudDriver::HINT_BOX, L::translate(hint)), LOBBY_INTERVAL + 2);
+    }
+}
+
 // Nothing of the match stays on the screen.
 void clearMatch(RoomId id) {
     HudDriver::clearTitle(Rooms::get(id).present(), TopBar::CATEGORY);
@@ -57,7 +81,14 @@ void clearMatch(RoomId id) {
 
 void init() {
     HudDriver::init();
-    gSubs.add(gameEvents::leavingRoom(), [](Player& player) { HudDriver::clearMessages(player); });
+    gSubs.add(gameEvents::leavingRoom(), [](Player& player) {
+        Sidebar::leave(player);
+        PauseTable::leave(player); // before clearMessages(), which only forgets what was sent
+        KillFeed::leave(player);
+        HudDriver::clearMessages(player);
+        HudDriver::clearTitle(player, TopBar::CATEGORY);
+    });
+    gSubs.add(events::tick(), updateSmallLobby);
     Sidebar::init();
     OverheadTags::init();
     HitMarker::init();

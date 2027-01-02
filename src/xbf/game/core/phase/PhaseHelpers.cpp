@@ -11,6 +11,7 @@
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
+#include "xbf/game/core/SmallLobby.h"
 #include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
 #include "xbf/game/core/drops/HealthPacks.h"
@@ -51,13 +52,24 @@ std::string mapTitle(char const* key, GameMapType const& map) {
 } // namespace
 
 void WaitingCountdown::tick(Room& room) {
-    if (int time = MatchSettings::get().autoStartSeconds * 20; time != mFullTime) mLeft = mFullTime = time;
-    if (MemberManager::checkStart(room.id()).state == MemberManager::StartCheck::State::Ready) {
-        if (mLeft == mFullTime) playToAll(room, WAITING_COUNTDOWN_START_SOUND_ID, 1.2f);
-        mLeft--;
-    } else if (mLeft != mFullTime) {
-        mLeft = mFullTime;
-        playToAll(room, WAITING_COUNTDOWN_CANCEL_SOUND_ID, 0.8f);
+    mLong.set(MatchSettings::get().rooms.waitSeconds);
+    mShort.set(MatchSettings::get().autoStartSeconds);
+    auto check = MemberManager::checkStart(room.id());
+    if (check.state != MemberManager::StartCheck::State::Ready) {
+        if (mCounting) playToAll(room, WAITING_COUNTDOWN_CANCEL_SOUND_ID, 0.8f);
+        mLong.left = mLong.full;
+        mShort.left = mShort.full;
+        mCounting = mShortRuns = false;
+        return;
+    }
+    if (!mCounting || (check.full && !mShortRuns)) playToAll(room, WAITING_COUNTDOWN_START_SOUND_ID, 1.2f);
+    mCounting  = true;
+    mShortRuns = check.full;
+    if (mShortRuns) {
+        mShort.left--;
+    } else {
+        mShort.left = mShort.full;
+        mLong.left--;
     }
 }
 
@@ -151,7 +163,7 @@ void resetForLobby(Player& player) {
 
 void returnToLobby(Player& player) {
     resetForLobby(player);
-    BodyPlacement::put(player, xbf::defaultSpawnLocation());
+    BodyPlacement::put(player, SmallLobby::spawnOf(Rooms::of(player)));
 }
 
 void returnPlayersToLobby(Room& room) {
