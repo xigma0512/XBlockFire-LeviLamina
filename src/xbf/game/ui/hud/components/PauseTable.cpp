@@ -2,7 +2,7 @@
 
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/player/MatchStats.h"

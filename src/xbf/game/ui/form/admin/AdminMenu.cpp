@@ -7,7 +7,7 @@
 #include "xbf/game/command/handlers/Rooms.h"
 #include "xbf/game/core/AdminSettings.h"
 #include "xbf/game/core/GameModeEnum.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/players/BotManager.h"

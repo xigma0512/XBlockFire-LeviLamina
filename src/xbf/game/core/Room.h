@@ -1,0 +1,51 @@
+#pragma once
+
+#include "xbf/api/Server.h"
+#include "xbf/game/core/GameModeEnum.h"
+#include "xbf/game/core/IGameMode.h"
+#include "xbf/game/util/RoomId.h"
+
+#include <memory>
+#include <vector>
+
+namespace xbf::game {
+
+// A match of its own: mode, map and everything that goes with them. It stays the same object when either changes.
+class Room {
+public:
+    Room(RoomId id, GameModeEnum gameMode, int gameMapId);
+    Room(Room const&)            = delete;
+    Room& operator=(Room const&) = delete;
+
+    [[nodiscard]] RoomId       id() const { return mId; }
+    [[nodiscard]] GameModeEnum gameMode() const { return mGameMode; }
+    [[nodiscard]] int          gameMapId() const { return mGameMapId; }
+    [[nodiscard]] IGameMode&   activeMode() const { return *mActiveMode; }
+
+    // Another mode or map. Removes what lies on the ground first.
+    void change(GameModeEnum gameMode, int gameMapId);
+
+private:
+    RoomId                     mId;
+    GameModeEnum               mGameMode;
+    int                        mGameMapId;
+    std::shared_ptr<IGameMode> mActiveMode;
+};
+
+// All rooms there are. There is one so far.
+namespace Rooms {
+// The plugin starts: bomb plant on the map of the last time (data/room.json), else on the first one of the rotation.
+void createFirst();
+// Drops them (shutdown).
+void shutdown();
+
+[[nodiscard]] std::vector<Room*> const& all();
+// The room of this player.
+[[nodiscard]] Room& of(PlayerId player);
+[[nodiscard]] Room& of(Player const& player);
+} // namespace Rooms
+
+// The first room; without Rooms::createFirst() bomb plant on map 0.
+Room& gameroom();
+
+} // namespace xbf::game

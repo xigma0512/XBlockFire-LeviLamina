@@ -4,7 +4,7 @@
 #include "xbf/api/Items.h"
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/ui/form/shop/BombPlantShop.h"

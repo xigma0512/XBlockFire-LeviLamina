@@ -1,7 +1,7 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
 
 #include "xbf/api/Math.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/world/MapRegister.h"
 
 #include <cmath>

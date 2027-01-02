@@ -2,7 +2,7 @@
 
 #include "xbf/api/Output.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"

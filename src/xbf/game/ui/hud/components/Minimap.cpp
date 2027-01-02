@@ -3,7 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/c4/C4Manager.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"

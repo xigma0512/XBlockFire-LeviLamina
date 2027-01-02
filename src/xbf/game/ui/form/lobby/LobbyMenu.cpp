@@ -2,7 +2,7 @@
 
 #include "xbf/game/command/handlers/Rooms.h"
 #include "xbf/game/core/GameModeEnum.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/ui/form/lobby/MenuPages.h"
 #include "xbf/game/ui/form/lobby/TeamLists.h"

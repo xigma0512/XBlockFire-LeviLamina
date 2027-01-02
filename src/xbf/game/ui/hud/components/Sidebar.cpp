@@ -2,7 +2,7 @@
 
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Sidebar.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"

@@ -6,7 +6,7 @@
 #include "xbf/api/Output.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/core/GameModeEnum.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/drops/HealthPacks.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"

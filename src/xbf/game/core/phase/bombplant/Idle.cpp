@@ -1,7 +1,7 @@
 #include "xbf/game/core/phase/bombplant/Idle.h"
 
 #include "mc/world/actor/player/Player.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/event/GameEvents.h"

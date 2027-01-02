@@ -6,7 +6,7 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/TeamArmor.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"

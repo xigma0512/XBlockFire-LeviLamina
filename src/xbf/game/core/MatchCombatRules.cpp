@@ -1,6 +1,6 @@
 #include "xbf/game/core/MatchCombatRules.h"
 
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"

@@ -5,7 +5,7 @@
 
 #include "xbf/api/Math.h"
 #include "xbf/api/SimulatedPlayers.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/Stopped.h"
@@ -16,6 +16,11 @@
 #include <utility>
 
 namespace check {
+
+// As the admin commands do it: the tests play in the one room there is.
+namespace GameRoomFactory {
+inline void createRoom(xbf::game::GameModeEnum mode, int gameMapId) { xbf::game::gameroom().change(mode, gameMapId); }
+} // namespace GameRoomFactory
 
 inline std::string phase() { return std::string(xbf::game::PhaseManager::getPhase().phaseId()); }
 

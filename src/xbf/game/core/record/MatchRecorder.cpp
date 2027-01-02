@@ -7,7 +7,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/weapon/systems/ActorManager.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/player/MemberManager.h"

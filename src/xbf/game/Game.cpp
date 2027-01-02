@@ -18,7 +18,7 @@
 #include "xbf/game/command/CommandRegistry.h"
 #include "xbf/game/command/handlers/DebugWeapons.h"
 #include "xbf/game/core/GameModeRegistry.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/MatchCombatRules.h"
 #include "xbf/game/core/c4/C4Manager.h"
@@ -69,11 +69,11 @@ void init() {
     HealthPacks::init();
 
     // ---- core ----
-    // Must run before the first gameroom() call
+    // Must run before the first Rooms use
     // (first PhaseManager tick).
     registerBombPlantMode();
     registerDeathmatchMode();
-    GameRoomFactory::createFirstRoom();
+    Rooms::createFirst();
     LoadoutManager::init();
     C4Manager::init();
     LateShop::init();
@@ -150,7 +150,7 @@ void shutdown() {
     LateShop::shutdown();
     C4Manager::shutdown();
     LoadoutManager::shutdown();
-    resetGameRoom();
+    Rooms::shutdown();
     GameModeRegistry::clear();
     Ui::shutdown();
     WatchHud::shutdown();

@@ -2,7 +2,7 @@
 
 #include "xbf/api/Output.h"
 #include "xbf/game/combat/TeamArmor.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/PhaseManager.h"

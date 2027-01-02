@@ -1,6 +1,6 @@
 #include "xbf/game/core/phase/BlankPhaseHandler.h"
 
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 
 namespace xbf::game {

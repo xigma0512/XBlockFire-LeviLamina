@@ -1,7 +1,7 @@
 #include "xbf/game/command/handlers/Rooms.h"
 
 #include "xbf/api/Actors.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/Stopped.h"
 #include "xbf/game/core/players/TeamSelection.h"
@@ -32,7 +32,7 @@ CommandResult settingGamemode(std::string const& gamemode) {
     if (!PhaseManager::inLobby() || PhaseManager::isPhaseTransitioning())
         return CommandResult::fail(L::translate("command.mode_in_match"));
 
-    GameRoomFactory::createRoom(*mode, gameroom().gameMapId());
+    gameroom().change(*mode, gameroom().gameMapId());
     auto name = L::translate(cat("mode.", toString(*mode)));
     Chat::announce(cat(FC::Yellow, L::translate("command.mode_changed", name)));
     return CommandResult::ok(L::translate("command.mode_set", name));
@@ -44,7 +44,7 @@ CommandResult settingMap(int mapId) {
         return CommandResult::fail(L::translate("command.map_in_match"));
 
     auto const& map = MapRegister::getMap(mapId);
-    GameRoomFactory::createRoom(gameroom().gameMode(), mapId);
+    gameroom().change(gameroom().gameMode(), mapId);
     Chat::announce(cat(FC::Yellow, L::translate("command.map_changed", map.name)));
     return CommandResult::ok(L::translate("command.map_set", map.name));
 }

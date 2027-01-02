@@ -7,7 +7,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/combat/area_effect/AreaEffectSystem.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/bots/BotFight.h"
 #include "xbf/game/core/bots/BotGrenades.h"
 #include "xbf/game/core/bots/BotMoves.h"
