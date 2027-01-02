@@ -42,7 +42,7 @@ void switchSide(Room& room) {
         room.players(),
         SoundOptions{.volume = 1.0f, .pitch = 0.8f}
     );
-    gameEvents::matchNotice().emit({room.id(), MatchNoticeEvent::Kind::News, cat(FC::Gold, L::translate("game.switch_side.title")), BombPlantConfig::newsTime()});
+    gameEvents::matchNotice().emit({room.id(), MatchNoticeEvent::Kind::News, cat(FC::Gold, L::translate("game.switch_side.title")), BombPlantConfig::newsTime(room.rules().bombPlant)});
 }
 
 void processWinner(Variables& variables) {
@@ -54,8 +54,9 @@ void processWinner(Variables& variables) {
     }
 }
 
-std::optional<TeamEnum> matchWinner(Variables const& variables) {
-    return MatchRules::winner((int)variables.number("attacker_score", 0), (int)variables.number("defender_score", 0));
+std::optional<TeamEnum> matchWinner(Room& room) {
+    auto const& variables = room.variables();
+    return MatchRules::winner(room.rules().bombPlant, (int)variables.number("attacker_score", 0), (int)variables.number("defender_score", 0));
 }
 } // namespace
 
@@ -72,7 +73,7 @@ void endRound(Room& room, RoundDecidedEvent const& result) {
 
 void RoundEndPhase::on_entry() {
     processWinner(room().variables());
-    if (matchWinner(room().variables())) return; // the sound of the match follows at once
+    if (matchWinner(room())) return; // the sound of the match follows at once
     if (auto winner = PhaseHelpers::variableTeam(room().variables(), "round_winner")) PhaseHelpers::playResultSound(room(), *winner, false);
 }
 
@@ -83,7 +84,7 @@ void RoundEndPhase::on_running() {
 }
 
 void RoundEndPhase::transitions() {
-    if (auto winner = matchWinner(room().variables())) {
+    if (auto winner = matchWinner(room())) {
         room().variables().set("winner", toString(*winner));
         room().phases().updatePhase(std::make_unique<GameOverPhase>());
         return;
@@ -92,7 +93,7 @@ void RoundEndPhase::transitions() {
     if (mCurrentTick <= 0) {
         int attackerScore = (int)room().variables().number("attacker_score", 0);
         int defenderScore = (int)room().variables().number("defender_score", 0);
-        if (MatchRules::switchesSides(attackerScore, defenderScore)) {
+        if (MatchRules::switchesSides(room().rules().bombPlant, attackerScore, defenderScore)) {
             switchSide(room());
         }
 

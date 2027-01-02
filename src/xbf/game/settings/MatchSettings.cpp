@@ -14,7 +14,6 @@ constexpr char const* FILE_NAME  = "match.json";
 constexpr std::size_t MAX_LIMITS = BombPlantRules::WINNING_SCORE.max; // longer than any half
 
 Config gConfig;
-Config gOfMatch;
 
 // Every map once: from one that comes twice, the way would always go on from the first place.
 void checkRotation(Config& config) {
@@ -59,7 +58,6 @@ std::vector<Correction> correct(Config& config) {
 void load() {
     loadConfigFile(gConfig, FILE_NAME);
     for (auto const& [field, from, to] : correct(gConfig)) xbf::logger().warn("match.json: {}: {} is not possible, using {}", field, from, to);
-    gOfMatch = gConfig;
     xbf::logger().info(
         "Match: starts {} with {} players, map rotation [{}], player push {}", gConfig.autoStart ? "by itself" : "only by an admin, not",
         gConfig.autoStartPlayers, fmt::join(gConfig.mapRotation, ", "), gConfig.playerPush
@@ -73,9 +71,5 @@ Change set(Config config) {
     gConfig          = std::move(config);
     return {std::move(corrections), saveConfigFile(gConfig, FILE_NAME)};
 }
-
-void beginMatch() { gOfMatch = gConfig; }
-
-Config const& ofMatch() { return gOfMatch; }
 
 } // namespace xbf::game::MatchSettings

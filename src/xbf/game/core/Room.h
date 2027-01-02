@@ -4,9 +4,11 @@
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/IGameMode.h"
 #include "xbf/game/core/c4/C4Machine.h"
+#include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseRunner.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/RoomId.h"
 #include "xbf/game/util/Variable.h"
 
@@ -29,6 +31,12 @@ public:
 
     [[nodiscard]] PhaseRunner& phases() { return mPhases; }
     [[nodiscard]] C4Machine&   c4() { return mC4; }
+    [[nodiscard]] MapLoading&  mapLoading() { return mMapLoading; }
+
+    // Those of the running (or last) match: they do not change during it.
+    [[nodiscard]] MatchSettings::Config const& rules() const { return mRules; }
+    // A match begins: from now on by what is set now.
+    void beginMatch() { mRules = MatchSettings::get(); }
 
     // Its online players (MemberManager). Pointers are valid for the current tick only.
     [[nodiscard]] std::vector<Player*> players(PlayerOptions const& options = {}) const {
@@ -49,6 +57,8 @@ private:
     std::shared_ptr<IGameMode> mActiveMode;
     PhaseRunner                mPhases{*this};
     C4Machine                  mC4{*this};
+    MapLoading                 mMapLoading{mId};
+    MatchSettings::Config      mRules = MatchSettings::get();
     Variables                  mVariables;
     StatsBook                  mStats{mVariables};
 };

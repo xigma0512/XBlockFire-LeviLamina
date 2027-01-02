@@ -105,7 +105,7 @@ void DeathmatchActionPhase::queueRespawn(Player& player) {
     PlayerId playerId = xbf::idOf(player);
     if (mRespawnTasks.contains(playerId)) return;
 
-    int    delay = DeathmatchConfig::respawnDelay();
+    int    delay = DeathmatchConfig::respawnDelay(room().rules().deathmatch);
     TaskId task  = scheduler().runTimeout(
         [this, playerId] {
             mRespawnTasks.erase(playerId);
@@ -167,8 +167,8 @@ void DeathmatchActionPhase::transitions() {
     if (attackerCount == 0) return finish(TeamEnum::Defender);
     if (defenderCount == 0) return finish(TeamEnum::Attacker);
 
-    if (scores.attacker >= DeathmatchConfig::rules().winningScore) return finish(TeamEnum::Attacker);
-    if (scores.defender >= DeathmatchConfig::rules().winningScore) return finish(TeamEnum::Defender);
+    if (scores.attacker >= room().rules().deathmatch.winningScore) return finish(TeamEnum::Attacker);
+    if (scores.defender >= room().rules().deathmatch.winningScore) return finish(TeamEnum::Defender);
 
     if (mCurrentTick > 0) return;
     if (scores.attacker > scores.defender) return finish(TeamEnum::Attacker);

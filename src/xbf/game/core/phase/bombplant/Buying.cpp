@@ -7,7 +7,6 @@
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
-#include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/Action.h"
@@ -37,7 +36,7 @@ void restorePlayerDefaults(Room& room) {
         prop::setNative(*player, prop::kCanUseItem, true);
 
         if (prop::isAlive(*player).value_or(false) && MemberManager::getPlayerTeam(*player) != TeamEnum::Spectator) {
-            LateShop::open(*player);
+            LateShop::open(room.id(), *player);
             continue;
         }
         xbf::clearItemType(*player, ItemIds::Shop);
@@ -47,8 +46,8 @@ void restorePlayerDefaults(Room& room) {
 } // namespace
 
 void BuyingPhase::on_entry() {
-    if (MatchRules::isFirstRound((int)room().variables().number("attacker_score", 0), (int)room().variables().number("defender_score", 0))) {
-        mCurrentTick = BombPlantConfig::firstBuyingTime();
+    if (MatchRules::isFirstRound(room().rules().bombPlant, (int)room().variables().number("attacker_score", 0), (int)room().variables().number("defender_score", 0))) {
+        mCurrentTick = BombPlantConfig::firstBuyingTime(room().rules().bombPlant);
     }
     sendShopItem(room());
 }
@@ -57,14 +56,14 @@ void BuyingPhase::begin() {
     mBegun = true;
     PhaseHelpers::playRoundStartSound(room());
     auto text = cat(FC::Yellow, L::translate("round.buying"));
-    if (MatchRules::isOvertime((int)room().variables().number("attacker_score", 0), (int)room().variables().number("defender_score", 0))) {
+    if (MatchRules::isOvertime(room().rules().bombPlant, (int)room().variables().number("attacker_score", 0), (int)room().variables().number("defender_score", 0))) {
         text = cat(FC::LightPurple, L::translate("round.overtime"), FC::Gray, " · ", text);
     }
     gameEvents::matchNotice().emit({room().id(), MatchNoticeEvent::Kind::Phase, text, mCurrentTick});
 }
 
 void BuyingPhase::on_running() {
-    if (auto text = MapLoading::waitingText()) {
+    if (auto text = room().mapLoading().waitingText()) {
         gameEvents::matchNotice().emit({room().id(), MatchNoticeEvent::Kind::Phase, *text, 10});
         gameEvents::phaseTicked().emit(room().id());
         return;

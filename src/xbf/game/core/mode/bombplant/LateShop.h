@@ -1,5 +1,7 @@
 #pragma once
 
+#include "xbf/game/util/RoomId.h"
+
 class Player;
 
 namespace xbf::game::LateShop {
@@ -12,9 +14,9 @@ void init();
 void shutdown();
 
 // The buying phase is over: starts the time for this player.
-void open(Player& player);
-// The round is over, or the bomb is planted.
-void closeAll();
+void open(RoomId room, Player& player);
+// The round of the room is over, or its bomb is planted.
+void closeAll(RoomId room);
 
 bool isOpen(Player& player);
 

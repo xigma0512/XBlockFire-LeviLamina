@@ -28,7 +28,7 @@ std::unique_ptr<IPhaseHandler> DeathmatchMode::createForceStartPhase() {
 }
 
 void DeathmatchMode::prepareMatch(Room& room) {
-    MatchSettings::beginMatch();
+    room.beginMatch();
     MemberManager::assignTeams(room.id());
     auto players = room.players();
     for (auto* player : players) LoadoutManager::initialize(*player);

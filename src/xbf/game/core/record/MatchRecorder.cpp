@@ -99,7 +99,7 @@ Json line(char const* type) {
 // Who wins, and when: matches by other rules cannot be compared.
 Json rulesOf(GameModeEnum mode) {
     if (mode == GameModeEnum::Deathmatch) {
-        auto const& rules = MatchSettings::ofMatch().deathmatch;
+        auto const& rules = gameroom().rules().deathmatch;
         return {
             {"winningScore", rules.winningScore},
             {"matchSeconds", rules.matchSeconds},
@@ -107,7 +107,7 @@ Json rulesOf(GameModeEnum mode) {
             {"healthPacks", rules.healthPacks},
         };
     }
-    auto const& rules = MatchSettings::ofMatch().bombPlant;
+    auto const& rules = gameroom().rules().bombPlant;
     return {
         {"winningScore", rules.winningScore},
         {"switchSidesAfter", rules.switchSidesAfter()},

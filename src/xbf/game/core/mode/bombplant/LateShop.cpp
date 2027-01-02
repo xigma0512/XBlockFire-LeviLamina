@@ -22,6 +22,7 @@ namespace xbf::game::LateShop {
 
 namespace {
 struct Entry {
+    RoomId        room;
     Vec3          start;
     std::uint64_t endTick;
     bool          closed = false; // only the item is left to remove
@@ -77,18 +78,20 @@ void shutdown() {
     gEntries.clear();
 }
 
-void open(Player& player) {
-    gEntries[idOf(player)] = Entry{location(player), scheduler().currentTick() + BombPlantConfig::LATE_SHOP_TIME};
+void open(RoomId room, Player& player) {
+    gEntries[idOf(player)] = Entry{room, location(player), scheduler().currentTick() + BombPlantConfig::LATE_SHOP_TIME};
 }
 
-void closeAll() {
-    for (auto& [id, entry] : gEntries) {
-        auto* player = findPlayer(id);
-        if (!player) continue;
-        close(*player, entry);
-        clearItemType(*player, ItemIds::Shop);
-    }
-    gEntries.clear();
+void closeAll(RoomId room) {
+    std::erase_if(gEntries, [room](auto& item) {
+        auto& [id, entry] = item;
+        if (entry.room != room) return false;
+        if (auto* player = findPlayer(id)) {
+            close(*player, entry);
+            clearItemType(*player, ItemIds::Shop);
+        }
+        return true;
+    });
 }
 
 bool isOpen(Player& player) {

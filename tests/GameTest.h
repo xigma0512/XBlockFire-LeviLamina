@@ -5,6 +5,9 @@
 
 #include "xbf/api/Math.h"
 #include "xbf/api/SimulatedPlayers.h"
+#include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
+#include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
+#include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/phase/Stopped.h"
@@ -126,6 +129,29 @@ inline void switchSides() { switchSides(kFirstRoom); }
 } // namespace xbf::game::MemberManager
 
 // The statistics of the one room under their old name.
+// The rules are those of a room: here of the only one there is.
+namespace xbf::game::MatchSettings {
+inline void          beginMatch() { gameroom().beginMatch(); }
+inline Config const& ofMatch() { return gameroom().rules(); }
+} // namespace xbf::game::MatchSettings
+
+namespace xbf::game::BombPlantConfig {
+inline MatchSettings::BombPlantRules const& rules() { return gameroom().rules().bombPlant; }
+} // namespace xbf::game::BombPlantConfig
+
+namespace xbf::game::MatchRules {
+inline bool isOvertime(int a, int d) { return isOvertime(BombPlantConfig::rules(), a, d); }
+inline auto winner(int a, int d) { return winner(BombPlantConfig::rules(), a, d); }
+inline bool switchesSides(int a, int d) { return switchesSides(BombPlantConfig::rules(), a, d); }
+inline int  roundOfHalf(int a, int d) { return roundOfHalf(BombPlantConfig::rules(), a, d); }
+inline bool overtimeBegins(int a, int d) { return overtimeBegins(BombPlantConfig::rules(), a, d); }
+inline bool isFirstRound(int a, int d) { return isFirstRound(BombPlantConfig::rules(), a, d); }
+} // namespace xbf::game::MatchRules
+
+namespace xbf::game::EquipmentPointManager {
+inline int getPointLimit(int a, int d) { return getPointLimit(BombPlantConfig::rules(), a, d); }
+} // namespace xbf::game::EquipmentPointManager
+
 namespace xbf::game::MatchStats {
 inline Record get(std::string const& playerName) { return gameroom().stats().get(playerName); }
 inline void   addDamage(Player& attacker, Player& victim, double damage) { gameroom().stats().addDamage(attacker, victim, damage); }

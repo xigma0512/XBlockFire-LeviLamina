@@ -18,7 +18,7 @@ std::string teamName(TeamEnum team) { return L::translate(cat("team.", toString(
 
 bool inOvertime() {
     return gameroom().gameMode() == GameModeEnum::BombPlant && gameroom().phases().matchRunning()
-        && MatchRules::isOvertime((int)gameroom().variables().number("attacker_score", 0), (int)gameroom().variables().number("defender_score", 0));
+        && MatchRules::isOvertime(gameroom().rules().bombPlant, (int)gameroom().variables().number("attacker_score", 0), (int)gameroom().variables().number("defender_score", 0));
 }
 
 // On which a player of this team plays the next life: in the overtime the sides change before every round.

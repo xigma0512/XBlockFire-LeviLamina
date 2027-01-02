@@ -36,7 +36,7 @@ int roundNumber() {
     auto phase    = gameroom().phases().getPhase().phaseId();
     int  attacker = (int)gameroom().variables().number("attacker_score", 0), defender = (int)gameroom().variables().number("defender_score", 0);
     bool counted  = phase == BombPlantPhaseEnum::RoundEnd
-                || (phase == BombPlantPhaseEnum::Gameover && MatchRules::winner(attacker, defender));
+                || (phase == BombPlantPhaseEnum::Gameover && MatchRules::winner(gameroom().rules().bombPlant, attacker, defender));
     return attacker + defender + (counted ? 0 : 1);
 }
 
@@ -81,7 +81,7 @@ void show(Player& player, Client& client, std::string const& title, std::vector<
 std::string roundText() {
     if (!hasRounds()) return "";
     int  round    = roundNumber();
-    int  overtime = MatchRules::overtimeRound(round);
+    int  overtime = MatchRules::overtimeRound(gameroom().rules().bombPlant, round);
     auto text     = cat(FC::White, L::translate("hud.sidebar.round", overtime > 0 ? overtime : round));
     return overtime > 0 ? cat(text, " ", FC::LightPurple, L::translate("round.overtime")) : text;
 }

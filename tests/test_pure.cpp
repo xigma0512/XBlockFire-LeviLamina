@@ -1,5 +1,6 @@
 // Logic that needs nothing of the world.
 
+#include "GameTest.h"
 #include "check.h"
 
 #include "xbf/api/Scheduler.h"

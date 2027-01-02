@@ -11,7 +11,6 @@
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/c4/C4Machine.h"
-#include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/bombplant/Buying.h"
 #include "xbf/game/core/players/BodyPlacement.h"
@@ -129,7 +128,7 @@ void PreRoundStartPhase::on_entry() {
     if (firstRound) {
         PhaseHelpers::closeLobbyMenus(room());
         PhaseHelpers::announceMap(room());
-        MapLoading::start();
+        room().mapLoading().start();
     }
 }
 

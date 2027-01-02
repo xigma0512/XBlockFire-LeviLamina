@@ -111,7 +111,7 @@ void shutdown() {
 }
 
 void drop(Vec3 const& place) {
-    auto const& rules = MatchSettings::ofMatch().deathmatch;
+    auto const& rules = gameroom().rules().deathmatch;
     if (!rules.healthPacks) return;
 
     std::vector<Vec3> others;

@@ -27,7 +27,7 @@ public:
     [[nodiscard]] virtual std::optional<C4Work> work() const { return std::nullopt; }
 
     // The room whose C4 it is; before on_entry().
-    void attach(Room& room) { mRoom = &room; }
+    virtual void attach(Room& room) { mRoom = &room; }
 
     virtual void on_entry()   = 0;
     virtual void on_running() = 0; // every tick while the state is active

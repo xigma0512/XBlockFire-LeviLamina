@@ -51,7 +51,7 @@ std::unique_ptr<IPhaseHandler> BombPlantMode::createIdlePhase() { return std::ma
 std::unique_ptr<IPhaseHandler> BombPlantMode::createForceStartPhase() { return std::make_unique<PreRoundStartPhase>(); }
 
 void BombPlantMode::prepareMatch(Room& room) {
-    MatchSettings::beginMatch();
+    room.beginMatch();
     MemberManager::assignTeams(room.id());
     initializePlayers(room);
     initializeVariable(room);

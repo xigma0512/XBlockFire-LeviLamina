@@ -1,6 +1,5 @@
 #include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
 
-#include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
 
 #include <algorithm>
@@ -16,10 +15,10 @@ namespace xbf::game::EquipmentPointManager {
 //   4: rifle + heavy armor + 10 points of throwables, near gun + heavy armor + 13-15, M249 + heavy armor + 7, or AWP +
 //      heavy armor and nothing else
 // Every round of the overtime gets the last limit.
-int getPointLimit(int attackerScore, int defenderScore) {
-    auto const& limits = BombPlantConfig::rules().pointLimits;
-    if (MatchRules::isOvertime(attackerScore, defenderScore)) return limits.back();
-    return limits[std::min<std::size_t>(MatchRules::roundOfHalf(attackerScore, defenderScore), limits.size()) - 1];
+int getPointLimit(MatchSettings::BombPlantRules const& rules, int attackerScore, int defenderScore) {
+    auto const& limits = rules.pointLimits;
+    if (MatchRules::isOvertime(rules, attackerScore, defenderScore)) return limits.back();
+    return limits[std::min<std::size_t>(MatchRules::roundOfHalf(rules, attackerScore, defenderScore), limits.size()) - 1];
 }
 
 } // namespace xbf::game::EquipmentPointManager

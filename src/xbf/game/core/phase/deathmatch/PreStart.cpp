@@ -6,7 +6,6 @@
 #include "xbf/game/core/Room.h"
 #include "xbf/game/core/PlayerInventory.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
-#include "xbf/game/core/phase/MapLoading.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/deathmatch/Action.h"
 #include "xbf/game/core/players/BodyPlacement.h"
@@ -40,7 +39,7 @@ void DeathmatchPreStartPhase::on_entry() {
     }
 
     PhaseHelpers::announceMap(room());
-    MapLoading::start();
+    room().mapLoading().start();
 }
 
 void DeathmatchPreStartPhase::begin() {
@@ -52,7 +51,7 @@ void DeathmatchPreStartPhase::begin() {
 }
 
 void DeathmatchPreStartPhase::on_running() {
-    if (auto text = MapLoading::waitingText()) {
+    if (auto text = room().mapLoading().waitingText()) {
         gameEvents::matchNotice().emit({room().id(), MatchNoticeEvent::Kind::News, *text, 10});
         gameEvents::phaseTicked().emit(room().id());
         return;

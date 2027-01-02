@@ -33,7 +33,7 @@ void ActionPhase::on_running() {
     transitions();
 }
 
-void ActionPhase::on_exit() { LateShop::closeAll(); }
+void ActionPhase::on_exit() { LateShop::closeAll(room().id()); }
 
 void ActionPhase::transitions() {
     using enum RoundEndReason;

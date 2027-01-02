@@ -51,7 +51,7 @@ TeamEnum sideOfNextRound(TeamEnum team) {
     if (gameroom().gameMode() != GameModeEnum::BombPlant || team == TeamEnum::Spectator) return team;
     int  played = (int)(gameroom().variables().number("attacker_score", 0) + gameroom().variables().number("defender_score", 0));
     bool ended  = gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::RoundEnd;
-    if (!MatchRules::switchesSidesAfter(ended ? played : played + 1)) return team;
+    if (!MatchRules::switchesSidesAfter(gameroom().rules().bombPlant, ended ? played : played + 1)) return team;
     return team == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
 }
 

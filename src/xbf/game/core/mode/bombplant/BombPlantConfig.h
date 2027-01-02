@@ -14,14 +14,12 @@ inline constexpr double LATE_SHOP_RANGE = 1.0;
 inline constexpr int    ROUND_END_TIME  = 6 * 20;
 inline constexpr int    GAMEOVER_TIME   = 10 * 20;
 
-// What an admin can set (match.json), as it was when the match began.
-inline MatchSettings::BombPlantRules const& rules() { return MatchSettings::ofMatch().bombPlant; }
-
-inline int firstBuyingTime() { return rules().firstBuyingSeconds * 20; }
-inline int buyingTime() { return rules().buyingSeconds * 20; }
-inline int roundTime() { return rules().roundSeconds * 20; }
-inline int c4Time() { return rules().c4Seconds * 20; }
+// By what an admin can set (match.json), as it was when the match of the room began (Room::rules()).
+inline int firstBuyingTime(MatchSettings::BombPlantRules const& rules) { return rules.firstBuyingSeconds * 20; }
+inline int buyingTime(MatchSettings::BombPlantRules const& rules) { return rules.buyingSeconds * 20; }
+inline int roundTime(MatchSettings::BombPlantRules const& rules) { return rules.roundSeconds * 20; }
+inline int c4Time(MatchSettings::BombPlantRules const& rules) { return rules.c4Seconds * 20; }
 // "Sides switched", from the start of the buying phase: gone before the shortest one ends.
-inline int newsTime() { return std::min({6 * 20, firstBuyingTime() - 20, buyingTime() - 20}); }
+inline int newsTime(MatchSettings::BombPlantRules const& rules) { return std::min({6 * 20, firstBuyingTime(rules) - 20, buyingTime(rules) - 20}); }
 
 } // namespace xbf::game::BombPlantConfig

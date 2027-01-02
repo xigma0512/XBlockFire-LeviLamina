@@ -17,6 +17,7 @@ bool canBuy(Player& player) {
 
 int pointLimit() {
     return EquipmentPointManager::getPointLimit(
+        gameroom().rules().bombPlant,
         (int)gameroom().variables().number("attacker_score", 0),
         (int)gameroom().variables().number("defender_score", 0)
     );

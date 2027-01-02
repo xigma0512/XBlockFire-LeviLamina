@@ -5,6 +5,7 @@
 #include "xbf/api/Signal.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchConfig.h"
 #include "xbf/game/core/phase/IPhaseHandler.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
 #include "xbf/game/player/TeamEnum.h"
 
@@ -24,7 +25,7 @@ public:
 
     void attach(Room& room) override {
         IPhaseHandler::attach(room);
-        mCurrentTick = DeathmatchConfig::matchTime();
+        mCurrentTick = DeathmatchConfig::matchTime(room.rules().deathmatch);
     }
     void on_entry() override;
     void on_running() override;
