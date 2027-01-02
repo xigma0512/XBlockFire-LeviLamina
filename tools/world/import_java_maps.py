@@ -3,6 +3,7 @@
   python tools/world/import_java_maps.py convert --maps <XBlockFire/maps> --work <dir> --java <java.exe> --chunker <jar>
   python tools/world/import_java_maps.py import <db copy> --work <dir> --maps <XBlockFire/maps> --root <XBlockFire>
          --layout <java-env/new-maps/layout.json> --hide-words <file>
+  python tools/world/import_java_maps.py edit <db copy>
   python tools/world/import_java_maps.py diff <db> <db>
 Needs amulet-leveldb, and java_world.py of the Java repository (<root>/java/tools/world). Check the result with
 check_java_maps.py.
@@ -18,7 +19,9 @@ an empty file says that there are none.
 In all maps of the world, also those not imported here, import turns the signs marked "remove" in map_signs.tsv into
 air and empties the text of those marked "blank", which stay as plates; those marked "keep" are only checked.
 
-Always: a copy of the original db -> import -> place_models.py. The db as it was stays beside the result as <db>.old,
+edit applies map_edits.tsv, the blocks changed by hand in the Bedrock world, and stops if one is not as listed there.
+
+Always: a copy of the original db -> import -> place_models.py -> edit. The db as it was stays beside the result as <db>.old,
 and import refuses to run while that exists, so that later edits are never thrown away unnoticed.
 """
 import argparse
@@ -46,6 +49,7 @@ ACTOR_WORLD = 0x7F000000  # high half of the actor keys written here; the game c
 MARGIN = 12  # chunks of empty ground stored around each map
 CHANGES = Path(__file__).with_name("java_maps_changes.tsv")
 SIGNS = Path(__file__).with_name("map_signs.tsv")
+EDITS = Path(__file__).with_name("map_edits.tsv")
 CONTAINERS = {"Chest", "Barrel", "ShulkerBox", "Hopper", "BlastFurnace", "Furnace", "Smoker", "Dispenser", "Dropper",
               "BrewingStand", "Crafter"}
 ABSOLUTE_LISTS = {"AttachedBlocks", "BreakBlocks"}  # piston positions: not expected in these maps
@@ -820,6 +824,96 @@ def cmd_import(args):
         print(name, json.dumps({k: len(v) if k in ("barriers", "command_blocks") else v for k, v in r.items()}))
 
 
+# ---- the blocks changed by hand ----
+
+def parse_state(text):
+    """(block name, {state without "minecraft:": text})"""
+    name, _, rest = text.partition("[")
+    return name, dict(p.split("=") for p in rest.rstrip("]").split(",") if p)
+
+
+def parsed(tag):
+    return block_name(tag), {k.removeprefix("minecraft:"): state_of(tag, k) for k in tag["states"][1]}
+
+
+def read_edits():
+    """{world cell: (state before, state after)}, each as from parse_state"""
+    out = {}
+    for line in EDITS.read_text("utf8").splitlines():
+        if line and not line.startswith("#"):
+            cell, before, after = line.split("\t")
+            at = tuple(map(int, cell.split(",")))
+            if at in out:
+                sys.exit(f"{EDITS.name}: {at} is listed twice")
+            out[at] = parse_state(before), parse_state(after)
+    return out
+
+
+def edit_records(world, edits):
+    """The records that change, {key: value, or None to delete it}."""
+    subs, samples = {}, {}
+    for key, value in world.items():
+        if len(key) == 10 and key[8] == SUBCHUNK and any(key[:8] == struct.pack("<ii", x >> 4, z >> 4) for x, _, z in edits):
+            subs[key] = read_subchunk(value)
+            for _, palette in subs[key]:
+                for tag in palette:
+                    samples.setdefault(block_name(tag), tag)
+
+    def made(name, states):
+        """A palette entry: one of the same block nearby gives the keys, types and version."""
+        if name not in samples:
+            sys.exit(f"{EDITS.name}: no {name} nearby to take the kinds of its states from")
+        tag = samples[name]
+        new = {**tag, "states": [10, {k: [kind, states[k.removeprefix("minecraft:")].encode() if kind == 8 else
+                                          int(states[k.removeprefix("minecraft:")])]
+                                      for k, (kind, _) in tag["states"][1].items()}]}
+        if parsed(new) != (name, states):
+            sys.exit(f"{EDITS.name}: {name} has other states than {states}")
+        return new
+
+    out, emptied, used = {}, set(), set()
+    for (x, y, z), (before, after) in edits.items():
+        key = chunk_key(x >> 4, z >> 4, SUBCHUNK, bytes([y >> 4 & 255]))
+        if key not in subs:
+            sys.exit(f"{EDITS.name}: {(x, y, z)} is in an empty part of the world")
+        cells, palette = subs[key][0]
+        i = (x & 15) << 8 | (z & 15) << 4 | y & 15
+        if parsed(palette[cells[i]]) != before:
+            sys.exit(f"{EDITS.name}: {(x, y, z)} holds {parsed(palette[cells[i]])}, not {before}")
+        entry = made(*after)
+        if entry not in palette:
+            palette.append(entry)
+        cells[i] = palette.index(entry)
+        used.add(key)
+        if after[0] == "air":
+            emptied.add((x, y, z))
+    for key in used:
+        layer = subs[key][0]
+        left = sorted(set(layer[0]))
+        layer[0], layer[1] = [left.index(n) for n in layer[0]], [layer[1][n] for n in left]
+        out[key] = write_subchunk(key[-1], subs[key])
+    for key in {chunk_key(x >> 4, z >> 4, BLOCK_ENTITIES) for x, _, z in emptied} & world.keys():
+        found = read_compounds(world[key])
+        kept = [t for t in found if (t["x"][1], t["y"][1], t["z"][1]) not in emptied]
+        if len(kept) != len(found):
+            out[key] = write_compounds(kept) if kept else None
+    return out
+
+
+def cmd_edit(args):
+    refuse_server(args.db)
+    edits, db = read_edits(), open_db(args.db)
+    try:
+        changed_records = edit_records({bytes(k): bytes(v) for k, v in db.iterate()}, edits)
+        for key, value in changed_records.items():
+            if value is None:
+                db.delete(key)
+        db.putBatch({k: v for k, v in changed_records.items() if v is not None})
+    finally:
+        db.close()
+    print(f"{len(edits)} blocks changed by hand, in {len(changed_records)} records")
+
+
 def cmd_convert(args):
     work = Path(args.work)
     for name, folder, bare in ((n + "-bare" * b, m[0], b) for n, m in MAPS.items() for b in (False, True)):
@@ -866,6 +960,9 @@ def main():
     for flag in ("--work", "--maps", "--root", "--layout", "--hide-words"):
         p.add_argument(flag, required=True)
     p.set_defaults(run=cmd_import)
+    p = sub.add_parser("edit")
+    p.add_argument("db")
+    p.set_defaults(run=cmd_edit)
     p = sub.add_parser("diff")
     p.add_argument("a")
     p.add_argument("b")
