@@ -18,7 +18,7 @@ void updateTitle() {
     bool  lastSecs   = totalTicks < 15 * 20;
 
     std::string time   = TopBar::clock(totalTicks, lastSecs);
-    auto        scores = DeathmatchState::getScores();
+    auto        scores = DeathmatchState::getScores(gameroom().variables());
 
     for (auto* player : MemberManager::getPlayers()) {
         bool attacker = MemberManager::getPlayerTeam(*player) == TeamEnum::Attacker;

@@ -29,11 +29,12 @@ void switchSide(Room& room) {
         if (MemberManager::getPlayerTeam(*player) != TeamEnum::Spectator) prop::setAlive(*player, false);
     }
 
-    double attacker_score = variableNumber("attacker_score", 0);
-    double defender_score = variableNumber("defender_score", 0);
+    auto&  variables      = room.variables();
+    double attacker_score = variables.number("attacker_score", 0);
+    double defender_score = variables.number("defender_score", 0);
 
-    setVariable("attacker_score", defender_score);
-    setVariable("defender_score", attacker_score);
+    variables.set("attacker_score", defender_score);
+    variables.set("defender_score", attacker_score);
 
     xbf::logger().info("BombPlant: sides switched (attacker {} : {} defender)", defender_score, attacker_score);
     Sound::playTo(
@@ -44,25 +45,25 @@ void switchSide(Room& room) {
     gameEvents::matchNotice().emit({room.id(), MatchNoticeEvent::Kind::News, cat(FC::Gold, L::translate("game.switch_side.title")), BombPlantConfig::newsTime()});
 }
 
-void processWinner() {
-    auto winnerTeam = PhaseHelpers::variableTeam("round_winner");
+void processWinner(Variables& variables) {
+    auto winnerTeam = PhaseHelpers::variableTeam(variables, "round_winner");
     if (winnerTeam == TeamEnum::Attacker) {
-        setVariable("attacker_score", variableNumber("attacker_score", 0) + 1);
+        variables.set("attacker_score", variables.number("attacker_score", 0) + 1);
     } else if (winnerTeam == TeamEnum::Defender) {
-        setVariable("defender_score", variableNumber("defender_score", 0) + 1);
+        variables.set("defender_score", variables.number("defender_score", 0) + 1);
     }
 }
 
-std::optional<TeamEnum> matchWinner() {
-    return MatchRules::winner((int)variableNumber("attacker_score", 0), (int)variableNumber("defender_score", 0));
+std::optional<TeamEnum> matchWinner(Variables const& variables) {
+    return MatchRules::winner((int)variables.number("attacker_score", 0), (int)variables.number("defender_score", 0));
 }
 } // namespace
 
 void endRound(Room& room, RoundDecidedEvent const& result) {
     gameEvents::roundDecided().emit(result);
-    setVariable("round_winner", toString(result.winner));
+    room.variables().set("round_winner", toString(result.winner));
     if (result.matchOver) {
-        setVariable("winner", toString(result.winner));
+        room.variables().set("winner", toString(result.winner));
         room.phases().updatePhase(std::make_unique<GameOverPhase>());
     } else {
         room.phases().updatePhase(std::make_unique<RoundEndPhase>());
@@ -70,9 +71,9 @@ void endRound(Room& room, RoundDecidedEvent const& result) {
 }
 
 void RoundEndPhase::on_entry() {
-    processWinner();
-    if (matchWinner()) return; // the sound of the match follows at once
-    if (auto winner = PhaseHelpers::variableTeam("round_winner")) PhaseHelpers::playResultSound(*winner, false);
+    processWinner(room().variables());
+    if (matchWinner(room().variables())) return; // the sound of the match follows at once
+    if (auto winner = PhaseHelpers::variableTeam(room().variables(), "round_winner")) PhaseHelpers::playResultSound(*winner, false);
 }
 
 void RoundEndPhase::on_running() {
@@ -82,15 +83,15 @@ void RoundEndPhase::on_running() {
 }
 
 void RoundEndPhase::transitions() {
-    if (auto winner = matchWinner()) {
-        setVariable("winner", toString(*winner));
+    if (auto winner = matchWinner(room().variables())) {
+        room().variables().set("winner", toString(*winner));
         room().phases().updatePhase(std::make_unique<GameOverPhase>());
         return;
     }
 
     if (mCurrentTick <= 0) {
-        int attackerScore = (int)variableNumber("attacker_score", 0);
-        int defenderScore = (int)variableNumber("defender_score", 0);
+        int attackerScore = (int)room().variables().number("attacker_score", 0);
+        int defenderScore = (int)room().variables().number("defender_score", 0);
         if (MatchRules::switchesSides(attackerScore, defenderScore)) {
             switchSide(room());
         }

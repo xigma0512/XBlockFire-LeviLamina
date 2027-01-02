@@ -115,7 +115,7 @@ void resetPlayerInventory() {
 
 void PreRoundStartPhase::on_entry() {
     PlayerDeathHandler::finishRound();
-    MatchStats::startRound();
+    room().stats().startRound();
     for (auto* player : MemberManager::getPlayers()) TeammateView::stop(*player); // before they get their equipment
     PhaseHelpers::clearBattlefield();
     resetC4ToIdle();
@@ -125,7 +125,7 @@ void PreRoundStartPhase::on_entry() {
     resetPlayerInventory();
     initializePlayers();
 
-    bool firstRound = variableNumber("attacker_score", 0) + variableNumber("defender_score", 0) == 0;
+    bool firstRound = room().variables().number("attacker_score", 0) + room().variables().number("defender_score", 0) == 0;
     if (firstRound) {
         PhaseHelpers::closeLobbyMenus();
         PhaseHelpers::announceMap();

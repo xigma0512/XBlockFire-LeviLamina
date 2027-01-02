@@ -27,15 +27,15 @@ std::unique_ptr<IPhaseHandler> DeathmatchMode::createForceStartPhase() {
     return std::make_unique<DeathmatchPreStartPhase>();
 }
 
-void DeathmatchMode::prepareMatch() {
+void DeathmatchMode::prepareMatch(Room& room) {
     MatchSettings::beginMatch();
     MemberManager::assignTeams();
     auto players = MemberManager::getPlayers();
     for (auto* player : players) LoadoutManager::initialize(*player);
-    DeathmatchState::reset(players);
+    DeathmatchState::reset(room, players);
 }
 
-void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 const& place) {
+void DeathmatchMode::onPlayerDeath(Room& room, Player& deadPlayer, Player* attacker, Vec3 const& place) {
     PlayerInventory::clear(deadPlayer);
     xbf::closeAllForms(deadPlayer);
     TeammateView::die(deadPlayer, place);
@@ -46,12 +46,12 @@ void DeathmatchMode::onPlayerDeath(Player& deadPlayer, Player* attacker, Vec3 co
 
         if (attackerTeam != deadPlayerTeam && (attackerTeam == TeamEnum::Attacker || attackerTeam == TeamEnum::Defender)
             && (deadPlayerTeam == TeamEnum::Attacker || deadPlayerTeam == TeamEnum::Defender)) {
-            DeathmatchState::addTeamScore(attackerTeam);
-            if (DeathmatchState::getWinner() == TeamEnum::Spectator) HealthPacks::drop(place);
+            DeathmatchState::addTeamScore(room.variables(), attackerTeam);
+            if (DeathmatchState::getWinner(room.variables()) == TeamEnum::Spectator) HealthPacks::drop(place);
         }
     }
 
-    auto& phase = gameroom().phases().getPhase();
+    auto& phase = room.phases().getPhase();
     if (phase.phaseId() == DeathmatchPhaseEnum::Action) {
         static_cast<DeathmatchActionPhase&>(phase).queueRespawn(deadPlayer);
     }

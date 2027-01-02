@@ -43,7 +43,6 @@
 #include "xbf/game/ui/hud/Hud.h"
 #include "xbf/game/ui/hud/components/WatchHud.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
-#include "xbf/game/util/Variable.h"
 #include "xbf/game/world/MapRegister.h"
 #include "xbf/game/world/WorldSetup.h"
 
@@ -162,7 +161,6 @@ void shutdown() {
     InvincibilitySystem::shutdown();
     Performance::shutdown();
     Hud::shutdown();
-    resetVariables();
     scheduler().clearAll();
     preciseClock::scheduler().clearAll();
 }

@@ -170,7 +170,7 @@ bool C4PlantedState::updateDefusing() {
 void C4PlantedState::completeDefusing(Player& player) {
     // Not when the round has just been decided: then the C4 is only removed.
     if (gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::C4Planted && !gameroom().phases().isPhaseTransitioning()) {
-        MatchStats::addDefuse(player);
+        gameroom().stats().addDefuse(player);
         gameEvents::c4Defused().emit(player);
         endRound(gameroom(), {gameroom().id(), TeamEnum::Defender, RoundEndReason::Defused});
     }

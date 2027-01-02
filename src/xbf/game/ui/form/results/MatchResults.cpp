@@ -36,7 +36,7 @@ std::vector<Row> rowsOf(TeamEnum team) {
     std::vector<Row> rows;
     for (auto* player : MemberManager::getPlayers({.team = team})) {
         auto name = nameOf(*player);
-        rows.push_back({name, MatchStats::get(name)});
+        rows.push_back({name, gameroom().stats().get(name)});
     }
     ResultsTable::sortRows(rows);
     return rows;

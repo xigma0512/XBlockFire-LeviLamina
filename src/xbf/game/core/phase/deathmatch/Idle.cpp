@@ -18,6 +18,6 @@ void DeathmatchIdlePhase::on_running() {
 }
 
 // Of the room's mode: it may have been changed since this phase began.
-void DeathmatchIdlePhase::on_exit() { room().activeMode().prepareMatch(); }
+void DeathmatchIdlePhase::on_exit() { room().activeMode().prepareMatch(room()); }
 
 } // namespace xbf::game

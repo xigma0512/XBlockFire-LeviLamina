@@ -12,7 +12,6 @@
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
-#include "xbf/game/util/Variable.h"
 
 namespace xbf::game::ActionView {
 
@@ -29,8 +28,8 @@ void updateTitle() {
     int attackerAlive = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker, .is_alive = true}).size();
     int defenderTotal = (int)MemberManager::getPlayers({.team = TeamEnum::Defender}).size();
     int defenderAlive = (int)MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true}).size();
-    int aScore        = (int)variableNumber("attacker_score", 0);
-    int dScore        = (int)variableNumber("defender_score", 0);
+    int aScore        = (int)gameroom().variables().number("attacker_score", 0);
+    int dScore        = (int)gameroom().variables().number("defender_score", 0);
     bool bomb         = phase.phaseId() == BombPlantPhaseEnum::C4Planted;
 
     for (auto* player : MemberManager::getPlayers()) {

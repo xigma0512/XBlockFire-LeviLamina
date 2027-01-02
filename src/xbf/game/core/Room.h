@@ -4,7 +4,9 @@
 #include "xbf/game/core/GameModeEnum.h"
 #include "xbf/game/core/IGameMode.h"
 #include "xbf/game/core/phase/PhaseRunner.h"
+#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/util/RoomId.h"
+#include "xbf/game/util/Variable.h"
 
 #include <memory>
 #include <vector>
@@ -25,6 +27,10 @@ public:
 
     [[nodiscard]] PhaseRunner& phases() { return mPhases; }
 
+    // Of the running match: scores, kills, deaths.
+    [[nodiscard]] Variables& variables() { return mVariables; }
+    [[nodiscard]] StatsBook& stats() { return mStats; }
+
     // Another mode or map. Removes what lies on the ground first.
     void change(GameModeEnum gameMode, int gameMapId);
 
@@ -34,6 +40,8 @@ private:
     int                        mGameMapId;
     std::shared_ptr<IGameMode> mActiveMode;
     PhaseRunner                mPhases{*this};
+    Variables                  mVariables;
+    StatsBook                  mStats{mVariables};
 };
 
 // All rooms there are. There is one so far.

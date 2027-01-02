@@ -17,7 +17,7 @@ void IdlePhase::on_running() {
 }
 
 // Of the room's mode: it may have been changed since this phase began.
-void IdlePhase::on_exit() { room().activeMode().prepareMatch(); }
+void IdlePhase::on_exit() { room().activeMode().prepareMatch(room()); }
 
 void IdlePhase::transitions() {
     // Not straight to Buying: PreRoundStart teleports to the spawns and sets is_alive, team tags and the freeze. Without

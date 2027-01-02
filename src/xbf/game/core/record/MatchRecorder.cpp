@@ -13,7 +13,6 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/Lifetime.h"
-#include "xbf/game/util/Variable.h"
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/player/Player.h"
@@ -166,7 +165,7 @@ void close(char const* result, std::optional<TeamEnum> winner, int attackerScore
 }
 
 void closeEarly(char const* result) {
-    close(result, std::nullopt, (int)variableNumber("attacker_score", 0), (int)variableNumber("defender_score", 0));
+    close(result, std::nullopt, (int)gameroom().variables().number("attacker_score", 0), (int)gameroom().variables().number("defender_score", 0));
 }
 
 void onRoundStarted() {
@@ -203,7 +202,7 @@ void onDeath(DeathCountedEvent const& ev) {
     kill["victim"]["item"] = itemInHand(ev.dead);
     // The fight goes on for a while after the decision. A deathmatch has no event for it.
     bool decided = gRecord->decided
-                || (gameroom().gameMode() == GameModeEnum::Deathmatch && DeathmatchState::getWinner() != TeamEnum::Spectator);
+                || (gameroom().gameMode() == GameModeEnum::Deathmatch && DeathmatchState::getWinner(gameroom().variables()) != TeamEnum::Spectator);
     if (decided) kill["decided"] = true;
     write(kill);
 }

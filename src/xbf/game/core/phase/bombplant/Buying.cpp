@@ -47,7 +47,7 @@ void restorePlayerDefaults() {
 } // namespace
 
 void BuyingPhase::on_entry() {
-    if (MatchRules::isFirstRound((int)variableNumber("attacker_score", 0), (int)variableNumber("defender_score", 0))) {
+    if (MatchRules::isFirstRound((int)room().variables().number("attacker_score", 0), (int)room().variables().number("defender_score", 0))) {
         mCurrentTick = BombPlantConfig::firstBuyingTime();
     }
     sendShopItem();
@@ -57,7 +57,7 @@ void BuyingPhase::begin() {
     mBegun = true;
     PhaseHelpers::playRoundStartSound();
     auto text = cat(FC::Yellow, L::translate("round.buying"));
-    if (MatchRules::isOvertime((int)variableNumber("attacker_score", 0), (int)variableNumber("defender_score", 0))) {
+    if (MatchRules::isOvertime((int)room().variables().number("attacker_score", 0), (int)room().variables().number("defender_score", 0))) {
         text = cat(FC::LightPurple, L::translate("round.overtime"), FC::Gray, " · ", text);
     }
     gameEvents::matchNotice().emit({room().id(), MatchNoticeEvent::Kind::Phase, text, mCurrentTick});

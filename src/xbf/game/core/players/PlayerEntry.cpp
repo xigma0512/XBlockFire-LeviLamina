@@ -16,7 +16,6 @@
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Lifetime.h"
-#include "xbf/game/util/Variable.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -48,7 +47,7 @@ void leaveRoom(PlayerId id, std::string const& playerName) {
 // Who has just joined waits for it.
 TeamEnum sideOfNextRound(TeamEnum team) {
     if (gameroom().gameMode() != GameModeEnum::BombPlant || team == TeamEnum::Spectator) return team;
-    int  played = (int)(variableNumber("attacker_score", 0) + variableNumber("defender_score", 0));
+    int  played = (int)(gameroom().variables().number("attacker_score", 0) + gameroom().variables().number("defender_score", 0));
     bool ended  = gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::RoundEnd;
     if (!MatchRules::switchesSidesAfter(ended ? played : played + 1)) return team;
     return team == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;

@@ -9,7 +9,7 @@
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/phase/Stopped.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/util/Variable.h"
+#include "xbf/game/player/MatchStats.h"
 
 #include <string>
 #include <utility>
@@ -28,6 +28,9 @@ inline bool isPhaseTransitioning() { return xbf::game::gameroom().phases().isPha
 inline bool inLobby() { return xbf::game::gameroom().phases().inLobby(); }
 inline bool matchRunning() { return xbf::game::gameroom().phases().matchRunning(); }
 } // namespace PhaseManager
+
+inline void setVariable(std::string const& name, int value) { xbf::game::gameroom().variables().set(name, value); }
+inline double variableNumber(std::string const& name, double fallback = 0.0) { return xbf::game::gameroom().variables().number(name, fallback); }
 
 inline std::string phase() { return std::string(PhaseManager::getPhase().phaseId()); }
 
@@ -106,6 +109,12 @@ inline void shootDown(fake::Actor& shooter, fake::Actor& victim) {
     fake::select(shooter, 2);
 }
 
-inline int score(char const* team) { return (int)xbf::game::variableNumber(std::string(team) + "_score"); }
+inline int score(char const* team) { return (int)variableNumber(std::string(team) + "_score"); }
 
 } // namespace check
+
+// The statistics of the one room under their old name.
+namespace xbf::game::MatchStats {
+inline Record get(std::string const& playerName) { return gameroom().stats().get(playerName); }
+inline void   addDamage(Player& attacker, Player& victim, double damage) { gameroom().stats().addDamage(attacker, victim, damage); }
+} // namespace xbf::game::MatchStats

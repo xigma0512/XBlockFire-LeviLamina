@@ -11,7 +11,6 @@
 #include "xbf/game/ui/hud/components/PingText.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
-#include "xbf/game/util/Variable.h"
 #include "xbf/game/world/MapRegister.h"
 
 #include <algorithm>
@@ -35,7 +34,7 @@ std::int64_t                         gNextRow = 0;
 // The scores already count the round that has just ended, unless a team has left: that ends the match without a point.
 int roundNumber() {
     auto phase    = gameroom().phases().getPhase().phaseId();
-    int  attacker = (int)variableNumber("attacker_score", 0), defender = (int)variableNumber("defender_score", 0);
+    int  attacker = (int)gameroom().variables().number("attacker_score", 0), defender = (int)gameroom().variables().number("defender_score", 0);
     bool counted  = phase == BombPlantPhaseEnum::RoundEnd
                 || (phase == BombPlantPhaseEnum::Gameover && MatchRules::winner(attacker, defender));
     return attacker + defender + (counted ? 0 : 1);

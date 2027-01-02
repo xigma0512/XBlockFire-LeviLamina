@@ -14,9 +14,9 @@
 namespace xbf::game {
 
 void GameOverPhase::on_entry() {
-    auto winner        = PhaseHelpers::variableTeam("winner");
-    int  attackerScore = (int)variableNumber("attacker_score", 0);
-    int  defenderScore = (int)variableNumber("defender_score", 0);
+    auto winner        = PhaseHelpers::variableTeam(room().variables(), "winner");
+    int  attackerScore = (int)room().variables().number("attacker_score", 0);
+    int  defenderScore = (int)room().variables().number("defender_score", 0);
     xbf::logger().info(
         "BombPlant: game over, winner {} (attacker {} : {} defender)", winner ? toString(*winner) : "none",
         attackerScore, defenderScore

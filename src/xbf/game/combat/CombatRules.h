@@ -16,6 +16,8 @@ struct CombatRules {
     bool (*infiniteSpareAmmo)();
     // The damage that is left after the player's armor.
     int (*applyArmor)(Player& player, int damage);
+    // For the statistics of the match: before the victim's health changes.
+    void (*countDamage)(Player& attacker, Player& victim, double damage);
     // The hotbar slot a gun belongs in; nullopt when it has none.
     std::optional<int> (*homeSlot)(std::string const& gunId);
     bool (*isThrowable)(std::string const& itemTypeId);

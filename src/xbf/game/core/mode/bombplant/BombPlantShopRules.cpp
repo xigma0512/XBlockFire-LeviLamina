@@ -7,7 +7,6 @@
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/util/Variable.h"
 
 namespace xbf::game::BombPlantShopRules {
 
@@ -18,8 +17,8 @@ bool canBuy(Player& player) {
 
 int pointLimit() {
     return EquipmentPointManager::getPointLimit(
-        (int)variableNumber("attacker_score", 0),
-        (int)variableNumber("defender_score", 0)
+        (int)gameroom().variables().number("attacker_score", 0),
+        (int)gameroom().variables().number("defender_score", 0)
     );
 }
 

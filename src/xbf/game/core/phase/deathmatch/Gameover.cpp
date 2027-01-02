@@ -12,11 +12,11 @@
 namespace xbf::game {
 
 void DeathmatchGameOverPhase::on_entry() {
-    auto winner = DeathmatchState::getWinner();
+    auto winner = DeathmatchState::getWinner(room().variables());
 
     PhaseHelpers::playResultSound(winner, true);
 
-    auto scores = DeathmatchState::getScores();
+    auto scores = DeathmatchState::getScores(room().variables());
     gameEvents::matchFinished().emit({
         .room          = room().id(),
         // Spectator: never set.

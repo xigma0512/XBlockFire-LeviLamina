@@ -94,7 +94,7 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     bool enemyKill = attacker && !friendly && attacker != deadPlayer;
     // Somebody who threw a grenade and then went to watch has no team that could get the point.
     bool counts = enemyKill && MemberManager::getPlayerTeam(*attacker) != TeamEnum::Spectator;
-    MatchStats::onDeath(*deadPlayer, counts ? attacker : nullptr, ev.headshot);
+    gameroom().stats().onDeath(*deadPlayer, counts ? attacker : nullptr, ev.headshot);
     Vec3 place = ev.place.value_or(location(*deadPlayer));
     gameEvents::deathCounted().emit({*deadPlayer, attacker, ev.headshot, ev.weapon, place});
     if (counts || (enemyKill && !gameroom().phases().matchRunning())) {
@@ -103,7 +103,7 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     }
 
     // In the lobby, or on the way there after a match, nothing would bring a spectator without a menu back.
-    if (gameroom().phases().matchRunning()) gameroom().activeMode().onPlayerDeath(*deadPlayer, attacker, place);
+    if (gameroom().phases().matchRunning()) gameroom().activeMode().onPlayerDeath(gameroom(), *deadPlayer, attacker, place);
 }
 
 void countPending(bool all) {

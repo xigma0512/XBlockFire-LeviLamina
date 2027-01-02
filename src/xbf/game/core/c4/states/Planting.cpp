@@ -82,7 +82,7 @@ void C4PlantingState::on_exit() {
 void C4PlantingState::complete(Player& source) {
     // Not when the round has just been decided.
     if (gameroom().phases().getPhase().phaseId() == BombPlantPhaseEnum::Action && !gameroom().phases().isPhaseTransitioning()) {
-        MatchStats::addPlant(source);
+        gameroom().stats().addPlant(source);
         gameEvents::c4Planted().emit(source);
     }
     clearItemType(source, ItemIds::C4);

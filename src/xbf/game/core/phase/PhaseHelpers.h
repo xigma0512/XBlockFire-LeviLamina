@@ -9,9 +9,9 @@
 
 namespace xbf::game::PhaseHelpers {
 
-// A playing team kept in the variable store; nullopt for anything else / unset.
-inline std::optional<TeamEnum> variableTeam(std::string const& key) {
-    auto s = variableString(key);
+// A playing team kept in the variables of a room; nullopt for anything else / unset.
+inline std::optional<TeamEnum> variableTeam(Variables const& variables, std::string const& key) {
+    auto s = variables.text(key);
     if (s == "Attacker") return TeamEnum::Attacker;
     if (s == "Defender") return TeamEnum::Defender;
     return std::nullopt;

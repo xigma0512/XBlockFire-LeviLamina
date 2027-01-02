@@ -11,7 +11,6 @@
 #include "xbf/game/ui/hud/components/Sidebar.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
-#include "xbf/game/util/Variable.h"
 #include "xbf/game/world/MapRegister.h"
 
 #include <algorithm>
@@ -104,7 +103,7 @@ void addTeam(std::vector<std::string>& out, char kind, TeamEnum team, Player& vi
     };
     std::vector<Entry> entries;
     for (auto* player : MemberManager::getPlayers({.team = team})) {
-        entries.push_back({player, cleanName(*player), MatchStats::get(nameOf(*player))});
+        entries.push_back({player, cleanName(*player), gameroom().stats().get(nameOf(*player))});
     }
     bool lobby = gameroom().phases().inLobby(); // the numbers there are those of the last match
     std::ranges::stable_sort(entries, [&](Entry const& a, Entry const& b) {
@@ -137,7 +136,7 @@ std::vector<std::string> rows(Player& viewer) {
     std::vector<std::string> out;
     auto score = [](TeamEnum team) {
         auto name = team == TeamEnum::Attacker ? "attacker_score" : "defender_score";
-        return cat(teamColor(team), std::to_string((int)variableNumber(name, 0)));
+        return cat(teamColor(team), std::to_string((int)gameroom().variables().number(name, 0)));
     };
     out.push_back(cat("S", lobby ? L::translate("hud.pause.lobby") : cat(score(left), FC::White, " : ", score(right))));
 

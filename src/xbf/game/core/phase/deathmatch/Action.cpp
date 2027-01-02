@@ -50,7 +50,7 @@ void DeathmatchActionPhase::on_entry() {
 }
 
 void DeathmatchActionPhase::on_running() {
-    if (!DeathmatchState::isSuddenDeath()) mCurrentTick--;
+    if (!DeathmatchState::isSuddenDeath(room().variables())) mCurrentTick--;
     respawnNewMembers();
     gameEvents::phaseTicked().emit(room().id());
     transitions();
@@ -151,7 +151,7 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     prop::setNative(*player, prop::kCanUseItem, true);
     InvincibilitySystem::setInvincible(*player, 100);
 
-    MatchStats::startLife(*player);
+    room().stats().startLife(*player);
 
     room().activeMode().applyLoadout(*player);
 
@@ -159,7 +159,7 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
 }
 
 void DeathmatchActionPhase::transitions() {
-    auto scores = DeathmatchState::getScores();
+    auto scores = DeathmatchState::getScores(room().variables());
 
     int attackerCount = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker}).size();
     int defenderCount = (int)MemberManager::getPlayers({.team = TeamEnum::Defender}).size();
@@ -174,8 +174,8 @@ void DeathmatchActionPhase::transitions() {
     if (scores.attacker > scores.defender) return finish(TeamEnum::Attacker);
     if (scores.defender > scores.attacker) return finish(TeamEnum::Defender);
 
-    if (!DeathmatchState::isSuddenDeath()) {
-        DeathmatchState::startSuddenDeath();
+    if (!DeathmatchState::isSuddenDeath(room().variables())) {
+        DeathmatchState::startSuddenDeath(room().variables());
         Sound::playTo(SUDDEN_DEATH_START_SOUND_ID);
         Chat::announce(cat(FC::Red, L::translate("deathmatch.sudden_death")));
     }
@@ -183,8 +183,8 @@ void DeathmatchActionPhase::transitions() {
 
 void DeathmatchActionPhase::finish(TeamEnum winner) {
     // Everybody can go on shooting, but the result stands from now on.
-    DeathmatchState::setWinner(winner);
-    MatchStats::freeze();
+    DeathmatchState::setWinner(room().variables(), winner);
+    room().stats().freeze();
     room().phases().updatePhase(std::make_unique<DeathmatchGameOverPhase>());
 }
 

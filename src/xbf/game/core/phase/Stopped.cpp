@@ -31,7 +31,7 @@ void StoppedPhase::on_exit() {
     PhaseHelpers::clearBattlefield();
     for (auto* player : MemberManager::getPlayers()) PhaseHelpers::disarm(*player);
     ActorManager::clear(); // nobody holds a gun of the old match any more
-    room().activeMode().prepareMatch();
+    room().activeMode().prepareMatch(room());
 }
 
 } // namespace xbf::game

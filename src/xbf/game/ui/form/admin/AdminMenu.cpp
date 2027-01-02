@@ -19,7 +19,6 @@
 #include "xbf/game/ui/form/lobby/TeamLists.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
-#include "xbf/game/util/Variable.h"
 #include "xbf/game/world/MapRegister.h"
 
 #include "mc/world/actor/player/Player.h"
@@ -204,7 +203,7 @@ void addRunningMatch(Page& page) {
     int  id        = gameroom().gameMapId();
     auto map       = MapRegister::hasMap(id) ? MapRegister::getMap(id).name : std::string();
     auto mode      = L::translate(cat("mode.", toString(gameroom().gameMode())));
-    int  attackers = (int)variableNumber("attacker_score", 0), defenders = (int)variableNumber("defender_score", 0);
+    int  attackers = (int)gameroom().variables().number("attacker_score", 0), defenders = (int)gameroom().variables().number("defender_score", 0);
     page.headings.push_back({Place::Score, L::translate("admin.match.score", mode, map, attackers, defenders)});
     page.cards.push_back(
         {.place   = Place::Wide,
