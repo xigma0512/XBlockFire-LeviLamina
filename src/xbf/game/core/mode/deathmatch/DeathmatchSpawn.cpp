@@ -1,15 +1,12 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
 
 #include "xbf/api/Math.h"
-#include "xbf/game/world/MapRegister.h"
 
 #include <cmath>
 
 namespace xbf::game::DeathmatchSpawn {
 
-Position randomSpawn(int gameMapId, TeamEnum team) {
-    auto const& map = MapRegister::getMap(gameMapId);
-
+Position randomSpawn(GameMapType const& map, TeamEnum team) {
     auto const& dm = team == TeamEnum::Attacker ? map.positions.dm_spawns.Attacker : map.positions.dm_spawns.Defender;
     auto const& normal =
         team == TeamEnum::Attacker ? map.positions.spawns.Attacker : map.positions.spawns.Defender;

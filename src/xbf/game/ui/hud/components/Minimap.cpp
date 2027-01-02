@@ -8,7 +8,6 @@
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/components/TopBar.h"
-#include "xbf/game/world/MapRegister.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -51,7 +50,7 @@ std::string build(Player& viewer) {
     auto&       self    = watched ? *watched : viewer; // whose map it is
     Room&       room  = Rooms::of(viewer);
     int         mapId = room.gameMapId();
-    auto const& area  = MapRegister::getMap(mapId).minimap;
+    auto const& area  = room.map().minimap;
     auto        team  = MemberManager::getPlayerTeam(viewer);
     int         dim   = dimensionOf(self);
     Vec3        here  = location(self);

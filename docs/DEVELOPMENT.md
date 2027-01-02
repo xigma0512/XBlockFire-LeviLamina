@@ -185,6 +185,14 @@ python tools/rp/gen_sounds.py <錄音資料夾>            # 只在修改音效�
 
 `place_models.py` 的 `WALLS` 列出會和模型方塊相連的牆（目前沒有），狀態是在伺服器上量到的。layout 或模型改了要重新測量，並同時更新 `check_java_maps.py` 的 `WALLS`。
 
+## 各房間的地圖複本
+
+每間房在同一個世界裡有自己的一份地圖：第 n 間（從 0 起）比原本的位置往 z 方向多 n × 2048 格（`MapRegister::kRoomSpacing`）。世界不放在儲存庫，開超過一間房之前要對世界跑一次複製腳本；在原本位置改過地圖後也要再跑一次。需要 `amulet-leveldb`。
+
+1. 關閉伺服器，把 `worlds/xblockfire/db` 複製到伺服器資料夾以外的地方（腳本拒絕直接改伺服器資料夾裡的世界）。
+2. `python tools/world/copy_rooms.py <複製的 db>`：把原本的區塊、方塊實體與畫複製到另外 4 個位置，改之前的 `db` 留成 `<db>.old`。複本裡有原本沒有的方塊時會停下來（可能有人在複本上改過地圖），確定要覆蓋再加 `--replace`。
+3. 用改好的 `db` 換掉伺服器的 `db`。
+
 ## 測試
 
 三種檢查，由快到慢：

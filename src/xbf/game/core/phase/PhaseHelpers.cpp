@@ -127,7 +127,7 @@ void disarm(Player& player) {
 }
 
 void spectate(Player& player) {
-    auto const& spawns = MapRegister::getMap(Rooms::of(player).gameMapId()).positions.spawns.Spectator;
+    auto const& spawns = Rooms::of(player).map().positions.spawns.Spectator;
     if (!spawns.empty()) BodyPlacement::put(player, spawns.front().toVec3());
     xbf::setGameMode(player, xbf::GameMode::Spectator);
     prop::setAlive(player, false);

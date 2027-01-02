@@ -8,6 +8,7 @@
 #include "xbf/game/core/phase/PhaseRunner.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/settings/GameMaps.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/RoomId.h"
 #include "xbf/game/util/Variable.h"
@@ -27,6 +28,8 @@ public:
     [[nodiscard]] RoomId       id() const { return mId; }
     [[nodiscard]] GameModeEnum gameMode() const { return mGameMode; }
     [[nodiscard]] int          gameMapId() const { return mGameMapId; }
+    // The places of the map where this room plays it: every room has its own copy.
+    [[nodiscard]] GameMapType const& map() const;
     [[nodiscard]] IGameMode&   activeMode() const { return *mActiveMode; }
 
     [[nodiscard]] PhaseRunner& phases() { return mPhases; }
