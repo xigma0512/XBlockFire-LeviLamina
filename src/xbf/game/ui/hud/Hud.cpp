@@ -64,8 +64,7 @@ void updateSmallLobby() {
     Sidebar::update(lobby);
     for (auto* player : lobby.players()) {
         auto type = typeOf(getSlot(*player, selectedSlot(*player)));
-        char const* hint = type == ItemIds::QuickJoin ? "hud.item.quick_join"
-                         : type == ItemIds::RoomList  ? "hud.item.rooms"
+        char const* hint = type == ItemIds::LobbyMenu ? "hud.item.menu"
                          : type == ItemIds::AdminMenu ? "hud.item.admin"
                                                       : "hud.item.none";
         HudDriver::pushActionbar(*player, cat(HudDriver::HINT_BOX, L::translate(hint)), LOBBY_INTERVAL + 2);

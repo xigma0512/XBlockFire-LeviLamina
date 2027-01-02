@@ -10,6 +10,7 @@
 #include "xbf/game/core/Matchmaking.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/TeamSelection.h"
+#include "xbf/game/player/LobbyInventory.h"
 #include "xbf/game/settings/Ids.h"
 
 #include <algorithm>
@@ -96,7 +97,7 @@ void playToTheEnd() {
 
 // ---- small lobby and rooms ----
 
-TEST("lobby rooms: who joins is in no room, with the items for the rooms, and there is a room of each mode") {
+TEST("lobby rooms: who joins is in no room, with the game menu in the first slot, and there is a room of each mode") {
     Server server;
     auto&  ann = fake::join("Ann");
     auto&  boss = fake::join("Boss");
@@ -104,8 +105,8 @@ TEST("lobby rooms: who joins is in no room, with the items for the rooms, and th
     fake::ticks(25);
 
     CHECK_EQ(roomOf(ann), kLobbyRoom);
-    CHECK(findItem(ann, ItemIds::QuickJoin) && findItem(ann, ItemIds::RoomList));
-    CHECK(!findItem(ann, ItemIds::LobbyMenu) && !findItem(ann, ItemIds::AdminMenu));
+    CHECK_EQ(findItem(ann, ItemIds::LobbyMenu).value_or(-1), SMALL_MENU_SLOT);
+    CHECK(!findItem(ann, "minecraft:nether_star") && !findItem(ann, "minecraft:book") && !findItem(ann, ItemIds::AdminMenu));
     CHECK(findItem(boss, ItemIds::AdminMenu).has_value());
     CHECK_EQ(Rooms::all().size(), 2u);
     CHECK(room(1).gameMode() == GameModeEnum::BombPlant);
@@ -129,10 +130,12 @@ TEST("lobby rooms: quick join fills the room with the most people, and leaving k
     Server server;
     auto&  ann = fake::join("Ann");
     auto&  bob = fake::join("Bob");
-    useItem(ann, ItemIds::QuickJoin);
+    useItem(ann, ItemIds::LobbyMenu);
+    CHECK(press(ann, "快速加入"));
     CHECK_EQ(roomOf(ann), 0);
     CHECK(ann.form != nullptr); // the menu of the room
-    useItem(bob, ItemIds::QuickJoin);
+    useItem(bob, ItemIds::LobbyMenu);
+    CHECK(press(bob, "快速加入"));
     CHECK_EQ(roomOf(bob), 0);
     CHECK(findItem(bob, ItemIds::LobbyMenu).has_value());
 
@@ -146,10 +149,10 @@ TEST("lobby rooms: the list shows the rooms, to play in them or to watch") {
     Server server;
     auto&  ann = fake::join("Ann");
     auto&  bob = fake::join("Bob");
-    useItem(ann, ItemIds::RoomList);
+    useItem(ann, ItemIds::LobbyMenu);
     CHECK(press(ann, "死鬥"));
     CHECK_EQ(roomOf(ann), 1);
-    useItem(bob, ItemIds::RoomList);
+    useItem(bob, ItemIds::LobbyMenu);
     CHECK(press(bob, "觀戰", 1));
     CHECK_EQ(roomOf(bob), 1);
     CHECK_EQ(MemberManager::people(1).total(), 1);

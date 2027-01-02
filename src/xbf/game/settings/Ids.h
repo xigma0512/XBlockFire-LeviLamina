@@ -9,10 +9,8 @@ inline constexpr char const* C4        = "xblockfire:c4";
 inline constexpr char const* Defuser   = "xblockfire:defuser";
 inline constexpr char const* Knife     = "xblockfire:knife";  // hotbar slot 2 in every mode
 inline constexpr char const* Shop      = "minecraft:feather"; // opens the shop
-inline constexpr char const* LobbyMenu = "minecraft:compass"; // opens the lobby menu
+inline constexpr char const* LobbyMenu = "minecraft:compass"; // opens the game menu
 inline constexpr char const* AdminMenu = "minecraft:clock";   // opens the admin menu
-inline constexpr char const* QuickJoin = "minecraft:nether_star"; // in the small lobby: into a room
-inline constexpr char const* RoomList  = "minecraft:book";        // in the small lobby: the list of rooms
 inline constexpr char const* MapVote   = "minecraft:paper";       // after a match: opens the vote again
 inline constexpr char const* EmptyHand = "xblockfire:empty_hand"; // looks like nothing, but the client reports the use button
 } // namespace ItemIds
