@@ -149,6 +149,9 @@ IC4StateHandler& C4Machine::getHandler() {
 }
 
 Actor* C4Machine::entity() {
+    // The small lobby has no C4. Asking (the x-ray does) must not start a state there: nothing would ever end it, and it
+    // would listen for the C4 of the rooms in the same world.
+    if (mRoom.id() == kLobbyRoom) return nullptr;
     auto  id    = getHandler().entityId();
     auto* actor = id ? findActor(*id) : nullptr;
     return actor && isValid(actor) ? actor : nullptr;

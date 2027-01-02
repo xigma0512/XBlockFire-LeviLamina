@@ -28,8 +28,6 @@ void init() {
         auto type = typeOf(ev.item);
         if (type == ItemIds::LobbyMenu) openLater(ev.player, LobbyMenu::open);
         else if (type == ItemIds::AdminMenu) openLater(ev.player, AdminMenu::open);
-        else if (type == ItemIds::QuickJoin) openLater(ev.player, RoomList::quickJoin);
-        else if (type == ItemIds::RoomList) openLater(ev.player, RoomList::open);
         else if (type == ItemIds::MapVote) openLater(ev.player, VoteForm::open);
     });
     gSubs.add(gameEvents::adminMenuRequested(), [](Player& player) { openLater(player, AdminMenu::open); });

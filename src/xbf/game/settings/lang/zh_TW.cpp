@@ -48,10 +48,9 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"hud.sidebar.lobby", "小大廳"},
         {"hud.sidebar.online", "在線"},
         {"hud.sidebar.rooms", "房間"},
-        {"hud.item.quick_join", "§e快速加入§r：按使用鍵"},
-        {"hud.item.rooms", "§e房間列表§r：按使用鍵"},
+        {"hud.item.menu", "§e遊戲選單§r：按使用鍵"},
         {"hud.item.admin", "§e管理員選單§r：按使用鍵"},
-        {"hud.item.none", "拿起快捷欄的道具來選房間"},
+        {"hud.item.none", "用指南針開遊戲選單：快速加入或挑房間"},
         {"chat.lobby", "§7[大廳] %1§r§7: §f%2"},
         {"hud.buying.subtitle", "手持 \uE204 按§e右鍵§f開啟商店"},
         {"hud.invincible", "無敵時間"},
@@ -176,7 +175,6 @@ std::unordered_map<std::string, std::string> const& zh_TW() {
         {"menu.leave", "離開房間"},
         {"menu.leave.sub", "回到小大廳"},
         {"menu.rooms.sub", "換一間房"},
-        {"menu.quick_join", "快速加入"},
 
         // List of rooms
         {"rooms.title", "房間列表"},
