@@ -37,7 +37,7 @@ void DeathmatchActionPhase::on_entry() {
         closeShop(xbf::idOf(player));
     });
 
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : room().players()) {
         if (prop::isAlive(*player).value_or(false)) {
             xbf::setInputPermission(*player, "lateral_movement", true);
             PhaseHelpers::letGoOfThrowable(*player);
@@ -92,7 +92,7 @@ void DeathmatchActionPhase::closeShop(PlayerId playerId) {
 }
 
 void DeathmatchActionPhase::respawnNewMembers() {
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : room().players()) {
         if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) {
             cancelRespawn(xbf::idOf(*player)); // moved here by an admin while waiting
             continue;
@@ -161,8 +161,8 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
 void DeathmatchActionPhase::transitions() {
     auto scores = DeathmatchState::getScores(room().variables());
 
-    int attackerCount = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker}).size();
-    int defenderCount = (int)MemberManager::getPlayers({.team = TeamEnum::Defender}).size();
+    int attackerCount = (int)room().players({.team = TeamEnum::Attacker}).size();
+    int defenderCount = (int)room().players({.team = TeamEnum::Defender}).size();
 
     if (attackerCount == 0) return finish(TeamEnum::Defender);
     if (defenderCount == 0) return finish(TeamEnum::Attacker);

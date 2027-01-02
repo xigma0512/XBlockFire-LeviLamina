@@ -22,14 +22,14 @@
 namespace xbf::game {
 
 namespace {
-void initializePlayers() {
-    for (auto* player : MemberManager::getPlayers()) {
+void initializePlayers(Room& room) {
+    for (auto* player : room.players()) {
         LoadoutManager::initialize(*player);
         if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) PlayerInventory::clear(*player);
         else HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn());
     }
 
-    PhaseHelpers::giveDefusers();
+    PhaseHelpers::giveDefusers(room);
 }
 
 void initializeVariable(Room& room) {
@@ -38,7 +38,7 @@ void initializeVariable(Room& room) {
     room.stats().reset();
     variables.set("attacker_score", 0);
     variables.set("defender_score", 0);
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : room.players()) {
         auto name = xbf::nameOf(*player);
         variables.set(name + ".kills", 0);
         variables.set(name + ".deaths", 0);
@@ -52,8 +52,8 @@ std::unique_ptr<IPhaseHandler> BombPlantMode::createForceStartPhase() { return s
 
 void BombPlantMode::prepareMatch(Room& room) {
     MatchSettings::beginMatch();
-    MemberManager::assignTeams();
-    initializePlayers();
+    MemberManager::assignTeams(room.id());
+    initializePlayers(room);
     initializeVariable(room);
 }
 

@@ -14,7 +14,7 @@ namespace xbf::game {
 void DeathmatchGameOverPhase::on_entry() {
     auto winner = DeathmatchState::getWinner(room().variables());
 
-    PhaseHelpers::playResultSound(winner, true);
+    PhaseHelpers::playResultSound(room(), winner, true);
 
     auto scores = DeathmatchState::getScores(room().variables());
     gameEvents::matchFinished().emit({
@@ -33,7 +33,7 @@ void DeathmatchGameOverPhase::on_running() {
 }
 
 void DeathmatchGameOverPhase::on_exit() {
-    PhaseHelpers::returnPlayersToLobby();
+    PhaseHelpers::returnPlayersToLobby(room());
     MapRotation::advance();
 }
 

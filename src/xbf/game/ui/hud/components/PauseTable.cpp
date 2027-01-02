@@ -102,7 +102,7 @@ void addTeam(std::vector<std::string>& out, char kind, TeamEnum team, Player& vi
         MatchStats::Record stats;
     };
     std::vector<Entry> entries;
-    for (auto* player : MemberManager::getPlayers({.team = team})) {
+    for (auto* player : gameroom().players({.team = team})) {
         entries.push_back({player, cleanName(*player), gameroom().stats().get(nameOf(*player))});
     }
     bool lobby = gameroom().phases().inLobby(); // the numbers there are those of the last match
@@ -156,7 +156,7 @@ std::vector<std::string> rows(Player& viewer) {
     addTeam(out, 'R', right, viewer);
 
     std::vector<Player*> undecided, watching;
-    for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Spectator})) {
+    for (auto* player : gameroom().players({.team = TeamEnum::Spectator})) {
         (lobby && !MemberManager::chosenTeam(*player) ? undecided : watching).push_back(player);
     }
     addWatching(out, L::translate("team.auto"), undecided);
@@ -172,11 +172,11 @@ void update() {
         gPingAt = now + PING_INTERVAL;
         gPings.clear();
     }
-    for (auto* player : MemberManager::getPlayers()) { // all of them, or who has just come
+    for (auto* player : gameroom().players()) { // all of them, or who has just come
         if (!gPings.contains(idOf(*player))) gPings[idOf(*player)] = xbf::pingOf(*player);
     }
 
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : gameroom().players()) {
         if (BotManager::isBot(*player)) continue;
         auto  texts = rows(*player);
         auto& shown = gShown[idOf(*player)];

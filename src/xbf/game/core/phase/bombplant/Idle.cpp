@@ -8,10 +8,10 @@
 
 namespace xbf::game {
 
-void IdlePhase::on_entry() { MemberManager::restoreChosenTeams(); }
+void IdlePhase::on_entry() { MemberManager::restoreChosenTeams(room().id()); }
 
 void IdlePhase::on_running() {
-    mCountdown.tick();
+    mCountdown.tick(room());
     gameEvents::phaseTicked().emit(room().id());
     transitions();
 }

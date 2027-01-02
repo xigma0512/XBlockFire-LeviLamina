@@ -22,14 +22,14 @@ void StoppedPhase::on_exit() {
     LateShop::closeAll(); // opened by the end of the buying phase
     resetC4ToIdle();
     gameEvents::matchStopped().emit(room().id());
-    for (auto* player : MemberManager::getPlayers()) xbf::closeAllForms(*player);
+    for (auto* player : room().players()) xbf::closeAllForms(*player);
     if (!mRestart) {
-        PhaseHelpers::returnPlayersToLobby();
+        PhaseHelpers::returnPlayersToLobby(room());
         return;
     }
 
-    PhaseHelpers::clearBattlefield();
-    for (auto* player : MemberManager::getPlayers()) PhaseHelpers::disarm(*player);
+    PhaseHelpers::clearBattlefield(room());
+    for (auto* player : room().players()) PhaseHelpers::disarm(*player);
     ActorManager::clear(); // nobody holds a gun of the old match any more
     room().activeMode().prepareMatch(room());
 }

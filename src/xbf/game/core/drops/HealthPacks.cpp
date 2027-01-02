@@ -1,3 +1,4 @@
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/drops/HealthPacks.h"
 
 #include "xbf/api/Actors.h"
@@ -78,7 +79,7 @@ void tick() {
     if (gPacks.empty()) return;
 
     std::vector<Player*> wounded;
-    for (auto* player : MemberManager::getPlayers())
+    for (auto* player : gameroom().players())
         if (MemberManager::isFighting(*player) && hasLivingBody(*player) && dimensionOf(*player) == DIMENSION && isWounded(*player))
             wounded.push_back(player);
 

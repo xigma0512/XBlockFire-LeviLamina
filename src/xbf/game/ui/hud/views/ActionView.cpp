@@ -24,15 +24,15 @@ void updateTitle() {
 
     std::string time = TopBar::clock(totalTicks, lastSecs);
 
-    int attackerTotal = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker}).size();
-    int attackerAlive = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker, .is_alive = true}).size();
-    int defenderTotal = (int)MemberManager::getPlayers({.team = TeamEnum::Defender}).size();
-    int defenderAlive = (int)MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true}).size();
+    int attackerTotal = (int)gameroom().players({.team = TeamEnum::Attacker}).size();
+    int attackerAlive = (int)gameroom().players({.team = TeamEnum::Attacker, .is_alive = true}).size();
+    int defenderTotal = (int)gameroom().players({.team = TeamEnum::Defender}).size();
+    int defenderAlive = (int)gameroom().players({.team = TeamEnum::Defender, .is_alive = true}).size();
     int aScore        = (int)gameroom().variables().number("attacker_score", 0);
     int dScore        = (int)gameroom().variables().number("defender_score", 0);
     bool bomb         = phase.phaseId() == BombPlantPhaseEnum::C4Planted;
 
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : gameroom().players()) {
         // Perspective: the viewer's own team is always on the left (green), the enemy on the right (red).
         bool attacker = MemberManager::getPlayerTeam(*player) == TeamEnum::Attacker;
 
@@ -61,7 +61,7 @@ void updateTitle() {
 
 void updateSubtitle() {
     if (gameroom().phases().getPhase().phaseId() != BombPlantPhaseEnum::Buying) return;
-    auto players = MemberManager::getPlayers({.is_alive = true});
+    auto players = gameroom().players({.is_alive = true});
     std::erase_if(players, [](Player* player) { return TeammateView::isActive(*player); }); // their box is the watching bar
     HudDriver::pushSubtitle(players, cat(HudDriver::NOTICE_WAIT, FC::White, L::translate("hud.buying.subtitle")), 2);
 }

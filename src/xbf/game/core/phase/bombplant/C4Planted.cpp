@@ -24,8 +24,8 @@ void C4PlantedPhase::on_running() {
 
 void C4PlantedPhase::checkGameover() {
     // The attackers win in any case; only defenders who have all left end the whole match.
-    bool noDefenders     = MemberManager::getPlayers({.team = TeamEnum::Defender}).empty();
-    bool defendersKilled = MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true}).empty();
+    bool noDefenders     = room().players({.team = TeamEnum::Defender}).empty();
+    bool defendersKilled = room().players({.team = TeamEnum::Defender, .is_alive = true}).empty();
     bool timeUp          = mCurrentTick <= 0;
 
     if (timeUp) endRound(room(), {room().id(), TeamEnum::Attacker, RoundEndReason::Exploded});

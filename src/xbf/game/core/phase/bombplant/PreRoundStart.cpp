@@ -30,8 +30,8 @@ namespace xbf::game {
 
 namespace {
 
-void initializePlayers() {
-    for (auto* player : MemberManager::getPlayers()) {
+void initializePlayers(Room& room) {
+    for (auto* player : room.players()) {
         auto team = MemberManager::getPlayerTeam(*player);
         if (team == TeamEnum::Spectator) {
             xbf::setGameMode(*player, xbf::GameMode::Spectator);
@@ -57,7 +57,7 @@ void teleportPlayers(Room const& room) {
 
     std::array<int, 3> nextSpawnIndex = {0, 0, 0}; // Attacker, Defender, Spectator
 
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : room.players()) {
         auto team = MemberManager::getPlayerTeam(*player);
 
         std::vector<Position> const* spawns = nullptr;
@@ -75,8 +75,8 @@ void teleportPlayers(Room const& room) {
 }
 
 // Everybody starts with the default loadout, and buys again.
-void resetPlayerInventory() {
-    for (auto* player : MemberManager::getPlayers()) {
+void resetPlayerInventory(Room& room) {
+    for (auto* player : room.players()) {
         LoadoutManager::initialize(*player);
         xbf::clearItemType(*player, ItemIds::C4);
 
@@ -90,9 +90,9 @@ void resetPlayerInventory() {
         LoadoutManager::applyCurrentHotbar(*player); // new guns, no throwables
     }
 
-    PhaseHelpers::giveDefusers();
+    PhaseHelpers::giveDefusers(room);
 
-    auto attackers = MemberManager::getPlayers({.team = TeamEnum::Attacker});
+    auto attackers = room.players({.team = TeamEnum::Attacker});
     if (!attackers.empty()) {
         // Rather a person than a test bot.
         auto humans = attackers;
@@ -108,7 +108,7 @@ void resetPlayerInventory() {
         HotbarManager::sendHotbar(*c4Player, hotbar);
     }
 
-    for (auto* player : MemberManager::getPlayers()) TeamArmor::equip(*player);
+    for (auto* player : room.players()) TeamArmor::equip(*player);
 }
 
 } // namespace
@@ -116,19 +116,19 @@ void resetPlayerInventory() {
 void PreRoundStartPhase::on_entry() {
     PlayerDeathHandler::finishRound();
     room().stats().startRound();
-    for (auto* player : MemberManager::getPlayers()) TeammateView::stop(*player); // before they get their equipment
-    PhaseHelpers::clearBattlefield();
+    for (auto* player : room().players()) TeammateView::stop(*player); // before they get their equipment
+    PhaseHelpers::clearBattlefield(room());
     resetC4ToIdle();
     // After the sides were switched: an admin names the team of the new round. Not "alive" = starts with a new inventory.
-    for (auto* player : MemberManager::applyPendingTeams()) prop::setAlive(*player, false);
+    for (auto* player : MemberManager::applyPendingTeams(room().id())) prop::setAlive(*player, false);
     teleportPlayers(room());
-    resetPlayerInventory();
-    initializePlayers();
+    resetPlayerInventory(room());
+    initializePlayers(room());
 
     bool firstRound = room().variables().number("attacker_score", 0) + room().variables().number("defender_score", 0) == 0;
     if (firstRound) {
-        PhaseHelpers::closeLobbyMenus();
-        PhaseHelpers::announceMap();
+        PhaseHelpers::closeLobbyMenus(room());
+        PhaseHelpers::announceMap(room());
         MapLoading::start();
     }
 }

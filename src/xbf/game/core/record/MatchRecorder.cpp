@@ -179,7 +179,7 @@ void onRoundStarted() {
     round["players"] = Json::array();
     // Who got a team after the players were placed watches this round, but comes into a deathmatch soon.
     bool deathmatch = gameroom().gameMode() == GameModeEnum::Deathmatch;
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : gameroom().players()) {
         bool plays = deathmatch ? MemberManager::getPlayerTeam(*player) != TeamEnum::Spectator : MemberManager::isFighting(*player);
         if (plays) round["players"].push_back(describe(*player));
     }

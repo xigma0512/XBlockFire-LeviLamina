@@ -93,7 +93,7 @@ std::string barOf(Player& player) {
 }
 
 void show() {
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : gameroom().players()) {
         if (!TeammateView::isActive(*player)) continue;
         std::string text;
         if (auto age = TeammateView::deathAge(*player)) {

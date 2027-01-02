@@ -39,8 +39,8 @@ constexpr const char* START_ROUND_SOUND_ID              = "mob.villager.idle";
 constexpr const char* FREEZE_COUNTDOWN_SOUND_ID         = "random.click";
 constexpr const char* ACTION_START_SOUND_ID             = "mob.blaze.shoot";
 
-void playToAll(const char* soundId, float pitch) {
-    Sound::playTo(soundId, MemberManager::getPlayers(), SoundOptions{.volume = 1.0f, .pitch = pitch});
+void playToAll(Room& room, const char* soundId, float pitch) {
+    Sound::playTo(soundId, room.players(), SoundOptions{.volume = 1.0f, .pitch = pitch});
 }
 
 std::string mapTitle(char const* key, GameMapType const& map) {
@@ -50,19 +50,19 @@ std::string mapTitle(char const* key, GameMapType const& map) {
 }
 } // namespace
 
-void WaitingCountdown::tick() {
+void WaitingCountdown::tick(Room& room) {
     if (int time = MatchSettings::get().autoStartSeconds * 20; time != mFullTime) mLeft = mFullTime = time;
-    if (MemberManager::checkStart().state == MemberManager::StartCheck::State::Ready) {
-        if (mLeft == mFullTime) playToAll(WAITING_COUNTDOWN_START_SOUND_ID, 1.2f);
+    if (MemberManager::checkStart(room.id()).state == MemberManager::StartCheck::State::Ready) {
+        if (mLeft == mFullTime) playToAll(room, WAITING_COUNTDOWN_START_SOUND_ID, 1.2f);
         mLeft--;
     } else if (mLeft != mFullTime) {
         mLeft = mFullTime;
-        playToAll(WAITING_COUNTDOWN_CANCEL_SOUND_ID, 0.8f);
+        playToAll(room, WAITING_COUNTDOWN_CANCEL_SOUND_ID, 0.8f);
     }
 }
 
-void announceMap() {
-    int mapId = gameroom().gameMapId();
+void announceMap(Room& room) {
+    int mapId = room.gameMapId();
     if (!MapRegister::hasMap(mapId)) return;
 
     auto const& map  = MapRegister::getMap(mapId);
@@ -71,28 +71,28 @@ void announceMap() {
     Chat::announce(text);
 }
 
-void announceNextMap() { Chat::announce(mapTitle("match.next_map", MapRegister::getMap(gameroom().gameMapId()))); }
+void announceNextMap(Room& room) { Chat::announce(mapTitle("match.next_map", MapRegister::getMap(room.gameMapId()))); }
 
-void playRoundStartSound() { playToAll(START_ROUND_SOUND_ID, 1.0f); }
+void playRoundStartSound(Room& room) { playToAll(room, START_ROUND_SOUND_ID, 1.0f); }
 
-void playFreezeCountdown(int currentTick) {
-    if (currentTick <= 5 * 20 && currentTick > 0 && currentTick % 20 == 0) playToAll(FREEZE_COUNTDOWN_SOUND_ID, 1.5f);
+void playFreezeCountdown(Room& room, int currentTick) {
+    if (currentTick <= 5 * 20 && currentTick > 0 && currentTick % 20 == 0) playToAll(room, FREEZE_COUNTDOWN_SOUND_ID, 1.5f);
 }
 
-void playActionStartSound() { playToAll(ACTION_START_SOUND_ID, 1.2f); }
+void playActionStartSound(Room& room) { playToAll(room, ACTION_START_SOUND_ID, 1.2f); }
 
-void playResultSound(TeamEnum winner, bool matchOver) {
+void playResultSound(Room& room, TeamEnum winner, bool matchOver) {
     if (winner == TeamEnum::Spectator) return;
     TeamEnum loser = winner == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : room.players()) {
         bool lost = MemberManager::getPlayerTeam(*player) == loser; // spectators hear the winner's
         if (matchOver) Sound::playTo(lost ? "xblockfire.match_lose" : "xblockfire.match_win", *player);
         else Sound::playTo(lost ? "xblockfire.round_lose" : "xblockfire.round_win", *player);
     }
 }
 
-void closeLobbyMenus() {
-    for (auto* player : MemberManager::getPlayers()) xbf::closeAllForms(*player);
+void closeLobbyMenus(Room& room) {
+    for (auto* player : room.players()) xbf::closeAllForms(*player);
 }
 
 void letGoOfThrowable(Player& player) {
@@ -100,8 +100,8 @@ void letGoOfThrowable(Player& player) {
     if (held && ShopCatalogLookup::getThrowable(typeOf(*held))) stopUsingItem(player);
 }
 
-void giveDefusers() {
-    for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Defender})) {
+void giveDefusers(Room& room) {
+    for (auto* player : room.players({.team = TeamEnum::Defender})) {
         auto hotbar     = HotbarManager::getPlayerHotbar(*player);
         hotbar.items[3] = makeItem(
             ItemSpec{.type = ItemIds::Defuser, .lockMode = ItemLockMode::LockInSlot}
@@ -110,7 +110,7 @@ void giveDefusers() {
     }
 }
 
-void clearBattlefield() {
+void clearBattlefield(Room& room) {
     DroppedWeapons::clearAll();
     HealthPacks::clearAll(); // of a death that was counted after the fight phase
     GrenadeSystem::clearAll();
@@ -127,7 +127,7 @@ void disarm(Player& player) {
 }
 
 void spectate(Player& player) {
-    auto const& spawns = MapRegister::getMap(gameroom().gameMapId()).positions.spawns.Spectator;
+    auto const& spawns = MapRegister::getMap(Rooms::of(player).gameMapId()).positions.spawns.Spectator;
     if (!spawns.empty()) BodyPlacement::put(player, spawns.front().toVec3());
     xbf::setGameMode(player, xbf::GameMode::Spectator);
     prop::setAlive(player, false);
@@ -152,9 +152,9 @@ void returnToLobby(Player& player) {
     BodyPlacement::put(player, xbf::defaultSpawnLocation());
 }
 
-void returnPlayersToLobby() {
-    clearBattlefield();
-    for (auto* player : MemberManager::getPlayers()) returnToLobby(*player);
+void returnPlayersToLobby(Room& room) {
+    clearBattlefield(room);
+    for (auto* player : room.players()) returnToLobby(*player);
     ActorManager::clear(); // nobody holds a gun of the match any more
 }
 

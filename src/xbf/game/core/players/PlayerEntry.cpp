@@ -28,20 +28,22 @@ constexpr const char* MEMBER_LEAVE_SOUND_ID = "random.pop2";
 Subs gSubs;
 
 void joinRoom(Player& player) {
-    MemberManager::add(player);
+    MemberManager::add(player, kFirstRoom); // the only one so far
+    auto& room = Rooms::of(player);
 
     auto text = cat(FC::Green, L::translate("member.join", nameOf(player)));
-    Chat::announce(text, MemberManager::getPlayers());
-    Sound::playTo(MEMBER_JOIN_SOUND_ID, MemberManager::getPlayers(), SoundOptions{.volume = 0.8f, .pitch = 1.4f});
+    Chat::announce(text, room.players());
+    Sound::playTo(MEMBER_JOIN_SOUND_ID, room.players(), SoundOptions{.volume = 0.8f, .pitch = 1.4f});
 }
 
 // The leaver is already gone (one tick after playerLeave).
 void leaveRoom(PlayerId id, std::string const& playerName) {
+    auto& room = Rooms::of(id);
     MemberManager::remove(id);
 
     auto text = cat(FC::Red, L::translate("member.leave", playerName));
-    Chat::announce(text, MemberManager::getPlayers());
-    Sound::playTo(MEMBER_LEAVE_SOUND_ID, MemberManager::getPlayers(), SoundOptions{.volume = 0.8f, .pitch = 0.8f});
+    Chat::announce(text, room.players());
+    Sound::playTo(MEMBER_LEAVE_SOUND_ID, room.players(), SoundOptions{.volume = 0.8f, .pitch = 0.8f});
 }
 
 // Who has just joined waits for it.

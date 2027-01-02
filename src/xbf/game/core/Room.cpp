@@ -5,6 +5,8 @@
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/world/MapRegister.h"
 
+#include "mc/world/actor/player/Player.h"
+
 #include "xbf/api/ConfigFile.h"
 
 namespace xbf::game {
@@ -61,8 +63,11 @@ void shutdown() {
 
 std::vector<Room*> const& all() { return pointers; }
 
-Room& of(PlayerId) { return gameroom(); }
-Room& of(Player const&) { return gameroom(); }
+Room& of(PlayerId player) {
+    auto id = MemberManager::roomOf(player);
+    return id >= 0 && id < (RoomId)rooms.size() ? *rooms[id] : gameroom();
+}
+Room& of(Player const& player) { return of(idOf(player)); }
 } // namespace Rooms
 
 Room& gameroom() { return rooms.empty() ? create(GameModeEnum::BombPlant, 0) : *rooms.front(); }

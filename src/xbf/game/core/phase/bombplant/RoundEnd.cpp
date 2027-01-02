@@ -23,8 +23,8 @@ namespace {
 constexpr const char* SWITCH_SIDE_SOUND_ID = "beacon.activate";
 
 void switchSide(Room& room) {
-    MemberManager::switchSides();
-    for (auto* player : MemberManager::getPlayers()) {
+    MemberManager::switchSides(room.id());
+    for (auto* player : room.players()) {
         // not alive: PreRoundStart then gives the starting equipment of the new side
         if (MemberManager::getPlayerTeam(*player) != TeamEnum::Spectator) prop::setAlive(*player, false);
     }
@@ -39,7 +39,7 @@ void switchSide(Room& room) {
     xbf::logger().info("BombPlant: sides switched (attacker {} : {} defender)", defender_score, attacker_score);
     Sound::playTo(
         SWITCH_SIDE_SOUND_ID,
-        MemberManager::getPlayers(),
+        room.players(),
         SoundOptions{.volume = 1.0f, .pitch = 0.8f}
     );
     gameEvents::matchNotice().emit({room.id(), MatchNoticeEvent::Kind::News, cat(FC::Gold, L::translate("game.switch_side.title")), BombPlantConfig::newsTime()});
@@ -73,7 +73,7 @@ void endRound(Room& room, RoundDecidedEvent const& result) {
 void RoundEndPhase::on_entry() {
     processWinner(room().variables());
     if (matchWinner(room().variables())) return; // the sound of the match follows at once
-    if (auto winner = PhaseHelpers::variableTeam(room().variables(), "round_winner")) PhaseHelpers::playResultSound(*winner, false);
+    if (auto winner = PhaseHelpers::variableTeam(room().variables(), "round_winner")) PhaseHelpers::playResultSound(room(), *winner, false);
 }
 
 void RoundEndPhase::on_running() {

@@ -1,3 +1,4 @@
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/bots/BotFight.h"
 
 #include "xbf/api/Actors.h"
@@ -128,7 +129,7 @@ Player* BotFight::findEnemy(Player& bot) const {
     double  bestDistance = 0;
     auto    team         = MemberManager::getPlayerTeam(bot);
     if (isBlinded(bot)) return nullptr;
-    for (auto* other : MemberManager::getPlayers({.is_alive = true})) {
+    for (auto* other : gameroom().players({.is_alive = true})) {
         if (!MemberManager::isFighting(*other) || MemberManager::getPlayerTeam(*other) == team) continue;
         if (dimensionOf(*other) != dimensionOf(bot) || InvincibilitySystem::isInvincible(*other)) continue;
         double distance = math::distance(location(bot), location(*other));

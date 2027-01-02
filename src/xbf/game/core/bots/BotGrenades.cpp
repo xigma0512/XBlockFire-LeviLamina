@@ -1,3 +1,4 @@
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/bots/BotGrenades.h"
 
 #include "xbf/api/Actors.h"
@@ -64,7 +65,7 @@ bool carries(Player& bot, std::string const& productId) {
 }
 
 bool isSafe(Player& bot, std::string const& productId, Kind const& kind, Vec3 const& target) {
-    for (auto* other : MemberManager::getPlayers({.team = MemberManager::getPlayerTeam(bot), .is_alive = true})) {
+    for (auto* other : gameroom().players({.team = MemberManager::getPlayerTeam(bot), .is_alive = true})) {
         if (other == &bot || !MemberManager::isFighting(*other)) continue;
         double distance = math::distance(location(*other), target);
         if (distance < kind.teammates) return false;

@@ -15,7 +15,7 @@ namespace xbf::game::WaitingView {
 namespace {
 void updateSubtitle() {
     using enum MemberManager::StartCheck::State;
-    auto        check  = MemberManager::checkStart();
+    auto        check  = MemberManager::checkStart(gameroom().id());
     auto const* marker = check.state == Ready ? HudDriver::NOTICE_COUNT : HudDriver::NOTICE_WAIT;
     std::string text;
     switch (check.state) {
@@ -30,7 +30,7 @@ void updateSubtitle() {
     case NeedPlayers: text = L::translate("hud.waiting", check.players, check.needed); break;
     }
     // Who watches a teammate has the watching bar in that box.
-    auto players = MemberManager::getPlayers();
+    auto players = gameroom().players();
     std::erase_if(players, [](Player* player) { return TeammateView::isActive(*player); });
     HudDriver::pushSubtitle(players, cat(marker, FC::White, text), 2);
 }

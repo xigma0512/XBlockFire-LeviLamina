@@ -113,6 +113,12 @@ inline int score(char const* team) { return (int)variableNumber(std::string(team
 
 } // namespace check
 
+// The players of the one room, as the tests name them.
+namespace xbf::game::MemberManager {
+inline std::vector<Player*> getPlayers(PlayerOptions const& options = {}) { return getPlayers(kFirstRoom, options); }
+inline void switchSides() { switchSides(kFirstRoom); }
+} // namespace xbf::game::MemberManager
+
 // The statistics of the one room under their old name.
 namespace xbf::game::MatchStats {
 inline Record get(std::string const& playerName) { return gameroom().stats().get(playerName); }

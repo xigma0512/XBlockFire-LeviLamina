@@ -115,7 +115,7 @@ bool standsInFire(Player const& player, std::vector<FireColumn> const& columns) 
 }
 
 void burnPlayers(FireAreaOptions const& options, std::vector<FireColumn> const& columns) {
-    for (auto* player : MemberManager::getPlayers({.is_alive = true})) {
+    for (auto* player : MemberManager::getPlayers(kFirstRoom, {.is_alive = true})) {
         if (dimensionOf(*player) != options.dimension || !standsInFire(*player, columns)) continue;
         applyAreaDamage(*player, options.damagePerTick, options.sourcePlayer, options.weapon);
     }

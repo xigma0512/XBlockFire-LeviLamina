@@ -138,7 +138,7 @@ Actor* C4PlantedState::c4() const {
 }
 
 bool C4PlantedState::updateDefusing() {
-    for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Defender})) {
+    for (auto* player : gameroom().players({.team = TeamEnum::Defender})) {
         PlayerId id = idOf(*player);
         if (mDefuser == id || !HoldToUse::isHolding(*player, ItemIds::Defuser)) continue;
         if (!canDefuse(c4(), *player, DEFUSE_RANGE)) continue;
@@ -175,7 +175,7 @@ void C4PlantedState::completeDefusing(Player& player) {
         endRound(gameroom(), {gameroom().id(), TeamEnum::Defender, RoundEndReason::Defused});
     }
     C4Manager::updateState(std::make_unique<C4IdleState>());
-    Sound::playTo(C4_DEFUSED_SOUND_ID, MemberManager::getPlayers());
+    Sound::playTo(C4_DEFUSED_SOUND_ID, gameroom().players());
 }
 
 } // namespace xbf::game

@@ -1,3 +1,4 @@
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/c4/states/Idle.h"
 
 #include "xbf/api/Actors.h"
@@ -54,7 +55,7 @@ void C4IdleState::on_entry() {
 
         Vec3    loc     = location(entity);
         Player* thrower = nullptr; // the nearest: it has just left their hand
-        for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Attacker})) {
+        for (auto* player : gameroom().players({.team = TeamEnum::Attacker})) {
             if (!MemberManager::isFighting(*player) || dimensionOf(*player) != dimensionOf(entity)) continue;
             if (!thrower || xbf::math::distance(headLocation(*player), loc) < xbf::math::distance(headLocation(*thrower), loc))
                 thrower = player;
@@ -72,7 +73,7 @@ void C4IdleState::on_entry() {
 
 void C4IdleState::on_running() {
     if (!C4PlantingState::isPhaseForPlanting()) return;
-    for (auto* player : MemberManager::getPlayers({.team = TeamEnum::Attacker})) {
+    for (auto* player : gameroom().players({.team = TeamEnum::Attacker})) {
         if (!HoldToUse::isHolding(*player, ItemIds::C4) || !ItemRaise::isRaised(*player) || refusal(*player)) continue;
         C4Manager::updateState(std::make_unique<C4PlantingState>(idOf(*player)));
         return;

@@ -1,3 +1,4 @@
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/drops/DroppedWeapons.h"
 
 #include "xbf/api/Actors.h"
@@ -136,7 +137,7 @@ bool carriesPrimary(Player& player) {
 // does with it goes on: shooting, a reload, a grenade, planting.
 void pickUpByTouch() {
     if (gGround.empty()) return;
-    auto players = MemberManager::getPlayers();
+    auto players = gameroom().players();
     std::erase_if(players, [](Player* player) { return !isEmpty(getSlot(*player, kPrimarySlot)) || !TouchPickup::isAble(*player); });
     if (players.empty()) return;
 

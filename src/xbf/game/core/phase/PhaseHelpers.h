@@ -7,6 +7,10 @@
 #include <optional>
 #include <string>
 
+namespace xbf::game {
+class Room;
+}
+
 namespace xbf::game::PhaseHelpers {
 
 // A playing team kept in the variables of a room; nullopt for anything else / unset.
@@ -21,7 +25,7 @@ inline std::optional<TeamEnum> variableTeam(Variables const& variables, std::str
 // match.json; when an admin changes that, it starts over, too.
 class WaitingCountdown {
 public:
-    void              tick();
+    void              tick(Room& room);
     [[nodiscard]] int left() const { return mLeft; } // from the first tick() on
 
 private:
@@ -30,27 +34,27 @@ private:
 };
 
 // The match starts: name, author and description of the map in the chat.
-void announceMap();
+void announceMap(Room& room);
 // The match is over: name and author of the map that follows.
-void announceNextMap();
+void announceNextMap(Room& room);
 
 // Start of a round: the freeze time's opening sound, its last five seconds, and the moment everybody may move.
-void playRoundStartSound();
-void playFreezeCountdown(int currentTick);
-void playActionStartSound();
+void playRoundStartSound(Room& room);
+void playFreezeCountdown(Room& room, int currentTick);
+void playActionStartSound(Room& room);
 
 // The result of a round or of the match: one sound for the losing team, one for everybody else. No winner is silent.
-void playResultSound(TeamEnum winner, bool matchOver);
+void playResultSound(Room& room, TeamEnum winner, bool matchOver);
 
 // The first round begins: whoever still has the lobby menu open could change the team or the map with it.
-void closeLobbyMenus();
+void closeLobbyMenus(Room& room);
 
 // The fight begins: a grenade that has been held since the freeze time is let go of, without throwing it. The pin is only
 // pulled when the button is pressed again.
 void letGoOfThrowable(Player& player);
 
 // Bomb plant: every defender carries a defuse kit in slot 3.
-void giveDefusers();
+void giveDefusers(Room& room);
 
 // Takes everything a player had in the fight: items, team armor, the rights and limits of the phase. No longer "alive".
 void disarm(Player& player);
@@ -64,8 +68,8 @@ void resetForLobby(Player& player);
 // The same, back at the lobby spawn.
 void returnToLobby(Player& player);
 // After a match.
-void returnPlayersToLobby();
+void returnPlayersToLobby(Room& room);
 // Removes dropped guns, grenades in flight, fire and smoke.
-void clearBattlefield();
+void clearBattlefield(Room& room);
 
 } // namespace xbf::game::PhaseHelpers

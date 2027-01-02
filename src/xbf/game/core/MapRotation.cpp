@@ -22,7 +22,7 @@ void advance() {
 
     gameroom().change(gameroom().gameMode(), next);
     xbf::logger().info("Map rotation: {} -> {}", now, next);
-    PhaseHelpers::announceNextMap();
+    PhaseHelpers::announceNextMap(gameroom());
 }
 
 } // namespace xbf::game::MapRotation

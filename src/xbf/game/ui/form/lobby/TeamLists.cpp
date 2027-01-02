@@ -12,7 +12,7 @@ namespace xbf::game::TeamLists {
 
 Names collect() {
     Names names;
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : gameroom().players()) {
         auto  team = MemberManager::getPlayerTeam(*player);
         auto& list = team == TeamEnum::Attacker ? names.attackers
                    : team == TeamEnum::Defender ? names.defenders

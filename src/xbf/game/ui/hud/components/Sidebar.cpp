@@ -99,8 +99,8 @@ void update() {
     auto                     heading = title();
     std::vector<std::string> common{row("hud.sidebar.map", MapRegister::getMap(gameroom().gameMapId()).shortName)};
     if (gameroom().phases().inLobby() || hasRounds()) common.push_back(row("hud.sidebar.mode", modeName())); // or it is the heading
-    if (!hasRounds()) common.push_back(row("hud.sidebar.players", std::to_string(MemberManager::getPlayers().size())));
-    for (auto* player : MemberManager::getPlayers()) {
+    if (!hasRounds()) common.push_back(row("hud.sidebar.players", std::to_string(gameroom().players().size())));
+    for (auto* player : gameroom().players()) {
         if (BotManager::isBot(*player)) continue;
         auto [entry, isNew] = gClients.try_emplace(idOf(*player));
         auto& client        = entry->second;

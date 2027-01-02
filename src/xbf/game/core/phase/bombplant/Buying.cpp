@@ -22,16 +22,16 @@
 namespace xbf::game {
 
 namespace {
-void sendShopItem() {
-    for (auto* player : MemberManager::getPlayers({.is_alive = true})) {
+void sendShopItem(Room& room) {
+    for (auto* player : room.players({.is_alive = true})) {
         auto hotbar     = HotbarManager::getPlayerHotbar(*player);
         hotbar.items[8] = makeItem(ItemSpec{.type = ItemIds::Shop, .lockMode = ItemLockMode::LockInSlot});
         HotbarManager::sendHotbar(*player, hotbar);
     }
 }
 
-void restorePlayerDefaults() {
-    for (auto* player : MemberManager::getPlayers()) {
+void restorePlayerDefaults(Room& room) {
+    for (auto* player : room.players()) {
         xbf::setInputPermission(*player, "lateral_movement", true);
         PhaseHelpers::letGoOfThrowable(*player);
         prop::setNative(*player, prop::kCanUseItem, true);
@@ -50,12 +50,12 @@ void BuyingPhase::on_entry() {
     if (MatchRules::isFirstRound((int)room().variables().number("attacker_score", 0), (int)room().variables().number("defender_score", 0))) {
         mCurrentTick = BombPlantConfig::firstBuyingTime();
     }
-    sendShopItem();
+    sendShopItem(room());
 }
 
 void BuyingPhase::begin() {
     mBegun = true;
-    PhaseHelpers::playRoundStartSound();
+    PhaseHelpers::playRoundStartSound(room());
     auto text = cat(FC::Yellow, L::translate("round.buying"));
     if (MatchRules::isOvertime((int)room().variables().number("attacker_score", 0), (int)room().variables().number("defender_score", 0))) {
         text = cat(FC::LightPurple, L::translate("round.overtime"), FC::Gray, " · ", text);
@@ -70,19 +70,19 @@ void BuyingPhase::on_running() {
         return;
     }
     if (!mBegun) begin();
-    PhaseHelpers::playFreezeCountdown(mCurrentTick);
+    PhaseHelpers::playFreezeCountdown(room(), mCurrentTick);
     mCurrentTick--;
     gameEvents::phaseTicked().emit(room().id());
     transitions();
 }
 
 void BuyingPhase::on_exit() {
-    restorePlayerDefaults();
+    restorePlayerDefaults(room());
 }
 
 void BuyingPhase::transitions() {
     if (mCurrentTick > 0) return;
-    PhaseHelpers::playActionStartSound();
+    PhaseHelpers::playActionStartSound(room());
     room().phases().updatePhase(std::make_unique<ActionPhase>());
 }
 

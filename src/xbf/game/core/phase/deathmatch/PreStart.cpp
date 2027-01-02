@@ -19,9 +19,9 @@ namespace xbf::game {
 
 void DeathmatchPreStartPhase::on_entry() {
     PlayerDeathHandler::finishRound();
-    PhaseHelpers::closeLobbyMenus();
-    PhaseHelpers::clearBattlefield();
-    for (auto* player : MemberManager::getPlayers()) {
+    PhaseHelpers::closeLobbyMenus(room());
+    PhaseHelpers::clearBattlefield(room());
+    for (auto* player : room().players()) {
         auto team = MemberManager::getPlayerTeam(*player);
 
         if (team == TeamEnum::Spectator) {
@@ -39,16 +39,16 @@ void DeathmatchPreStartPhase::on_entry() {
         room().activeMode().applyLoadout(*player);
     }
 
-    PhaseHelpers::announceMap();
+    PhaseHelpers::announceMap(room());
     MapLoading::start();
 }
 
 void DeathmatchPreStartPhase::begin() {
     mBegun = true;
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : room().players()) {
         if (MemberManager::isFighting(*player)) InvincibilitySystem::setInvincible(*player, 100);
     }
-    PhaseHelpers::playRoundStartSound();
+    PhaseHelpers::playRoundStartSound(room());
 }
 
 void DeathmatchPreStartPhase::on_running() {
@@ -58,12 +58,12 @@ void DeathmatchPreStartPhase::on_running() {
         return;
     }
     if (!mBegun) begin();
-    PhaseHelpers::playFreezeCountdown(mCurrentTick);
+    PhaseHelpers::playFreezeCountdown(room(), mCurrentTick);
     mCurrentTick--;
     gameEvents::phaseTicked().emit(room().id());
 
     if (mCurrentTick <= 0) {
-        PhaseHelpers::playActionStartSound();
+        PhaseHelpers::playActionStartSound(room());
         room().phases().updatePhase(std::make_unique<DeathmatchActionPhase>());
     }
 }

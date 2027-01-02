@@ -66,7 +66,7 @@ std::string build(Player& viewer) {
 
     std::vector<Vec3> mates;
     if (team != TeamEnum::Spectator) {
-        for (auto* mate : MemberManager::getPlayers({.team = team, .is_alive = true})) {
+        for (auto* mate : gameroom().players({.team = team, .is_alive = true})) {
             if (mate != &self && dimensionOf(*mate) == dim) mates.push_back(location(*mate));
         }
     }

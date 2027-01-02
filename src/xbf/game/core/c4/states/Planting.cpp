@@ -86,7 +86,7 @@ void C4PlantingState::complete(Player& source) {
         gameEvents::c4Planted().emit(source);
     }
     clearItemType(source, ItemIds::C4);
-    Sound::playTo(C4_PLANTED_SOUND_ID, MemberManager::getPlayers());
+    Sound::playTo(C4_PLANTED_SOUND_ID, gameroom().players());
     C4Manager::updateState(
         std::make_unique<C4PlantedState>(dimensionOf(source), isOverBombSite(source) ? location(source) : mStart)
     );

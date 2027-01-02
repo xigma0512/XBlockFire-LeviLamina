@@ -281,7 +281,7 @@ int placeNear(Vec3 const& middle, double radius, auto&& fits) {
 // ---- teammates ----
 
 std::vector<Player*> teammates(Player& player) {
-    auto players = MemberManager::getPlayers({.team = MemberManager::getPlayerTeam(player), .is_alive = true});
+    auto players = gameroom().players({.team = MemberManager::getPlayerTeam(player), .is_alive = true});
     std::erase_if(players, [&](Player* other) { return other == &player || !MemberManager::isFighting(*other); });
     return players;
 }
@@ -608,7 +608,7 @@ void chooseRunner() {
 }
 
 std::vector<Player*> enemiesOf(Player& player) {
-    auto players = MemberManager::getPlayers({.is_alive = true});
+    auto players = gameroom().players({.is_alive = true});
     std::erase_if(players, [&](Player* other) {
         return !MemberManager::isFighting(*other) || MemberManager::getPlayerTeam(*other) == MemberManager::getPlayerTeam(player);
     });

@@ -29,7 +29,7 @@ void setRoundEndMessage(TeamEnum winner, bool isGameOver) {
     int64_t expireTick = now() + 6 * 20;
     phaseMessage.reset();
 
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : gameroom().players()) {
         auto        playerTeam = MemberManager::getPlayerTeam(*player);
         bool        isPlaying  = playerTeam == TeamEnum::Attacker || playerTeam == TeamEnum::Defender;
         bool        isWinner   = playerTeam == winner;
@@ -66,7 +66,7 @@ std::optional<std::string> getRoundEndMessage(Player const& player) {
 
 void setNotifyMessage(std::string const& text, int duration) {
     int64_t expireTick = now() + duration;
-    for (auto* player : MemberManager::getPlayers()) notifyMessages[idOf(*player)] = UiMessage{text, expireTick};
+    for (auto* player : gameroom().players()) notifyMessages[idOf(*player)] = UiMessage{text, expireTick};
 }
 
 std::optional<std::string> getNotifyMessage(Player const& player) {

@@ -5,6 +5,7 @@
 #include "xbf/game/core/IGameMode.h"
 #include "xbf/game/core/phase/PhaseRunner.h"
 #include "xbf/game/player/MatchStats.h"
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/RoomId.h"
 #include "xbf/game/util/Variable.h"
 
@@ -26,6 +27,11 @@ public:
     [[nodiscard]] IGameMode&   activeMode() const { return *mActiveMode; }
 
     [[nodiscard]] PhaseRunner& phases() { return mPhases; }
+
+    // Its online players (MemberManager). Pointers are valid for the current tick only.
+    [[nodiscard]] std::vector<Player*> players(PlayerOptions const& options = {}) const {
+        return MemberManager::getPlayers(mId, options);
+    }
 
     // Of the running match: scores, kills, deaths.
     [[nodiscard]] Variables& variables() { return mVariables; }

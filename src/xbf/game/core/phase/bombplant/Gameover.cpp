@@ -22,7 +22,7 @@ void GameOverPhase::on_entry() {
         attackerScore, defenderScore
     );
 
-    if (winner) PhaseHelpers::playResultSound(*winner, true);
+    if (winner) PhaseHelpers::playResultSound(room(), *winner, true);
     gameEvents::matchFinished().emit({
         .room          = room().id(),
         .winner        = winner,
@@ -40,7 +40,7 @@ void GameOverPhase::on_running() {
 
 void GameOverPhase::on_exit() {
     resetC4ToIdle();
-    PhaseHelpers::returnPlayersToLobby();
+    PhaseHelpers::returnPlayersToLobby(room());
     MapRotation::advance();
 }
 

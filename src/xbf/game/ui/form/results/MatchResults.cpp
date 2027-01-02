@@ -34,7 +34,7 @@ struct Page {
 
 std::vector<Row> rowsOf(TeamEnum team) {
     std::vector<Row> rows;
-    for (auto* player : MemberManager::getPlayers({.team = team})) {
+    for (auto* player : gameroom().players({.team = team})) {
         auto name = nameOf(*player);
         rows.push_back({name, gameroom().stats().get(name)});
     }
@@ -87,7 +87,7 @@ void show(MatchFinishedEvent const& match) {
     auto page = std::make_shared<Page const>(
         Page{.match = match, .attackers = rowsOf(TeamEnum::Attacker), .defenders = rowsOf(TeamEnum::Defender)}
     );
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : gameroom().players()) {
         if (isSimulated(*player)) continue; // test bots
         scheduler().runTimeout(
             [id = idOf(*player), page, outcome = outcomeFor(*player, match)] { send(id, page, outcome, MAX_RETRIES); },
