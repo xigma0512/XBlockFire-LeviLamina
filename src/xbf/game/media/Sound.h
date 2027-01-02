@@ -11,7 +11,7 @@ namespace xbf::game {
 // there the 3D variant, made to be heard from afar, is much too loud. Every other listener hears `world`.
 struct PerspectiveSoundRequest {
     Player&      owner;
-    Targets      listeners; // default = all players
+    Targets      listeners;
     std::string  self;      // first-person variant (no location)
     std::string  world;     // 3D variant played at `location`
     Vec3         location;
@@ -20,16 +20,14 @@ struct PerspectiveSoundRequest {
 };
 
 namespace Sound {
-// player.playSound(id, options) for each target (default: all players).
-void playTo(std::string const& soundId, Targets const& target = {}, SoundOptions const& options = {});
-// dimension.playSound(id, location, options)
-void playAt(std::string const& soundId, int dimId, Vec3 const& location, float volume = 1.0f, float pitch = 1.0f);
+// player.playSound(id, options) for each target.
+void playTo(std::string const& soundId, Targets const& target, SoundOptions const& options = {});
 void playPerspective(PerspectiveSoundRequest const& request);
 
 // What only the owner hears, and whoever has the owner's ears.
 void playOwn(std::string const& soundId, Player& owner, SoundOptions const& options = {});
-// Ends the `self` of a playPerspective().
-void stopOwn(std::string const& soundId, Player& owner);
+// Ends the `self` of a playPerspective(). `listeners`: those it went to, of whom some may fly at the owner's head.
+void stopOwn(std::string const& soundId, Player& owner, Targets const& listeners);
 
 // Whose ears a player has instead of the own ones, nullptr: the own. Set by core/players/TeammateView.cpp.
 using Ears = Player* (*)(Player const& listener);

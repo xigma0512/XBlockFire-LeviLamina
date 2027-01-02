@@ -34,6 +34,7 @@ std::function<xbf::xray::Team(Player&)>       gTeam;
 std::function<bool(Player&)>                  gAlive;
 std::function<std::vector<::Actor*>(Player&)> gExtra;
 xbf::xray::HiddenTest                         gHidden;
+xbf::xray::GroupOf                            gGroup;
 } // namespace
 
 namespace xbf::xray {
@@ -41,24 +42,27 @@ void init(
     std::function<Team(Player&)>                  team,
     std::function<bool(Player&)>                  alive,
     std::function<std::vector<::Actor*>(Player&)> extra,
-    HiddenTest                                    hidden
+    HiddenTest                                    hidden,
+    GroupOf                                       group
 ) {
     gTeam   = std::move(team);
     gAlive  = std::move(alive);
     gExtra  = std::move(extra);
     gHidden = std::move(hidden);
+    gGroup  = std::move(group);
 }
 void shutdown() {
     gTeam   = {};
     gAlive  = {};
     gExtra  = {};
     gHidden = {};
+    gGroup  = {};
 }
 } // namespace xbf::xray
 
 namespace fake {
 int xrayMark(Player& viewer, Player& target) {
-    return gAlive(target) ? xbf::xray::markFor(gTeam(viewer), gTeam(target), false) : 0;
+    return gAlive(target) && gGroup(viewer) == gGroup(target) ? xbf::xray::markFor(gTeam(viewer), gTeam(target), false) : 0;
 }
 bool xrayHidden(Player& viewer, Vec3 const& from, Vec3 const& to) { return gHidden(viewer, from, to); }
 std::size_t xrayExtras(Player& viewer) { return gTeam(viewer) == xbf::xray::Team::None ? 0 : gExtra(viewer).size(); }

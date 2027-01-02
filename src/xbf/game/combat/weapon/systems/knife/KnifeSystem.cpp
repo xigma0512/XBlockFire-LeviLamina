@@ -20,6 +20,7 @@
 #include "xbf/game/util/Entity.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/player/RoomAudience.h"
 
 #include "mc/world/actor/player/Player.h"
 #include "mc/world/item/ItemStack.h"
@@ -63,7 +64,7 @@ Player* findTarget(Player& attacker) {
     Player* best     = nullptr;
     double  bestDist = range;
     for (auto* other : allPlayers()) {
-        if (other == &attacker || dimensionOf(*other) != dim) continue;
+        if (other == &attacker || dimensionOf(*other) != dim || !MemberManager::sameRoom(attacker, *other)) continue;
         if (!MemberManager::isFighting(*other) || MemberManager::getPlayerTeam(*other) == team) continue;
         if (InvincibilitySystem::isInvincible(*other)) continue;
 
@@ -102,7 +103,8 @@ void playSlash(Player& player, bool back) {
     Vec3 at = math::add(math::add(headLocation(player), math::scale(f, 0.75)), math::v3(0, -0.12, 0));
     if (back) u = math::scale(u, -1);
     else r = math::scale(r, -1);
-    spawnParticle(
+    RoomAudience::particle(
+        MemberManager::roomOf(player),
         dimensionOf(player),
         "xblockfire:knife_slash",
         at,
@@ -123,7 +125,7 @@ std::optional<BlockHit> findWall(Player& attacker) {
     if (!wall) return std::nullopt;
     double distance = math::distance(eye, wall->hitPos);
     for (auto* other : allPlayers()) {
-        if (other == &attacker || dimensionOf(*other) != dim || !MemberManager::isFighting(*other)) continue;
+        if (other == &attacker || dimensionOf(*other) != dim || !MemberManager::isFighting(*other) || !MemberManager::sameRoom(attacker, *other)) continue;
         if (rayBox(eye, dir, hitbox(*other), distance)) return std::nullopt;
     }
     return wall;
@@ -132,8 +134,8 @@ std::optional<BlockHit> findWall(Player& attacker) {
 // The two slashes follow the same line there and back; the marks differ a little, as no two cuts are the same.
 void markWall(Player& player, BlockHit const& wall, bool back) {
     double degrees = (back ? 24 : 42) + (math::random() * 2 - 1) * 6;
-    KnifeMark::spawn(dimensionOf(player), wall, math::normalize(viewDirection(player)), degrees * std::numbers::pi / 180);
-    WallSounds::knife(dimensionOf(player), wall.hitPos);
+    KnifeMark::spawn(MemberManager::roomOf(player), dimensionOf(player), wall, math::normalize(viewDirection(player)), degrees * std::numbers::pi / 180);
+    WallSounds::knife(MemberManager::roomOf(player), dimensionOf(player), wall.hitPos);
 }
 
 bool canAttack(Player& player) {
@@ -159,11 +161,11 @@ void trySwing(Player& player) {
     playSwing(player, state.back);
     playSlash(player, state.back);
     if (Player* target = findTarget(player)) {
-        Sound::playAt(kHitSound, dimensionOf(player), at);
+        RoomAudience::sound(MemberManager::roomOf(player), dimensionOf(player), kHitSound, at);
         DamageSystem::playHitEffect(*target, math::add(location(*target), math::v3(0, 1.2, 0)));
         DamageSystem::applyPlayerDamage(player, *target, settings().damage, "knife");
     } else {
-        Sound::playAt(kMissSound, dimensionOf(player), at);
+        RoomAudience::sound(MemberManager::roomOf(player), dimensionOf(player), kMissSound, at);
         if (auto wall = findWall(player)) markWall(player, *wall, state.back);
     }
 }

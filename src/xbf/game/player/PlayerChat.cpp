@@ -83,7 +83,7 @@ void init() {
             nameOf(ev.player),
             message
         );
-        for (auto* player : allPlayers()) sendMessage(*player, line);
+        for (auto* player : MemberManager::getPlayers(MemberManager::roomOf(ev.player))) sendMessage(*player, line);
     });
 }
 

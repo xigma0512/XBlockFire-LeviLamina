@@ -37,6 +37,7 @@ int tagOf(Player& player) {
 
 // `target` is in the fight.
 bool maySee(Player const& viewer, Player const& target) {
+    if (!MemberManager::sameRoom(viewer, target)) return false;
     if (MemberManager::isWatching(viewer)) return true;
     if (idOf(viewer) == idOf(target) || TeammateView::watchedBy(viewer) == &target) return false; // the camera is in the head
     return MemberManager::includePlayer(viewer)

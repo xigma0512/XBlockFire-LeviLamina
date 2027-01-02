@@ -6,21 +6,19 @@
 
 namespace xbf::game {
 
-// Who gets a message or sound. Default-constructed = every online player.
+// Who gets a message or sound. There is no "everybody": the rooms do not hear each other.
 // Holds raw Player pointers: only valid for the duration of the call it is passed to.
 class Targets {
 public:
-    Targets() = default;
-    Targets(Player& player) : mAll(false), mPlayers{&player} {}
-    Targets(Player* player) : mAll(false) {
+    Targets(Player& player) : mPlayers{&player} {}
+    Targets(Player* player) {
         if (player) mPlayers.push_back(player);
     }
-    Targets(std::vector<Player*> players) : mAll(false), mPlayers(std::move(players)) {}
+    Targets(std::vector<Player*> players) : mPlayers(std::move(players)) {}
 
-    [[nodiscard]] std::vector<Player*> resolve() const { return mAll ? allPlayers() : mPlayers; }
+    [[nodiscard]] std::vector<Player*> resolve() const { return mPlayers; }
 
 private:
-    bool                 mAll = true;
     std::vector<Player*> mPlayers;
 };
 

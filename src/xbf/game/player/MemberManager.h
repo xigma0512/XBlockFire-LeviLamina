@@ -34,6 +34,9 @@ RoomId roomOf(Player const& player);
 
 bool includePlayer(Player const& player);
 
+// What one does reaches the other only then.
+bool sameRoom(Player const& a, Player const& b);
+
 // A living member of one of the two teams.
 bool isFighting(Player const& player);
 

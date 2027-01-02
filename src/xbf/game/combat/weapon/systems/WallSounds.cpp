@@ -7,6 +7,7 @@
 #include "xbf/api/PreciseClock.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/util/Lifetime.h"
+#include "xbf/game/player/RoomAudience.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -25,8 +26,8 @@ constexpr float BULLET_VOLUME = 0.6f, KNIFE_VOLUME = 0.7f;
 Subs                                       gSubs;
 std::unordered_map<PlayerId, std::int64_t> gLastBullet; // ms
 
-std::vector<Player*> listeners(int dimId, Vec3 const& at) {
-    auto players = playersInDimension(dimId);
+std::vector<Player*> listeners(RoomId room, int dimId, Vec3 const& at) {
+    auto players = RoomAudience::of(room, dimId);
     std::erase_if(players, [&](Player* player) { return math::distance(headLocation(*player), at) > RANGE; });
     return players;
 }
@@ -45,9 +46,9 @@ void shutdown() {
     gLastBullet.clear();
 }
 
-void bullet(int dimId, Vec3 const& at) {
+void bullet(RoomId room, int dimId, Vec3 const& at) {
     auto now     = preciseClock::nowMs();
-    auto players = listeners(dimId, at);
+    auto players = listeners(room, dimId, at);
     std::erase_if(players, [&](Player* player) {
         auto [last, first] = gLastBullet.try_emplace(idOf(*player), now);
         if (!first && now - last->second < BULLET_INTERVAL_MS) return true;
@@ -57,6 +58,6 @@ void bullet(int dimId, Vec3 const& at) {
     play(players, "xblockfire.bullet_wall", at, BULLET_VOLUME);
 }
 
-void knife(int dimId, Vec3 const& at) { play(listeners(dimId, at), "xblockfire.knife_wall", at, KNIFE_VOLUME); }
+void knife(RoomId room, int dimId, Vec3 const& at) { play(listeners(room, dimId, at), "xblockfire.knife_wall", at, KNIFE_VOLUME); }
 
 } // namespace xbf::game::WallSounds

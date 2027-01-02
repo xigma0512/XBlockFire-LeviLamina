@@ -8,6 +8,7 @@
 #include "xbf/game/combat/AreaDamage.h"
 #include "xbf/game/combat/explosion/ExplosionDamage.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/player/RoomAudience.h"
 
 namespace xbf::game::ExplosionSystem {
 
@@ -21,7 +22,7 @@ bool isShielded(int dimension, Vec3 const& eye, Vec3 const& at) {
 
 void explode(ExplosionSystemOptions const& options) {
     for (int i = 0; i < options.particleCount; ++i)
-        spawnParticle(options.dimension, "minecraft:huge_explosion_emitter", options.location);
+        RoomAudience::particle(options.room, options.dimension, "minecraft:huge_explosion_emitter", options.location);
 
     for (auto* player : MemberManager::getPlayers(options.room, {.is_alive = true})) {
         double damage = calculateExplosionDamage({

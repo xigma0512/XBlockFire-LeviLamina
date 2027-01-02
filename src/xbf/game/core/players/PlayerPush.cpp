@@ -7,6 +7,7 @@
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/Lifetime.h"
+#include "xbf/game/player/MemberManager.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -62,7 +63,7 @@ void pushAll() {
     for (std::size_t i = 0; i < bodies.size(); ++i) {
         for (std::size_t j = i + 1; j < bodies.size(); ++j) {
             auto &a = bodies[i], &b = bodies[j];
-            if (a.dimension != b.dimension || !overlap(a.box, b.box)) continue;
+            if (a.dimension != b.dimension || !overlap(a.box, b.box) || !MemberManager::sameRoom(*a.player, *b.player)) continue;
             Vec3 const push = pushFrom(a.feet, b.feet, strength);
             a.push          = math::sub(a.push, push);
             b.push          = math::add(b.push, push);

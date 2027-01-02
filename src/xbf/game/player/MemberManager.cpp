@@ -139,6 +139,8 @@ RoomId roomOf(PlayerId player) {
 
 RoomId roomOf(Player const& player) { return roomOf(idOf(player)); }
 
+bool sameRoom(Player const& a, Player const& b) { return roomOf(a) == roomOf(b); }
+
 bool includePlayer(Player const& player) { return members.contains(idOf(player)); }
 
 bool isFighting(Player const& player) {

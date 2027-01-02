@@ -6,6 +6,7 @@
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/player/RoomAudience.h"
 
 namespace xbf::game {
 
@@ -13,7 +14,7 @@ GrenadeHandler::GrenadeHandler(ActorId entityId, GrenadeConfig const& config) : 
 
 void GrenadeHandler::execute() {
     if (auto* entity = findActor(mEntityId)) {
-        Sound::playAt(mConfig.explodeSound, dimensionOf(*entity), location(*entity), 5.0f);
+        RoomAudience::sound(room, dimensionOf(*entity), mConfig.explodeSound, location(*entity), 5.0f);
         setVelocity(*entity, math::v3(0, 0, 0)); // it is seen for some ticks more, but no longer flies
         prop::setNative(*entity, prop::kGrenadeSpin, 0);
     }

@@ -22,6 +22,7 @@
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/player/RoomAudience.h"
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/Actor.h"
@@ -87,14 +88,14 @@ void C4PlantedState::on_running() {
     // the timer runs down) and a steady column of smoke. Both are depth tested, not visible through walls.
     Vec3 top = xbf::math::add(loc, Vec3{0, 0.3f, 0});
     if (mCurrentTick % beepInterval == 0) {
-        Sound::playAt(C4_BEEP_SOUND_ID, mDimension, top, 5);
-        spawnParticle(mDimension, "xblockfire:c4_blink", top);
+        RoomAudience::sound(room().id(), mDimension, C4_BEEP_SOUND_ID, top, 5);
+        RoomAudience::particle(room().id(), mDimension, "xblockfire:c4_blink", top);
     }
-    if (mCurrentTick % 3 == 0) spawnParticle(mDimension, "xblockfire:c4_smoke", top);
+    if (mCurrentTick % 3 == 0) RoomAudience::particle(room().id(), mDimension, "xblockfire:c4_smoke", top);
 
     mCurrentTick--;
     if (mCurrentTick <= 0) {
-        Sound::playAt(C4_EXPLOSION_SOUND_ID, mDimension, loc, 3);
+        RoomAudience::sound(room().id(), mDimension, C4_EXPLOSION_SOUND_ID, loc, 3);
 
         ExplosionSystemOptions options;
         options.dimension     = mDimension;
@@ -151,7 +152,7 @@ bool C4PlantedState::updateDefusing() {
         mDefuser         = id;
         mDefuseTicksLeft = DEFUSING_TIME;
         HoldToUse::start(*player);
-        Sound::playAt(C4_DEFUSING_SOUND_ID, dimensionOf(*player), location(*player), 5);
+        RoomAudience::sound(room().id(), dimensionOf(*player), C4_DEFUSING_SOUND_ID, location(*player), 5);
     }
     if (!mDefuser) return false;
 

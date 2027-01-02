@@ -31,10 +31,6 @@ void playTo(std::string const& soundId, Targets const& target, SoundOptions cons
     for (auto* player : target.resolve()) xbf::playSound(*player, soundId, options);
 }
 
-void playAt(std::string const& soundId, int dimId, Vec3 const& location, float volume, float pitch) {
-    xbf::playSoundAt(dimId, soundId, location, volume, pitch);
-}
-
 void playPerspective(PerspectiveSoundRequest const& request) {
     if (!request.ownerHasIt) xbf::playSound(request.owner, request.self);
 
@@ -56,10 +52,11 @@ void playOwn(std::string const& soundId, Player& owner, SoundOptions const& opti
         if (hasEarsOf(*listener, owner)) xbf::playSound(*listener, soundId, options);
 }
 
-void stopOwn(std::string const& soundId, Player& owner) {
-    for (auto* listener : allPlayers())
+void stopOwn(std::string const& soundId, Player& owner, Targets const& listeners) {
+    stopSound(owner, soundId);
+    for (auto* listener : listeners.resolve())
         // a spectator may have flown away meanwhile
-        if (listener == &owner || hasEarsOf(*listener, owner) || gameModeOf(*listener) == GameMode::Spectator) stopSound(*listener, soundId);
+        if (listener != &owner && (hasEarsOf(*listener, owner) || gameModeOf(*listener) == GameMode::Spectator)) stopSound(*listener, soundId);
 }
 
 void setEars(Ears ears) {

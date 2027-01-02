@@ -5,6 +5,8 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/combat/weapon/systems/WallSounds.h"
+#include "xbf/game/player/MemberManager.h"
+#include "xbf/game/player/RoomAudience.h"
 
 #include <cmath>
 #include <vector>
@@ -63,8 +65,8 @@ void renderTraceLine(std::vector<Player*> const& viewers, Vec3 const& start, Vec
 }
 
 void showTrace(Player& shooter, Vec3 const& muzzlePos, Vec3 const& hitLocation) {
-    // Everybody in the dimension gets it once; the shooter's own starts further from the camera.
-    auto others = playersInDimension(dimensionOf(shooter));
+    // Everybody in the room gets it once; the shooter's own starts further from the camera.
+    auto others = RoomAudience::of(MemberManager::roomOf(shooter), dimensionOf(shooter));
     std::erase(others, &shooter);
     renderTraceLine(others, muzzlePos, hitLocation);
 
@@ -72,7 +74,7 @@ void showTrace(Player& shooter, Vec3 const& muzzlePos, Vec3 const& hitLocation) 
     if (totalDist > 2) renderTraceLine({&shooter}, math::lerp(muzzlePos, hitLocation, 2 / totalDist), hitLocation);
 }
 
-void spawnBulletHole(int dimId, BlockHit const& raycast) {
+void spawnBulletHole(RoomId room, int dimId, BlockHit const& raycast) {
     constexpr double offsetValue = 0.02;
 
     Vec3 offset  = math::v3(0, 0, 0);
@@ -104,14 +106,14 @@ void spawnBulletHole(int dimId, BlockHit const& raycast) {
         break;
     }
 
-    spawnParticle(dimId, particle, math::add(raycast.hitPos, offset)); // nudged off the surface
+    RoomAudience::particle(room, dimId, particle, math::add(raycast.hitPos, offset)); // nudged off the surface
 }
 } // namespace
 
 void spawnBulletEffects(Player& shooter, Vec3 const& eye, Vec3 const& view, Vec3 const& hitLocation, std::optional<BlockHit> const& raycast, bool tracer) {
     if (raycast) {
-        spawnBulletHole(dimensionOf(shooter), *raycast); // the ray was cast in the shooter dimension
-        WallSounds::bullet(dimensionOf(shooter), raycast->hitPos);
+        spawnBulletHole(MemberManager::roomOf(shooter), dimensionOf(shooter), *raycast); // the ray was cast in the shooter dimension
+        WallSounds::bullet(MemberManager::roomOf(shooter), dimensionOf(shooter), raycast->hitPos);
     }
 
     if (tracer) showTrace(shooter, getOffsetLocation(shooter, eye, view, GUN_OFFSET), hitLocation);

@@ -185,8 +185,8 @@ void DeathmatchActionPhase::transitions() {
 
     if (!DeathmatchState::isSuddenDeath(room().variables())) {
         DeathmatchState::startSuddenDeath(room().variables());
-        Sound::playTo(SUDDEN_DEATH_START_SOUND_ID);
-        Chat::announce(cat(FC::Red, L::translate("deathmatch.sudden_death")));
+        Sound::playTo(SUDDEN_DEATH_START_SOUND_ID, room().present());
+        Chat::announce(cat(FC::Red, L::translate("deathmatch.sudden_death")), room().present());
     }
 }
 

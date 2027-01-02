@@ -90,7 +90,7 @@ bool same(Pose const& a, Pose const& b) {
 }
 
 bool canWatch(Player const& viewer, Player const& mate) {
-    return &viewer != &mate && MemberManager::isFighting(mate)
+    return &viewer != &mate && MemberManager::isFighting(mate) && MemberManager::sameRoom(viewer, mate)
         && MemberManager::getPlayerTeam(mate) == MemberManager::getPlayerTeam(viewer);
 }
 
