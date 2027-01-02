@@ -18,7 +18,7 @@ void StoppedPhase::on_running() {
 }
 
 void StoppedPhase::on_exit() {
-    PlayerDeathHandler::finishRound();
+    PlayerDeathHandler::finishRound(room().id());
     LateShop::closeAll(room().id()); // opened by the end of the buying phase
     room().c4().reset();
     gameEvents::matchStopped().emit(room().id());

@@ -17,7 +17,7 @@
 namespace xbf::game {
 
 void DeathmatchPreStartPhase::on_entry() {
-    PlayerDeathHandler::finishRound();
+    PlayerDeathHandler::finishRound(room().id());
     PhaseHelpers::closeLobbyMenus(room());
     PhaseHelpers::clearBattlefield(room());
     for (auto* player : room().players()) {

@@ -113,7 +113,7 @@ void resetPlayerInventory(Room& room) {
 } // namespace
 
 void PreRoundStartPhase::on_entry() {
-    PlayerDeathHandler::finishRound();
+    PlayerDeathHandler::finishRound(room().id());
     room().stats().startRound();
     for (auto* player : room().players()) TeammateView::stop(*player); // before they get their equipment
     PhaseHelpers::clearBattlefield(room());
