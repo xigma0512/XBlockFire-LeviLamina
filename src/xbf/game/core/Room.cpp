@@ -35,7 +35,7 @@ Room::Room(RoomId id, GameModeEnum gameMode, int gameMapId)
   mActiveMode(GameModeRegistry::getMode(gameMode)) {}
 
 void Room::change(GameModeEnum gameMode, int gameMapId) {
-    DroppedWeapons::clearAll();
+    DroppedWeapons::clearAll(mId);
     bool newMap = mGameMapId != gameMapId;
     mGameMode   = gameMode;
     mGameMapId  = gameMapId;

@@ -40,6 +40,7 @@ constexpr int         kThrowStart  = 4; // throwable hotbar slots 4..7
 constexpr int         kThrowEnd    = 7;
 
 struct Ground {
+    RoomId                   room;
     std::optional<ItemStack> gun; // set for a dropped gun entity, empty for a throwable item entity
 };
 
@@ -62,7 +63,7 @@ void despawn(ActorId id, bool removeActor) {
 }
 
 // false when nothing could be put on the ground
-bool dropGun(ItemStack const& gunItem, Vec3 const& pos, float yaw, std::optional<Vec3> const& spot = std::nullopt) {
+bool dropGun(RoomId room, ItemStack const& gunItem, Vec3 const& pos, float yaw, std::optional<Vec3> const& spot = std::nullopt) {
     auto actor = ActorManager::getActor(gunItem);
     if (!actor) return false;
     int index = gunNumber(actor->config.id); // the range of xblockfire:gun_index in the behavior pack
@@ -75,7 +76,7 @@ bool dropGun(ItemStack const& gunItem, Vec3 const& pos, float yaw, std::optional
     }
     setRotation(*entity, Vec2{0.0f, yaw}); // lies still on the ground, pointing where it fell
     setProperty(*entity, kGunIndex, index);
-    gGround[actorIdOf(*entity)] = Ground{gunItem};
+    gGround[actorIdOf(*entity)] = Ground{room, gunItem};
     if (spot) DropScatter::toss(*entity, *spot);
     return true;
 }
@@ -98,7 +99,8 @@ void raise(Player& player, GunActor const& gun, int slot) {
 void tryPickupGun(Player& player, ActorId entityId) {
     auto it = gGround.find(entityId);
     if (it == gGround.end() || !it->second.gun) return;
-    if (!MemberManager::isFighting(player)) return;
+    RoomId const room = it->second.room;
+    if (!MemberManager::isFighting(player) || Rooms::of(player).id() != room) return;
     // a reload in progress belongs to the gun in hand: finish or cancel it first
     if (gunRuntimeState().isReloading(idOf(player))) return;
 
@@ -113,7 +115,7 @@ void tryPickupGun(Player& player, ActorId entityId) {
     // swap: the gun in that slot must be on the ground before it is overwritten, or the pickup does not happen
     auto hotbar = HotbarManager::getPlayerHotbar(player);
     if (GunSlotGuard::homeSlot(hotbar.items[*home])) {
-        if (!dropGun(hotbar.items[*home], location(player), rotation(player).y)) return;
+        if (!dropGun(room, hotbar.items[*home], location(player), rotation(player).y)) return;
     }
     despawn(entityId, false);
     hotbar.items[*home] = gunItem;
@@ -137,7 +139,8 @@ bool carriesPrimary(Player& player) {
 // does with it goes on: shooting, a reload, a grenade, planting.
 void pickUpByTouch() {
     if (gGround.empty()) return;
-    auto players = gameroom().players();
+    std::vector<Player*> players;
+    for (auto* room : Rooms::all()) players.append_range(room->players());
     std::erase_if(players, [](Player* player) { return !isEmpty(getSlot(*player, kPrimarySlot)) || !TouchPickup::isAble(*player); });
     if (players.empty()) return;
 
@@ -152,7 +155,8 @@ void pickUpByTouch() {
         auto* entity = findActor(id);
         if (!entity || !isValid(entity)) continue;
         for (auto* player : players)
-            if (TouchPickup::touches(*player, *entity)) touches.push_back({math::distance(location(*player), location(*entity)), player, id});
+            if (Rooms::of(*player).id() == ground.room && TouchPickup::touches(*player, *entity))
+                touches.push_back({math::distance(location(*player), location(*entity)), player, id});
     }
 
     // The nearest pair first: one gun for one player.
@@ -174,6 +178,8 @@ bool onPickUp(Player& player, Actor& entity) {
     if (!stack) return false;
     auto const* product = ShopCatalogLookup::getThrowable(typeOf(*stack));
     if (!product) return false; // not a throwable: vanilla behaviour
+    auto it = gGround.find(actorIdOf(entity));
+    if (it != gGround.end() && it->second.room != Rooms::of(player).id()) return true;
     if (!MemberManager::isFighting(player)) return true;
 
     int take = std::min(throwableRoom(player, *product), amountOf(*stack));
@@ -212,14 +218,14 @@ void shutdown() {
     events::setPlayerPickUpHandler({});
 }
 
-void dropOnDeath(Player& deadPlayer, Vec3 const& place, std::optional<Vec3> const& gunSpot, std::optional<Vec3> const& c4Spot) {
+void dropOnDeath(RoomId room, Player& deadPlayer, Vec3 const& place, std::optional<Vec3> const& gunSpot, std::optional<Vec3> const& c4Spot) {
     auto hotbar = HotbarManager::getPlayerHotbar(deadPlayer);
 
     // one gun: the primary, else the secondary
     for (int slot : {0, 1}) {
         if (GunSlotGuard::homeSlot(hotbar.items[slot])) {
             // it lies on the ground now, and is not lost with the inventory
-            if (dropGun(hotbar.items[slot], place, (float)(math::random() * 360 - 180), gunSpot)) clearSlot(deadPlayer, slot);
+            if (dropGun(room, hotbar.items[slot], place, (float)(math::random() * 360 - 180), gunSpot)) clearSlot(deadPlayer, slot);
             break;
         }
     }
@@ -247,9 +253,19 @@ void dropOnDeath(Player& deadPlayer, Vec3 const& place, std::optional<Vec3> cons
         setLockMode(copy, ItemLockMode::None);
         Actor* entity = spawnItem(0, copy, place, 10);
         if (!entity) continue;
-        gGround[actorIdOf(*entity)] = Ground{};
+        gGround[actorIdOf(*entity)] = Ground{room, std::nullopt};
         if (spots[i]) DropScatter::toss(*entity, *spots[i]);
     }
+}
+
+void clearAll(RoomId room) {
+    std::vector<ActorId> ids;
+    for (auto const& [id, ground] : gGround)
+        if (ground.room == room) ids.push_back(id);
+    for (auto id : ids) despawn(id, true);
+    // leftovers from a crash / reload of the plugin: those of no room
+    for (auto* entity : actorsOfType(0, kGunEntity))
+        if (isValid(entity) && !gGround.contains(actorIdOf(*entity))) removeEntity(*entity);
 }
 
 void clearAll() {
@@ -257,7 +273,6 @@ void clearAll() {
     ids.reserve(gGround.size());
     for (auto const& [id, _] : gGround) ids.push_back(id);
     for (auto id : ids) despawn(id, true);
-    // leftovers from a crash / reload of the plugin
     for (auto* entity : actorsOfType(0, kGunEntity))
         if (isValid(entity)) removeEntity(*entity);
 }

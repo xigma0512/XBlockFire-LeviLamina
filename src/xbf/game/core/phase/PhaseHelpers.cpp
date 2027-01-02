@@ -111,8 +111,8 @@ void giveDefusers(Room& room) {
 }
 
 void clearBattlefield(Room& room) {
-    DroppedWeapons::clearAll();
-    HealthPacks::clearAll(); // of a death that was counted after the fight phase
+    DroppedWeapons::clearAll(room.id());
+    HealthPacks::clearAll(room.id()); // of a death that was counted after the fight phase
     GrenadeSystem::clearAll();
     AreaEffectSystem::clearAll();
 }

@@ -47,7 +47,7 @@ void DeathmatchMode::onPlayerDeath(Room& room, Player& deadPlayer, Player* attac
         if (attackerTeam != deadPlayerTeam && (attackerTeam == TeamEnum::Attacker || attackerTeam == TeamEnum::Defender)
             && (deadPlayerTeam == TeamEnum::Attacker || deadPlayerTeam == TeamEnum::Defender)) {
             DeathmatchState::addTeamScore(room.variables(), attackerTeam);
-            if (DeathmatchState::getWinner(room.variables()) == TeamEnum::Spectator) HealthPacks::drop(place);
+            if (DeathmatchState::getWinner(room.variables()) == TeamEnum::Spectator) HealthPacks::drop(room, place);
         }
     }
 

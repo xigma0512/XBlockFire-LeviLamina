@@ -59,7 +59,7 @@ void DeathmatchActionPhase::on_running() {
 void DeathmatchActionPhase::on_exit() { cleanup(); }
 
 void DeathmatchActionPhase::cleanup() {
-    HealthPacks::clearAll();
+    HealthPacks::clearAll(room().id());
     if (mPlayerLeaveSub) {
         events::playerLeave().unsubscribe(mPlayerLeaveSub);
         mPlayerLeaveSub = 0;
