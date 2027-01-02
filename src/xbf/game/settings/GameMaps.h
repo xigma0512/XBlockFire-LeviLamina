@@ -1,6 +1,7 @@
 #pragma once
 
 #include "mc/deps/core/math/Vec3.h"
+#include "mc/world/level/BlockPos.h"
 
 #include <map>
 #include <string>
@@ -45,6 +46,8 @@ struct GameMapType {
     std::string      description;
     GameMapPositions positions;
     MinimapArea      minimap;
+    // Ladders the original map has with nothing behind them to hold them (api/HeldBlocks.h). Left out = none.
+    std::vector<BlockPos> heldLadders;
 };
 
 // The maps that can be played. Key = map id (1 was removed; the others keep their number); list order matters for spawn assignment

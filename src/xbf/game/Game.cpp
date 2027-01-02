@@ -45,6 +45,7 @@
 #include "xbf/game/ui/hud/components/WatchHud.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
 #include "xbf/game/util/Variable.h"
+#include "xbf/game/world/MapRegister.h"
 #include "xbf/game/world/WorldSetup.h"
 
 namespace xbf::game {
@@ -93,6 +94,9 @@ void init() {
     PlayerPush::init();
 
     // ---- world ----
+    // Mods are enabled before the first tick. Never cleared: after a disable the level still ticks, and a ladder dropped
+    // then is lost in the saved world.
+    MapRegister::holdLadders();
     WorldSetup::init();
 
     // ---- command / ui ----
