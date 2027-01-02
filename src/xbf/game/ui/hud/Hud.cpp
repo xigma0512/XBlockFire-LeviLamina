@@ -57,6 +57,7 @@ void clearMatch(RoomId id) {
 
 void init() {
     HudDriver::init();
+    gSubs.add(gameEvents::leavingRoom(), [](Player& player) { HudDriver::clearMessages(player); });
     Sidebar::init();
     OverheadTags::init();
     HitMarker::init();

@@ -661,11 +661,11 @@ void playSound(Player& player, std::string const& id, SoundOptions const&) { of(
 void playSoundFor(std::vector<Player*> const& players, std::string const& id, Vec3 const&, float, float) {
     for (auto* player : players) of(*player).sounds.push_back(id);
 }
-void playSoundAt(int dimId, std::string const& id, Vec3 const& at, float volume, float pitch) {
-    playSoundFor(playersInDimension(dimId), id, at, volume, pitch);
-}
 void stopSound(Player& player, std::string const& id) { of(player).stoppedSounds.push_back(id); }
-void spawnParticle(int, std::string const& id, Vec3 const& at, MolangFloats const& vars) { fake::world().particles.push_back({id, at, vars}); }
+void spawnParticleInWorld(std::vector<Player*> const& players, std::string const& id, Vec3 const& at, MolangFloats const& vars) {
+    fake::world().particles.push_back({id, at, vars});
+    spawnParticleFor(players, id, at, vars);
+}
 void spawnParticleFor(std::vector<Player*> const& players, std::string const& id, Vec3 const& at, MolangFloats const& vars) {
     for (auto* player : players) of(*player).particles.push_back({id, at, vars});
 }

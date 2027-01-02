@@ -158,10 +158,6 @@ void playSoundFor(std::vector<Player*> const& players, std::string const& id, Ve
     if (!players.empty()) sendToAll(players, *makeSound(id, location, volume, pitch));
 }
 
-void playSoundAt(int dimId, std::string const& id, Vec3 const& location, float volume, float pitch) {
-    playSoundFor(playersInDimension(dimId), id, location, volume, pitch);
-}
-
 void stopSound(Player& player, std::string const& id) {
     auto  base            = MinecraftPackets::createPacket(MinecraftPacketIds::StopSound);
     auto& pkt             = static_cast<StopSoundPacket&>(*base);
@@ -198,8 +194,8 @@ makeParticle(int dimId, std::string const& id, Vec3 const& pos, MolangFloats con
 }
 } // namespace
 
-void spawnParticle(int dimId, std::string const& id, Vec3 const& pos, MolangFloats const& vars) {
-    spawnParticleFor(playersInDimension(dimId), id, pos, vars);
+void spawnParticleInWorld(std::vector<Player*> const& players, std::string const& id, Vec3 const& pos, MolangFloats const& vars) {
+    spawnParticleFor(players, id, pos, vars);
 }
 
 void spawnParticleFor(

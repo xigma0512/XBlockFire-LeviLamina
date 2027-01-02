@@ -15,6 +15,7 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/player/RoomAudience.h"
 
 #include <algorithm>
 #include <cmath>
@@ -135,7 +136,7 @@ void init() {
             });
             return;
         }
-        Sound::playAt(handler->config().throwSound, dimensionOf(grenade), location(grenade), 3.0f);
+        RoomAudience::sound(room, dimensionOf(grenade), handler->config().throwSound, location(grenade), 3.0f);
         handler->ownerId  = thrown;
         handler->room     = room;
         handler->overhand = isOverhand(grenade);

@@ -6,6 +6,7 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
+#include "xbf/game/core/Room.h"
 
 #include "ll/api/command/CommandHandle.h"
 #include "ll/api/command/CommandRegistrar.h"
@@ -22,14 +23,14 @@ namespace {
 constexpr int MAX_BOTS_PER_COMMAND = 16;
 } // namespace
 
-CommandResult addBots(TeamEnum team, int count, std::optional<Vec3> const& pos) {
+CommandResult addBots(Room& room, TeamEnum team, int count, std::optional<Vec3> const& pos) {
     if (count < 1) count = 1;
     if (count > MAX_BOTS_PER_COMMAND) return CommandResult::fail(L::translate("bot.too_many", MAX_BOTS_PER_COMMAND));
 
     std::string names;
     int         added = 0;
     for (int i = 0; i < count; ++i) {
-        auto name = BotManager::add(team, pos);
+        auto name = BotManager::add(team, pos, room.id());
         if (!name) break;
         names += (added ? ", " : "") + *name;
         ++added;
@@ -43,8 +44,13 @@ CommandResult removeBot(std::string const& name) {
     return CommandResult::ok(L::translate("bot.removed", name));
 }
 
-CommandResult clearBots() {
-    int removed = BotManager::removeAll();
+CommandResult clearBots(Room* room) {
+    int removed = 0;
+    for (auto const& name : BotManager::list()) { // a copy: remove() changes it
+        auto* bot = findPlayerByName(name);
+        if (room && (!bot || MemberManager::roomOf(*bot) != room->id())) continue;
+        if (BotManager::remove(name)) ++removed;
+    }
     return CommandResult::ok(L::translate("bot.cleared", removed));
 }
 
@@ -55,9 +61,12 @@ CommandResult listBots() {
     std::string text = L::translate("bot.list_header", names.size());
     for (auto const& name : names) {
         std::string team = "?";
-        if (auto* p = findPlayerByName(name); p && MemberManager::includePlayer(*p))
+        int         room = 1;
+        if (auto* p = findPlayerByName(name); p && MemberManager::includePlayer(*p)) {
             team = L::translate(std::string("team.") + toString(MemberManager::getPlayerTeam(*p)));
-        text += "\n" + cat(FC::White, " - ", name, FC::Gray, " [", team, "]");
+            room = MemberManager::roomOf(*p) + 1;
+        }
+        text += "\n" + cat(FC::White, " - ", name, FC::Gray, " [", L::translate("bot.room", room), " ", team, "]");
     }
     return CommandResult::ok(text);
 }
@@ -106,8 +115,9 @@ void registerCommands() {
             [](CommandOrigin const& origin, CommandOutput& output, BotAddParam const& p) {
                 std::optional<Vec3> pos;
                 if (Actor* entity = origin.getEntity()) pos = location(*entity);
-                TeamEnum team = p.team == BotTeamParam::Attacker ? TeamEnum::Attacker : TeamEnum::Defender;
-                report(output, addBots(team, p.count, pos));
+                TeamEnum team   = p.team == BotTeamParam::Attacker ? TeamEnum::Attacker : TeamEnum::Defender;
+                auto*    player = asPlayer(origin.getEntity());
+                report(output, addBots(player ? Rooms::of(*player) : Rooms::get(kFirstRoom), team, p.count, pos));
             }
         );
     }
@@ -129,7 +139,10 @@ void registerCommands() {
             CommandPermissionLevel::GameDirectors,
             CommandFlagValue::None
         );
-        cmd.overload().execute([](CommandOrigin const&, CommandOutput& output) { report(output, clearBots()); });
+        cmd.overload().execute([](CommandOrigin const& origin, CommandOutput& output) {
+            auto* player = asPlayer(origin.getEntity()); // the console means every room
+            report(output, clearBots(player ? &Rooms::of(*player) : nullptr));
+        });
     }
     {
         auto& cmd = registrar.getOrCreateCommand(

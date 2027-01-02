@@ -9,6 +9,7 @@
 #include "xbf/game/combat/weapon/systems/bullet/BulletDamage.h"
 #include "xbf/game/combat/weapon/systems/bullet/LagCompensation.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/player/MemberManager.h"
 
 #include <algorithm>
 #include <cmath>
@@ -38,7 +39,7 @@ std::optional<Hit> findHit(Player& shooter, Vec3 const& eye, Vec3 const& directi
     std::optional<Hit> closest;
     for (auto* player : allPlayers()) {
         if (player == &shooter || dimensionOf(*player) != dim || !isValid(player)) continue;
-        if (DamageSystem::isTeamDamage(shooter, *player)) continue;
+        if (!MemberManager::sameRoom(shooter, *player) || DamageSystem::isTeamDamage(shooter, *player)) continue;
         if (!prop::isAlive(*player).value_or(false) || InvincibilitySystem::isInvincible(*player)) continue;
         AABB box      = LagCompensation::boxAt(*player, rewind);
         auto distance = rayBox(eye, direction, box, closest ? closest->distance : maxDistance);

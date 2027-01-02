@@ -18,21 +18,31 @@ struct SavedRoom {
 };
 
 namespace {
-std::vector<std::unique_ptr<Room>> rooms; // by id
-std::vector<Room*>                 pointers;
+std::vector<std::unique_ptr<Room>> rooms; // by id, also the closed ones
+std::vector<Room*>                 pointers; // the open ones
 
 Room& create(GameModeEnum mode, int gameMapId) {
     auto& room = *rooms.emplace_back(std::make_unique<Room>((RoomId)rooms.size(), mode, gameMapId));
     pointers.push_back(&room);
     return room;
 }
+
+void listOpen() {
+    pointers.clear();
+    for (auto& room : rooms)
+        if (room->isOpen()) pointers.push_back(room.get());
+}
 } // namespace
+
+void setOpen(Room& room, bool open) { room.mOpen = open; }
 
 Room::Room(RoomId id, GameModeEnum gameMode, int gameMapId)
 : mId(id),
   mGameMode(gameMode),
   mGameMapId(gameMapId),
   mActiveMode(GameModeRegistry::getMode(gameMode)) {}
+
+GameMapType const& Room::map() const { return MapRegister::getMap(mGameMapId, mId); }
 
 std::vector<Player*> Room::present() const {
     auto players = allPlayers();
@@ -69,9 +79,35 @@ void shutdown() {
 
 std::vector<Room*> const& all() { return pointers; }
 
+Room* find(RoomId id) {
+    return id >= 0 && id < (RoomId)rooms.size() && rooms[id]->isOpen() ? rooms[id].get() : nullptr;
+}
+
+Room* open(GameModeEnum gameMode, int gameMapId) {
+    for (auto& room : rooms) {
+        if (room->isOpen()) continue;
+        setOpen(*room, true);
+        room->change(gameMode, gameMapId);
+        room->variables().reset();
+        room->stats().reset();
+        room->beginMatch();
+        listOpen();
+        return room.get();
+    }
+    if ((int)rooms.size() >= kMaxRooms) return nullptr;
+    return &create(gameMode, gameMapId);
+}
+
+void close(Room& room) {
+    if (room.id() == kFirstRoom) return;
+    setOpen(room, false);
+    listOpen();
+}
+
 Room& get(RoomId id) {
     if (rooms.empty()) create(GameModeEnum::BombPlant, 0);
-    return id >= 0 && id < (RoomId)rooms.size() ? *rooms[id] : *rooms.front();
+    auto* room = find(id);
+    return room ? *room : *rooms.front();
 }
 Room& of(PlayerId player) { return get(MemberManager::roomOf(player)); }
 Room& of(Player const& player) { return of(idOf(player)); }

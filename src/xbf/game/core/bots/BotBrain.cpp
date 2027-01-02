@@ -26,7 +26,6 @@
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Lifetime.h"
-#include "xbf/game/world/MapRegister.h"
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/actor/player/Player.h"
@@ -196,7 +195,7 @@ void forgetMap() {
 // ---- the map ----
 
 void learnMap() {
-    auto const& positions = MapRegister::getMap(room().gameMapId()).positions;
+    auto const& positions = room().map().positions;
     if (!mMap) {
         std::vector<Position> starts;
         for (auto const* list : {&positions.spawns.Attacker, &positions.spawns.Defender, &positions.dm_spawns.Attacker, &positions.dm_spawns.Defender})
@@ -944,6 +943,14 @@ void init() {
     gSubs.add(gameEvents::roundDecided(), [](RoundDecidedEvent const& ev) { brainOf(ev.room).decide(); });
     gSubs.add(events::playerLeave(), [](Player& player) {
         for (auto& [room, brain] : gBrains) brain.mBots.erase(idOf(player));
+    });
+    gSubs.add(gameEvents::leavingRoom(), [](Player& player) {
+        for (auto& [room, brain] : gBrains) {
+            if (auto it = brain.mBots.find(idOf(player)); it != brain.mBots.end()) {
+                brain.letGo(it->first, it->second);
+                brain.mBots.erase(it);
+            }
+        }
     });
 }
 

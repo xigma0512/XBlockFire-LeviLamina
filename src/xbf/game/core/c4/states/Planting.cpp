@@ -30,7 +30,7 @@ constexpr const char* PLANTING_BROADCAST_SOUND_ID  = "xblockfire.planting.broadc
 void playPlantingSound(Player& source) {
     Sound::playPerspective(PerspectiveSoundRequest{
         .owner     = source,
-        .listeners = Targets(),
+        .listeners = MemberManager::getPlayers(MemberManager::roomOf(source)),
         .self      = PLANTING_SELF_SOUND_ID,
         .world     = PLANTING_BROADCAST_SOUND_ID,
         .location  = location(source),
@@ -40,7 +40,7 @@ void playPlantingSound(Player& source) {
 
 // It lasts almost as long as the planting: nobody may go on hearing it after an interruption.
 void stopPlantingSound(Room& room, Player* source) {
-    if (source) Sound::stopOwn(PLANTING_SELF_SOUND_ID, *source);
+    if (source) Sound::stopOwn(PLANTING_SELF_SOUND_ID, *source, room.players());
     for (auto* listener : room.present()) stopSound(*listener, PLANTING_BROADCAST_SOUND_ID);
 }
 

@@ -68,10 +68,12 @@ void announceMap(Room& room) {
     auto const& map  = MapRegister::getMap(mapId);
     auto        text = mapTitle("match.map", map);
     if (!map.description.empty()) text += "\n" + cat(FC::Gray, map.description);
-    Chat::announce(text);
+    Chat::announce(text, room.present());
 }
 
-void announceNextMap(Room& room) { Chat::announce(mapTitle("match.next_map", MapRegister::getMap(room.gameMapId()))); }
+void announceNextMap(Room& room) {
+    Chat::announce(mapTitle("match.next_map", MapRegister::getMap(room.gameMapId())), room.present());
+}
 
 void playRoundStartSound(Room& room) { playToAll(room, START_ROUND_SOUND_ID, 1.0f); }
 
@@ -127,7 +129,7 @@ void disarm(Player& player) {
 }
 
 void spectate(Player& player) {
-    auto const& spawns = MapRegister::getMap(Rooms::of(player).gameMapId()).positions.spawns.Spectator;
+    auto const& spawns = Rooms::of(player).map().positions.spawns.Spectator;
     if (!spawns.empty()) BodyPlacement::put(player, spawns.front().toVec3());
     xbf::setGameMode(player, xbf::GameMode::Spectator);
     prop::setAlive(player, false);

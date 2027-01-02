@@ -9,6 +9,7 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/combat/AreaDamage.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/player/RoomAudience.h"
 
 #include <algorithm>
 #include <array>
@@ -136,7 +137,7 @@ void drawFlames(FireAreaOptions const& options, std::vector<FireColumn> const& c
     int cycleEnd = (tick + CYCLE - 1) / CYCLE * CYCLE;
     if (cycleEnd >= options.duration) return; // only whole cycles, and what is lit still burns for a while
 
-    auto players = playersInDimension(options.dimension);
+    auto players = RoomAudience::of(options.room, options.dimension);
     for (int i = 0; i < (int)columns.size() * PER_COLUMN; ++i) {
         if (tick < PER_COLUMN ? i % PER_COLUMN != tick : i % CYCLE != tick % CYCLE) continue;
         auto const& column = columns[i / PER_COLUMN];
@@ -348,8 +349,8 @@ void createSmoke(int dimension, Vec3 const& origin, int duration, RoomId room) {
     auto elapsed = std::make_shared<int>(0);
     // Sent again and again instead of once with a long life: a player who was far away or joins late must see it too, and it
     // is gone soon after clearAll(). Only smoke_fade is sent once.
-    TaskId task = scheduler().runInterval([dimension, puffs, elapsed, duration] {
-        auto players = playersInDimension(dimension);
+    TaskId task = scheduler().runInterval([room, dimension, puffs, elapsed, duration] {
+        auto players = RoomAudience::of(room, dimension);
         for (size_t i = 0; i < puffs->size(); ++i) {
             int late = (int)(i * GROW / puffs->size()); // from the middle outwards; it goes the other way round
             if (*elapsed == duration - FADE_LIFE - late) spawnParticleFor(players, "xblockfire:smoke_fade", (*puffs)[i]);

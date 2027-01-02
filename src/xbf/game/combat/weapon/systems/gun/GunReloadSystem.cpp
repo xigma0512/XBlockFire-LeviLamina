@@ -20,6 +20,7 @@
 #include "xbf/game/util/Format.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/player/MemberManager.h"
 
 #include <algorithm>
 #include <memory>
@@ -153,7 +154,7 @@ std::string progress(Player const& player) {
 bool cancel(Player& player) {
     auto session = gunRuntimeState().cancelReload(idOf(player));
     if (!session) return false;
-    Sound::stopOwn(session->reloadSound, player);
+    Sound::stopOwn(session->reloadSound, player, MemberManager::getPlayers(MemberManager::roomOf(player)));
     setActionBar(player, ""); // the client keeps the bar for some seconds, and only a gun in the hand would replace it
     setReloadState(player, GunReloadState::Fail);
     return true;

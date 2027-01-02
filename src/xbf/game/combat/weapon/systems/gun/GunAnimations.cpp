@@ -6,6 +6,7 @@
 #include "xbf/game/combat/weapon/systems/gun/FirePrediction.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/player/MemberManager.h"
 
 #include <algorithm>
 
@@ -30,7 +31,7 @@ void shake(Player& owner, RecoilConfig const& recoil) {
 void playForAll(Player& owner, std::string const& sound, float volume) {
     Sound::playPerspective(PerspectiveSoundRequest{
         .owner     = owner,
-        .listeners = Targets(),
+        .listeners = MemberManager::getPlayers(MemberManager::roomOf(owner)),
         .self      = sound,
         .world     = sound + ".3d",
         .location  = location(owner),
@@ -67,7 +68,7 @@ void playGunFireAnimation(Player& owner, GunActor const& gunActor, bool firstOfP
 
     Sound::playPerspective(PerspectiveSoundRequest{
         .owner      = owner,
-        .listeners  = Targets(),
+        .listeners  = MemberManager::getPlayers(MemberManager::roomOf(owner)),
         .self       = sound,
         .world      = sound + ".3d",
         .location   = location(owner),

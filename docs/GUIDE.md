@@ -62,7 +62,11 @@
 | `/xblockfire:setting.gamemode <mode>` | 設定模式：`bombplant` 爆破、`deathmatch` 死鬥 |
 | `/xblockfire:setting.gamemap <map_id>` | 設定地圖：`0` Melon Map、`2` Dust II v0.6.2、`3` Inferno CS2、`4` Mirage CS2、`5` Cache CS2 |
 | `/xblockfire:bot.add <attacker\|defender> [數量]` | 新增測試機器人 |
-| `/xblockfire:bot.remove <名稱>`、`bot.clear`、`bot.list` | 移除一個、移除全部、列出機器人 |
+| `/xblockfire:bot.remove <名稱>`、`bot.clear`、`bot.list` | 移除一個、移除目前房間的（主控台：全部）、列出機器人 |
+| `/xblockfire:room.list` | 列出房間 |
+| `/xblockfire:room.add <bombplant\|deathmatch> <map_id>` | 新增房間，最多 5 間 |
+| `/xblockfire:room.join <房號> [玩家]` | 換房間；不填玩家是自己 |
+| `/xblockfire:room.remove <房號>` | 移除房間（比賽停止，裡面的人回第 1 間）；第 1 間不能移除 |
 | `/xblockfire:bot.active <true\|false>` | 機器人會參與比賽（移動、開槍、使用投擲物、安裝與拆除 C4），或站著不動；預設會參與 |
 | `/xblockfire:debug.weapon <武器> [玩家]` | 在大廳取得武器來測試；填 `clear` 收回 |
 | `/xblockfire:debug.hitches` | 列出伺服器最近 20 秒的停頓，用來確認玩家感覺到的卡頓是不是伺服器造成的 |

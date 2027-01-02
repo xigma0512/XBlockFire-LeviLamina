@@ -28,6 +28,8 @@ void pushSubtitle(Targets const& target, std::string const& text, int duration, 
 void sendTitles(Player& player);
 // Takes the title messages of this category away from them, before their time is over.
 void clearTitle(Targets const& target, std::string const& category);
+// All messages and markers, before their time is over.
+void clearMessages(Player& player);
 // Last one wins: empties the player's actionbar queue first.
 void pushActionbar(Targets const& target, std::string const& text, int duration);
 

@@ -9,6 +9,7 @@
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/player/RoomAudience.h"
 
 #include <cmath>
 
@@ -60,8 +61,9 @@ void applyBulletDamage(
 }
 
 void playHitEffect(Player& target, Vec3 const& at, bool headshot) {
-    spawnParticle(dimensionOf(target), "xblockfire:knife_hit", at);
-    if (headshot) spawnParticle(dimensionOf(target), "minecraft:critical_hit_emitter", at);
+    RoomId room = MemberManager::roomOf(target);
+    RoomAudience::particle(room, dimensionOf(target), "xblockfire:knife_hit", at);
+    if (headshot) RoomAudience::particle(room, dimensionOf(target), "minecraft:critical_hit_emitter", at);
 }
 
 void applyPlayerDamage(

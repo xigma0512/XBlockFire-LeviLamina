@@ -8,6 +8,7 @@
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/player/RoomAudience.h"
 
 namespace xbf::game::GrenadeBounce {
 
@@ -28,7 +29,7 @@ bool onProjectileHitBlock(Actor& projectile, BlockHit const& hit, Vec3 const& hi
     }
     setVelocity(projectile, next.velocity);
     prop::setNative(projectile, prop::kGrenadeSpin, handler->bounces == 1 ? 2 : 1);
-    Sound::playAt(handler->config().bounceSound, dimensionOf(projectile), location(projectile), 2.0f);
+    RoomAudience::sound(handler->room, dimensionOf(projectile), handler->config().bounceSound, location(projectile), 2.0f);
     return true;
 }
 } // namespace

@@ -37,6 +37,11 @@ void DeathmatchActionPhase::on_entry() {
         closeShop(xbf::idOf(player));
     });
 
+    mRoomLeaveSub = gameEvents::leavingRoom().subscribe([this](Player& player) {
+        cancelRespawn(xbf::idOf(player));
+        closeShop(xbf::idOf(player));
+    });
+
     for (auto* player : room().players()) {
         if (prop::isAlive(*player).value_or(false)) {
             xbf::setInputPermission(*player, "lateral_movement", true);
@@ -63,6 +68,10 @@ void DeathmatchActionPhase::cleanup() {
     if (mPlayerLeaveSub) {
         events::playerLeave().unsubscribe(mPlayerLeaveSub);
         mPlayerLeaveSub = 0;
+    }
+    if (mRoomLeaveSub) {
+        gameEvents::leavingRoom().unsubscribe(mRoomLeaveSub);
+        mRoomLeaveSub = 0;
     }
 
     for (auto const& [id, task] : mRespawnTasks) scheduler().clearRun(task.id);
@@ -144,7 +153,7 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     if (team != TeamEnum::Attacker && team != TeamEnum::Defender) return;
 
     TeammateView::stop(*player);
-    BodyPlacement::put(*player, DeathmatchSpawn::randomSpawn(room().gameMapId(), team).toVec3());
+    BodyPlacement::put(*player, DeathmatchSpawn::randomSpawn(room().map(), team).toVec3());
     xbf::setGameMode(*player, xbf::GameMode::Adventure);
     xbf::setInputPermission(*player, "lateral_movement", true);
     prop::setAlive(*player, true);
@@ -176,8 +185,8 @@ void DeathmatchActionPhase::transitions() {
 
     if (!DeathmatchState::isSuddenDeath(room().variables())) {
         DeathmatchState::startSuddenDeath(room().variables());
-        Sound::playTo(SUDDEN_DEATH_START_SOUND_ID);
-        Chat::announce(cat(FC::Red, L::translate("deathmatch.sudden_death")));
+        Sound::playTo(SUDDEN_DEATH_START_SOUND_ID, room().present());
+        Chat::announce(cat(FC::Red, L::translate("deathmatch.sudden_death")), room().present());
     }
 }
 

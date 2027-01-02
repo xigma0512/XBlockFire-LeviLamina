@@ -76,7 +76,7 @@ TeamChange apply(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
     MemberManager::setPlayerTeam(player, team.value_or(TeamEnum::Spectator));
     if (team == TeamEnum::Spectator) TeamArmor::remove(player); // still worn by the dead
     else if (!inLobby) TeammateView::start(player);             // plays from the next life on
-    if (team) Chat::announce(cat(FC::Yellow, L::translate("command.join_team", nameOf(player), teamName(*team))));
+    if (team) Chat::announce(cat(FC::Yellow, L::translate("command.join_team", nameOf(player), teamName(*team))), room.present());
     return TeamChange::Now;
 }
 

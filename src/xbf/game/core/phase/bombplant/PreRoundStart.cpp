@@ -21,7 +21,6 @@
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Property.h"
 #include "xbf/game/util/Variable.h"
-#include "xbf/game/world/MapRegister.h"
 
 #include <array>
 
@@ -52,7 +51,7 @@ void initializePlayers(Room& room) {
 }
 
 void teleportPlayers(Room const& room) {
-    auto const& gameMap = MapRegister::getMap(room.gameMapId());
+    auto const& gameMap = room.map();
 
     std::array<int, 3> nextSpawnIndex = {0, 0, 0}; // Attacker, Defender, Spectator
 

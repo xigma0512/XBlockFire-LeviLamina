@@ -11,6 +11,7 @@
 #include "xbf/game/settings/Ids.h"
 #include "xbf/game/util/Lifetime.h"
 #include "xbf/game/util/Property.h"
+#include "xbf/game/event/GameEvents.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -66,6 +67,7 @@ void update() {
 
 void init() {
     gSubs.add(events::tick(), update);
+    gSubs.add(gameEvents::leavingRoom(), [](Player& player) { gEntries.erase(idOf(player)); });
     gSubs.add(events::itemUse(), [](events::ItemUse& ev) {
         if (typeOf(ev.item) == ItemIds::Shop) return;
         auto it = gEntries.find(idOf(ev.player));

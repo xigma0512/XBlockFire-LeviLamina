@@ -1,5 +1,7 @@
 #pragma once
 
+#include "xbf/game/util/RoomId.h"
+
 #include "mc/deps/core/math/Vec3.h"
 
 namespace xbf::game::WallSounds {
@@ -8,7 +10,7 @@ namespace xbf::game::WallSounds {
 void init();
 void shutdown();
 
-void bullet(int dimId, Vec3 const& at);
-void knife(int dimId, Vec3 const& at);
+void bullet(RoomId room, int dimId, Vec3 const& at);
+void knife(RoomId room, int dimId, Vec3 const& at);
 
 } // namespace xbf::game::WallSounds

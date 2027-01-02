@@ -24,6 +24,8 @@ namespace MemberManager {
 // played in comes back into that room.
 void add(Player const& player, RoomId room);
 void remove(PlayerId id);
+// Into another room, with the choice of team. Back in a running match they played in: the team of that match.
+void move(Player const& player, RoomId room);
 void clear();
 
 // kFirstRoom for who is in none yet.
@@ -31,6 +33,9 @@ RoomId roomOf(PlayerId player);
 RoomId roomOf(Player const& player);
 
 bool includePlayer(Player const& player);
+
+// What one does reaches the other only then.
+bool sameRoom(Player const& a, Player const& b);
 
 // A living member of one of the two teams.
 bool isFighting(Player const& player);

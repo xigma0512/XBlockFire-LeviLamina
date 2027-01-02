@@ -44,6 +44,7 @@ private:
     std::shared_ptr<IPhaseHandler> mPhase;
     TaskId                         mTask          = kNoTask;
     bool                           mTransitioning = false;
+    int                            mRun           = 0; // counts shutdown(): tasks of before it do nothing
 };
 
 } // namespace xbf::game

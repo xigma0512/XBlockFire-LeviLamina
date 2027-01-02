@@ -30,7 +30,7 @@ void DeathmatchPreStartPhase::on_entry() {
             continue;
         }
 
-        BodyPlacement::put(*player, DeathmatchSpawn::randomSpawn(room().gameMapId(), team).toVec3());
+        BodyPlacement::put(*player, DeathmatchSpawn::randomSpawn(room().map(), team).toVec3());
         xbf::setGameMode(*player, xbf::GameMode::Adventure);
         xbf::setInputPermission(*player, "lateral_movement", false);
         prop::setAlive(*player, true);

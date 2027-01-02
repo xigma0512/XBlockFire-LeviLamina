@@ -93,6 +93,10 @@ Signal<ItemWaitEvent const&>& itemWait() {
     return s;
 }
 
+Signal<Player&>& leavingRoom() {
+    static Signal<Player&> s;
+    return s;
+}
 Signal<Player&>& loudShot() {
     static Signal<Player&> s;
     return s;

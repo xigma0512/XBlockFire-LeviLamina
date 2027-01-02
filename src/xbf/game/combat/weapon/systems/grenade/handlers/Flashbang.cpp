@@ -9,6 +9,7 @@
 #include "xbf/game/combat/weapon/systems/grenade/FlashbangBlind.h"
 #include "xbf/game/combat/weapon/systems/grenade/GrenadeSystem.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/player/RoomAudience.h"
 
 namespace xbf::game {
 
@@ -23,7 +24,7 @@ void FlashbangHandler::execute() {
         return;
     }
     Vec3 grenadeLocation = location(*entity);
-    spawnParticle(dimensionOf(*entity), "xblockfire:flash_burst", math::add(grenadeLocation, math::v3(0, 0.3, 0)));
+    RoomAudience::particle(room, dimensionOf(*entity), "xblockfire:flash_burst", math::add(grenadeLocation, math::v3(0, 0.3, 0)));
 
     for (auto* player : MemberManager::getPlayers(room, {.is_alive = true})) {
         Vec3 eyeLocation = math::add(headLocation(*player), math::v3(0, 0.1, 0));

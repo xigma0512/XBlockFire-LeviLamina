@@ -26,6 +26,7 @@ std::function<Team(Player&)>                gTeam;
 std::function<bool(Player&)>                gAlive;
 std::function<std::vector<Actor*>(Player&)> gExtra;
 HiddenTest                                  gHidden;
+GroupOf                                     gGroup;
 TaskId                                      gTask        = kNoTask;
 std::uint64_t                               gLastRefresh = 0;
 
@@ -76,18 +77,19 @@ void update() {
         Player* player;
         Team    team;
         bool    alive;
+        int     group;
     };
     std::vector<Member> members;
     for (auto* p : players) {
         viewers[idOf(*p)] = p;
-        if (Team team = gTeam(*p); team != Team::None) members.push_back({p, team, gAlive(*p)});
+        if (Team team = gTeam(*p); team != Team::None) members.push_back({p, team, gAlive(*p), gGroup ? gGroup(*p) : 0});
     }
 
-    for (auto const& [viewer, team, _] : members) {
+    for (auto const& [viewer, team, _, group] : members) {
         PlayerId viewerId = idOf(*viewer);
 
-        for (auto const& [target, targetTeam, alive] : members) {
-            if (target == viewer || !alive || !markFor(team, targetTeam, false)) continue;
+        for (auto const& [target, targetTeam, alive, targetGroup] : members) {
+            if (target == viewer || !alive || targetGroup != group || !markFor(team, targetTeam, false)) continue;
             if (!inRange(*viewer, *target)) continue;
 
             bool visible = gMode == Mode::LineOfSight && !fullyOccluded(*viewer, *target);
@@ -146,12 +148,14 @@ void init(
     std::function<Team(Player&)>                team,
     std::function<bool(Player&)>                alive,
     std::function<std::vector<Actor*>(Player&)> extra,
-    HiddenTest                                  hidden
+    HiddenTest                                  hidden,
+    GroupOf                                     group
 ) {
     gTeam   = std::move(team);
     gAlive  = std::move(alive);
     gExtra  = std::move(extra);
     gHidden = std::move(hidden);
+    gGroup  = std::move(group);
     loadConfig();
     gTask = scheduler().runInterval(update, std::max(1, gConfig.updateInterval));
 }
@@ -172,6 +176,7 @@ void shutdown() {
     gAlive  = {};
     gExtra  = {};
     gHidden = {};
+    gGroup  = {};
 }
 
 } // namespace xbf::xray

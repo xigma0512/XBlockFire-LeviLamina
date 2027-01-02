@@ -5,6 +5,8 @@
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/SimulatedPlayers.h"
 #include "xbf/game/core/Room.h"
+#include "xbf/game/core/players/BodyPlacement.h"
+#include "xbf/game/core/players/PlayerEntry.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/util/Lifetime.h"
 
@@ -71,7 +73,7 @@ void shutdown() {
     gBots.clear();
 }
 
-std::optional<std::string> add(TeamEnum team, std::optional<Vec3> const& pos) {
+std::optional<std::string> add(TeamEnum team, std::optional<Vec3> const& pos, RoomId room) {
     std::string name = nextName();
     auto*       bot  = spawnSimulatedPlayer(name, pos.value_or(defaultSpawnLocation()));
     if (!bot) return std::nullopt;
@@ -82,6 +84,10 @@ std::optional<std::string> add(TeamEnum team, std::optional<Vec3> const& pos) {
     // SimulatedPlayers never send SetLocalPlayerAsInitialized, so LeviLamina's PlayerJoinEvent does not fire:
     // run the same join path a real player goes through (room join, lobby inventory, HUD setup).
     events::playerJoin().emit(player);
+    if (room != kFirstRoom) {
+        PlayerEntry::move(player, Rooms::get(room));
+        if (pos && !Rooms::of(player).phases().matchRunning()) BodyPlacement::put(player, *pos);
+    }
     TeamSelection::apply(player, team, true);
     // The lobby world is creative (invulnerable); bots must be killable. Match phases set modes themselves.
     if (!Rooms::of(player).phases().matchRunning()) setGameMode(player, GameMode::Adventure);

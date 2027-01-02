@@ -50,17 +50,15 @@ struct SoundOptions {
 };
 // player.playSound(id, options)
 void playSound(Player& player, std::string const& id, SoundOptions const& options = {});
-// dimension.playSound(id, location, {volume, pitch}) -> every player in that dimension
 // The same sound for every player of the list (encoded once).
 void playSoundFor(std::vector<Player*> const& players, std::string const& id, Vec3 const& location, float volume = 1.0f, float pitch = 1.0f);
-void playSoundAt(int dimId, std::string const& id, Vec3 const& location, float volume = 1.0f, float pitch = 1.0f);
 // player.stopSound(id)
 void stopSound(Player& player, std::string const& id);
 
 // ---- particles ------------------------------------------------------------
 using MolangFloats = std::vector<std::pair<std::string, float>>; // e.g. {"variable.width", 0.2f}
-// dimension.spawnParticle(id, pos) -> every player in that dimension
-void spawnParticle(int dimId, std::string const& id, Vec3 const& pos, MolangFloats const& vars = {});
+// Something in the world, at its place: shown to these players (RoomAudience.h says who).
+void spawnParticleInWorld(std::vector<Player*> const& players, std::string const& id, Vec3 const& pos, MolangFloats const& vars = {});
 // player.spawnParticle(id, pos) -> only these players (one packet object for all: variables are slow to encode)
 void spawnParticleFor(std::vector<Player*> const& players, std::string const& id, Vec3 const& pos, MolangFloats const& vars = {});
 

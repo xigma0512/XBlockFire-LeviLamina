@@ -2,6 +2,9 @@
 
 #include "GameTest.h"
 
+#include "xbf/game/core/RoomControl.h"
+#include "xbf/game/core/players/PlayerEntry.h"
+
 #include "xbf/api/HeldBlocks.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/ui/hud/components/Minimap.h"
@@ -224,12 +227,16 @@ TEST("held ladders: two of Inferno, none of another map") {
 
 TEST("held ladders: the cells of all maps are handed to the api and held while disabled too") {
     Game game;
-    CHECK((sorted(fake::world().heldBlocks) == kInfernoLadders));
+    std::vector<std::tuple<int, int, int>> held; // in the copy of every room
+    for (int slot = 0; slot < kMaxRooms; ++slot)
+        for (auto const& [x, y, z] : kInfernoLadders) held.emplace_back(x, y, z + slot * MapRegister::kRoomSpacing);
+    std::ranges::sort(held);
+    CHECK((sorted(fake::world().heldBlocks) == held));
     fake::disable();
     fake::ticks(20); // the level ticks on without the plugin
-    CHECK((sorted(fake::world().heldBlocks) == kInfernoLadders));
+    CHECK((sorted(fake::world().heldBlocks) == held));
     fake::enable();
-    CHECK((sorted(fake::world().heldBlocks) == kInfernoLadders));
+    CHECK((sorted(fake::world().heldBlocks) == held));
 
     // a second copy of a map far away, and a map whose settings are shifted
     auto maps = MapRegister::availableMaps();
@@ -267,4 +274,43 @@ TEST("held blocks: only a ladder of the overworld at a held cell ignores its nei
         CHECK(!ignored(0, pos, true));
     CHECK_EQ(looked, 0); // elsewhere the world is not read
     CHECK(!HeldBlocks::ignoresUpdate({}, BlockPos{1977, 93, 35}, [] { return 0; }, [] { return true; }));
+}
+
+TEST("maps: every room has its own copy, further along z") {
+    for (auto const& [id, map] : MapRegister::availableMaps()) {
+        CHECK_EQ(MapRegister::getMap(id, 0).positions.spawns.Attacker[0].z, map.positions.spawns.Attacker[0].z);
+        for (int slot = 1; slot < kMaxRooms; ++slot) {
+            auto const& copy = MapRegister::getMap(id, slot);
+            double      dz   = slot * MapRegister::kRoomSpacing;
+            CHECK_EQ(copy.positions.spawns.Attacker[0].x, map.positions.spawns.Attacker[0].x);
+            CHECK_EQ(copy.positions.spawns.Attacker[0].z, map.positions.spawns.Attacker[0].z + dz);
+            CHECK_EQ(copy.positions.spawns.Defender[0].z, map.positions.spawns.Defender[0].z + dz);
+            CHECK_EQ(copy.positions.spawns.Spectator[0].z, map.positions.spawns.Spectator[0].z + dz);
+            CHECK_EQ(copy.minimap.originZ, map.minimap.originZ + dz);
+        }
+    }
+    // No map reaches into the copy of the room next to it.
+    double north = 1e9, south = -1e9;
+    for (auto const& [id, map] : MapRegister::availableMaps()) {
+        north = std::min(north, map.minimap.originZ);
+        south = std::max(south, map.minimap.originZ + map.minimap.size);
+    }
+    CHECK(south - north + 512 < MapRegister::kRoomSpacing); // room to spare: what can be seen and heard
+}
+
+TEST("maps: a match in the second room is played on its copy") {
+    Game game;
+    CHECK(RoomControl::open(GameModeEnum::BombPlant, 2) != nullptr);
+    auto& ann = game.attacker("Ann");
+    auto& cid = game.defender("Cid");
+    Room& second = Rooms::get(1);
+    PlayerEntry::move(ann.player(), second);
+    PlayerEntry::move(cid.player(), second);
+    fake::world().ground = 75;
+    second.phases().updatePhase(second.activeMode().createForceStartPhase());
+    fake::ticks(2 * SECOND);
+    for (auto* player : {&ann, &cid}) {
+        CHECK(player->pos.z > MapRegister::kRoomSpacing - 200);
+        CHECK(player->pos.z < MapRegister::kRoomSpacing + 200);
+    }
 }

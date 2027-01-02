@@ -47,17 +47,21 @@ struct Config {
 };
 
 using HiddenTest = std::function<bool(Player& viewer, Vec3 const& from, Vec3 const& to)>;
+// Players of different groups (rooms) do not see each other.
+using GroupOf = std::function<int(Player&)>;
 
 // team: which side a player is on. The dead keep their team. Spectator = sees both teams, is not seen;
 //       None = neither sees nor is seen
 // alive: whether a player is alive in the current round (the dead are not marked)
 // hidden: whether something else than a block is between two points for this viewer
+// group: none given = everybody is in one
 // extra: additional actors this viewer (not None) sees through walls (mark 1), e.g. the C4 for attackers. May be empty.
 void init(
     std::function<Team(Player&)>                team,
     std::function<bool(Player&)>                alive,
     std::function<std::vector<Actor*>(Player&)> extra = {},
-    HiddenTest                                  hidden = {}
+    HiddenTest                                  hidden = {},
+    GroupOf                                     group  = {}
 );
 void shutdown();
 

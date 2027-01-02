@@ -8,6 +8,7 @@
 #include "xbf/game/core/phase/PhaseRunner.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
+#include "xbf/game/settings/GameMaps.h"
 #include "xbf/game/settings/MatchSettings.h"
 #include "xbf/game/util/RoomId.h"
 #include "xbf/game/util/Variable.h"
@@ -27,6 +28,8 @@ public:
     [[nodiscard]] RoomId       id() const { return mId; }
     [[nodiscard]] GameModeEnum gameMode() const { return mGameMode; }
     [[nodiscard]] int          gameMapId() const { return mGameMapId; }
+    // The places of the map where this room plays it: every room has its own copy.
+    [[nodiscard]] GameMapType const& map() const;
     [[nodiscard]] IGameMode&   activeMode() const { return *mActiveMode; }
 
     [[nodiscard]] PhaseRunner& phases() { return mPhases; }
@@ -53,6 +56,9 @@ public:
     // Another mode or map. Removes what lies on the ground first.
     void change(GameModeEnum gameMode, int gameMapId);
 
+    // Closed (core/RoomControl.h): nobody is in it and nothing of it runs, until it is opened again.
+    [[nodiscard]] bool isOpen() const { return mOpen; }
+
 private:
     RoomId                     mId;
     GameModeEnum               mGameMode;
@@ -64,17 +70,27 @@ private:
     MatchSettings::Config      mRules = MatchSettings::get();
     Variables                  mVariables;
     StatsBook                  mStats{mVariables};
+    bool                       mOpen = true;
+
+    friend void setOpen(Room& room, bool open);
 };
 
-// All rooms there are. There is one so far.
+// All rooms. The first one is there from the start, up to kMaxRooms with those that are opened later.
 namespace Rooms {
 // The plugin starts: bomb plant on the map of the last time (data/room.json), else on the first one of the rotation.
 void createFirst();
 // Drops them (shutdown).
 void shutdown();
 
+// The open ones, by id.
 [[nodiscard]] std::vector<Room*> const& all();
-// An id without a room gives the first one, which is made if need be (bomb plant on map 0, without createFirst()).
+// Null: no open room with this id.
+[[nodiscard]] Room* find(RoomId id);
+// For core/RoomControl.h, which also starts and stops what runs in a room. open(): the lowest free id, null when all are
+// open. The object of a closed room is used again and never destroyed before shutdown(): tasks may still hold it.
+Room* open(GameModeEnum gameMode, int gameMapId);
+void  close(Room& room);
+// An id without an open room gives the first one, which is made if need be (bomb plant on map 0, without createFirst()).
 [[nodiscard]] Room& get(RoomId id);
 // The room of this player.
 [[nodiscard]] Room& of(PlayerId player);

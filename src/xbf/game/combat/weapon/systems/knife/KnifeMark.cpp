@@ -1,4 +1,5 @@
 #include "xbf/game/combat/weapon/systems/knife/KnifeMark.h"
+#include "xbf/game/player/RoomAudience.h"
 
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
@@ -38,7 +39,7 @@ Vec3 end(int dimId, Vec3 const& at, Vec3 const& along, Vec3 const& normal) {
 }
 } // namespace
 
-void spawn(int dimId, BlockHit const& hit, Vec3 const& view, double slope) {
+void spawn(RoomId room, int dimId, BlockHit const& hit, Vec3 const& view, double slope) {
     auto [normal, particle] = sideOf(hit.face);
 
     Vec3 right = math::cross(view, math::v3(0, 1, 0));
@@ -54,7 +55,8 @@ void spawn(int dimId, BlockHit const& hit, Vec3 const& view, double slope) {
     Vec3 from = end(dimId, hit.hitPos, math::scale(along, -1), normal), to = end(dimId, hit.hitPos, along, normal);
     Vec3 line = math::sub(to, from);
     if (math::length(line) < 0.05) return;
-    spawnParticle(
+    RoomAudience::particle(
+        room,
         dimId,
         particle,
         math::add(from, math::scale(normal, OFF_SURFACE)),

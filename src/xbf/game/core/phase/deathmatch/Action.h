@@ -61,6 +61,7 @@ private:
     // The end of the shop time of everyone who can use the shop.
     std::map<PlayerId, TaskId> mShopTasks;
     SubscriptionId             mPlayerLeaveSub = 0;
+    SubscriptionId             mRoomLeaveSub = 0;
 };
 
 } // namespace xbf::game

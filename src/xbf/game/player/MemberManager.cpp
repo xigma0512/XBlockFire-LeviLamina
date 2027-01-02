@@ -13,6 +13,7 @@
 
 #include <set>
 #include <unordered_map>
+#include <vector>
 #include <utility>
 
 namespace xbf::game::MemberManager {
@@ -30,7 +31,7 @@ struct Member {
 };
 
 std::unordered_map<PlayerId, Member>    members; // online
-std::unordered_map<std::string, Member> absent;  // played in a running match and left it, by identity
+std::vector<Member>                     absent;  // played in a running match and left it: one per person and room, newest last
 std::set<RoomId>                        teamsDrawn; // the rooms where a match is on
 
 // Of the person, not of the connection. Empty for test bots: a new one of the same name is not the old one.
@@ -63,34 +64,66 @@ void shufflePlayers(std::vector<Player*>& players) {
 
 // Nothing is left of the last match of the room but the choices.
 void forgetMatch(RoomId room) {
-    std::erase_if(absent, [room](auto const& entry) { return entry.second.room == room; });
+    std::erase_if(absent, [room](Member const& member) { return member.room == room; });
     for (auto& [id, member] : members) {
         if (member.room != room) continue;
         member.pending.reset();
         member.played = false;
     }
 }
+
+// The newest record of the person, of this room only if one is given.
+std::optional<Member> takeAbsent(std::string const& identity, std::optional<RoomId> room = std::nullopt) {
+    for (auto it = absent.rbegin(); it != absent.rend(); ++it) {
+        if (it->identity != identity || (room && it->room != *room)) continue;
+        Member member = std::move(*it);
+        absent.erase(std::next(it).base());
+        return member;
+    }
+    return std::nullopt;
+}
+
+// Of who leaves a running match that they played in: for coming back.
+void keepAbsent(Member const& member) {
+    if (!teamsDrawn.contains(member.room) || !member.played || member.identity.empty()) return;
+    takeAbsent(member.identity, member.room);
+    absent.push_back(member);
+}
 } // namespace
 
 void add(Player const& player, RoomId room) {
     auto  identity  = identityOf(player);
-    auto  left      = absent.extract(identity);
+    auto  left      = identity.empty() ? std::nullopt : takeAbsent(identity);
     auto& member    = members[idOf(player)];
     // What was decided while the player was still loading (drawn into a team, moved by an admin) stays, also over the
     // record from before leaving.
     bool decided = member.chosen || (teamsDrawn.contains(member.room) && member.played);
     if (!decided) {
-        if (left.empty()) member = Member{.room = room};
-        else member = std::move(left.mapped());
-    } else if (!left.empty()) member.played = true;
+        if (!left) member = Member{.room = room};
+        else member = std::move(*left);
+    } else if (left) member.played = true;
     member.identity = std::move(identity);
     member.joined   = true;
 }
 
 void remove(PlayerId id) {
     auto member = members.extract(id);
-    if (!member.empty() && teamsDrawn.contains(member.mapped().room) && member.mapped().played && !member.mapped().identity.empty())
-        absent.insert_or_assign(member.mapped().identity, member.mapped());
+    if (!member.empty()) keepAbsent(member.mapped());
+}
+
+void move(Player const& player, RoomId room) {
+    auto it = members.find(idOf(player));
+    if (it == members.end()) return add(player, room);
+    Member& member = it->second;
+    if (member.room == room) return;
+    keepAbsent(member);
+    auto chosen = member.chosen;
+    auto back   = member.identity.empty() ? std::nullopt : takeAbsent(member.identity, room);
+    if (back) member = std::move(*back);
+    else member = Member{.identity = member.identity, .room = room, .joined = true};
+    member.chosen = chosen;
+    if (!teamsDrawn.contains(room)) member.team = chosen.value_or(TeamEnum::Spectator);
+    member.played = member.played && teamsDrawn.contains(room);
 }
 
 void clear() {
@@ -105,6 +138,8 @@ RoomId roomOf(PlayerId player) {
 }
 
 RoomId roomOf(Player const& player) { return roomOf(idOf(player)); }
+
+bool sameRoom(Player const& a, Player const& b) { return roomOf(a) == roomOf(b); }
 
 bool includePlayer(Player const& player) { return members.contains(idOf(player)); }
 
@@ -153,7 +188,7 @@ bool applyPendingTeam(Player const& player) { return applyPending(members[idOf(p
 std::optional<TeamEnum> pendingTeam(Player const& player) { return members[idOf(player)].pending; }
 
 std::vector<Player*> applyPendingTeams(RoomId room) {
-    for (auto& [identity, member] : absent)
+    for (auto& member : absent)
         if (member.room == room) applyPending(member);
     std::vector<Player*> moved;
     for (auto& [id, member] : members) {
@@ -166,7 +201,7 @@ std::vector<Player*> applyPendingTeams(RoomId room) {
 void switchSides(RoomId room) {
     for (auto& [id, member] : members)
         if (member.room == room) switchSide(member);
-    for (auto& [identity, member] : absent)
+    for (auto& member : absent)
         if (member.room == room) switchSide(member);
 }
 
