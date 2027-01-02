@@ -1,6 +1,6 @@
 #include "xbf/game/ui/hud/views/ActionView.h"
 
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
@@ -12,28 +12,27 @@
 #include "xbf/game/ui/hud/state/UiState.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
-#include "xbf/game/util/Variable.h"
 
 namespace xbf::game::ActionView {
 
 namespace {
-void updateTitle() {
-    auto& phase      = PhaseManager::getPhase();
+void updateTitle(Room& room) {
+    auto& phase      = room.phases().getPhase();
     int   totalTicks = phase.currentTick();
     bool  action     = phase.phaseId() == BombPlantPhaseEnum::Action;
     bool  lastSecs   = action && totalTicks < 15 * 20;
 
-    std::string time = TopBar::clock(totalTicks, lastSecs);
+    std::string time = TopBar::clock(totalTicks, lastSecs, room.id());
 
-    int attackerTotal = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker}).size();
-    int attackerAlive = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker, .is_alive = true}).size();
-    int defenderTotal = (int)MemberManager::getPlayers({.team = TeamEnum::Defender}).size();
-    int defenderAlive = (int)MemberManager::getPlayers({.team = TeamEnum::Defender, .is_alive = true}).size();
-    int aScore        = (int)variableNumber("attacker_score", 0);
-    int dScore        = (int)variableNumber("defender_score", 0);
+    int attackerTotal = (int)room.players({.team = TeamEnum::Attacker}).size();
+    int attackerAlive = (int)room.players({.team = TeamEnum::Attacker, .is_alive = true}).size();
+    int defenderTotal = (int)room.players({.team = TeamEnum::Defender}).size();
+    int defenderAlive = (int)room.players({.team = TeamEnum::Defender, .is_alive = true}).size();
+    int aScore        = (int)room.variables().number("attacker_score", 0);
+    int dScore        = (int)room.variables().number("defender_score", 0);
     bool bomb         = phase.phaseId() == BombPlantPhaseEnum::C4Planted;
 
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : room.players()) {
         // Perspective: the viewer's own team is always on the left (green), the enemy on the right (red).
         bool attacker = MemberManager::getPlayerTeam(*player) == TeamEnum::Attacker;
 
@@ -52,7 +51,7 @@ void updateTitle() {
 
         bar.minimap        = Minimap::format(*player);
 
-        if (auto phaseText = UiStateManager::getPhaseMessage()) bar.extraLines.push_back(*phaseText);
+        if (auto phaseText = UiStateManager::getPhaseMessage(room.id())) bar.extraLines.push_back(*phaseText);
         if (auto notify = UiStateManager::getNotifyMessage(*player)) bar.extraLines.push_back(*notify);
         if (auto extra = UiStateManager::getRoundEndMessage(*player)) bar.extraLines.push_back(*extra);
 
@@ -60,18 +59,18 @@ void updateTitle() {
     }
 }
 
-void updateSubtitle() {
-    if (PhaseManager::getPhase().phaseId() != BombPlantPhaseEnum::Buying) return;
-    auto players = MemberManager::getPlayers({.is_alive = true});
+void updateSubtitle(Room& room) {
+    if (room.phases().getPhase().phaseId() != BombPlantPhaseEnum::Buying) return;
+    auto players = room.players({.is_alive = true});
     std::erase_if(players, [](Player* player) { return TeammateView::isActive(*player); }); // their box is the watching bar
     HudDriver::pushSubtitle(players, cat(HudDriver::NOTICE_WAIT, FC::White, L::translate("hud.buying.subtitle")), 2);
 }
 } // namespace
 
-void update() {
-    updateTitle();
-    updateSubtitle();
-    Sidebar::update();
+void update(Room& room) {
+    updateTitle(room);
+    updateSubtitle(room);
+    Sidebar::update(room);
 }
 
 } // namespace xbf::game::ActionView

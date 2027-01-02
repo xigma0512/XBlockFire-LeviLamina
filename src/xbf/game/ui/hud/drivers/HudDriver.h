@@ -26,8 +26,8 @@ void pushTitle(Targets const& target, std::string const& text, int duration, std
 void pushSubtitle(Targets const& target, std::string const& text, int duration, std::string const& category = "default");
 // Not only with the next tick: for what has to change together with the picture behind it.
 void sendTitles(Player& player);
-// Takes the title messages of this category away from everybody, before their time is over.
-void clearTitle(std::string const& category);
+// Takes the title messages of this category away from them, before their time is over.
+void clearTitle(Targets const& target, std::string const& category);
 // Last one wins: empties the player's actionbar queue first.
 void pushActionbar(Targets const& target, std::string const& text, int duration);
 

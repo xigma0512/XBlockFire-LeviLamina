@@ -23,11 +23,11 @@ std::string readBy(fake::Actor& reader, fake::Actor& ann, std::string const& tex
 }
 
 // A match with two players who chat.
-struct Room : Game {
+struct ChatRoom : Game {
     fake::Actor& ann = attacker("Ann");
     fake::Actor& cid = defender("Cid");
 
-    Room() {
+    ChatRoom() {
         start();
         CHECK(runUntil("bombplant.buying", 20));
     }
@@ -43,7 +43,7 @@ std::string repeat(std::string const& text, int times) {
 } // namespace
 
 TEST("chat: everybody reads the team and the name") {
-    Room  room;
+    ChatRoom  room;
     auto& eve = fake::join("Eve"); // too late for a team: a spectator
     for (auto* reader : {&room.ann, &room.cid, &eve}) {
         CHECK_EQ(readBy(*reader, room.ann, "集合 A 點"), "集合 A 點");
@@ -55,7 +55,7 @@ TEST("chat: everybody reads the team and the name") {
 }
 
 TEST("chat: no line breaks, control characters or format codes") {
-    Room room;
+    ChatRoom room;
     CHECK_EQ(room.read("a\r\n\nb\tc\x7F"), "abc");
     CHECK_EQ(room.read("a\u0085b\u2028c\u2029d"), "abcd"); // line breaks, too
     CHECK_EQ(room.read("§c紅§l色§r§"), "紅色");
@@ -67,7 +67,7 @@ TEST("chat: no line breaks, control characters or format codes") {
 }
 
 TEST("chat: at most 256 characters, and never a part of one") {
-    Room room;
+    ChatRoom room;
     CHECK_EQ(room.read(std::string(256, 'a')), std::string(256, 'a'));
     CHECK_EQ(room.read(std::string(1000, 'a')), std::string(256, 'a'));
     CHECK_EQ(room.read(repeat("中", 300)), repeat("中", 256));

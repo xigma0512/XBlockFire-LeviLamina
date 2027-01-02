@@ -3,23 +3,23 @@
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
 #include "xbf/game/core/mode/bombplant/LateShop.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/util/Variable.h"
 
 namespace xbf::game::BombPlantShopRules {
 
 bool canBuy(Player& player) {
     return MemberManager::isFighting(player)
-        && (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Buying || LateShop::isOpen(player));
+        && (Rooms::of(player).phases().getPhase().phaseId() == BombPlantPhaseEnum::Buying || LateShop::isOpen(player));
 }
 
-int pointLimit() {
+int pointLimit(Room& room) {
     return EquipmentPointManager::getPointLimit(
-        (int)variableNumber("attacker_score", 0),
-        (int)variableNumber("defender_score", 0)
+        room.rules().bombPlant,
+        (int)room.variables().number("attacker_score", 0),
+        (int)room.variables().number("defender_score", 0)
     );
 }
 

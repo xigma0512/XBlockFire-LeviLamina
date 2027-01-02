@@ -11,10 +11,8 @@ inline constexpr int         SHOP_TIME      = 10 * 20; // after the start and af
 inline constexpr int         GAMEOVER_TIME  = 10 * 20;
 inline constexpr ArmorTier   ARMOR_TIER     = ArmorTier::Light;
 
-// What an admin can set (match.json), as it was when the match began.
-inline MatchSettings::DeathmatchRules const& rules() { return MatchSettings::ofMatch().deathmatch; }
-
-inline int matchTime() { return rules().matchSeconds * 20; }
-inline int respawnDelay() { return rules().respawnSeconds * 20; }
+// By what an admin can set (match.json), as it was when the match of the room began (Room::rules()).
+inline int matchTime(MatchSettings::DeathmatchRules const& rules) { return rules.matchSeconds * 20; }
+inline int respawnDelay(MatchSettings::DeathmatchRules const& rules) { return rules.respawnSeconds * 20; }
 
 } // namespace xbf::game::DeathmatchConfig

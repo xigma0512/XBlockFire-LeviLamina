@@ -1,6 +1,6 @@
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 
-#include "xbf/game/player/MatchStats.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/util/Variable.h"
 
 namespace xbf::game::DeathmatchState {
@@ -15,46 +15,47 @@ std::string killsKey(std::string const& playerName) { return playerName + ".kill
 std::string deathsKey(std::string const& playerName) { return playerName + ".deaths"; }
 } // namespace
 
-void reset(std::vector<Player*> const& players) {
-    resetVariables();
-    MatchStats::reset();
-    setVariable(ATTACKER_SCORE, 0);
-    setVariable(DEFENDER_SCORE, 0);
-    setVariable(WINNER, toString(TeamEnum::Spectator));
-    setVariable(SUDDEN_DEATH, false);
+void reset(Room& room, std::vector<Player*> const& players) {
+    auto& variables = room.variables();
+    variables.reset();
+    room.stats().reset();
+    variables.set(ATTACKER_SCORE, 0);
+    variables.set(DEFENDER_SCORE, 0);
+    variables.set(WINNER, toString(TeamEnum::Spectator));
+    variables.set(SUDDEN_DEATH, false);
 
     for (auto* player : players) {
         auto name = nameOf(*player);
-        setVariable(killsKey(name), 0);
-        setVariable(deathsKey(name), 0);
+        variables.set(killsKey(name), 0);
+        variables.set(deathsKey(name), 0);
     }
 }
 
-Scores getScores() {
-    return Scores{(int)variableNumber(ATTACKER_SCORE, 0), (int)variableNumber(DEFENDER_SCORE, 0)};
+Scores getScores(Variables const& variables) {
+    return Scores{(int)variables.number(ATTACKER_SCORE, 0), (int)variables.number(DEFENDER_SCORE, 0)};
 }
 
-void addTeamScore(TeamEnum team) {
-    if (getWinner() != TeamEnum::Spectator) return;
+void addTeamScore(Variables& variables, TeamEnum team) {
+    if (getWinner(variables) != TeamEnum::Spectator) return;
     if (team == TeamEnum::Attacker) {
-        setVariable(ATTACKER_SCORE, getScores().attacker + 1);
+        variables.set(ATTACKER_SCORE, getScores(variables).attacker + 1);
         return;
     }
 
     if (team == TeamEnum::Defender) {
-        setVariable(DEFENDER_SCORE, getScores().defender + 1);
+        variables.set(DEFENDER_SCORE, getScores(variables).defender + 1);
     }
 }
 
-void setWinner(TeamEnum team) { setVariable(WINNER, toString(team)); }
+void setWinner(Variables& variables, TeamEnum team) { variables.set(WINNER, toString(team)); }
 
-TeamEnum getWinner() {
+TeamEnum getWinner(Variables const& variables) {
     // Unset when the store was wiped: Spectator (no winner).
-    return parseTeam(variableString(WINNER)).value_or(TeamEnum::Spectator);
+    return parseTeam(variables.text(WINNER)).value_or(TeamEnum::Spectator);
 }
 
-bool isSuddenDeath() { return variableBool(SUDDEN_DEATH, false); }
+bool isSuddenDeath(Variables const& variables) { return variables.boolean(SUDDEN_DEATH, false); }
 
-void startSuddenDeath() { setVariable(SUDDEN_DEATH, true); }
+void startSuddenDeath(Variables& variables) { variables.set(SUDDEN_DEATH, true); }
 
 } // namespace xbf::game::DeathmatchState

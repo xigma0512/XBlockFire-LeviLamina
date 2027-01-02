@@ -7,9 +7,8 @@
 #include "xbf/game/command/handlers/Rooms.h"
 #include "xbf/game/core/AdminSettings.h"
 #include "xbf/game/core/GameModeEnum.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/bots/BotBrain.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
@@ -20,7 +19,6 @@
 #include "xbf/game/ui/form/lobby/TeamLists.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
-#include "xbf/game/util/Variable.h"
 #include "xbf/game/world/MapRegister.h"
 
 #include "mc/world/actor/player/Player.h"
@@ -51,7 +49,7 @@ bool mayUse(Player& player) {
     return false;
 }
 
-bool        inMatch() { return !PhaseManager::inLobby(); }
+bool        inMatch(Room& room) { return !room.phases().inLobby(); }
 std::string label(char const* field) { return L::translate(cat("setting.", field)); }
 
 // Runs a handler of the commands, then opens a page again (`then` may be empty: the menu stays closed). Failures are
@@ -84,7 +82,7 @@ void show(Player& player, Tab tab, Page page) {
         tabCard(Tab::Match, "admin.match", [](Player& p) { openMatch(p, ""); }),
         tabCard(Tab::Teams, "admin.teams", openTeams)
     };
-    if (DebugWeaponCommand::allowed()) tabs.push_back(tabCard(Tab::Weapons, "admin.weapons", openWeapons));
+    if (DebugWeaponCommand::allowed(player)) tabs.push_back(tabCard(Tab::Weapons, "admin.weapons", openWeapons));
     page.cards.insert(page.cards.begin(), tabs.begin(), tabs.end());
     AdminPage::show(player, page);
 }
@@ -131,11 +129,11 @@ void openDeathmatchRules(Player& player) {
     SettingsForm::open(player, std::move(page));
 }
 
-void addRules(Page& page) {
+void addRules(Page& page, Room& room) {
     auto const& settings = MatchSettings::get();
-    page.headings.push_back({Place::Left, L::translate(inMatch() ? "admin.rules.next_match" : "admin.rules")});
+    page.headings.push_back({Place::Left, L::translate(inMatch(room) ? "admin.rules.next_match" : "admin.rules")});
     page.headings.push_back({Place::Right, ""});
-    if (gameroom().gameMode() == GameModeEnum::BombPlant) {
+    if (room.gameMode() == GameModeEnum::BombPlant) {
         auto const& rules = settings.bombPlant;
         page.cards.push_back(
             {.place   = Place::Left,
@@ -192,7 +190,7 @@ void askToStop(Player& player) {
     page.cards.push_back(
         {.place   = Place::Left,
          .name    = L::translate("command.force_stop"),
-         .onClick = action([](Player&) { return RoomCommand::forcestop(); }, nullptr),
+         .onClick = action([](Player& p) { return RoomCommand::forcestop(Rooms::of(p)); }, nullptr),
          .state   = CardState::Danger}
     );
     page.cards.push_back(
@@ -201,11 +199,11 @@ void askToStop(Player& player) {
     show(player, Tab::Match, std::move(page));
 }
 
-void addRunningMatch(Page& page) {
-    int  id        = gameroom().gameMapId();
+void addRunningMatch(Page& page, Room& room) {
+    int  id        = room.gameMapId();
     auto map       = MapRegister::hasMap(id) ? MapRegister::getMap(id).name : std::string();
-    auto mode      = L::translate(cat("mode.", toString(gameroom().gameMode())));
-    int  attackers = (int)variableNumber("attacker_score", 0), defenders = (int)variableNumber("defender_score", 0);
+    auto mode      = L::translate(cat("mode.", toString(room.gameMode())));
+    int  attackers = (int)room.variables().number("attacker_score", 0), defenders = (int)room.variables().number("defender_score", 0);
     page.headings.push_back({Place::Score, L::translate("admin.match.score", mode, map, attackers, defenders)});
     page.cards.push_back(
         {.place   = Place::Wide,
@@ -220,16 +218,17 @@ void addRunningMatch(Page& page) {
     addRotation(page, true);
 }
 
-void addNextMatch(Page& page) {
+void addNextMatch(Page& page, Room& room) {
     auto reopen = [](Player& p) { openMatch(p, ""); };
     page.cards.push_back(
         {.place   = Place::Wide,
          .name    = L::translate("command.force_start"),
          .onClick = action(
-             [](Player&) {
+             [](Player& p) {
                  // While the page was open: the command would start the match over.
-                 return inMatch() ? CommandResult::fail(L::translate("admin.match.running"))
-                                  : RoomCommand::forcestart();
+                 Room& room = Rooms::of(p);
+                 return inMatch(room) ? CommandResult::fail(L::translate("admin.match.running"))
+                                      : RoomCommand::forcestart(room);
              },
              nullptr
          ),
@@ -240,8 +239,8 @@ void addNextMatch(Page& page) {
         page.cards.push_back(
             {.place   = Place::Column1,
              .name    = L::translate(cat("mode.", toString(mode))),
-             .onClick = action([mode](Player&) { return RoomCommand::settingGamemode(toString(mode)); }, reopen),
-             .state   = mode == gameroom().gameMode() ? CardState::Owned : CardState::Available}
+             .onClick = action([mode](Player& p) { return RoomCommand::settingGamemode(Rooms::of(p), toString(mode)); }, reopen),
+             .state   = mode == room.gameMode() ? CardState::Owned : CardState::Available}
         );
     }
     page.headings.push_back({Place::Column2, L::translate("admin.map")});
@@ -249,9 +248,9 @@ void addNextMatch(Page& page) {
         page.cards.push_back(
             {.place   = Place::Column2,
              .name    = map.name,
-             .onClick = action([id = id](Player&) { return RoomCommand::settingMap(id); }, reopen),
+             .onClick = action([id = id](Player& p) { return RoomCommand::settingMap(Rooms::of(p), id); }, reopen),
              .detail  = map.author.empty() ? "" : L::translate("menu.map.author", map.author),
-             .state   = id == gameroom().gameMapId() ? CardState::Owned : CardState::Available}
+             .state   = id == room.gameMapId() ? CardState::Owned : CardState::Available}
         );
     }
     page.headings.push_back({Place::Column3, L::translate("admin.rotation")});
@@ -259,10 +258,11 @@ void addNextMatch(Page& page) {
 }
 
 void openMatch(Player& player, std::string const& result) {
-    Page page{.result = result};
-    if (inMatch()) addRunningMatch(page);
-    else addNextMatch(page);
-    addRules(page);
+    Page  page{.result = result};
+    Room& room = Rooms::of(player);
+    if (inMatch(room)) addRunningMatch(page, room);
+    else addNextMatch(page, room);
+    addRules(page, room);
     show(player, Tab::Match, std::move(page));
 }
 
@@ -336,7 +336,8 @@ void addBotCard(Page& page, Place place, TeamEnum team) {
 }
 
 void openTeams(Player& player) {
-    auto names  = TeamLists::collect();
+    Room& room   = Rooms::of(player);
+    auto names  = TeamLists::collect(room);
     bool active = BotBrain::isActive();
     Page page{.lists = true};
     page.cards.push_back(
@@ -361,7 +362,7 @@ void openTeams(Player& player) {
         names.defenders
     );
     addBotCard(page, Place::List2, TeamEnum::Defender);
-    if (!inMatch()) addTeam(page, Place::List3, L::translate("team.auto"), FC::White, names.undecided);
+    if (!inMatch(room)) addTeam(page, Place::List3, L::translate("team.auto"), FC::White, names.undecided);
     addTeam(
         page,
         Place::List3,
@@ -375,7 +376,7 @@ void openTeams(Player& player) {
 // ---- weapons to try ----
 // The menu stays closed after a choice: the weapon is what the player wants to look at now.
 void openWeapons(Player& player) {
-    if (!DebugWeaponCommand::allowed()) { // since the page with this tab was opened
+    if (!DebugWeaponCommand::allowed(player)) { // since the page with this tab was opened
         openMatch(player, cat(FC::Red, L::translate("debug.in_match")));
         return;
     }

@@ -8,7 +8,6 @@
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
-#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 
 #include <cmath>
@@ -76,7 +75,7 @@ void applyPlayerDamage(
 
     int damage = combatRules().applyArmor(target, rawDamage);
 
-    MatchStats::addDamage(attacker, target, damage);
+    combatRules().countDamage(attacker, target, damage);
     gameEvents::playerHurt().emit({target, attacker, true});
     float current = currentHealth(target);
     if (current - damage > 0) {

@@ -2,7 +2,7 @@
 
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/SimulatedPlayers.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/form/results/ResultsTable.h"
@@ -32,11 +32,11 @@ struct Page {
     std::vector<Row>   attackers, defenders;
 };
 
-std::vector<Row> rowsOf(TeamEnum team) {
+std::vector<Row> rowsOf(Room& room, TeamEnum team) {
     std::vector<Row> rows;
-    for (auto* player : MemberManager::getPlayers({.team = team})) {
+    for (auto* player : room.players({.team = team})) {
         auto name = nameOf(*player);
-        rows.push_back({name, MatchStats::get(name)});
+        rows.push_back({name, room.stats().get(name)});
     }
     ResultsTable::sortRows(rows);
     return rows;
@@ -52,11 +52,11 @@ std::string outcomeFor(Player& viewer, MatchFinishedEvent const& match) {
 }
 
 // The page may arrive late (retries): not on top of the next match.
-bool matchIsOver() { return PhaseManager::inLobby() || PhaseManager::getPhase().phaseId().ends_with(".gameover"); }
+bool matchIsOver(Room& room) { return room.phases().inLobby() || room.phases().getPhase().phaseId().ends_with(".gameover"); }
 
 void send(PlayerId id, std::shared_ptr<Page const> const& page, std::string const& outcome, int retries) {
     auto* player = findPlayer(id);
-    if (!player || !matchIsOver()) return;
+    if (!player || !matchIsOver(Rooms::get(page->match.room))) return;
 
     auto const& match   = page->match;
     auto        viewer  = nameOf(*player);
@@ -84,10 +84,11 @@ void send(PlayerId id, std::shared_ptr<Page const> const& page, std::string cons
 } // namespace
 
 void show(MatchFinishedEvent const& match) {
-    auto page = std::make_shared<Page const>(
-        Page{.match = match, .attackers = rowsOf(TeamEnum::Attacker), .defenders = rowsOf(TeamEnum::Defender)}
+    Room& room = Rooms::get(match.room);
+    auto  page = std::make_shared<Page const>(
+        Page{.match = match, .attackers = rowsOf(room, TeamEnum::Attacker), .defenders = rowsOf(room, TeamEnum::Defender)}
     );
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : room.players()) {
         if (isSimulated(*player)) continue; // test bots
         scheduler().runTimeout(
             [id = idOf(*player), page, outcome = outcomeFor(*player, match)] { send(id, page, outcome, MAX_RETRIES); },

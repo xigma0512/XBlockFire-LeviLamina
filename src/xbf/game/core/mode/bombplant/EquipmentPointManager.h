@@ -1,10 +1,12 @@
 #pragma once
 
+#include "xbf/game/settings/MatchSettings.h"
+
 namespace xbf::game {
 
 namespace EquipmentPointManager {
 
-int getPointLimit(int attackerScore, int defenderScore);
+int getPointLimit(MatchSettings::BombPlantRules const& rules, int attackerScore, int defenderScore);
 
 } // namespace EquipmentPointManager
 

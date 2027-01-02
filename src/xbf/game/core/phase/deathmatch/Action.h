@@ -5,6 +5,7 @@
 #include "xbf/api/Signal.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchConfig.h"
 #include "xbf/game/core/phase/IPhaseHandler.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/deathmatch/DeathmatchPhaseEnum.h"
 #include "xbf/game/player/TeamEnum.h"
 
@@ -22,6 +23,10 @@ public:
     [[nodiscard]] std::string_view phaseId() const override { return DeathmatchPhaseEnum::Action; }
     [[nodiscard]] int              currentTick() const override { return mCurrentTick; }
 
+    void attach(Room& room) override {
+        IPhaseHandler::attach(room);
+        mCurrentTick = DeathmatchConfig::matchTime(room.rules().deathmatch);
+    }
     void on_entry() override;
     void on_running() override;
     void on_exit() override;
@@ -50,7 +55,7 @@ private:
     void transitions();
     void finish(TeamEnum winner);
 
-    int mCurrentTick = DeathmatchConfig::matchTime();
+    int mCurrentTick = 0;
 
     std::map<PlayerId, RespawnTask> mRespawnTasks;
     // The end of the shop time of everyone who can use the shop.

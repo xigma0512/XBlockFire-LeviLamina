@@ -1,3 +1,4 @@
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/bots/BotShopping.h"
 
 #include "xbf/api/Math.h"
@@ -26,7 +27,7 @@ Products shuffled(ShopCategoryId category) {
 bool isSpecial(ShopProduct const& gun) { return gun.role == GunRole::Far || gun.productId == "sg200" || gun.productId == "m249"; }
 
 bool teamHasSpecial(Player& bot, ShopProduct const& gun) {
-    for (auto* other : MemberManager::getPlayers({.team = MemberManager::getPlayerTeam(bot)})) {
+    for (auto* other : MemberManager::getPlayers(MemberManager::roomOf(bot), {.team = MemberManager::getPlayerTeam(bot)})) {
         auto const& primary = LoadoutManager::getLoadout(*other).primary;
         auto const* theirs  = other != &bot && primary ? ShopCatalogLookup::getProduct(*primary) : nullptr;
         if (theirs && isSpecial(*theirs) && theirs->role == gun.role) return true;
@@ -44,7 +45,7 @@ void addThrowables(Player& bot, int count, int limit) {
 } // namespace
 
 void buyForRound(Player& bot) {
-    int limit = BombPlantShopRules::pointLimit();
+    int limit = BombPlantShopRules::pointLimit(Rooms::of(bot));
     for (auto const* gun : shuffled(ShopCategoryId::Primary)) {
         if (LoadoutManager::getLoadout(bot).primary) break;
         if (!isSpecial(*gun) || !teamHasSpecial(bot, *gun)) BombPlantShopRules::toggle(bot, *gun, false, limit);

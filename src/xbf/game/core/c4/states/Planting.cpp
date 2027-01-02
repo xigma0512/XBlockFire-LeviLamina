@@ -5,11 +5,11 @@
 #include "xbf/api/Math.h"
 #include "xbf/api/Output.h"
 #include "xbf/game/core/c4/BombSite.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/c4/HoldToUse.h"
 #include "xbf/game/core/c4/states/Idle.h"
 #include "xbf/game/core/c4/states/Planted.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
@@ -39,9 +39,9 @@ void playPlantingSound(Player& source) {
 }
 
 // It lasts almost as long as the planting: nobody may go on hearing it after an interruption.
-void stopPlantingSound(Player* source) {
+void stopPlantingSound(Room& room, Player* source) {
     if (source) Sound::stopOwn(PLANTING_SELF_SOUND_ID, *source);
-    for (auto* listener : allPlayers()) stopSound(*listener, PLANTING_BROADCAST_SOUND_ID);
+    for (auto* listener : room.present()) stopSound(*listener, PLANTING_BROADCAST_SOUND_ID);
 }
 
 // How far the player may come from the start: with a high ping they stop late.
@@ -51,8 +51,8 @@ constexpr double MAX_DRIFT = 2.5;
 
 bool isOverBombSite(Player& player) { return isBombSite(dimensionOf(player), location(player)); }
 
-bool C4PlantingState::isPhaseForPlanting() {
-    auto phaseId = PhaseManager::getPhase().phaseId();
+bool C4PlantingState::isPhaseForPlanting(Room& room) {
+    auto phaseId = room.phases().getPhase().phaseId();
     return phaseId == BombPlantPhaseEnum::Action || phaseId == BombPlantPhaseEnum::RoundEnd;
 }
 
@@ -66,9 +66,9 @@ void C4PlantingState::on_entry() {
 
 void C4PlantingState::on_running() {
     auto* source = findPlayer(mSource);
-    if (!source || !MemberManager::isFighting(*source) || !HoldToUse::isHolding(*source, ItemIds::C4) || !isPhaseForPlanting()
+    if (!source || !MemberManager::isFighting(*source) || !HoldToUse::isHolding(*source, ItemIds::C4) || !isPhaseForPlanting(room())
         || xbf::math::distance(location(*source), mStart) > MAX_DRIFT) {
-        C4Manager::updateState(std::make_unique<C4IdleState>());
+        room().c4().updateState(std::make_unique<C4IdleState>());
         return;
     }
     if (--mTicksLeft <= 0) complete(*source);
@@ -76,18 +76,18 @@ void C4PlantingState::on_running() {
 
 void C4PlantingState::on_exit() {
     HoldToUse::stop(mSource);
-    stopPlantingSound(findPlayer(mSource)); // here: a death or a new round ends the state from outside
+    stopPlantingSound(room(), findPlayer(mSource)); // here: a death or a new round ends the state from outside
 }
 
 void C4PlantingState::complete(Player& source) {
     // Not when the round has just been decided.
-    if (PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::Action && !PhaseManager::isPhaseTransitioning()) {
-        MatchStats::addPlant(source);
+    if (room().phases().getPhase().phaseId() == BombPlantPhaseEnum::Action && !room().phases().isPhaseTransitioning()) {
+        room().stats().addPlant(source);
         gameEvents::c4Planted().emit(source);
     }
     clearItemType(source, ItemIds::C4);
-    Sound::playTo(C4_PLANTED_SOUND_ID, MemberManager::getPlayers());
-    C4Manager::updateState(
+    Sound::playTo(C4_PLANTED_SOUND_ID, room().players());
+    room().c4().updateState(
         std::make_unique<C4PlantedState>(dimensionOf(source), isOverBombSite(source) ? location(source) : mStart)
     );
 }

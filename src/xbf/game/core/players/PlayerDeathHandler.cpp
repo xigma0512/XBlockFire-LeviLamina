@@ -3,8 +3,7 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Events.h"
 #include "xbf/api/Scheduler.h"
-#include "xbf/game/core/GameRoom.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
@@ -95,23 +94,26 @@ void onPlayerDied(PlayerDiedEvent const& ev) {
     bool enemyKill = attacker && !friendly && attacker != deadPlayer;
     // Somebody who threw a grenade and then went to watch has no team that could get the point.
     bool counts = enemyKill && MemberManager::getPlayerTeam(*attacker) != TeamEnum::Spectator;
-    MatchStats::onDeath(*deadPlayer, counts ? attacker : nullptr, ev.headshot);
+    auto& room = Rooms::of(*deadPlayer);
+    room.stats().onDeath(*deadPlayer, counts ? attacker : nullptr, ev.headshot);
     Vec3 place = ev.place.value_or(location(*deadPlayer));
     gameEvents::deathCounted().emit({*deadPlayer, attacker, ev.headshot, ev.weapon, place});
-    if (counts || (enemyKill && !PhaseManager::matchRunning())) {
+    if (counts || (enemyKill && !room.phases().matchRunning())) {
         playKillSounds(*deadPlayer, *attacker, ev.headshot);
         gameEvents::killConfirmed().emit({*attacker, *deadPlayer, place});
     }
 
     // In the lobby, or on the way there after a match, nothing would bring a spectator without a menu back.
-    if (PhaseManager::matchRunning()) gameroom().activeMode().onPlayerDeath(*deadPlayer, attacker, place);
+    if (room.phases().matchRunning()) room.activeMode().onPlayerDeath(room, *deadPlayer, attacker, place);
 }
 
-void countPending(bool all) {
+// `all`: those of this room now, whether they are due or not.
+void countPending(std::optional<RoomId> all) {
     std::vector<PlayerDiedEvent> due;
     std::erase_if(pendingDeaths, [&](auto const& entry) {
         auto const& [id, death] = entry;
         auto* player            = findPlayer(id);
+        if (all && MemberManager::roomOf(id) != *all) return false;
         if (player && !all && scheduler().currentTick() < death.dueTick && !hasLivingBody(*player)) return false;
         due.push_back({.deadPlayer = id, .attacker = death.attacker, .place = death.place});
         return true;
@@ -135,7 +137,7 @@ void init() {
         );
     });
 
-    gSubs.add(events::tick(), [] { countPending(false); });
+    gSubs.add(events::tick(), [] { countPending(std::nullopt); });
     gSubs.add(gameEvents::playerDied(), onPlayerDied);
 }
 
@@ -146,10 +148,10 @@ void shutdown() {
     lastDamageByPlayer.clear();
 }
 
-void finishRound() {
-    countPending(true);
-    deathPlayers.clear();
-    lastDamageByPlayer.clear();
+void finishRound(RoomId room) {
+    countPending(room);
+    std::erase_if(deathPlayers, [room](PlayerId id) { return MemberManager::roomOf(id) == room; });
+    std::erase_if(lastDamageByPlayer, [room](auto const& entry) { return MemberManager::roomOf(entry.first) == room; });
 }
 
 } // namespace xbf::game::PlayerDeathHandler

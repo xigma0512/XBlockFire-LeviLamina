@@ -1,6 +1,6 @@
 #include "xbf/game/core/AdminSettings.h"
 
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/util/Lang.h"
 
 #include "ll/api/io/Logger.h"
@@ -9,7 +9,11 @@
 
 namespace xbf::game::AdminSettings {
 
-bool countsNow() { return PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); }
+bool countsNow() {
+    return std::ranges::all_of(Rooms::all(), [](Room* room) {
+        return room->phases().inLobby() && !room->phases().isPhaseTransitioning();
+    });
+}
 
 Result change(Player& admin, std::function<void(MatchSettings::Config&)> const& edit) {
     if (!isOperator(admin)) return {false, L::translate("menu.no_permission")};

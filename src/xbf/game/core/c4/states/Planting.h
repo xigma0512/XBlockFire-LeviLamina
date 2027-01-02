@@ -14,7 +14,7 @@ public:
     explicit C4PlantingState(PlayerId source) : mSource(source) {}
 
     // Not in the freeze time: the end of a planting lets the player walk.
-    static bool isPhaseForPlanting();
+    static bool isPhaseForPlanting(Room& room);
 
     [[nodiscard]] C4StateEnum stateTag() const override { return C4StateEnum::Planting; }
     [[nodiscard]] std::optional<C4Work> work() const override { return C4Work{mSource, mTicksLeft, PLANTING_TIME}; }

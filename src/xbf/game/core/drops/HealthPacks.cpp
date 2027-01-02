@@ -1,3 +1,4 @@
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/drops/HealthPacks.h"
 
 #include "xbf/api/Actors.h"
@@ -35,6 +36,7 @@ constexpr double        HALF_WIDTH    = 0.4;    // of what has to be touched, ab
 constexpr double        HEIGHT        = 1.0;
 
 struct Pack {
+    RoomId        room;
     ActorId       entity;
     Vec3          floor;
     std::uint64_t goneTick;
@@ -61,7 +63,7 @@ bool heal(Pack const& pack, std::vector<Player*>& wounded) {
     auto   nearest = wounded.end();
     double least   = 0;
     for (auto it = wounded.begin(); it != wounded.end(); ++it) {
-        if (!touches(**it, pack.floor)) continue;
+        if (Rooms::of(**it).id() != pack.room || !touches(**it, pack.floor)) continue;
         double distance = math::distance(location(**it), pack.floor);
         if (nearest != wounded.end() && distance >= least) continue;
         nearest = it;
@@ -78,9 +80,10 @@ void tick() {
     if (gPacks.empty()) return;
 
     std::vector<Player*> wounded;
-    for (auto* player : MemberManager::getPlayers())
-        if (MemberManager::isFighting(*player) && hasLivingBody(*player) && dimensionOf(*player) == DIMENSION && isWounded(*player))
-            wounded.push_back(player);
+    for (auto* room : Rooms::all())
+        for (auto* player : room->players())
+            if (MemberManager::isFighting(*player) && hasLivingBody(*player) && dimensionOf(*player) == DIMENSION && isWounded(*player))
+                wounded.push_back(player);
 
     auto now = scheduler().currentTick();
     std::erase_if(gPacks, [&](Pack& pack) {
@@ -109,12 +112,13 @@ void shutdown() {
     clearAll();
 }
 
-void drop(Vec3 const& place) {
-    auto const& rules = MatchSettings::ofMatch().deathmatch;
+void drop(Room& room, Vec3 const& place) {
+    auto const& rules = room.rules().deathmatch;
     if (!rules.healthPacks) return;
 
     std::vector<Vec3> others;
-    for (auto const& pack : gPacks) others.push_back(pack.floor);
+    for (auto const& pack : gPacks)
+        if (pack.room == room.id()) others.push_back(pack.floor);
     auto floor = DropScatter::findPlace(place, MAX_FALL, others);
     if (!floor) return;
 
@@ -123,11 +127,20 @@ void drop(Vec3 const& place) {
         xbf::logger().error("HealthPacks: failed to spawn {}", ENTITY);
         return;
     }
-    if (gPacks.size() >= LIMIT) {
-        despawn(gPacks.front().entity);
-        gPacks.erase(gPacks.begin());
+    if (others.size() >= LIMIT) {
+        auto oldest = std::ranges::find(gPacks, room.id(), &Pack::room);
+        despawn(oldest->entity);
+        gPacks.erase(oldest);
     }
-    gPacks.push_back({actorIdOf(*entity), *floor, scheduler().currentTick() + rules.healthPackSeconds * 20});
+    gPacks.push_back({room.id(), actorIdOf(*entity), *floor, scheduler().currentTick() + rules.healthPackSeconds * 20});
+}
+
+void clearAll(RoomId room) {
+    std::erase_if(gPacks, [room](Pack const& pack) {
+        if (pack.room != room) return false;
+        despawn(pack.entity);
+        return true;
+    });
 }
 
 void clearAll() {

@@ -32,7 +32,7 @@ std::unordered_map<PlayerId, std::int64_t> gLastClick; // ms
 std::unordered_set<PlayerId>               gPressed;   // in this tick
 
 bool canInspect(Player& player) {
-    if (!combatRules().inLobby() && !MemberManager::isFighting(player)) return false;
+    if (!combatRules().inLobby(MemberManager::roomOf(player)) && !MemberManager::isFighting(player)) return false;
     auto const* item = getPlayerHandItem(player);
     if (!item || isUsingItem(player)) return false;
     if (KnifeSystem::isKnife(*item)) return ItemRaise::isRaised(player);

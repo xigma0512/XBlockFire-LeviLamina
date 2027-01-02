@@ -17,7 +17,7 @@ void SmokeGrenadeHandler::execute() {
         GrenadeSystem::removeHandler(entityId());
         return;
     }
-    AreaEffectSystem::createSmoke(dimensionOf(*entity), location(*entity), DURATION);
+    AreaEffectSystem::createSmoke(dimensionOf(*entity), location(*entity), DURATION, room);
     GrenadeHandler::execute();
 }
 

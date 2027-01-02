@@ -2,41 +2,39 @@
 
 #include "xbf/api/Output.h"
 #include "xbf/game/combat/TeamArmor.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/media/Chat.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
-#include "xbf/game/util/Variable.h"
 
 namespace xbf::game::TeamSelection {
 
 namespace {
 std::string teamName(TeamEnum team) { return L::translate(cat("team.", toString(team))); }
 
-bool inOvertime() {
-    return gameroom().gameMode() == GameModeEnum::BombPlant && PhaseManager::matchRunning()
-        && MatchRules::isOvertime((int)variableNumber("attacker_score", 0), (int)variableNumber("defender_score", 0));
+bool inOvertime(Room& room) {
+    return room.gameMode() == GameModeEnum::BombPlant && room.phases().matchRunning()
+        && MatchRules::isOvertime(room.rules().bombPlant, (int)room.variables().number("attacker_score", 0), (int)room.variables().number("defender_score", 0));
 }
 
 // On which a player of this team plays the next life: in the overtime the sides change before every round.
-TeamEnum sideOfNextLife(TeamEnum team) {
-    if (!inOvertime() || team == TeamEnum::Spectator) return team;
+TeamEnum sideOfNextLife(Room& room, TeamEnum team) {
+    if (!inOvertime(room) || team == TeamEnum::Spectator) return team;
     return team == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
 }
 } // namespace
 
-std::string changeKey(TeamChange change) {
+std::string changeKey(Room& room, TeamChange change) {
     switch (change) {
     case TeamChange::Now:
         return "now";
     case TeamChange::NextLife:
-        if (inOvertime()) return "next_round_overtime";
-        return gameroom().gameMode() == GameModeEnum::BombPlant ? "next_round" : "next_respawn";
+        if (inOvertime(room)) return "next_round_overtime";
+        return room.gameMode() == GameModeEnum::BombPlant ? "next_round" : "next_respawn";
     case TeamChange::Stays:
         return "stays";
     case TeamChange::NextMatch:
@@ -54,8 +52,9 @@ TeamChange apply(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
     if (team) MemberManager::chooseTeam(player, *team);
     else MemberManager::clearChosenTeam(player);
 
-    bool inLobby = PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); // not once the teams are drawn
-    bool over    = PhaseManager::getPhase().phaseId().ends_with(".gameover");
+    Room& room    = Rooms::of(player);
+    bool  inLobby = room.phases().inLobby() && !room.phases().isPhaseTransitioning(); // not once the teams are drawn
+    bool over    = room.phases().getPhase().phaseId().ends_with(".gameover");
     bool watches = MemberManager::getPlayerTeam(player) == TeamEnum::Spectator;
     bool canJoin = team && (byAdmin ? !over || *team == TeamEnum::Spectator : !over && watches);
     if (!inLobby && !canJoin) {
@@ -69,8 +68,8 @@ TeamChange apply(Player& player, std::optional<TeamEnum> team, bool byAdmin) {
         } else {
             bool stays  = *team == MemberManager::getPlayerTeam(player);
             auto change = stays ? TeamChange::Stays : TeamChange::NextLife;
-            MemberManager::setPendingTeam(player, sideOfNextLife(*team));
-            sendMessage(player, cat(FC::Yellow, L::translate("command.moved." + changeKey(change), teamName(*team))));
+            MemberManager::setPendingTeam(player, sideOfNextLife(room, *team));
+            sendMessage(player, cat(FC::Yellow, L::translate("command.moved." + changeKey(room, change), teamName(*team))));
             return change;
         }
     }

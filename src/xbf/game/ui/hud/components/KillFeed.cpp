@@ -3,6 +3,7 @@
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/FormatCode.h"
@@ -10,6 +11,7 @@
 
 #include <algorithm>
 #include <deque>
+#include <map>
 #include <string_view>
 
 namespace xbf::game::KillFeed {
@@ -72,14 +74,17 @@ struct Line {
     std::optional<PlayerId> killer;
     std::uint64_t           expireTick;
 };
-std::deque<Line> lines;
-std::string      shownLevels; // of all lines, as the players have them
-std::uint64_t    sendTick = 0; // the last tick that asked for a send()
+struct Feed {
+    std::deque<Line> lines;
+    std::string      shownLevels; // of all lines, as the players have them
+    std::uint64_t    sendTick = 0; // the last tick that asked for a send()
+};
+std::map<RoomId, Feed> feeds; // what happens in one room is not told in another
 
 // 0 = solid ... FADE_STEPS - 1 = nearly gone, one digit per line.
-std::string fadeLevels() {
+std::string fadeLevels(Feed const& feed) {
     std::string levels;
-    for (auto const& line : lines) {
+    for (auto const& line : feed.lines) {
         int steps  = ((int)(line.expireTick - scheduler().currentTick()) + STEP_TICKS - 1) / STEP_TICKS; // left to go
         levels    += std::to_string(FADE_STEPS - std::clamp(steps, 1, FADE_STEPS));
     }
@@ -98,50 +103,54 @@ size_t characters(std::string const& text) {
 }
 
 // The lines from `first` on, as this player sees them.
-std::string textFor(PlayerId id, size_t first) {
+std::string textFor(Feed const& feed, PlayerId id, size_t first) {
     std::string hidden, text;
-    for (size_t i = first; i < lines.size(); ++i) {
-        hidden += markers(i - first, shownLevels[i], lines[i].victim == id || lines[i].killer == id);
+    for (size_t i = first; i < feed.lines.size(); ++i) {
+        hidden += markers(i - first, feed.shownLevels[i], feed.lines[i].victim == id || feed.lines[i].killer == id);
         if (!text.empty()) text += cat("\n\n", FC::Reset); // the resource pack counts on the empty line
-        text += lines[i].text;
+        text += feed.lines[i].text;
     }
     return hidden + text;
 }
 
 // As many of the newest lines as the client accepts.
-std::string textFor(PlayerId id) {
+std::string textFor(Feed const& feed, PlayerId id) {
     size_t first = 0;
-    auto   text  = textFor(id, first);
-    while (characters(text) > BOSS_BAR_TEXT_MAX) text = textFor(id, ++first);
+    auto   text  = textFor(feed, id, first);
+    while (characters(text) > BOSS_BAR_TEXT_MAX) text = textFor(feed, id, ++first);
     return text;
 }
 
 // `fadeOnly`: the lines are the same as before.
-void send(bool fadeOnly) {
-    shownLevels = fadeLevels();
-    for (auto* player : allPlayers()) {
-        auto text = textFor(idOf(*player));
+void send(RoomId room, bool fadeOnly) {
+    auto& feed       = feeds[room];
+    feed.shownLevels = fadeLevels(feed);
+    for (auto* player : Rooms::get(room).present()) {
+        auto text = textFor(feed, idOf(*player));
         if (fadeOnly) changeBossBarText(*player, text);
         else setBossBarText(*player, text);
     }
 }
 
-void update() {
-    size_t before = lines.size();
-    while (!lines.empty() && lines.front().expireTick <= scheduler().currentTick()) lines.pop_front();
-    bool fadeOnly = lines.size() == before;
-    if (!fadeOnly || fadeLevels() != shownLevels) send(fadeOnly);
+void update(RoomId room) {
+    auto&  feed   = feeds[room];
+    size_t before = feed.lines.size();
+    while (!feed.lines.empty() && feed.lines.front().expireTick <= scheduler().currentTick()) feed.lines.pop_front();
+    bool fadeOnly = feed.lines.size() == before;
+    if (!fadeOnly || fadeLevels(feed) != feed.shownLevels) send(room, fadeOnly);
 }
 
 void push(std::string const& line, PlayerId victim, std::optional<PlayerId> killer = std::nullopt) {
-    if (lines.size() >= MAX_LINES) lines.pop_front();
-    lines.push_back(Line{line, victim, killer, scheduler().currentTick() + LINE_TICKS});
+    RoomId room = MemberManager::roomOf(victim);
+    auto&  feed = feeds[room];
+    if (feed.lines.size() >= MAX_LINES) feed.lines.pop_front();
+    feed.lines.push_back(Line{line, victim, killer, scheduler().currentTick() + LINE_TICKS});
     // A grenade kills several players in one tick: once for all of them, the clients build the bar anew each time.
-    if (auto now = scheduler().currentTick(); sendTick != now) {
-        sendTick = now;
-        scheduler().run([] { send(false); });
+    if (auto now = scheduler().currentTick(); feed.sendTick != now) {
+        feed.sendTick = now;
+        scheduler().run([room] { send(room, false); });
     }
-    for (int step = 0; step < FADE_STEPS; ++step) scheduler().runTimeout(update, LINE_TICKS - step * STEP_TICKS);
+    for (int step = 0; step < FADE_STEPS; ++step) scheduler().runTimeout([room] { update(room); }, LINE_TICKS - step * STEP_TICKS);
 }
 
 std::string coloredName(Player& player) {
@@ -187,9 +196,11 @@ void pushDeath(DeathCountedEvent const& ev) {
 }
 
 void shutdown() {
-    if (lines.empty()) return;
-    lines.clear();
-    send(false);
+    for (auto& [room, feed] : feeds) {
+        if (feed.lines.empty()) continue;
+        feed.lines.clear();
+        send(room, false);
+    }
 }
 
 } // namespace xbf::game::KillFeed

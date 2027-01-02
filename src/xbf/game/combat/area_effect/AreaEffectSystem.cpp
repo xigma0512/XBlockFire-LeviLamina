@@ -23,13 +23,20 @@ namespace xbf::game::AreaEffectSystem {
 
 namespace {
 struct Smoke {
+    RoomId                                   room;
     int                                      dimension;
     std::shared_ptr<std::vector<Vec3> const> puffs;
 };
 
-std::set<TaskId>        gRunning;
+struct Fire {
+    RoomId            room;
+    int               dimension;
+    std::vector<Vec3> ground;
+};
+
+std::map<TaskId, RoomId> gRunning;
 std::map<TaskId, Smoke> gSmokes; // also while it fades
-std::map<TaskId, std::pair<int, std::vector<Vec3>>> gFires; // dimension, ground
+std::map<TaskId, Fire>  gFires;
 
 void stop(TaskId task) {
     scheduler().clearRun(task);
@@ -115,7 +122,7 @@ bool standsInFire(Player const& player, std::vector<FireColumn> const& columns) 
 }
 
 void burnPlayers(FireAreaOptions const& options, std::vector<FireColumn> const& columns) {
-    for (auto* player : MemberManager::getPlayers({.is_alive = true})) {
+    for (auto* player : MemberManager::getPlayers(options.room, {.is_alive = true})) {
         if (dimensionOf(*player) != options.dimension || !standsInFire(*player, columns)) continue;
         applyAreaDamage(*player, options.damagePerTick, options.sourcePlayer, options.weapon);
     }
@@ -323,13 +330,13 @@ void createFireArea(FireAreaOptions const& options) {
         },
         1
     );
-    gRunning.insert(state->taskId);
+    gRunning[state->taskId] = options.room;
     auto& fire = gFires[state->taskId];
-    fire.first = options.dimension;
-    for (auto const& column : state->columns) fire.second.push_back(math::v3(column.x + 0.5, column.ground, column.z + 0.5));
+    fire       = {options.room, options.dimension, {}};
+    for (auto const& column : state->columns) fire.ground.push_back(math::v3(column.x + 0.5, column.ground, column.z + 0.5));
 }
 
-void createSmoke(int dimension, Vec3 const& origin, int duration) {
+void createSmoke(int dimension, Vec3 const& origin, int duration, RoomId room) {
     constexpr int GROW  = 10; // ticks until it has its full size
     constexpr int CYCLE = 20; // ticks a smoke_cloud emitter runs
     // The end: smoke_fade is as dense for 2 seconds, while the last smoke_cloud goes, then it gets thinner for 2 seconds.
@@ -353,35 +360,45 @@ void createSmoke(int dimension, Vec3 const& origin, int duration) {
         }
         ++*elapsed;
     });
-    gRunning.insert(task);
-    gSmokes[task] = {dimension, puffs};
+    gRunning[task] = room;
+    gSmokes[task]  = {room, dimension, puffs};
     scheduler().runTimeout([task] { stop(task); }, duration - FADE_LIFE + 1);
     scheduler().runTimeout([task] { gSmokes.erase(task); }, duration - THIN);
 }
 
-bool isSmokeBetween(int dimension, Vec3 const& a, Vec3 const& b) {
+bool isSmokeBetween(int dimension, Vec3 const& a, Vec3 const& b, RoomId room) {
     constexpr double RADIUS = 1.2; // of a puff
     Vec3             way    = math::sub(b, a);
     double           length = math::length(way);
     way                     = math::normalize(way);
     return std::ranges::any_of(gSmokes, [&](auto const& entry) {
-        auto const& [smokeDimension, puffs] = entry.second;
-        return smokeDimension == dimension && std::ranges::any_of(*puffs, [&](Vec3 const& puff) {
+        auto const& [smokeRoom, smokeDimension, puffs] = entry.second;
+        return smokeRoom == room && smokeDimension == dimension && std::ranges::any_of(*puffs, [&](Vec3 const& puff) {
             double along = std::clamp(math::dot(math::sub(puff, a), way), 0.0, length);
             return math::distance(puff, math::add(a, math::scale(way, along))) < RADIUS;
         });
     });
 }
 
-std::vector<Vec3> burningPlaces(int dimension) {
+std::vector<Vec3> burningPlaces(int dimension, RoomId room) {
     std::vector<Vec3> places;
     for (auto const& [task, fire] : gFires)
-        if (fire.first == dimension) places.insert(places.end(), fire.second.begin(), fire.second.end());
+        if (fire.room == room && fire.dimension == dimension) places.insert(places.end(), fire.ground.begin(), fire.ground.end());
     return places;
 }
 
+void clearAll(RoomId room) {
+    std::erase_if(gRunning, [room](auto const& entry) {
+        if (entry.second != room) return false;
+        scheduler().clearRun(entry.first);
+        return true;
+    });
+    std::erase_if(gSmokes, [room](auto const& entry) { return entry.second.room == room; });
+    std::erase_if(gFires, [room](auto const& entry) { return entry.second.room == room; });
+}
+
 void clearAll() {
-    for (auto task : gRunning) scheduler().clearRun(task);
+    for (auto const& [task, room] : gRunning) scheduler().clearRun(task);
     gRunning.clear();
     gSmokes.clear();
     gFires.clear();

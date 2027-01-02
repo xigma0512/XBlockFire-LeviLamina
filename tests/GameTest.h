@@ -5,19 +5,57 @@
 
 #include "xbf/api/Math.h"
 #include "xbf/api/SimulatedPlayers.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/combat/area_effect/AreaEffectSystem.h"
+#include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
+#include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
+#include "xbf/game/core/mode/bombplant/EquipmentPointManager.h"
+#include "xbf/game/core/mode/bombplant/MatchRules.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/bots/BotBrain.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/Stopped.h"
 #include "xbf/game/player/MemberManager.h"
-#include "xbf/game/util/Variable.h"
+#include "xbf/game/player/MatchStats.h"
+#include "xbf/game/ui/form/lobby/TeamLists.h"
 
 #include <string>
 #include <utility>
 
+// The tests play in the first room; these keep the calls without one short.
+namespace xbf::game {
+inline Room& gameroom() { return Rooms::get(kFirstRoom); }
+namespace BombPlantShopRules {
+inline int pointLimit() { return pointLimit(gameroom()); }
+} // namespace BombPlantShopRules
+namespace TeamLists {
+inline Names collect() { return collect(gameroom()); }
+} // namespace TeamLists
+} // namespace xbf::game
+
 namespace check {
 
-inline std::string phase() { return std::string(xbf::game::PhaseManager::getPhase().phaseId()); }
+// As the admin commands do it: the tests play in the one room there is.
+namespace GameRoomFactory {
+inline void createRoom(xbf::game::GameModeEnum mode, int gameMapId) { xbf::game::gameroom().change(mode, gameMapId); }
+} // namespace GameRoomFactory
+
+namespace PhaseManager {
+inline void updatePhase(std::unique_ptr<xbf::game::IPhaseHandler> next) { xbf::game::gameroom().phases().updatePhase(std::move(next)); }
+inline xbf::game::IPhaseHandler& getPhase() { return xbf::game::gameroom().phases().getPhase(); }
+inline bool isPhaseTransitioning() { return xbf::game::gameroom().phases().isPhaseTransitioning(); }
+inline bool inLobby() { return xbf::game::gameroom().phases().inLobby(); }
+inline bool matchRunning() { return xbf::game::gameroom().phases().matchRunning(); }
+} // namespace PhaseManager
+
+namespace C4Manager {
+inline xbf::game::IC4StateHandler& getHandler() { return xbf::game::gameroom().c4().getHandler(); }
+inline Actor*                      entity() { return xbf::game::gameroom().c4().entity(); }
+inline void                        dropFrom(Player& player) { xbf::game::gameroom().c4().dropFrom(player); }
+} // namespace C4Manager
+
+inline void setVariable(std::string const& name, int value) { xbf::game::gameroom().variables().set(name, value); }
+inline double variableNumber(std::string const& name, double fallback = 0.0) { return xbf::game::gameroom().variables().number(name, fallback); }
+
+inline std::string phase() { return std::string(PhaseManager::getPhase().phaseId()); }
 
 // Runs the server until this phase, e.g. "bombplant.action". False, with a message: not within `ticks`.
 inline bool runUntil(std::string const& id, int ticks) {
@@ -94,6 +132,47 @@ inline void shootDown(fake::Actor& shooter, fake::Actor& victim) {
     fake::select(shooter, 2);
 }
 
-inline int score(char const* team) { return (int)xbf::game::variableNumber(std::string(team) + "_score"); }
+inline int score(char const* team) { return (int)variableNumber(std::string(team) + "_score"); }
 
 } // namespace check
+
+// The players of the one room, as the tests name them.
+namespace xbf::game::MemberManager {
+inline std::vector<Player*> getPlayers(PlayerOptions const& options = {}) { return getPlayers(kFirstRoom, options); }
+inline void switchSides() { switchSides(kFirstRoom); }
+} // namespace xbf::game::MemberManager
+
+// The statistics of the one room under their old name.
+// The rules are those of a room: here of the only one there is.
+namespace xbf::game::MatchSettings {
+inline void          beginMatch() { gameroom().beginMatch(); }
+inline Config const& ofMatch() { return gameroom().rules(); }
+} // namespace xbf::game::MatchSettings
+
+namespace xbf::game::BombPlantConfig {
+inline MatchSettings::BombPlantRules const& rules() { return gameroom().rules().bombPlant; }
+} // namespace xbf::game::BombPlantConfig
+
+namespace xbf::game::MatchRules {
+inline bool isOvertime(int a, int d) { return isOvertime(BombPlantConfig::rules(), a, d); }
+inline auto winner(int a, int d) { return winner(BombPlantConfig::rules(), a, d); }
+inline bool switchesSides(int a, int d) { return switchesSides(BombPlantConfig::rules(), a, d); }
+inline int  roundOfHalf(int a, int d) { return roundOfHalf(BombPlantConfig::rules(), a, d); }
+inline bool overtimeBegins(int a, int d) { return overtimeBegins(BombPlantConfig::rules(), a, d); }
+inline bool isFirstRound(int a, int d) { return isFirstRound(BombPlantConfig::rules(), a, d); }
+} // namespace xbf::game::MatchRules
+
+namespace xbf::game::EquipmentPointManager {
+inline int getPointLimit(int a, int d) { return getPointLimit(BombPlantConfig::rules(), a, d); }
+} // namespace xbf::game::EquipmentPointManager
+
+namespace xbf::game::AreaEffectSystem {
+inline void createSmoke(int dimension, Vec3 const& origin, int duration) { createSmoke(dimension, origin, duration, kFirstRoom); }
+inline bool isSmokeBetween(int dimension, Vec3 const& a, Vec3 const& b) { return isSmokeBetween(dimension, a, b, kFirstRoom); }
+inline auto burningPlaces(int dimension) { return burningPlaces(dimension, kFirstRoom); }
+} // namespace xbf::game::AreaEffectSystem
+
+namespace xbf::game::MatchStats {
+inline Record get(std::string const& playerName) { return gameroom().stats().get(playerName); }
+inline void   addDamage(Player& attacker, Player& victim, double damage) { gameroom().stats().addDamage(attacker, victim, damage); }
+} // namespace xbf::game::MatchStats

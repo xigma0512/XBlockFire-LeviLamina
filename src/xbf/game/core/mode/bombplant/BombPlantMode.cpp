@@ -9,39 +9,39 @@
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/PlayerInventory.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/Room.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
 #include "xbf/game/core/phase/bombplant/Idle.h"
 #include "xbf/game/core/phase/bombplant/PreRoundStart.h"
 #include "xbf/game/core/players/TeammateView.h"
-#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/settings/MatchSettings.h"
-#include "xbf/game/util/Variable.h"
 
 namespace xbf::game {
 
 namespace {
-void initializePlayers() {
-    for (auto* player : MemberManager::getPlayers()) {
+void initializePlayers(Room& room) {
+    for (auto* player : room.players()) {
         LoadoutManager::initialize(*player);
         if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) PlayerInventory::clear(*player);
-        else HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn());
+        else HotbarManager::sendHotbar(*player, HotbarTemplate::initSpawn(room.id()));
     }
 
-    PhaseHelpers::giveDefusers();
+    PhaseHelpers::giveDefusers(room);
 }
 
-void initializeVariable() {
-    resetVariables();
-    MatchStats::reset();
-    setVariable("attacker_score", 0);
-    setVariable("defender_score", 0);
-    for (auto* player : MemberManager::getPlayers()) {
+void initializeVariable(Room& room) {
+    auto& variables = room.variables();
+    variables.reset();
+    room.stats().reset();
+    variables.set("attacker_score", 0);
+    variables.set("defender_score", 0);
+    for (auto* player : room.players()) {
         auto name = xbf::nameOf(*player);
-        setVariable(name + ".kills", 0);
-        setVariable(name + ".deaths", 0);
+        variables.set(name + ".kills", 0);
+        variables.set(name + ".deaths", 0);
     }
 }
 } // namespace
@@ -50,17 +50,17 @@ std::unique_ptr<IPhaseHandler> BombPlantMode::createIdlePhase() { return std::ma
 
 std::unique_ptr<IPhaseHandler> BombPlantMode::createForceStartPhase() { return std::make_unique<PreRoundStartPhase>(); }
 
-void BombPlantMode::prepareMatch() {
-    MatchSettings::beginMatch();
-    MemberManager::assignTeams();
-    initializePlayers();
-    initializeVariable();
+void BombPlantMode::prepareMatch(Room& room) {
+    room.beginMatch();
+    MemberManager::assignTeams(room.id());
+    initializePlayers(room);
+    initializeVariable(room);
 }
 
-void BombPlantMode::onPlayerDeath(Player& deadPlayer, Player* /*attacker*/, Vec3 const& place) {
+void BombPlantMode::onPlayerDeath(Room& room, Player& deadPlayer, Player* /*attacker*/, Vec3 const& place) {
     auto spots = DropScatter::findSpots(place, 2);
-    C4Manager::dropFrom(deadPlayer, place, spots[0]); // before the inventory is cleared
-    DroppedWeapons::dropOnDeath(deadPlayer, place, spots[1], spots[0]);
+    room.c4().dropFrom(deadPlayer, place, spots[0]); // before the inventory is cleared
+    DroppedWeapons::dropOnDeath(room.id(), deadPlayer, place, spots[1], spots[0]);
     PlayerInventory::clear(deadPlayer);
     TeammateView::die(deadPlayer, place);
 }

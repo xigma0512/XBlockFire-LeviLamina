@@ -2,6 +2,7 @@
 
 #include "xbf/api/Scheduler.h"
 #include "xbf/game/core/LoadoutManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/mode/bombplant/BombPlantShopRules.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
@@ -56,7 +57,7 @@ void onSelect(Player& player, ShopCard const& card) {
     if (!BombPlantShopRules::canBuy(player)) return ShopForm::reportResult(player, "shop.error.not_buying");
 
     bool owned = card.state == ShopCardState::Owned;
-    ShopForm::reportResult(player, BombPlantShopRules::toggle(player, *card.product, owned, BombPlantShopRules::pointLimit()));
+    ShopForm::reportResult(player, BombPlantShopRules::toggle(player, *card.product, owned, BombPlantShopRules::pointLimit(Rooms::of(player))));
 
     scheduler().run([id = idOf(player)] {
         auto* again = findPlayer(id);
@@ -69,7 +70,7 @@ void onSelect(Player& player, ShopCard const& card) {
 void openShop(Player& player, bool playOpenSound) {
     if (playOpenSound) ShopForm::playOpenSound(player);
 
-    int                   pointLimit = BombPlantShopRules::pointLimit();
+    int                   pointLimit = BombPlantShopRules::pointLimit(Rooms::of(player));
     std::vector<ShopCard> cards;
     for (auto const& product : shopCatalog()) {
         if (product.category == ShopCategoryId::Armor && product.armorTier == ArmorTier::None) continue; // = refunded

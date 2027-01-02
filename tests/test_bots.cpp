@@ -16,7 +16,7 @@
 #include "xbf/game/core/bots/BotGrenades.h"
 #include "xbf/game/core/bots/BotWalk.h"
 #include "xbf/game/core/bots/NavGraph.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
 #include "xbf/game/core/mode/bombplant/EconomyManager.h"
@@ -45,7 +45,7 @@ namespace {
 AABB box(double x0, double y0, double z0, double x1, double y1, double z1) { return AABB{math::v3(x0, y0, z0), math::v3(x1, y1, z1)}; }
 
 // A room of 10 x 10 blocks on the ground (y = 86), and the way from its west to its east side.
-struct Room {
+struct Arena {
     std::vector<AABB> walls;
     NavGraph          graph{{0, 0, 0, 10, 10}};
 
@@ -198,7 +198,7 @@ double angleTo(fake::Actor& player, Vec3 const& place) {
 } // namespace
 
 TEST("bots find a way: around walls, over a step, not over a fence or through a low gap") {
-    Room room;
+    Arena room;
     CHECK_EQ(room.way(room.west, room.east).size(), 9u);
 
     room.walls = {box(5, 86, 0, 6, 90, 8)}; // open in the south
@@ -227,7 +227,7 @@ TEST("bots find a way: around walls, over a step, not over a fence or through a 
 }
 
 TEST("bots find a way: they drop three blocks, but do not get up there again") {
-    Room room;
+    Arena room;
     Vec3 const above = math::v3(0.5, 89, 5.5);
     room.walls       = {box(0, 86, 0, 5, 89, 10)};
     CHECK(!room.way(above, room.east).empty());
@@ -237,7 +237,7 @@ TEST("bots find a way: they drop three blocks, but do not get up there again") {
 }
 
 TEST("bots find a way: not through the floor into the hollow below it") {
-    Room room;
+    Arena room;
     room.walls = {box(0, 88, 0, 10, 89, 10)}; // two blocks above the ground
     Vec3 west = math::v3(0.5, 89, 5.5), east = math::v3(9.5, 89, 5.5);
     CHECK(!room.way(west, east).empty());
@@ -248,7 +248,7 @@ TEST("bots find a way: not through the floor into the hollow below it") {
 }
 
 TEST("bots find a way: rather where no teammate goes, but also past them when there is no other") {
-    Room room;
+    Arena room;
     room.walls = {box(5, 86, 0, 6, 90, 1), box(5, 86, 2, 6, 90, 8), box(5, 86, 9, 6, 90, 10)}; // two doors, at z = 1 and 8
     auto doorOf = [&](std::vector<int> const& path) {
         for (int node : path)
@@ -270,7 +270,7 @@ TEST("bots find a way: rather where no teammate goes, but also past them when th
 }
 
 TEST("bots walk at an even speed until the end of the way") {
-    Room  room;
+    Arena  room;
     auto  way = room.way(room.west, math::v3(9.5, 86, 1.5)); // straight on and diagonal
     auto& bot = fake::of(*spawnSimulatedPlayer("Bot", room.west));
     BotWalk walk;
@@ -289,7 +289,7 @@ TEST("bots walk at an even speed until the end of the way") {
 }
 
 TEST("bots walk no further than the place below when they drop down more than a step") {
-    Room room;
+    Arena room;
     room.walls = {box(0, 86, 0, 4, 89, 10)};
     auto  way = room.way(math::v3(0.5, 89, 5.5), room.east);
     auto& bot = fake::of(*spawnSimulatedPlayer("Bot", math::v3(0.5, 89, 5.5)));
@@ -312,7 +312,7 @@ TEST("bots walk no further than the place below when they drop down more than a 
 }
 
 TEST("bots wait for the map to be loaded") {
-    Room room;
+    Arena room;
     fake::reset();
     fake::world().loaded = false;
     room.graph.addStart(room.west);

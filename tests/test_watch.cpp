@@ -7,7 +7,7 @@
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/core/LoadoutManager.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
 #include "xbf/game/core/players/TeamSelection.h"
 #include "xbf/game/core/players/TeammateView.h"

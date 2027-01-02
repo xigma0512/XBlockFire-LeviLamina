@@ -1,10 +1,10 @@
 #include "xbf/game/combat/AreaDamage.h"
 
 #include "xbf/api/Actors.h"
+#include "xbf/game/combat/CombatRules.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
-#include "xbf/game/player/MatchStats.h"
 #include "xbf/game/player/MemberManager.h"
 
 #include "mc/world/actor/player/Player.h"
@@ -23,7 +23,7 @@ void applyAreaDamage(
 ) {
     if (InvincibilitySystem::isInvincible(player)) return;
     if (auto* source = attacker ? findPlayer(*attacker) : nullptr) {
-        MatchStats::addDamage(*source, player, damage);
+        combatRules().countDamage(*source, player, damage);
         if (MemberManager::getPlayerTeam(*source) != MemberManager::getPlayerTeam(player)) gameEvents::playerHurt().emit({player, *source, false});
     }
     double current = currentHealth(player);

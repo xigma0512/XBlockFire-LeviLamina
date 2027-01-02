@@ -4,10 +4,9 @@
 #include "xbf/api/Output.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/SimulatedPlayers.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/mode/bombplant/MatchRules.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/bombplant/BombPlantPhaseEnum.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/media/Chat.h"
@@ -17,7 +16,6 @@
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Lifetime.h"
-#include "xbf/game/util/Variable.h"
 
 #include "mc/world/actor/player/Player.h"
 
@@ -30,37 +28,40 @@ constexpr const char* MEMBER_LEAVE_SOUND_ID = "random.pop2";
 Subs gSubs;
 
 void joinRoom(Player& player) {
-    MemberManager::add(player);
+    MemberManager::add(player, kFirstRoom); // the only one so far
+    auto& room = Rooms::of(player);
 
     auto text = cat(FC::Green, L::translate("member.join", nameOf(player)));
-    Chat::announce(text, MemberManager::getPlayers());
-    Sound::playTo(MEMBER_JOIN_SOUND_ID, MemberManager::getPlayers(), SoundOptions{.volume = 0.8f, .pitch = 1.4f});
+    Chat::announce(text, room.players());
+    Sound::playTo(MEMBER_JOIN_SOUND_ID, room.players(), SoundOptions{.volume = 0.8f, .pitch = 1.4f});
 }
 
 // The leaver is already gone (one tick after playerLeave).
 void leaveRoom(PlayerId id, std::string const& playerName) {
+    auto& room = Rooms::of(id);
     MemberManager::remove(id);
 
     auto text = cat(FC::Red, L::translate("member.leave", playerName));
-    Chat::announce(text, MemberManager::getPlayers());
-    Sound::playTo(MEMBER_LEAVE_SOUND_ID, MemberManager::getPlayers(), SoundOptions{.volume = 0.8f, .pitch = 0.8f});
+    Chat::announce(text, room.players());
+    Sound::playTo(MEMBER_LEAVE_SOUND_ID, room.players(), SoundOptions{.volume = 0.8f, .pitch = 0.8f});
 }
 
 // Who has just joined waits for it.
-TeamEnum sideOfNextRound(TeamEnum team) {
-    if (gameroom().gameMode() != GameModeEnum::BombPlant || team == TeamEnum::Spectator) return team;
-    int  played = (int)(variableNumber("attacker_score", 0) + variableNumber("defender_score", 0));
-    bool ended  = PhaseManager::getPhase().phaseId() == BombPlantPhaseEnum::RoundEnd;
-    if (!MatchRules::switchesSidesAfter(ended ? played : played + 1)) return team;
+TeamEnum sideOfNextRound(Room& room, TeamEnum team) {
+    if (room.gameMode() != GameModeEnum::BombPlant || team == TeamEnum::Spectator) return team;
+    int  played = (int)(room.variables().number("attacker_score", 0) + room.variables().number("defender_score", 0));
+    bool ended  = room.phases().getPhase().phaseId() == BombPlantPhaseEnum::RoundEnd;
+    if (!MatchRules::switchesSidesAfter(room.rules().bombPlant, ended ? played : played + 1)) return team;
     return team == TeamEnum::Attacker ? TeamEnum::Defender : TeamEnum::Attacker;
 }
 
 // What somebody who has just joined a running match is told.
 std::string joinHint(Player& player) {
-    if (PhaseManager::getPhase().phaseId().ends_with(".gameover")) return L::translate("member.watching");
-    auto team = MemberManager::pendingTeam(player).value_or(sideOfNextRound(MemberManager::getPlayerTeam(player)));
+    Room& room = Rooms::of(player);
+    if (room.phases().getPhase().phaseId().ends_with(".gameover")) return L::translate("member.watching");
+    auto team = MemberManager::pendingTeam(player).value_or(sideOfNextRound(room, MemberManager::getPlayerTeam(player)));
     if (team == TeamEnum::Spectator) return L::translate("member.spectating");
-    bool rounds = gameroom().gameMode() == GameModeEnum::BombPlant;
+    bool rounds = room.gameMode() == GameModeEnum::BombPlant;
     return L::translate(
         rounds ? "member.back.next_round" : "member.back.respawn",
         L::translate(cat("team.", toString(team)))
@@ -72,8 +73,9 @@ void enter(Player& player) {
     // leaving is not in the room before joinRoom.)
     bool placed = MemberManager::isFighting(player);
     joinRoom(player);
-    if (placed && PhaseManager::matchRunning()) return;
-    if (PhaseManager::matchRunning()) {
+    bool running = Rooms::of(player).phases().matchRunning();
+    if (placed && running) return;
+    if (running) {
         // With a team the next round, or the deathmatch's respawn, brings the player into the fight.
         PhaseHelpers::disarm(player);
         setupLobbyPlayer(player);

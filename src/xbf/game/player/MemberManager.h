@@ -2,6 +2,7 @@
 
 #include "xbf/api/Server.h"
 #include "xbf/game/player/TeamEnum.h"
+#include "xbf/game/util/RoomId.h"
 
 #include <optional>
 #include <string>
@@ -18,11 +19,16 @@ struct PlayerOptions {
 
 namespace MemberManager {
 
-// Who is in the room and in which team. Only that: core/players/PlayerEntry adds and removes them and does the rest.
-// Also who is in it already: keeps the team of the running match.
-void add(Player const& player);
+// Who is in which room and team. Only that: core/players/PlayerEntry adds and removes them and does the rest.
+// Also who is in a room already: keeps the team of the running match. Whoever comes back to a running match they
+// played in comes back into that room.
+void add(Player const& player, RoomId room);
 void remove(PlayerId id);
 void clear();
+
+// kFirstRoom for who is in none yet.
+RoomId roomOf(PlayerId player);
+RoomId roomOf(Player const& player);
 
 bool includePlayer(Player const& player);
 
@@ -32,10 +38,10 @@ bool isFighting(Player const& player);
 // In the room without a team. Not the dead, and not who is still connecting: a reconnect may bring the team back.
 bool isWatching(Player const& player);
 
-// All online players filtered by team / alive state. Pointers are valid for the current tick only.
-std::vector<Player*> getPlayers(PlayerOptions const& options = {});
+// The online players of a room, filtered by team / alive state. Pointers are valid for the current tick only.
+std::vector<Player*> getPlayers(RoomId room, PlayerOptions const& options = {});
 
-// ---- the teams of the running match, from assignTeams() to restoreChosenTeams(). Whoever has been in one of the two
+// ---- the teams of the running match of a room, from assignTeams() to restoreChosenTeams(). Whoever has been in one of the two
 // teams keeps the record also while away: a reconnect brings the player back into the same team. ----
 
 // At once; drops a pending move. In the lobby it is the chosen team.
@@ -49,10 +55,10 @@ std::optional<TeamEnum> pendingTeam(Player const& player);
 // The next life begins: carries out the pending move, if any. True = it is another team.
 bool applyPendingTeam(Player const& player);
 // The same for everybody, also those who are away. Returns the online players who were moved.
-std::vector<Player*> applyPendingTeams();
+std::vector<Player*> applyPendingTeams(RoomId room);
 
 // Attackers become defenders and the other way round, also those who are away. Pending moves name the team after it.
-void switchSides();
+void switchSides(RoomId room);
 
 // ---- the team a player (or an admin, for them) chose. It outlives the match, where the sides are switched. ----
 // Does not touch the current team.
@@ -62,9 +68,9 @@ std::optional<TeamEnum> chosenTeam(Player const& player);
 
 // Match start: everybody keeps the chosen team, the others are spread at random so that both teams end up as even as
 // possible.
-void assignTeams();
+void assignTeams(RoomId room);
 // Back in the lobby: everybody has the chosen team again, the others none (Spectator).
-void restoreChosenTeams();
+void restoreChosenTeams(RoomId room);
 
 struct StartCheck {
     // what is missing, the first of these. Off: only an admin starts a match (match.json)
@@ -74,7 +80,7 @@ struct StartCheck {
     int   needed;
 };
 // Whether the match may start by itself.
-StartCheck checkStart();
+StartCheck checkStart(RoomId room);
 
 } // namespace MemberManager
 

@@ -36,10 +36,10 @@ void sendHotbar(Player& player, IHotbar const& hotbar) {
 
 namespace HotbarTemplate {
 
-IHotbar initSpawn() {
+IHotbar initSpawn(RoomId room) {
     IHotbar hotbar;
 
-    hotbar.items[1] = createGunActor(DEFAULT_SECONDARY)->item;
+    hotbar.items[1] = createGunActor(DEFAULT_SECONDARY, room)->item;
     hotbar.items[2] = makeItem(ItemSpec{.type = ItemIds::Knife, .lockMode = ItemLockMode::LockInSlot});
 
     return hotbar;

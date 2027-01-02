@@ -2,7 +2,7 @@
 
 #include "xbf/api/Output.h"
 #include "xbf/game/core/AdminSettings.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/util/FormatCode.h"
 #include "xbf/game/util/Lang.h"
@@ -68,7 +68,8 @@ struct Moment {
     bool        operator==(Moment const&) const = default;
 };
 Moment momentOf(Player& player) {
-    return {std::string(PhaseManager::getPhase().phaseId()) + (PhaseManager::isPhaseTransitioning() ? "+" : ""), MemberManager::isFighting(player)};
+    auto& phases = Rooms::of(player).phases();
+    return {std::string(phases.getPhase().phaseId()) + (phases.isPhaseTransitioning() ? "+" : ""), MemberManager::isFighting(player)};
 }
 
 void submit(Player& player, Page const& page, Config const& shown, Values const& values) {

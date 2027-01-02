@@ -18,14 +18,13 @@
 #include "xbf/game/command/CommandRegistry.h"
 #include "xbf/game/command/handlers/DebugWeapons.h"
 #include "xbf/game/core/GameModeRegistry.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/LoadoutManager.h"
 #include "xbf/game/core/MatchCombatRules.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/mode/bombplant/BombPlantMode.h"
 #include "xbf/game/core/mode/bombplant/LateShop.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchMode.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/bots/BotBrain.h"
 #include "xbf/game/core/players/BotManager.h"
 #include "xbf/game/core/players/BlockLock.h"
@@ -44,9 +43,10 @@
 #include "xbf/game/ui/hud/Hud.h"
 #include "xbf/game/ui/hud/components/WatchHud.h"
 #include "xbf/game/ui/hud/views/GunFireCooldownView.h"
-#include "xbf/game/util/Variable.h"
 #include "xbf/game/world/MapRegister.h"
 #include "xbf/game/world/WorldSetup.h"
+
+#include <algorithm>
 
 namespace xbf::game {
 
@@ -55,7 +55,11 @@ void init() {
     // ---- base services ----
     Hud::init();
     Performance::init([] {
-        Hitch::Scene scene{PhaseManager::matchRunning(), std::string(PhaseManager::getPhase().phaseId())};
+        // Of the first room that has a match, if any has one.
+        auto const& rooms   = Rooms::all();
+        auto        running = std::ranges::find_if(rooms, [](Room* room) { return room->phases().matchRunning(); });
+        Room&       room    = running != rooms.end() ? **running : Rooms::get(kFirstRoom);
+        Hitch::Scene scene{room.phases().matchRunning(), std::string(room.phases().getPhase().phaseId())};
         for (auto* player : allPlayers()) ++(isSimulated(*player) ? scene.bots : scene.players);
         return scene;
     });
@@ -69,15 +73,15 @@ void init() {
     HealthPacks::init();
 
     // ---- core ----
-    // Must run before the first gameroom() call
-    // (first PhaseManager tick).
+    // Must run before the first Rooms use
+    // (first PhaseRunner tick).
     registerBombPlantMode();
     registerDeathmatchMode();
-    GameRoomFactory::createFirstRoom();
+    Rooms::createFirst();
     LoadoutManager::init();
-    C4Manager::init();
+    for (auto* room : Rooms::all()) room->c4().init();
     LateShop::init();
-    PhaseManager::init();
+    for (auto* room : Rooms::all()) room->phases().init();
     MatchRecorder::init();
 
     // ---- player ----
@@ -118,14 +122,14 @@ void init() {
         [](Player& p) { return prop::isAlive(p).value_or(false); },
         // Attackers and spectators see the planted / dropped C4 through walls.
         [](Player& viewer) {
-            auto* c4   = C4Manager::entity();
+            auto* c4   = Rooms::of(viewer).c4().entity();
             bool  sees = c4 && MemberManager::includePlayer(viewer) && dimensionOf(*c4) == dimensionOf(viewer)
                      && (MemberManager::getPlayerTeam(viewer) == TeamEnum::Attacker || MemberManager::isWatching(viewer));
             return sees ? std::vector<Actor*>{c4} : std::vector<Actor*>{};
         },
         // Whom a viewer may see is also seen in and behind smoke, as if behind a wall.
         [](Player& viewer, Vec3 const& from, Vec3 const& to) {
-            return AreaEffectSystem::isSmokeBetween(dimensionOf(viewer), from, to);
+            return AreaEffectSystem::isSmokeBetween(dimensionOf(viewer), from, to, MemberManager::roomOf(viewer));
         }
     );
 }
@@ -146,11 +150,11 @@ void shutdown() {
     PlayerDeathHandler::shutdown();
     BodyPlacement::shutdown();
     for (auto* player : allPlayers()) setInputPermission(*player, "lateral_movement", true); // off in the freeze time
-    PhaseManager::shutdown();
+    for (auto* room : Rooms::all()) room->phases().shutdown();
     LateShop::shutdown();
-    C4Manager::shutdown();
+    for (auto* room : Rooms::all()) room->c4().shutdown();
     LoadoutManager::shutdown();
-    resetGameRoom();
+    Rooms::shutdown();
     GameModeRegistry::clear();
     Ui::shutdown();
     WatchHud::shutdown();
@@ -163,7 +167,6 @@ void shutdown() {
     InvincibilitySystem::shutdown();
     Performance::shutdown();
     Hud::shutdown();
-    resetVariables();
     scheduler().clearAll();
     preciseClock::scheduler().clearAll();
 }

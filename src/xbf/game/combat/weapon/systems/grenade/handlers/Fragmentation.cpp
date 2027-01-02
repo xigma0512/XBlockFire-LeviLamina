@@ -30,6 +30,7 @@ void FragmentationHandler::execute() {
         .weapon        = "fragmentation",
         .particleCount = 3,
         .obstacleBlocked = true,
+        .room  = room,
     });
 
     GrenadeHandler::execute();

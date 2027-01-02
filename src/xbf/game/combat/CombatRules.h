@@ -1,5 +1,7 @@
 #pragma once
 
+#include "xbf/game/util/RoomId.h"
+
 #include <optional>
 #include <string>
 
@@ -11,11 +13,13 @@ namespace xbf::game {
 // in, Combat::init() takes it.
 struct CombatRules {
     // No match running: everybody may shoot the guns they were given to test.
-    bool (*inLobby)();
+    bool (*inLobby)(RoomId room);
     // Reloading does not use up spare ammo.
-    bool (*infiniteSpareAmmo)();
+    bool (*infiniteSpareAmmo)(RoomId room);
     // The damage that is left after the player's armor.
     int (*applyArmor)(Player& player, int damage);
+    // For the statistics of the match: before the victim's health changes.
+    void (*countDamage)(Player& attacker, Player& victim, double damage);
     // The hotbar slot a gun belongs in; nullopt when it has none.
     std::optional<int> (*homeSlot)(std::string const& gunId);
     bool (*isThrowable)(std::string const& itemTypeId);

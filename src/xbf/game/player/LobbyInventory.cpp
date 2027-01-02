@@ -30,7 +30,7 @@ ItemStack adminMenuItem() { return menuItem(ItemIds::AdminMenu, "admin.title"); 
 // There is no event for a change of the permission.
 void updateAdminItems() {
     if (scheduler().currentTick() % CHECK_INTERVAL != 0) return;
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : allPlayers()) {
         if (typeOf(getSlot(*player, LOBBY_MENU_SLOT)) != ItemIds::LobbyMenu) continue; // has the equipment of a match
         bool has = typeOf(getSlot(*player, ADMIN_MENU_SLOT)) == ItemIds::AdminMenu;
         if (has != isOperator(*player)) setSlotAlone(*player, ADMIN_MENU_SLOT, has ? ItemStack{} : adminMenuItem());

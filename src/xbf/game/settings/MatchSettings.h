@@ -76,8 +76,4 @@ struct Change {
 };
 Change set(Config config);
 
-// The rules of a running match do not change: they are those of get() from the moment it began.
-void          beginMatch();
-Config const& ofMatch();
-
 } // namespace xbf::game::MatchSettings

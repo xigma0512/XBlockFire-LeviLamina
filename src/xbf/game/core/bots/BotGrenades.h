@@ -1,5 +1,7 @@
 #pragma once
 
+#include "xbf/game/util/RoomId.h"
+
 #include "mc/deps/core/math/Vec3.h"
 
 #include <optional>
@@ -36,6 +38,6 @@ bool isSafe(Player& bot, Plan const& plan);
 void thrown(Player& bot, Plan const& plan);
 // A fragmentation grenade of a teammate is about to explode so near that it should not go on.
 bool isBlastNear(Player& bot);
-void clear();
+void clear(RoomId room);
 
 } // namespace xbf::game::BotGrenades

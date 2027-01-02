@@ -1,5 +1,6 @@
 #pragma once
 
+#include "xbf/game/util/RoomId.h"
 #include "xbf/api/Items.h"
 #include "xbf/api/Server.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
@@ -49,7 +50,7 @@ void removeThrowable(Player& player, std::string const& productId);
 ShopProduct const* requireItemProduct(std::string const& productId, ShopCategoryId category);
 
 // A fresh item for a primary / secondary / throwable (guns get a new, fully loaded weapon actor).
-ItemStack createProductItem(ShopProduct const& product);
+ItemStack createProductItem(ShopProduct const& product, RoomId room);
 
 LoadoutError setPrimaryFree(Player& player, std::string const& productId);
 LoadoutError setSecondaryFree(Player& player, std::string const& productId);

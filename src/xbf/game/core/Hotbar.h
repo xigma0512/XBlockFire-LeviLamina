@@ -1,5 +1,6 @@
 #pragma once
 
+#include "xbf/game/util/RoomId.h"
 #include "xbf/api/Items.h"
 
 namespace xbf::game {
@@ -22,7 +23,7 @@ void sendHotbar(Player& player, IHotbar const& hotbar);
 
 namespace HotbarTemplate {
 // slot 1 = Glock17, slot 2 = the knife, locked in its slot.
-IHotbar initSpawn();
+IHotbar initSpawn(RoomId room);
 } // namespace HotbarTemplate
 
 } // namespace xbf::game

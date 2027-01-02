@@ -1,5 +1,7 @@
 #pragma once
 
+#include "xbf/game/util/RoomId.h"
+
 #include <string>
 #include <vector>
 
@@ -45,7 +47,7 @@ std::string format(Data const& data);
 constexpr int REFRESH = 3;
 
 // The time for the bar: formatTime, but `precise` only as of the last REFRESH.
-std::string clock(int ticks, bool precise);
+std::string clock(int ticks, bool precise, RoomId room);
 
 // "mm:ss", or "ss.ss" when `precise` (last seconds), from a tick count (always 5 chars).
 std::string formatTime(int ticks, bool precise);

@@ -11,7 +11,7 @@
 #include "xbf/game/combat/weapon/WeaponTypes.h"
 #include "xbf/game/combat/weapon/systems/grenade/FlashGlow.h"
 #include "xbf/game/combat/weapon/systems/gun/ScopeSystem.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/event/GameEvents.h"
 #include "xbf/game/media/Sound.h"
 #include "xbf/game/player/MemberManager.h"
@@ -329,7 +329,7 @@ void updateAll() {
         auto& view   = it->second;
         ++it; // stop() erases
         if (!viewer) continue; // playerLeave follows
-        bool dead = PhaseManager::matchRunning() && !prop::isAlive(*viewer).value_or(false);
+        bool dead = Rooms::of(*viewer).phases().matchRunning() && !prop::isAlive(*viewer).value_or(false);
         if (dead && MemberManager::getPlayerTeam(*viewer) != TeamEnum::Spectator) {
             update(*viewer, view);
             continue;

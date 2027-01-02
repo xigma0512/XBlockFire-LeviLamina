@@ -1,3 +1,4 @@
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/core/LoadoutManager.h"
 
 #include "xbf/api/Events.h"
@@ -40,18 +41,18 @@ struct Parts {
     bool throwables = false;
 };
 
-ItemStack newItem(std::string const& productId, ShopCategoryId category) {
-    if (auto const* product = requireItemProduct(productId, category)) return createProductItem(*product);
+ItemStack newItem(std::string const& productId, ShopCategoryId category, RoomId room) {
+    if (auto const* product = requireItemProduct(productId, category)) return createProductItem(*product, room);
     xbf::logger().error("LoadoutManager: {}", kProductNotFound);
     return {};
 }
 
-void putThrowables(IHotbar& hotbar, PlayerLoadout const& loadout) {
+void putThrowables(IHotbar& hotbar, PlayerLoadout const& loadout, RoomId room) {
     for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable)) {
         auto it = loadout.throwables.find(product->productId);
         hotbar.items[product->slot] = ItemStack{};
         if (it == loadout.throwables.end()) continue;
-        hotbar.items[product->slot] = createProductItem(*product);
+        hotbar.items[product->slot] = createProductItem(*product, room);
         setAmount(hotbar.items[product->slot], it->second);
     }
 }
@@ -69,11 +70,12 @@ void handOut(Player& player, Parts parts) {
 
     auto const& loadout = getLoadout(player);
     auto        hotbar  = HotbarManager::getPlayerHotbar(player);
+    RoomId      room    = MemberManager::roomOf(player);
     if (parts.primary) {
-        hotbar.items[kPrimarySlot] = loadout.primary ? newItem(*loadout.primary, ShopCategoryId::Primary) : ItemStack{};
+        hotbar.items[kPrimarySlot] = loadout.primary ? newItem(*loadout.primary, ShopCategoryId::Primary, room) : ItemStack{};
     }
-    if (parts.secondary) hotbar.items[kSecondarySlot] = newItem(loadout.secondary, ShopCategoryId::Secondary);
-    if (parts.throwables) putThrowables(hotbar, loadout);
+    if (parts.secondary) hotbar.items[kSecondarySlot] = newItem(loadout.secondary, ShopCategoryId::Secondary, room);
+    if (parts.throwables) putThrowables(hotbar, loadout, room);
     for (int slot : {kPrimarySlot, kSecondarySlot}) {
         auto gun = ActorManager::getActor(hotbar.items[slot]);
         if (gun && oldGuns[slot] && gun != oldGuns[slot]) gun->takeOverFiring(*oldGuns[slot]); // buying is no way around it
@@ -89,8 +91,8 @@ void handOut(Player& player, Parts parts) {
 
 } // namespace
 
-ItemStack createProductItem(ShopProduct const& product) {
-    if (product.isGun()) return createGunActor(product.productId)->item;
+ItemStack createProductItem(ShopProduct const& product, RoomId room) {
+    if (product.isGun()) return createGunActor(product.productId, room)->item;
     return makeItem(ItemSpec{.type = product.itemStackTypeId, .lockMode = ItemLockMode::LockInSlot});
 }
 

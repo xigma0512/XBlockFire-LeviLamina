@@ -1,3 +1,4 @@
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchLoadout.h"
 
 #include "xbf/api/Items.h"
@@ -22,7 +23,7 @@ void apply(Player& player) {
     hotbar.items[2] = makeItem(ItemSpec{.type = ItemIds::Knife, .lockMode = ItemLockMode::LockInSlot});
     hotbar.items[8] = makeItem(ItemSpec{.type = ItemIds::Shop, .lockMode = ItemLockMode::LockInSlot});
     for (auto const* product : ShopCatalogLookup::getProductsByCategory(ShopCategoryId::Throwable)) {
-        hotbar.items[product->slot] = LoadoutManager::createProductItem(*product);
+        hotbar.items[product->slot] = LoadoutManager::createProductItem(*product, MemberManager::roomOf(player));
     }
     HotbarManager::sendHotbar(player, hotbar);
     if (!GunSlotGuard::homeSlot(getSlot(player, selectedSlot(player)))) ItemRaise::itemChanged(player); // guns: done above

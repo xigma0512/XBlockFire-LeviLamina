@@ -7,12 +7,16 @@
 #include <string>
 #include <vector>
 
+namespace xbf::game {
+class Room;
+}
+
 namespace xbf::game::RoomCommand {
 
-CommandResult settingGamemode(std::string const& gamemode);
-CommandResult settingMap(int mapId);
-CommandResult forcestart();
-CommandResult forcestop();
+CommandResult settingGamemode(Room& room, std::string const& gamemode);
+CommandResult settingMap(Room& room, int mapId);
+CommandResult forcestart(Room& room);
+CommandResult forcestop(Room& room);
 
 // Team name for "no choice": the player is put into a team when the match starts.
 inline constexpr char const* AUTO_TEAM = "Auto";

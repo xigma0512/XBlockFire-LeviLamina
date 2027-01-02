@@ -3,8 +3,8 @@
 #include "xbf/api/Actors.h"
 #include "xbf/api/Scheduler.h"
 #include "xbf/api/Server.h"
-#include "xbf/game/core/GameRoom.h"
-#include "xbf/game/core/c4/C4Manager.h"
+#include "xbf/game/core/Room.h"
+#include "xbf/game/core/c4/C4Machine.h"
 #include "xbf/game/core/players/TeammateView.h"
 #include "xbf/game/player/MemberManager.h"
 #include "xbf/game/ui/hud/components/TopBar.h"
@@ -49,7 +49,8 @@ char direction(float yaw) {
 std::string build(Player& viewer) {
     auto*       watched = TeammateView::watchedBy(viewer);
     auto&       self    = watched ? *watched : viewer; // whose map it is
-    int         mapId = gameroom().gameMapId();
+    Room&       room  = Rooms::of(viewer);
+    int         mapId = room.gameMapId();
     auto const& area  = MapRegister::getMap(mapId).minimap;
     auto        team  = MemberManager::getPlayerTeam(viewer);
     int         dim   = dimensionOf(self);
@@ -66,7 +67,7 @@ std::string build(Player& viewer) {
 
     std::vector<Vec3> mates;
     if (team != TeamEnum::Spectator) {
-        for (auto* mate : MemberManager::getPlayers({.team = team, .is_alive = true})) {
+        for (auto* mate : room.players({.team = team, .is_alive = true})) {
             if (mate != &self && dimensionOf(*mate) == dim) mates.push_back(location(*mate));
         }
     }
@@ -79,7 +80,7 @@ std::string build(Player& viewer) {
 
     std::string c4 = UNUSED;
     if (team == TeamEnum::Attacker) {
-        if (auto* entity = C4Manager::entity(); entity && dimensionOf(*entity) == dim) c4 = marker('G', location(*entity), area);
+        if (auto* entity = room.c4().entity(); entity && dimensionOf(*entity) == dim) c4 = marker('G', location(*entity), area);
     }
     return out + c4;
 }

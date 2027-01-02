@@ -2,6 +2,7 @@
 
 #include "xbf/api/Signal.h"
 #include "xbf/game/core/c4/IC4StateHandler.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/mode/bombplant/BombPlantConfig.h"
 
 #include "mc/deps/core/math/Vec3.h"
@@ -18,6 +19,10 @@ public:
     [[nodiscard]] std::optional<ActorId> entityId() const override { return mEntity; }
     [[nodiscard]] std::optional<C4Work> work() const override;
 
+    void attach(Room& room) override {
+        IC4StateHandler::attach(room);
+        mFullTime = mCurrentTick = BombPlantConfig::c4Time(room.rules().bombPlant);
+    }
     void on_entry() override;
     void on_running() override;
     void on_exit() override;
@@ -30,8 +35,8 @@ private:
     int                    mDimension;
     Vec3                   mPosition;
     std::optional<ActorId> mEntity;
-    int                    mFullTime    = BombPlantConfig::c4Time();
-    int                    mCurrentTick = mFullTime;
+    int                    mFullTime    = 0;
+    int                    mCurrentTick = 0;
 
     SubscriptionId mItemUseSub = 0;
 

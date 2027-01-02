@@ -1,3 +1,4 @@
+#include "xbf/game/player/MemberManager.h"
 #include "xbf/game/command/handlers/DebugWeapons.h"
 
 #include "xbf/api/Actors.h"
@@ -10,7 +11,7 @@
 #include "xbf/game/combat/weapon/systems/gun/GunRuntimeState.h"
 #include "xbf/game/core/Hotbar.h"
 #include "xbf/game/core/LoadoutManager.h"
-#include "xbf/game/core/phase/PhaseManager.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/shop/ShopCatalog.h"
 #include "xbf/game/util/Lang.h"
 #include "xbf/game/util/Lifetime.h"
@@ -72,7 +73,7 @@ std::string namesOf(std::vector<Player*> const& players) {
 // change of the item in hand is sent to the client, which may already be pulling the next one.
 void refillGrenades(PlayerId const& id, int slot, std::string const& type) {
     auto* player = findPlayer(id);
-    if (!player || !allowed()) return;
+    if (!player || !allowed(*player)) return;
     ItemStack item = getSlot(*player, slot);
     if (typeOf(item) != type || amountOf(item) >= GRENADES / 2) return; // or taken back in the meantime
     setAmount(item, GRENADES);
@@ -83,7 +84,7 @@ void refillGrenades(PlayerId const& id, int slot, std::string const& type) {
 
 void init() {
     gSubs.add(events::itemStopUse(), [](Player& player, ItemStack const& item, int) {
-        if (!allowed() || !ShopCatalogLookup::getThrowable(typeOf(item))) return;
+        if (!allowed(player) || !ShopCatalogLookup::getThrowable(typeOf(item))) return;
         // not in the event: the engine is still busy with the item
         scheduler().run([id = idOf(player), slot = selectedSlot(player), type = typeOf(item)] { refillGrenades(id, slot, type); });
     });
@@ -92,10 +93,13 @@ void init() {
 void shutdown() { gSubs.clear(); }
 
 // While a transition runs the old (idle) phase is still current, but the match is already handing out its hotbars.
-bool allowed() { return PhaseManager::inLobby() && !PhaseManager::isPhaseTransitioning(); }
+bool allowed(Player const& player) {
+    auto& phases = Rooms::of(player).phases();
+    return phases.inLobby() && !phases.isPhaseTransitioning();
+}
 
 CommandResult give(std::vector<Player*> const& players, std::string const& productId) {
-    if (!allowed()) return CommandResult::fail(L::translate("debug.in_match"));
+    if (!std::ranges::all_of(players, [](Player* p) { return allowed(*p); })) return CommandResult::fail(L::translate("debug.in_match"));
     if (players.empty()) return CommandResult::fail(L::translate("debug.no_player"));
     auto const* product = findWeapon(productId);
     if (!product) return CommandResult::fail(L::translate("shop.error.product_not_found"));
@@ -106,7 +110,7 @@ CommandResult give(std::vector<Player*> const& players, std::string const& produ
         auto  hotbar = HotbarManager::getPlayerHotbar(*player);
         auto& slot   = hotbar.items[product->slot];
         emptySlot(slot);
-        slot = LoadoutManager::createProductItem(*product);
+        slot = LoadoutManager::createProductItem(*product, MemberManager::roomOf(*player));
         setAmount(slot, product->category == ShopCategoryId::Throwable ? GRENADES : product->maxAmount);
         auto actor = ActorManager::getActor(slot);
         HotbarManager::sendHotbar(*player, hotbar);
@@ -118,7 +122,7 @@ CommandResult give(std::vector<Player*> const& players, std::string const& produ
 }
 
 CommandResult clear(std::vector<Player*> const& players) {
-    if (!allowed()) return CommandResult::fail(L::translate("debug.in_match"));
+    if (!std::ranges::all_of(players, [](Player* p) { return allowed(*p); })) return CommandResult::fail(L::translate("debug.in_match"));
     if (players.empty()) return CommandResult::fail(L::translate("debug.no_player"));
 
     for (auto* player : players) {

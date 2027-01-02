@@ -6,12 +6,11 @@
 #include "xbf/api/Output.h"
 #include "xbf/game/combat/InvincibilitySystem.h"
 #include "xbf/game/core/GameModeEnum.h"
-#include "xbf/game/core/GameRoom.h"
+#include "xbf/game/core/Room.h"
 #include "xbf/game/core/drops/HealthPacks.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchSpawn.h"
 #include "xbf/game/core/mode/deathmatch/DeathmatchState.h"
 #include "xbf/game/core/phase/PhaseHelpers.h"
-#include "xbf/game/core/phase/PhaseManager.h"
 #include "xbf/game/core/phase/deathmatch/Gameover.h"
 #include "xbf/game/core/players/BodyPlacement.h"
 #include "xbf/game/core/players/TeammateView.h"
@@ -38,7 +37,7 @@ void DeathmatchActionPhase::on_entry() {
         closeShop(xbf::idOf(player));
     });
 
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : room().players()) {
         if (prop::isAlive(*player).value_or(false)) {
             xbf::setInputPermission(*player, "lateral_movement", true);
             PhaseHelpers::letGoOfThrowable(*player);
@@ -47,20 +46,20 @@ void DeathmatchActionPhase::on_entry() {
             openShop(xbf::idOf(*player));
         }
     }
-    gameEvents::roundStarted().emit();
+    gameEvents::roundStarted().emit(room().id());
 }
 
 void DeathmatchActionPhase::on_running() {
-    if (!DeathmatchState::isSuddenDeath()) mCurrentTick--;
+    if (!DeathmatchState::isSuddenDeath(room().variables())) mCurrentTick--;
     respawnNewMembers();
-    gameEvents::phaseTicked().emit();
+    gameEvents::phaseTicked().emit(room().id());
     transitions();
 }
 
 void DeathmatchActionPhase::on_exit() { cleanup(); }
 
 void DeathmatchActionPhase::cleanup() {
-    HealthPacks::clearAll();
+    HealthPacks::clearAll(room().id());
     if (mPlayerLeaveSub) {
         events::playerLeave().unsubscribe(mPlayerLeaveSub);
         mPlayerLeaveSub = 0;
@@ -93,7 +92,7 @@ void DeathmatchActionPhase::closeShop(PlayerId playerId) {
 }
 
 void DeathmatchActionPhase::respawnNewMembers() {
-    for (auto* player : MemberManager::getPlayers()) {
+    for (auto* player : room().players()) {
         if (MemberManager::getPlayerTeam(*player) == TeamEnum::Spectator) {
             cancelRespawn(xbf::idOf(*player)); // moved here by an admin while waiting
             continue;
@@ -106,7 +105,7 @@ void DeathmatchActionPhase::queueRespawn(Player& player) {
     PlayerId playerId = xbf::idOf(player);
     if (mRespawnTasks.contains(playerId)) return;
 
-    int    delay = DeathmatchConfig::respawnDelay();
+    int    delay = DeathmatchConfig::respawnDelay(room().rules().deathmatch);
     TaskId task  = scheduler().runTimeout(
         [this, playerId] {
             mRespawnTasks.erase(playerId);
@@ -135,8 +134,8 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     Player* player = xbf::findPlayer(playerId);
     if (!player) return;
     if (!xbf::isValid(player)) return;
-    if (gameroom().gameMode() != GameModeEnum::Deathmatch) return;
-    if (&PhaseManager::getPhase() != this) return;
+    if (room().gameMode() != GameModeEnum::Deathmatch) return;
+    if (&room().phases().getPhase() != this) return;
     if (!MemberManager::includePlayer(*player)) return;
     if (prop::isAlive(*player).value_or(false)) return;
 
@@ -145,38 +144,38 @@ void DeathmatchActionPhase::respawn(PlayerId playerId) {
     if (team != TeamEnum::Attacker && team != TeamEnum::Defender) return;
 
     TeammateView::stop(*player);
-    BodyPlacement::put(*player, DeathmatchSpawn::randomSpawn(team).toVec3());
+    BodyPlacement::put(*player, DeathmatchSpawn::randomSpawn(room().gameMapId(), team).toVec3());
     xbf::setGameMode(*player, xbf::GameMode::Adventure);
     xbf::setInputPermission(*player, "lateral_movement", true);
     prop::setAlive(*player, true);
     prop::setNative(*player, prop::kCanUseItem, true);
     InvincibilitySystem::setInvincible(*player, 100);
 
-    MatchStats::startLife(*player);
+    room().stats().startLife(*player);
 
-    gameroom().activeMode().applyLoadout(*player);
+    room().activeMode().applyLoadout(*player);
 
     openShop(playerId);
 }
 
 void DeathmatchActionPhase::transitions() {
-    auto scores = DeathmatchState::getScores();
+    auto scores = DeathmatchState::getScores(room().variables());
 
-    int attackerCount = (int)MemberManager::getPlayers({.team = TeamEnum::Attacker}).size();
-    int defenderCount = (int)MemberManager::getPlayers({.team = TeamEnum::Defender}).size();
+    int attackerCount = (int)room().players({.team = TeamEnum::Attacker}).size();
+    int defenderCount = (int)room().players({.team = TeamEnum::Defender}).size();
 
     if (attackerCount == 0) return finish(TeamEnum::Defender);
     if (defenderCount == 0) return finish(TeamEnum::Attacker);
 
-    if (scores.attacker >= DeathmatchConfig::rules().winningScore) return finish(TeamEnum::Attacker);
-    if (scores.defender >= DeathmatchConfig::rules().winningScore) return finish(TeamEnum::Defender);
+    if (scores.attacker >= room().rules().deathmatch.winningScore) return finish(TeamEnum::Attacker);
+    if (scores.defender >= room().rules().deathmatch.winningScore) return finish(TeamEnum::Defender);
 
     if (mCurrentTick > 0) return;
     if (scores.attacker > scores.defender) return finish(TeamEnum::Attacker);
     if (scores.defender > scores.attacker) return finish(TeamEnum::Defender);
 
-    if (!DeathmatchState::isSuddenDeath()) {
-        DeathmatchState::startSuddenDeath();
+    if (!DeathmatchState::isSuddenDeath(room().variables())) {
+        DeathmatchState::startSuddenDeath(room().variables());
         Sound::playTo(SUDDEN_DEATH_START_SOUND_ID);
         Chat::announce(cat(FC::Red, L::translate("deathmatch.sudden_death")));
     }
@@ -184,9 +183,9 @@ void DeathmatchActionPhase::transitions() {
 
 void DeathmatchActionPhase::finish(TeamEnum winner) {
     // Everybody can go on shooting, but the result stands from now on.
-    DeathmatchState::setWinner(winner);
-    MatchStats::freeze();
-    PhaseManager::updatePhase(std::make_unique<DeathmatchGameOverPhase>());
+    DeathmatchState::setWinner(room().variables(), winner);
+    room().stats().freeze();
+    room().phases().updatePhase(std::make_unique<DeathmatchGameOverPhase>());
 }
 
 } // namespace xbf::game
